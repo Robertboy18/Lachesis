@@ -1,0 +1,41 @@
+$ ./run.sh self-test "$TANH_SCRATCH"
+host self-test: 32779 reference inputs, 163895 error enclosures and threshold checks; corner, step, maximum and repeat controls passed
+
+Synthetic zero fixture (27.09 s elapsed, 16 threads)
+
+$ truncate -s 17179869184 "$TANH_SCRATCH/host-zero-fixture.u32le"
+
+$ OMP_NUM_THREADS=16 timeout 900 "$TANH_SCRATCH/analyze" "$TANH_SCRATCH/host-zero-fixture.u32le" "$TANH_SCRATCH/host-zero-fixture.u32le"
+repeat_words=4294967296 bitwise_differences=0
+pass=1
+finite_nonzero inputs=4278190078 above_2^-11=4278190078 nan_results=0 infinite_results=0 nonzero_steps=4278190078 above_one_step=4278190076
+steps_among_bound_violations=[1,1065353216]
+max_relative relative_error=1.000000000000000000e+00 power_of_two=2^(0.000000000000000) error_interval=[1.000000000000000000e+00,1.000000000000000000e+00] input=0x00000001 result=0x00000000 reference=0x00000001 steps=1
+max_steps relative_error=1.000000000000000000e+00 power_of_two=2^(0.000000000000000) error_interval=[1.000000000000000000e+00,1.000000000000000000e+00] input=0x41102cb4 result=0x00000000 reference=0x3f800000 steps=1065353216
+subnormal inputs=16777214 above_2^-11=16777214 nan_results=0 infinite_results=0 nonzero_steps=16777214 above_one_step=16777212
+steps_among_bound_violations=[1,8388607]
+max_relative relative_error=1.000000000000000000e+00 power_of_two=2^(0.000000000000000) error_interval=[1.000000000000000000e+00,1.000000000000000000e+00] input=0x00000001 result=0x00000000 reference=0x00000001 steps=1
+max_steps relative_error=1.000000000000000000e+00 power_of_two=2^(0.000000000000000) error_interval=[1.000000000000000000e+00,1.000000000000000000e+00] input=0x007fffff result=0x00000000 reference=0x007fffff steps=8388607
+subnormal result_subnormal=0 input_bits_unchanged=0 result_positive_zero=16777214 result_negative_zero=0
+corner input=0x00000000 result=0x00000000
+corner input=0x80000000 result=0x00000000
+corner input=0x7f800000 result=0x00000000
+corner input=0xff800000 result=0x00000000
+nan_inputs=[0x7f800001,0x7fbfffff] inputs=4194303 nan_results=0 same_bits=0 with_quiet_bit_set=0 distinct_results=1
+  result=0x00000000 count=4194303
+nan_inputs=[0x7fc00000,0x7fffffff] inputs=4194304 nan_results=0 same_bits=0 with_quiet_bit_set=0 distinct_results=1
+  result=0x00000000 count=4194304
+nan_inputs=[0xff800001,0xffbfffff] inputs=4194303 nan_results=0 same_bits=0 with_quiet_bit_set=0 distinct_results=1
+  result=0x00000000 count=4194303
+nan_inputs=[0xffc00000,0xffffffff] inputs=4194304 nan_results=0 same_bits=0 with_quiet_bit_set=0 distinct_results=1
+  result=0x00000000 count=4194304
+
+Host verification on the B300 host, 2026-12-15
+
+$ timeout 240 ./run.sh build "$TANH_SCRATCH"
+build elapsed=4.82 s
+$ timeout 180 ./run.sh self-test "$TANH_SCRATCH"
+host self-test: 32779 reference inputs, 163895 error enclosures and threshold checks; corner, step, maximum and repeat controls passed
+self-test elapsed=0.27 s
+$ diff -B -- sm_100a.sass "$TANH_SCRATCH/sm_100a.sass"
+$ diff -B -- sm_103a.sass "$TANH_SCRATCH/sm_103a.sass"

@@ -1,0 +1,44 @@
+name Streamk epilogue hand-back bad neighbour: omitting the pre-barsync fence.proxy.async.shared::cta as well leaves generic reads unordered against cp.async.bulk refill
+records PTX S:7051-7053, S:27067-27104; T125, T164, T468, T520; hardware/index/proxies.md:5-8
+status PTX; HW+ B H (bad neighbour of proxies/epilogue-fenced-before-barsync-single-arrive-refill-clean)
+note Kernel-edits-drop proving pair (family 4, bad neighbour): identical to proxies/epilogue-fenced-before-barsync-single-arrive-refill-clean except the shipped fence.proxy.async.shared::cta before bar.sync 1, 2 is also removed, so no proxy fence stands between the generic ld.shared reads of [tile] and the async-proxy cp.async.bulk refill of [tile], producing a cross-proxy race.
+expect bad
+block 96
+decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};
+decl .global .u32 out;
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 16 .u32 tile[4];
+thread 0 0
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  setp.eq.u32 %p14, %r31, 32;
+  mov.u32 %r0, 3;
+  @%p15 st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  @%p15 fence.proxy.async.shared::cta;
+  @%p15 mbarrier.init.shared::cta.b64 [full], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [empty], 1;
+  bar.sync 0;
+  @!%p15 bra EPILOGUE;
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [src1], 16, [full];
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 0;
+  @!%p2 bra LF;
+  exit;
+  EPILOGUE:
+  ld.shared.u32 %r1, [tile];
+  bar.sync 1, 64;
+  @%p14 mbarrier.arrive.shared::cta.b64 %rd1, [empty];
+  @!%p14 st.global.u32 [out], %r1;
+  exit;
+thread 0 32
+  bra START;
+thread 0 64
+  bra START;
+final out = 1
+values 0 1 3

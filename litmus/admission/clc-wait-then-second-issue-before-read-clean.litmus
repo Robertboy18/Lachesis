@@ -1,0 +1,38 @@
+name Waiting on a failed try_cancel's mbarrier before issuing a second try_cancel, both responses read afterwards, does not fault
+records PTX S:30354-30357 (complete_tx signals 16 bytes whether cancellation succeeded or failed), S:30373-30379 (no subsequent try_cancel after the CTA observed a failed completion); context T1114 (pipelined try_cancel responses)
+status PTX
+note Grid 1, cluster 1. Thread 0 issues a first try_cancel on [resp0]/[mbar0] (which fails on grid 1), waits on [mbar0] with acquire.cta (so the failed response write w precedes the second try_cancel issue i2 in Exec.Before and Exec.BaseOrBefore), issues a second try_cancel on [resp1]/[mbar1] before reading [resp0], and only afterwards waits on [mbar1] and loads [resp0] and [resp1]. Because complete_tx signals 16 bytes whether cancellation succeeded or failed (S:30354-30357) and [resp0] is unread when the second try_cancel issues (S:30373-30379), no failed completion has been observed before i2: Exec.RetryCancel is clean, separating G.BaseOrBefore rd i2 from G.BaseOrBefore w i2.
+expect allowed
+program clean
+grid 1
+cluster 1
+decl .global .u32 ok0;
+decl .global .u32 ok1;
+local .reg .b128 %rq<2>;
+local .shared .align 16 .b8 resp0[16];
+local .shared .align 16 .b8 resp1[16];
+local .shared .align 8 .b64 mbar0;
+local .shared .align 8 .b64 mbar1;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar0], 1;
+  mbarrier.init.shared::cta.b64 [mbar1], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar0], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp0], [mbar0];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar0], 0;
+  @!%p1 bra LW0;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar1], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp1], [mbar1];
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar1], 0;
+  @!%p1 bra LW1;
+  ld.shared.b128 %rq0, [resp0];
+  ld.shared.b128 %rq1, [resp1];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p3, %rq1;
+  selp.u32 %r1, 1, 2, %p2;
+  selp.u32 %r2, 1, 2, %p3;
+  st.global.u32 [ok0], %r1;
+  st.global.u32 [ok1], %r2;
+final ok0 = 2
+final ok1 = 2

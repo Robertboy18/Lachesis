@@ -1,0 +1,60 @@
+name Multicast tcgen05.commit arrivals from four cluster CTAs onto one count-4 barrier word are mutually atomic and complete phase 0 without loss
+records T826; hardware/index/mbarrier.md:5
+status HW+ · B only (the phase completed in every round: 0 lost or duplicated arrivals, HW0 cal., in 2.62G multicast commits over N=4 and N=8, cta_group::1 and ::2; DUP and SKIP controls caught in every launch)
+note Four-CTA cluster: each CTA initializes its count-4 shared barrier bar; after cluster sync, each of the 4 CTAs issues one empty tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [bar], 15 (mask 0xf, delivering 4 multicast commit arrivals to each CTA's bar); CTA 0 waits on its bar and stores out = 1. Outcome: phase 0 completes (out = 1).
+expect allowed
+grid 4
+cluster 4
+decl .global .u32 out;
+local .reg .b16 %rs0;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 4;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.b16 %rs0, 15;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [bar], %rs0;
+  LW0:
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW0;
+  st.global.u32 [out], 1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 4;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.b16 %rs0, 15;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [bar], %rs0;
+  LW1:
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 2 0
+  mbarrier.init.shared::cta.b64 [bar], 4;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.b16 %rs0, 15;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [bar], %rs0;
+  LW2:
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW2;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 3 0
+  mbarrier.init.shared::cta.b64 [bar], 4;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.b16 %rs0, 15;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [bar], %rs0;
+  LW3:
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW3;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 1

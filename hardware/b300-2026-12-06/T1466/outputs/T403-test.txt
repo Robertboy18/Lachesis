@@ -1,0 +1,14 @@
+Sun Dec  6 10:09:58 PM EST 2026
+TRIEDIT1 edited harness T403/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T403/test
+SANITY OK
+device NVIDIA B300 SXM6 AC sm_103 clusters 64 trials/launch 1500 launches 10
+status no error
+mode0_question_wait_read: refilled_words_in_store 0 trials_with_any 0 of 960000
+mode1_calibration_no_wait: refilled_words_in_store 983040000 trials_with_any 960000 of 960000
+other_mismatches 0 spin_timeouts 0
+rc=0
+SANITY OK
+Sun Dec  6 10:10:08 PM EST 2026
+3, 2 MiB, 0 %

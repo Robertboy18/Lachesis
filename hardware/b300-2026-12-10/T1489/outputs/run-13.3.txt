@@ -1,0 +1,23 @@
+Thu Dec 10 01:55:22 PM EST 2026
+read-cross: device NVIDIA B300 SXM6 AC SMs 148 driver 13050 runtime 13030 ctas 148 threads 128 iterations 32 flood 8 x 16 KiB
+cal D=0 launches=256 trials=1212416 words=4966055936 old=2527738240 fresh=2438317696 other=0 trials_fresh=1174528
+cal D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 2:1135709/1098980 3:76454/75297 4:253/251
+cal D=256 launches=256 trials=1212416 words=4966055936 old=3277706480 fresh=1688349456 other=0 trials_fresh=1174528
+cal D=256 wait_bins(bin=64 cycles, trials/trials_fresh): 4:847559/817442 5:364857/357086
+cal D=512 launches=256 trials=1212416 words=4966055936 old=4524675096 fresh=441380840 other=0 trials_fresh=1171772
+cal D=512 wait_bins(bin=64 cycles, trials/trials_fresh): 8:561329/548995 9:651087/622777
+q D=0 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+q D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 12:538996/0 13:385484/0 14:182182/0 15:90178/0 16:14350/0 17:1171/0 18:53/0 19:2/0
+c70 D=0 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+c70 D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 0:1212416/0
+ref D=0 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+ref D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 20:361713/0 21:526980/0 22:129368/0 23:107430/0 24:63921/0 25:19619/0 26:3041/0 27:316/0 28:22/0 30:2/0 31:1/0 32:2/0 33:1/0
+cal D=768 launches=256 trials=1212416 words=4966055936 old=4955291336 fresh=10764600 other=0 trials_fresh=88348
+cal D=768 wait_bins(bin=64 cycles, trials/trials_fresh): 12:957640/63665 13:254776/24683
+cal D=1024 launches=256 trials=1212416 words=4966055936 old=4966055840 fresh=96 other=0 trials_fresh=1
+cal D=1024 wait_bins(bin=64 cycles, trials/trials_fresh): 16:399056/0 17:813360/1
+cal D=1536 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+cal D=1536 wait_bins(bin=64 cycles, trials/trials_fresh): 24:804937/0 25:407479/0
+done
+exit all 0
+Thu Dec 10 01:55:23 PM EST 2026

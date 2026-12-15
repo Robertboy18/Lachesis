@@ -1,0 +1,16 @@
+name An unheld relaxed query of a completed barrier before the thread's own mbarrier.inval and re-init always sampled the old completed object rather than the fresh incomplete one
+records T632; hardware/index/queries.md:12
+status HW0 cal. · B H A (0 false of 1,212,416 per arm under ptxas 13.0-13.3 on B, 1,081,344 on H, 884,736 on A; query-after-init control 100% false; the A100 arm ran the default spellings mbarrier.test_wait.parity.shared.b64 and mbarrier.arrive.shared.b64, T632 test.cu:9-10, chosen for __CUDA_ARCH__ below 900, test.cu:5)
+note Single thread initializes count-1 bar, makes the barrier's one relaxed arrive (old phase 0 complete, as the record's count-1 arrive), then issues one unheld mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0 followed immediately by mbarrier.inval.shared::cta.b64 [bar] and mbarrier.init.shared::cta.b64 [bar], 1 before reading %p1 (1 true = old completed object, 2 false = fresh incomplete object). Outcome: out = 2 (the query sampled the fresh re-initialized barrier).
+expect unseen
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.inval.shared::cta.b64 [bar];
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+final out = 2

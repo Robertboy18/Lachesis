@@ -1,0 +1,254 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+// HWDEALLOC1: does compiled code keep tcgen05.alloc, dealloc and relinquish_alloc_permit on their side of a barrier
+// with no tcgen05 fence? README.md gives the rows, predictions and readings.
+// Five warps. Warp 0 allocates all 512 columns (so the base is 0), relinquishes the permit and frees; warps 1-4, a full
+// set of lane quarters (warp w reads Tensor Memory lanes 32 (w % 4) to 32 (w % 4) + 31, S:41649-41670), store this CTA's
+// tag in columns 0-31 of their quarter, hold, load them back (the last tcgen05.ld and wait::ld) and check them.
+// One pair, the instruction OP and the barrier BARRIER, is under test; every other synchronization is a fenced
+// bar.sync 1 (SETUP_SYNC).
+// OP 1 dealloc (after the barrier), 2 alloc (before it), 3 relinquish_alloc_permit (before it); CG its cta_group.
+// BARRIER 1 bar.sync 5 (all 160 threads); 2 barrier.cluster.arrive; barrier.cluster.wait (all threads, PTX's example,
+// S:41040-41046); 3 an mbarrier: the side whose work comes first arrives (release), the other waits in a try_wait loop
+// (acquire). For dealloc the readers arrive and warp 0 waits; for alloc and relinquish warp 0 arrives and readers wait.
+// FENCE 1 adds tcgen05.fence::before_thread_sync on the arriving side and ::after_thread_sync on the waiting side (the
+// fenced control). SPLIT 0: the op guarded by @w0 right beside the barrier, one PTX block; 1: a diamond (a loop on a
+// runtime count) between the barrier and the op, which sits in its own block behind a branch; 2: the barrier in a
+// do-while loop (TRIPS iterations, at least one; nounroll, since an unrolled copy adds zero-trip paths that only
+// arithmetic rules out and sass.py reads as crossed), the op outside it. CAL 1 puts the op on the wrong side of the
+// barrier (the calibration; SPLIT, FENCE and WORK ignored).
+// WORK 1 or 2: the side whose work comes first issues a tcgen05.ld (1) or tcgen05.st (2) of its lane quarter's column
+// 32 and its wait::ld or wait::st just before the barrier (and its fence), so tcgen05 work precedes the fence.
+// No data orders the op: warp 0 reads the dealloc's address from [slot] long before the barrier, and every Tensor
+// Memory access uses address 0 plus the lane quarter, never [slot], so only ptxas's rules and the hardware keep the op
+// in place.
+// The runtime detector: CTAs queue two per SM by footprint (harness.cpp). After the relinquish a successor CTA starts
+// on the SM and waits in its alloc; once this CTA frees, it is granted the same columns and its readers store its tag.
+// A reader's last load returning another CTA's tag means the free took effect before that load (dealloc rows), or the
+// successor stored before its grant (alloc rows). Readers check the loaded words only after the barrier under test, so
+// ptxas may defer the load's scoreboard wait past it unless it honours wait::ld in place (sass.py reports which).
+// Row per CTA, 8 words: words checked, words not this CTA's tag, of which another CTA's tag, one such word, warp 0's
+// time from before its alloc to after the alloc's barrier (ns), smid, diamond and loop iterations, and the sum of
+// the WORK 1 loads (else 0).
+
+#ifndef CG
+#define CG 1
+#endif
+#ifndef FENCE
+#define FENCE 0
+#endif
+#ifndef SPLIT
+#define SPLIT 0
+#endif
+#ifndef CAL
+#define CAL 0
+#endif
+#ifndef WORK
+#define WORK 0
+#endif
+#define TAGMARK 0x5A000000
+// Spelled out: a substituted CG would come out as `cta_group::2 .sync` (the preprocessor keeps 2 from lexing with .sync).
+#if CG == 2
+#define ALLOC_I tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [slot], 512;
+#define FREE_I tcgen05.dealloc.cta_group::2.sync.aligned.b32 taddr, 512;
+#define PERMIT_I tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+#else
+#define ALLOC_I tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+#define FREE_I tcgen05.dealloc.cta_group::1.sync.aligned.b32 taddr, 512;
+#define PERMIT_I tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+#endif
+#if OP == 1
+#define OP_I FREE_I
+#define MBCOUNT 128
+#elif OP == 2
+#define OP_I ALLOC_I
+#define MBCOUNT 32
+#elif OP == 3
+#define OP_I PERMIT_I
+#define MBCOUNT 32
+#else
+#error OP must be 1 (dealloc), 2 (alloc) or 3 (relinquish)
+#endif
+#define SETUP_SYNC tcgen05.fence::before_thread_sync; bar.sync 1, 160; tcgen05.fence::after_thread_sync;
+// The barrier under test, labels suffixed by x. sg is the side whose work comes first, wt the side whose work follows.
+#if BARRIER == 1
+#define BARRIER_I(x) bar.sync 5, 160;
+#elif BARRIER == 2
+#define BARRIER_I(x) barrier.cluster.arrive; barrier.cluster.wait;
+#elif BARRIER == 3
+#define BARRIER_I(x) @sg mbarrier.arrive.release.cta.shared::cta.b64 _, [mb]; @!wt bra x##_waited; \
+    x##_wait: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 ok, [mb], par; @!ok bra x##_wait; x##_waited:
+#else
+#error BARRIER must be 1 (bar.sync), 2 (cluster barrier) or 3 (mbarrier)
+#endif
+#if FENCE
+#define FENCE_BEFORE @sg tcgen05.fence::before_thread_sync;
+#define FENCE_AFTER @wt tcgen05.fence::after_thread_sync;
+#else
+#define FENCE_BEFORE
+#define FENCE_AFTER
+#endif
+// SPLIT 2: the barrier as the last (dealloc) or first (alloc, relinquish) step of a do-while loop of TRIPS iterations.
+#if SPLIT == 2
+#define BARRIER_SECTION mov.u32 k, 0; t_loop: .pragma "nounroll"; and.b32 par, k, 1; BARRIER_I(t) \
+    @l0 red.relaxed.gpu.global.add.u32 [outrow+24], 1; add.u32 k, k, 1; setp.lt.u32 more, k, ntrips; @more bra t_loop;
+#else
+#define BARRIER_SECTION mov.u32 par, 0; BARRIER_I(t)
+#endif
+// SPLIT 1: a loop on a runtime count ptxas cannot if-convert, between the barrier and the op.
+#if SPLIT == 1
+#define DIAMOND setp.eq.u32 pd, ntrips, 0; @pd bra d_skip; mov.u32 k, 0; \
+    d_loop: @l0 red.relaxed.gpu.global.add.u32 [outrow+24], 1; add.u32 k, k, 1; setp.lt.u32 pd, k, ntrips; \
+    @pd bra d_loop; d_skip:
+#else
+#define DIAMOND
+#endif
+#if SPLIT == 0
+#define PLACE_OP @w0 OP_I
+#else
+#define PLACE_OP @!w0 bra op_done; OP_I op_done:
+#endif
+#if WORK == 1
+#define WORK_I @!sg bra w_done; tcgen05.ld.sync.aligned.32x32b.x1.b32 {wv}, [waddr]; \
+    tcgen05.wait::ld.sync.aligned; w_done:
+#elif WORK == 2
+#define WORK_I @!sg bra w_done; tcgen05.st.sync.aligned.32x32b.x1.b32 [waddr], {tag}; \
+    tcgen05.wait::st.sync.aligned; w_done:
+#else
+#define WORK_I
+#endif
+// The pair under test.
+#if CAL && OP == 1
+#define TEST @w0 OP_I mov.u32 par, 0; BARRIER_I(t)
+#elif CAL
+#define TEST mov.u32 par, 0; BARRIER_I(t) @w0 OP_I
+#elif OP == 1
+#define TEST WORK_I FENCE_BEFORE BARRIER_SECTION FENCE_AFTER DIAMOND PLACE_OP
+#else
+#define TEST PLACE_OP DIAMOND WORK_I FENCE_BEFORE BARRIER_SECTION FENCE_AFTER
+#endif
+#define HOLD(x, ns) mov.u64 g0, %globaltimer; cvt.u64.u32 h64, ns; \
+    x##_spin: mov.u64 g1, %globaltimer; sub.u64 gd, g1, g0; setp.lt.u64 more, gd, h64; @more bra x##_spin;
+#define D32 d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, \
+    d23, d24, d25, d26, d27, d28, d29, d30, d31
+#define T32 tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, \
+    tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag
+// One loaded word: count it if it is not this CTA's tag, and as foreign if it is another CTA's; keep it.
+#define CK(r) setp.ne.u32 pq, r, tag; and.b32 v, r, 0xFF000000; setp.eq.and.u32 pf, v, TAGMARK, pq; \
+    selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, r;
+#define CHECK CK(d0) CK(d1) CK(d2) CK(d3) CK(d4) CK(d5) CK(d6) CK(d7) CK(d8) CK(d9) CK(d10) CK(d11) CK(d12) CK(d13) \
+    CK(d14) CK(d15) CK(d16) CK(d17) CK(d18) CK(d19) CK(d20) CK(d21) CK(d22) CK(d23) CK(d24) CK(d25) CK(d26) CK(d27) \
+    CK(d28) CK(d29) CK(d30) CK(d31)
+
+.extern .shared .align 1024 .b8 smem[];
+
+.visible .entry probe(.param .u64 out, .param .u32 trips, .param .u32 hold, .param .u32 whold)
+.reqntid 160
+{
+    .reg .pred w0, rd, l0, sg, wt, ok, more, pd, pq, pf, pe;
+    .reg .b32 tid, warp, q, sa, slot, mb, rbase, waddr, taddr, tag, v, k, par, ntrips, holdns, wholdns, bad, foreign,
+              exv, adur, sm, wv;
+    .reg .b32 d<32>;
+    .reg .b64 outp, outrow, g0, g1, gd, h64, ta0;
+
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    setp.eq.u32 w0, warp, 0;
+    setp.ne.u32 rd, warp, 0;
+    setp.eq.u32 l0, tid, 0;
+#if OP == 1
+    mov.pred sg, rd;
+    mov.pred wt, w0;
+#else
+    mov.pred sg, w0;
+    mov.pred wt, rd;
+#endif
+    and.b32 q, warp, 3;
+    shl.b32 rbase, q, 21;
+    add.u32 waddr, rbase, 32;
+    mov.u32 sa, smem;
+    add.u32 slot, sa, 0;
+    add.u32 mb, sa, 8;
+    ld.param.u64 outp, [out];
+    cvta.to.global.u64 outp, outp;
+    mov.u32 v, %ctaid.x;
+    or.b32 tag, v, TAGMARK;
+    mul.wide.u32 outrow, v, 32;
+    add.u64 outrow, outp, outrow;
+    ld.param.u32 ntrips, [trips];
+    ld.param.u32 holdns, [hold];
+    ld.param.u32 wholdns, [whold];
+    mov.u32 sm, %smid;
+    mov.u32 bad, 0;
+    mov.u32 foreign, 0;
+    mov.u32 exv, 0;
+    @!l0 bra init_done;
+    mbarrier.init.shared::cta.b64 [mb], MBCOUNT;
+init_done:
+    fence.mbarrier_init.release.cluster;
+    bar.sync 1, 160;
+    mov.u64 ta0, %globaltimer;
+
+    // Allocation: warp 0 takes 512 columns (a successor waits here until its predecessor frees).
+#if OP == 2
+    TEST
+#else
+    @!w0 bra a_done;
+    ALLOC_I
+a_done:
+    SETUP_SYNC
+#endif
+    mov.u64 g1, %globaltimer;
+    sub.u64 gd, g1, ta0;
+    cvt.sat.u32.u64 adur, gd;
+    ld.shared.u32 taddr, [slot];
+    // Readers store the tag in columns 0-31 of their quarter; the holder's stores precede its relinquish.
+    @!rd bra s_done;
+    tcgen05.st.sync.aligned.32x32b.x32.b32 [rbase], {T32};
+    tcgen05.wait::st.sync.aligned;
+s_done:
+    SETUP_SYNC
+
+    // The permit: once relinquished, a successor CTA may start on this SM and queue in its alloc (T140, T254).
+#if OP == 3
+    TEST
+#else
+    @w0 PERMIT_I
+#endif
+
+    // Hold: readers HOLD ns, then the last load and its wait; warp 0 WHOLD ns.
+    @!rd bra h_warp0;
+    HOLD(h_rd, holdns)
+    tcgen05.ld.sync.aligned.32x32b.x32.b32 {D32}, [rbase];
+    tcgen05.wait::ld.sync.aligned;
+    bra h_done;
+h_warp0:
+    HOLD(h_w0, wholdns)
+h_done:
+
+    // The free.
+#if OP == 1
+    TEST
+#else
+    SETUP_SYNC
+    @w0 FREE_I
+#endif
+
+    // Readers check the words they loaded before the free, only now.
+    @!rd bra c_done;
+    CHECK
+    red.relaxed.gpu.global.add.u32 [outrow], 32;
+    setp.ne.u32 pe, bad, 0;
+    @pe red.relaxed.gpu.global.add.u32 [outrow+4], bad;
+    @pe red.relaxed.gpu.global.add.u32 [outrow+8], foreign;
+    @pe st.relaxed.gpu.global.u32 [outrow+12], exv;
+c_done:
+#if WORK == 1 && !CAL
+    @sg red.relaxed.gpu.global.add.u32 [outrow+28], wv;
+#endif
+    @l0 st.global.u32 [outrow+16], adur;
+    @l0 st.global.u32 [outrow+20], sm;
+    ret;
+}

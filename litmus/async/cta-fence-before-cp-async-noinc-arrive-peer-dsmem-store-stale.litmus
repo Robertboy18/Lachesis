@@ -1,0 +1,64 @@
+name A .cta acq_rel fence before cp.async.mbarrier.arrive.noinc does not order the issuer's earlier peer-DSMEM store to a same-CTA .acquire.cta observer
+records T1083; hardware/index/async.md:22
+status inc · B (T1083 out-test.txt and out-test-129..132.txt: clusters=74 rounds=512 launches=4 words/round=256; peer-shared noinc-arrive row0 none stale=0 checked=38797312, row1 fence.acq_rel.cta stale=0 checked=38797312, row2 fence.release.cta stale=0 checked=38797312, row3 fence.acq_rel.cluster stale=0 checked=38797312, row6 calib:issue-first stale=38797056 checked=38797312 in out-test.txt and 38795936..38796992 in 129..132; the index lists T1083 for B H, whose H200 outputs are not filed here)
+note T1083 (test.cu:56-101, probe<0, 0, 1>, __cluster_dims__(2, 1, 1), block 256): each CTA zeroes xr, initializes bar, runs fence.mbarrier_init.release.cluster, fence.proxy.async.shared::cta and csync (bar.sync 0; barrier.cluster.arrive.aligned; barrier.cluster.wait.aligned). In round k = 0, rank 0 warp 0 reads rank 1's xr once before csync (test.cu:78-79); after csync, rank 0 warp 1 (thread 0 32) stores xr = 1 in rank 1's shared memory via 64-bit mapa.shared::cluster.u64 and st.shared::cluster.u32, executes fence.acq_rel.cta (row 1), and signals bar with cp.async.mbarrier.arrive.noinc.shared::cta.b64; rank 0 warp 0 (thread 0 0) waits on bar in an mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 loop and loads rank 1's xr via ld.shared::cluster.u32, followed by closing csync.
+note Simplifications: 1 two-CTA cluster in place of 74 and one round (k = 0; the stored value 1 stands for the round's tag, base + k + 1 in test.cu:77), one payload word xr in place of 256 words, one lane per participating warp (thread 0 0, thread 0 32, thread 1 0) so mbarrier.init count is 1 for 1 issuing lane in place of 32 for 32 issuing lanes, flood warps 2..7 over junk[4096] dropped. Outcome: thread 0 0's post-wait load reads the stale 0 from rank 1's xr.
+expect unseen
+grid 2
+cluster 2
+block 256
+local .shared .align 16 .b32 xr;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.shared.u32 [xr], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  mov.u64 %rd0, xr;
+  mapa.shared::cluster.u64 %rd1, %rd0, 1;
+  ld.shared::cluster.u32 %r0, [%rd1];
+  bar.sync 0;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  L_WAIT:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra L_WAIT;
+  ld.shared::cluster.u32 %r1, [%rd1];
+  bar.sync 0;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+thread 0 32
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  mov.u64 %rd0, xr;
+  mapa.shared::cluster.u64 %rd1, %rd0, 1;
+  bar.sync 0;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  st.shared::cluster.u32 [%rd1], 1;
+  fence.acq_rel.cta;
+  cp.async.mbarrier.arrive.noinc.shared::cta.b64 [bar];
+  bar.sync 0;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+thread 1 0
+  st.shared.u32 [xr], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  bar.sync 0;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  bar.sync 0;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+reads 0 _ 0

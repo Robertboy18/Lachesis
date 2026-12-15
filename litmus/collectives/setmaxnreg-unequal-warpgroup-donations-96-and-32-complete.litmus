@@ -1,0 +1,24 @@
+name CUTLASS c77 unequal warpgroup donations (setmaxnreg.dec 96 in warpgroup 2 and setmaxnreg.dec 32 in warpgroup 3) combine per register bank to serve all eight receiver warps' setmaxnreg.inc 192 (T281b mode 1)
+records T281 (test-b.cu mode 1), T295 (test.cu mode 1), T317 (test-b.cu mode 1, a byte-identical rerun of T281b), T594 (test-b.cu mode 1); hardware/index/registers.md:9; PTX S:46442-46484
+status HW+ · B H (T281b mode 1: all 8 receiver warps served before the rescue in 4,736 of 4,736 CTAs, T317b likewise; T295 mode 1: 14,800 of 14,800 CTAs with 0 rescues; T594b: 2,368 of 2,368 per build, ptxas 12.9 and 13.0-13.3; T281b reproduces on the H200, R42, registers.md:9)
+note Four warpgroups (block 512, .maxnreg 128), reduced to bank 0's representative warp in each warpgroup (threads 0, 128, 256, 384; the other lanes and banks unlisted so not launched, Tools/Runner.lean format doc, keeping each warpgroup at one common setmaxnreg instruction). Warpgroups 0 and 1 each raise 128 -> 192 (+64 registers/thread each, +128 total in bank 0); warpgroup 2 lowers 128 -> 96 (-32) and warpgroup 3 lowers 128 -> 32 (-96, -128 total in bank 0).
+note Program clean (PTX): each warpgroup executes one setmaxnreg instruction unconditionally with valid multiples of 8 in [24, 256] (S:46453-46484), and done[0..1] are written by disjoint threads (S:7116-7119).
+note Simplifications of T281 (test-b.cu:19-39, mode 1): one bank representative per warpgroup (4 threads instead of 512), 2 ms timer and rescue dec 24 dropped.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect allowed
+program clean
+block 512
+directive .maxnreg 128
+decl .global .u32 done[2];
+thread 0 0
+  setmaxnreg.inc.sync.aligned.u32 192;
+  st.global.u32 [done], 1;
+thread 0 128
+  setmaxnreg.inc.sync.aligned.u32 192;
+  st.global.u32 [done+4], 1;
+thread 0 256
+  setmaxnreg.dec.sync.aligned.u32 96;
+thread 0 384
+  setmaxnreg.dec.sync.aligned.u32 32;
+final done = 1
+final done+4 = 1

@@ -1,0 +1,34 @@
+name A bar.sync 0 loop of K:d06-triton-ln-bwd-lock:322-339's shape, its trip count read from memory: each iteration a head bar.sync 0, lane 17's store of the iteration's value to one shared word, a publishing bar.sync 0, then warp 1's lane 0 loads the word: the second iteration's load does not return the first iteration's value
+records T1472 (hardware/b300-2026-12-09/T1472/README.md: rows bar_q, bar_qp, bar_qr, barrier_q, barrier_qp; calibrations bar_late, bar_late_d2000, bar_nopub, bar_nopub_p, bar_nohead, bar_nohead_r); PTX S:26712-26716 (when the barrier completes, each participant's prior accesses are performed relative to all participants, and the barrier is reinitialized for immediate reuse, S:26709-26710), S:7273-7274 (a bar.sync synchronizes with a bar.sync on the same barrier), S:26734-26737 (.aligned: every thread of the CTA executes the same barrier instruction), S:26702-26707 (the barrier waits for non-exited threads); kernel K:d06-triton-ln-bwd-lock:322-339 (:324 bar.sync 0 at the loop head, :329 thread 0's atom.cas, :333 its st.shared of the result, :336 bar.sync 0, :337 every thread's ld.shared of that word, :339 the back edge on the loaded value)
+status HW0 cal. · B (T1472: 0 stale and 0 newer of 155,189,248 iterations in each question row, bar_q, bar_qp, bar_qr, barrier_q and barrier_qp, under ptxas 13.3, ptxas 12.9 and the driver JIT; in the same run bar_late_d2000 and bar_nopub_p read stale in every iteration; the SASS keeps one BAR.SYNC per barrier site in the loop). The order program clean also rests on, the head barrier holding lane 17's next store behind the reader's load, is CO in T1472: the reader's compare consumes its load before the back edge to the head BAR.SYNC (without the head barrier, bar_nohead_r, the delayed reader loaded the next value in all but about 19,000)
+note The shape of K:d06-triton-ln-bwd-lock:322-339 and of the B300 record: the same instructions run every iteration, so every iteration's barriers are later rounds of the same two bar.sync 0 sites (ptxas keeps one BAR.SYNC per site in the record's runtime-bounded loop). Iteration i (value i + 1): lane 17's store precedes its publishing bar.sync, which synchronizes with lane 32's bar.sync of the same round (S:7273-7274, S:26712-26716), which precedes lane 32's load; lane 32's load of iteration 0 precedes its head bar.sync of iteration 1, which synchronizes with lane 17's, which precedes lane 17's store of 2. So the store of 1 happens before the load of iteration 0, which happens before the store of 2, which happens before the load of iteration 1: that load reads 2 and cannot read 1 (a value overwritten by a store that happens before it). Forbidden. The wrong readings this file separates: a barrier's rounds matched by site or line rather than by each thread's count of its executions (lane 17's second publishing arrival matched with lane 32's first), or a meeting per instruction rather than per execution; either admits the stale read or orders nothing across iterations.
+note Simplifications against the kernel and the record: lane 17's store of the iteration's value stands for the kernel's thread-0 CAS result (the record's arms k = 0, 17, 31; lane 17 here, lane 0 only meeting the barriers, so the storing lane is not its warp's first); the trip count read from memory (n = 2; the record reads it from memory too, 8,192) stands for the kernel's data-dependent exit; warp 0's lanes 1-16 and 18-31 are unlisted, so not launched, and warp 1 is lane 32 alone (the barrier waits only for the launched threads, Env.ctaSize, weight; PTX's non-exited threads, S:26702-26707), as collectives/bar-sync-0-lane-1-store-seen-by-other-warp does; the record's warps 2 and 3, which only meet the barriers, are dropped.
+note Needed, not only allowed: the trip count is a loaded value, so no fixed unrolling is this program without a value analysis, which the model does not do; the front end decodes it (each pass meets a new round, TState.meets) and the search stops at its run bound: at merge and at reset, FAIL, "UNDECIDED no fault found, outcome not found (run bound)". The two-iteration copy collectives/bar-sync-0-two-iterations-unrolled-second-read-not-first-value fixes n = 2.
+expect forbidden
+program clean
+note Program clean (PTX): the only conflicting accesses, lane 17's stores and lane 32's loads of d, are ordered both ways by the two barriers of each iteration as above; every other access is one thread's or a read of n, which nothing writes (S:7116-7119).
+block 33
+decl .global .u32 n[1] = {2};
+local .shared .align 4 .u32 d;
+thread 0 32
+  CTA:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 17;
+  setp.eq.u32 %p1, %r0, 32;
+  ld.global.u32 %r5, [n];
+  mov.u32 %r3, 0;
+  L:
+  add.u32 %r4, %r3, 1;
+  bar.sync 0;
+  @%p0 st.shared.u32 [d], %r4;
+  bar.sync 0;
+  @%p1 ld.shared.u32 %r1, [d];
+  add.u32 %r3, %r3, 1;
+  setp.lt.u32 %p2, %r3, %r5;
+  @%p2 bra L;
+thread 0 0
+  bra CTA;
+thread 0 17
+  bra CTA;
+reads 0 2 1 1
+values 1 2

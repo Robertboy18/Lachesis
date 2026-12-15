@@ -1,0 +1,33 @@
+name An empty tcgen05.commit arrival on a cluster peer's barrier does not carry its issuer's earlier global store
+records T1463 (n_store, c_store); T553 (an empty multicast commit, unfenced: 99.8-99.97% stale); T590 T500 (a nonempty paired multicast commit alone left the issuer's stored payload stale in 10 of 40 runs, the Tensor Memory it covers never); hardware/index/async.md:12-14; ledger RS-a-9; PTX S:7240-7244, S:45128-45150
+status HW+ · B (ptxas 12.9, 13.3): T1463 n_store 35.5-48.3% of 118.4M words stale per build (final pass), 45% in passes A and B, while the PTX control (a release.cluster remote arrive in place of the commit, c_store) read 0 of 118.4M per build
+note The December 6 synthesis reads a commit's arrive-on as a release carrying exactly the work the commit tracks, never its issuer's earlier ordinary instructions (S:7240-7244): this outcome is the reading's negative calibration, which it must admit.
+note T1463's shape (T553's lever, non-multicast): rank 0's thread A stores t + 1 to eight fresh global lines with weak st.global.u32 at a varying point inside a store burst from warps 4-7 of its CTA, then issues an empty tcgen05.commit onto mapa(P, 1); rank 1's thread V waits on P (try_wait.parity.acquire.cluster loop) and reads the eight words with ld.global.cg. Here one word stands for the eight lines, the store burst is dropped, and the record's ld.global.cg is a plain weak ld.global: the runner refuses the .cg cache operator by name, a caching hint that orders nothing. With weak accesses the stale outcome is also a race; the model must admit it, faulting or not.
+note Outcome: rank 1's load returns 0, the value before rank 0's store. Both threads end with barrier.cluster.arrive/wait (non-aligned), so no CTA exits while the commit's arrive into rank 1's barrier is pending (S:1666-1669).
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 x;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r1, 1;
+  st.global.u32 [x], %r1;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.global.u32 %r2, [x];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

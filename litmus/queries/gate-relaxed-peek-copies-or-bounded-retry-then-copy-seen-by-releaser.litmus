@@ -1,0 +1,48 @@
+name A bulk copy issued at once on a true relaxed peek, or after a runtime-bounded relaxed retry on a false one, never took effect before the answering query: the releasing thread saw the copy complete before making the arrive the wait needs (T606 arm 3)
+records T606 arm 3 (<hw-outputs>/b4/T606/test.cu, out-test.txt, out-test-129.txt to -132.txt); hardware/index/query-loops.md:8; ledger qy10 (orders.md:85), po3
+status CO · B H (T606 arm 3: 0 of 606,208 trials per run under ptxas 12.9 and 13.0-13.3 (two runs for arms 3 and 4), against 83,089 and 73,384 of 606,208 (arm 0, 13.3; 0.4-14% across builds) with the effect before the loop's test; the effect follows its loop's exit branch on the query in every build (13.4, sm_90a); the H200 the same, R54)
+note T606's protocol (T567's harness), one CTA: per trial, after a bar.sync 1, 64 rendezvous, thread A (warp 0, lane 0) waits on count-one M1 (relaxed try_wait), then issues the successor; thread B (warp 1, lane 0) after a 0-1,023-cycle delay samples the successor's effect once, then arrives on M1 (mbarrier.arrive.relaxed.cta) with count 1 + (sample & zero), zero a runtime 0 (here a global word), so A's wait ends only after B's sample. Outcome: B saw the effect (out = 1).
+note Simplifications: one trial; B's delay and the flooding warps dropped; B's sample stored as 1 (seen) or 2. The runtime bound is a global word holding 2 (the record's is far above any wait, its exhaustion path never taken: bail-outs 0); the copy completes count-one M2, armed by A's arrive.expect_tx.relaxed.cta 16, and B samples it with one relaxed test_wait of M2. The two copies are separate instructions, as ptxas kept them.
+note Expectation unseen: the successor follows the wait's exit branch as compiled; PTX gives no order from a relaxed wait, and the ledger's qy10 grants the loop-exit gate as a reading, its evidence compiled.
+expect unseen
+block 64
+decl .global .u32 zero = 0;
+decl .global .u32 out;
+decl .global .align 16 .u32 src[4];
+decl .global .u32 bound = 2;
+local .shared .align 16 .u32 dst[4];
+local .shared .align 8 .b64 M1;
+local .shared .align 8 .b64 M2;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [M1], 1;
+  mbarrier.init.shared::cta.b64 [M2], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.sync 1, 64;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [M2], 16;
+  ld.global.u32 %r8, [bound];
+  mov.u32 %r7, 0;
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [M1], 0;
+  @!%p1 bra RETRY;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src], 16, [M2];
+  bra DONE;
+  RETRY:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [M1], 0;
+  @%p2 bra GO;
+  setp.gt.u32 %p4, %r7, %r8;
+  @%p4 bra DONE;
+  add.u32 %r7, %r7, 1;
+  bra RETRY;
+  GO:
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src], 16, [M2];
+  DONE:
+thread 0 32
+  ld.global.u32 %r9, [zero];
+  barrier.sync 1, 64;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p3, [M2], 0;
+  selp.u32 %r1, 1, 0, %p3;
+  and.b32 %r2, %r1, %r9;
+  add.u32 %r3, %r2, 1;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [M1], %r3;
+  sub.u32 %r4, 2, %r1;
+  st.global.u32 [out], %r4;
+final out = 1

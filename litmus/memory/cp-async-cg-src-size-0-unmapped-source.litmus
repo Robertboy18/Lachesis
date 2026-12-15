@@ -1,0 +1,15 @@
+name A cp.async.cg with run-time src-size 0 from a never-mapped address: no fault, sixteen zeros written
+records T970; hardware/index/accesses.md:8; DSS3195
+status HW0 cal. · B A H: 0 faults of 2,048 copies from never-mapped low addresses (from 0x10000) and 131,072 from a just-freed allocation, each writing exactly sixteen zeros; a trap row in the same process reported cudaErrorLaunchFailure. The outcome, zeros and no fault, is what every copy showed
+note One thread copies into a shared block primed with ones and rereads its first word; the source is the literal 0x10000. The record's src-size is a run-time 0 (here a register).
+expect allowed
+local .shared .align 16 .u32 s[4];
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.v4.u32 [s], {%r1, %r1, %r1, %r1};
+  mov.u64 %rd1, 0x10000;
+  mov.u32 %r2, 0;
+  cp.async.cg.shared.global [s], [%rd1], 16, %r2;
+  cp.async.wait_all;
+  ld.shared.u32 %r3, [s];
+reads 0 0

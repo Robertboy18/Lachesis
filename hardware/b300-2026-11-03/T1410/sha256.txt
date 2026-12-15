@@ -1,0 +1,11 @@
+# SHA-256 of each filed file, its source under <work>/jobs/, and any change made in filing
+35b01e5b61e1c302108c58b0adc435c6a373a3928abc645d6a7b16bc86c905d9  run/hwtest1-cluster-admission.txt  <- hwtest1/hw/cluster-admission.txt
+72819ae9c3df0110158fec13b8353ac3dfb8e83dbf46d42329bb8103b1ea7ecb  run/hwtest1-status.txt  <- hwtest1/hw/status.txt
+bcc408d73aded0bf6d1de074d164a036b913fb3e178a589cdc9dc55929d78832  sass/cluster-admission-cluster2.ptx  <- hwtest1/hw/sass/cluster-admission-cluster2.ptx
+3d73801c375cb470845798ccfbb502df2a5a92f91f4bb5cfe21e3729404c9f65  sass/cluster-admission-cluster2.sass  <- hwtest1/hw/sass/cluster-admission-cluster2.sass
+bcc408d73aded0bf6d1de074d164a036b913fb3e178a589cdc9dc55929d78832  sass/cluster-admission-cluster3.ptx  <- hwtest1/hw/sass/cluster-admission-cluster3.ptx
+3d73801c375cb470845798ccfbb502df2a5a92f91f4bb5cfe21e3729404c9f65  sass/cluster-admission-cluster3.sass  <- hwtest1/hw/sass/cluster-admission-cluster3.sass
+bcc408d73aded0bf6d1de074d164a036b913fb3e178a589cdc9dc55929d78832  sass/cluster-admission-cluster4.ptx  <- hwtest1/hw/sass/cluster-admission-cluster4.ptx
+3d73801c375cb470845798ccfbb502df2a5a92f91f4bb5cfe21e3729404c9f65  sass/cluster-admission-cluster4.sass  <- hwtest1/hw/sass/cluster-admission-cluster4.sass
+bcc408d73aded0bf6d1de074d164a036b913fb3e178a589cdc9dc55929d78832  sass/cluster-admission-cluster6.ptx  <- hwtest1/hw/sass/cluster-admission-cluster6.ptx
+3d73801c375cb470845798ccfbb502df2a5a92f91f4bb5cfe21e3729404c9f65  sass/cluster-admission-cluster6.sass  <- hwtest1/hw/sass/cluster-admission-cluster6.sass

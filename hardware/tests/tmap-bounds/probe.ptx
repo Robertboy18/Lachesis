@@ -1,0 +1,191 @@
+// TMAP-BOUNDS probe: one warp of one CTA makes one tile copy through a tensor map (README.md has the rows).
+// The map is the one already in p_map (driver-encoded) or is built here from zero bytes by tensormap.replace,
+// as triton-descriptor-sm100 builds its maps. go.sh rewrites the .target line per build.
+.version 8.8
+.target sm_100f
+.address_size 64
+
+.extern .shared .align 1024 .b8 smem[];
+
+.visible .entry probe(
+    .param .u64 p_out,      // global result words: [0] done, [1..2] the allocation's generic address, [3] %total_smem_size,
+                            // [4] %dynamic_smem_size, [5] checked region's offset, [6] its word count, [7] ld.shared value,
+                            // [8] %aggr_smem_size, [9] the allocation's shared address, [16..] the checked region's words
+    .param .u64 p_map,      // generic address of a 128-byte global map slot
+    .param .u64 p_base,     // the tensor's global address (replace build)
+    .param .u64 p_stride,   // dimension 1's byte stride (replace build, rank 2)
+    .param .u32 p_op,       // 0 none, 1 tile load, 2 tile store, 3 ld.shared at the allocation's end
+    .param .u32 p_build,    // 0 use p_map as given, 1 build it by tensormap.replace
+    .param .u32 p_rank,     // 1 or 2
+    .param .u32 p_ext0,
+    .param .u32 p_ext1,
+    .param .u32 p_box0,
+    .param .u32 p_box1,     // 1 at rank 1
+    .param .u32 p_c0,
+    .param .u32 p_c1,
+    .param .u32 p_soff,     // the box's offset in the dynamic shared allocation
+    .param .u32 p_dyn       // the dynamic shared allocation's size
+)
+.reqntid 32
+{
+    .reg .pred lane0, built, rank2, lead2, is_none, is_load, is_store, is_lds, inbox, more, done;
+    .reg .b32 tid, win, slot, zero, one, rank, rankm1, ext0, ext1, box0, box1, c0, c1, soff, dyn;
+    .reg .b32 op, sbox, slim, bytes, rs, re, a, v, rel, mbar, count, lds_v;
+    .reg .b64 res, tmap, tmapg, smap, gbase, gstride, gen, o;
+
+    mov.u32 tid, %tid.x;
+    setp.eq.u32 lane0, tid, 0;
+    mov.u32 win, smem;
+    ld.param.u64 res, [p_out];
+    cvta.to.global.u64 res, res;
+    ld.param.u64 tmap, [p_map];
+    cvta.to.global.u64 tmapg, tmap;
+    ld.param.u32 rank, [p_rank];
+    setp.eq.u32 rank2, rank, 2;
+    and.pred lead2, lane0, rank2;
+    ld.param.u32 ext0, [p_ext0];
+    ld.param.u32 ext1, [p_ext1];
+    ld.param.u32 box0, [p_box0];
+    ld.param.u32 box1, [p_box1];
+    mov.u32 zero, 0;
+    mov.u32 one, 1;
+    ld.param.u32 v, [p_build];
+    setp.ne.u32 built, v, 0;
+    @built bra build;
+    // A map written before the launch is still acquired: kernel start does not acquire the tensormap proxy (S:7314-7316).
+    fence.proxy.tensormap::generic.acquire.sys [tmap], 128;
+    bra copy;
+
+build:
+    // Zero 128 bytes at the allocation's start, replace every tile field, publish to p_map and acquire it.
+    shl.b32 slot, tid, 2;
+    add.u32 slot, win, slot;
+    st.shared.u32 [slot], zero;
+    bar.warp.sync -1;
+    cvt.u64.u32 smap, win;
+    ld.param.u64 gbase, [p_base];
+    ld.param.u64 gstride, [p_stride];
+    sub.u32 rankm1, rank, 1;
+    @lane0 tensormap.replace.tile.global_address.shared::cta.b1024.b64 [smap], gbase;
+    @lane0 tensormap.replace.tile.rank.shared::cta.b1024.b32 [smap], rankm1;
+    @lane0 tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [smap], 0, box0;
+    @lead2 tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [smap], 1, box1;
+    @lane0 tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [smap], 0, ext0;
+    @lead2 tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [smap], 1, ext1;
+    @lead2 tensormap.replace.tile.global_stride.shared::cta.b1024.b64 [smap], 0, gstride;
+    @lane0 tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [smap], 0, one;
+    @lead2 tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [smap], 1, one;
+    @lane0 tensormap.replace.tile.elemtype.shared::cta.b1024.b32 [smap], 2;           // .u32
+    @lane0 tensormap.replace.tile.interleave_layout.shared::cta.b1024.b32 [smap], 0;
+    @lane0 tensormap.replace.tile.swizzle_mode.shared::cta.b1024.b32 [smap], 0;
+    @lane0 tensormap.replace.tile.fill_mode.shared::cta.b1024.b32 [smap], 0;           // zero fill
+    bar.warp.sync -1;
+    tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [tmapg], [smap], 128;
+    fence.proxy.tensormap::generic.acquire.gpu [tmap], 128;
+
+copy:
+    @!lane0 bra L_exit;
+    ld.param.u32 op, [p_op];
+    ld.param.u32 soff, [p_soff];
+    ld.param.u32 dyn, [p_dyn];
+    ld.param.u32 c0, [p_c0];
+    ld.param.u32 c1, [p_c1];
+    setp.eq.u32 is_none, op, 0;
+    setp.eq.u32 is_load, op, 1;
+    setp.eq.u32 is_store, op, 2;
+    setp.eq.u32 is_lds, op, 3;
+    add.u32 sbox, win, soff;
+    add.u32 slim, win, dyn;
+    mul.lo.u32 bytes, box0, box1;
+    shl.b32 bytes, bytes, 2;
+    // The checked region: the box and 64 guard bytes on each side, clipped to the allocation.
+    sub.u32 rs, sbox, 64;
+    add.u32 re, sbox, bytes;
+    add.u32 re, re, 64;
+    min.u32 re, re, slim;
+    cvt.u64.u32 o, win;
+    cvta.shared.u64 gen, o;
+    cvt.u32.u64 v, gen;
+    st.global.u32 [res+4], v;
+    shr.u64 gen, gen, 32;
+    cvt.u32.u64 v, gen;
+    st.global.u32 [res+8], v;
+    mov.u32 v, %total_smem_size;
+    st.global.u32 [res+12], v;
+    mov.u32 v, %dynamic_smem_size;
+    st.global.u32 [res+16], v;
+    mov.u32 v, %aggr_smem_size;
+    st.global.u32 [res+32], v;
+    st.global.u32 [res+36], win;
+    sub.u32 v, rs, win;
+    st.global.u32 [res+20], v;
+    sub.u32 count, re, rs;
+    shr.u32 count, count, 2;
+    st.global.u32 [res+24], count;
+    @is_none bra finish;
+    @!is_lds bra fill;
+    ld.volatile.shared.u32 lds_v, [slim];
+    st.global.u32 [res+28], lds_v;
+    bra finish;
+
+    // Canary everywhere in the region; a store's box holds 0x50000000 + its word index.
+fill:
+    add.u32 mbar, win, 128;
+    @is_load mbarrier.init.shared::cta.b64 [mbar], 1;
+    mov.u32 a, rs;
+fill_loop:
+    setp.lt.u32 more, a, re;
+    @!more bra filled;
+    mov.u32 v, 0xa5a5a5a5;
+    sub.u32 rel, a, sbox;
+    setp.lt.u32 inbox, rel, bytes;
+    and.pred inbox, inbox, is_store;
+    @inbox shr.u32 v, rel, 2;
+    @inbox or.b32 v, v, 0x50000000;
+    st.shared.u32 [a], v;
+    add.u32 a, a, 4;
+    bra fill_loop;
+filled:
+    fence.proxy.async.shared::cta;
+    @is_store bra store;
+
+    // Tile load: the barrier expects the whole box (T932, T1174).
+    mbarrier.arrive.expect_tx.shared::cta.b64 _, [mbar], bytes;
+    @rank2 bra load2;
+    cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [sbox], [tmap, {c0}], [mbar];
+    bra load_wait;
+load2:
+    cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [sbox], [tmap, {c0, c1}], [mbar];
+load_wait:
+    mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 done, [mbar], 0;
+    @!done bra load_wait;
+    bra readback;
+
+    // Tile store, waited for in full before the CTA reads back and exits (T995).
+store:
+    @rank2 bra store2;
+    cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [tmap, {c0}], [sbox];
+    bra store_wait;
+store2:
+    cp.async.bulk.tensor.2d.global.shared::cta.tile.bulk_group [tmap, {c0, c1}], [sbox];
+store_wait:
+    cp.async.bulk.commit_group;
+    cp.async.bulk.wait_group 0;
+
+readback:
+    mov.u32 a, rs;
+    add.u64 o, res, 64;
+read_loop:
+    setp.lt.u32 more, a, re;
+    @!more bra finish;
+    ld.shared.u32 v, [a];
+    st.global.u32 [o], v;
+    add.u32 a, a, 4;
+    add.u64 o, o, 4;
+    bra read_loop;
+
+finish:
+    st.global.u32 [res], one;
+L_exit:
+    ret;
+}

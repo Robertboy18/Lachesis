@@ -1,0 +1,24 @@
+name mul.rp.ftz.f32 and mul.rm.ftz.f32 of a product just under 2^-126 whose rounding with an unbounded exponent stays below 2^-126 flush to a zero of its sign, while mul.rp.f32 and mul.rm.f32 round it up to the signed least normal (tininess after rounding)
+records T030 (<hw-outputs>/20261103b/T030/test.cu:13-19, 31-45: class "directed mul", the first generated case A=11863283, B=11863282, gap=16680522; out.txt:2: trials=32768 zero=32768 min_normal=0 other=0 control_wrong=0 sign_wrong=0 uniform_rule_mismatch=0); hardware/index/numerics.md:8
+status HW+ · B A H
+note Inputs a = 0x203504f3 (A·2^-86) and b = 0x1fb504f2 (B·2^-87), the generator's first case of the class (negated a for the .rm row): the exact product is 2^-126 - 16680522·2^-173, between one and two units of 2^-150 below 2^-126, so rounding toward +inf with an unbounded exponent gives 2^-126 - 2^-150, still tiny, and .ftz flushes; the bounded control rounds up to 0x00800000. The record's every case gave exactly the signed zero (uniform_rule_mismatch=0) and its control exactly the signed least normal (control_wrong=0).
+note Simplification: the record loaded its operands at run time (asm volatile on "f" operands from a global array); here they are mov.b32 of the same words. One thread runs both signs, where the record gave each case its own thread.
+expect allowed
+block 1
+decl .global .u32 x[4];
+thread 0 0
+  mov.b32 %f1, 0x203504f3;
+  mov.b32 %f2, 0x1fb504f2;
+  mov.b32 %f3, 0xa03504f3;
+  mul.rp.ftz.f32 %f4, %f1, %f2;
+  st.global.u32 [x], %f4;
+  mul.rp.f32 %f4, %f1, %f2;
+  st.global.u32 [x+4], %f4;
+  mul.rm.ftz.f32 %f4, %f3, %f2;
+  st.global.u32 [x+8], %f4;
+  mul.rm.f32 %f4, %f3, %f2;
+  st.global.u32 [x+12], %f4;
+final x = 0x00000000
+final x+4 = 0x00800000
+final x+8 = 0x80000000
+final x+12 = 0x80800000

@@ -1,0 +1,21 @@
+name Same-launch MP through atomics: CTA 0 primes x by ld.global.nc and polls the flag by atom.add 0; CTA 1 stores x, membar.gl, atom.exch the flag; CTA 0's ld.global.nc reread of x, with no fence, reads stale (T664 row C, the calibration)
+records T664 (test-b); hardware/index/admission-exit.md:10
+status HW+ · B: stale 6,144,000 of 6,144,000 .nc reads (1,500 epochs) per build. PTX: the memory consistency model does not apply to ld.global.nc (S:6802-6803)
+note T664's calib kernels: two CTAs; CTA 0 primes x through ld.global.nc, signals primed (atomicAdd(flag+1, 1)), spins on atomicAdd(flag, 0) until the epoch, then rereads x through ld.global.nc; CTA 1 waits for primed, rewrites x, __threadfence(), then atomicExch(flag, e). Here one thread per CTA and one word of x (the record: every thread of the CTA, W words, __syncthreads around the handshakes, 1,500 epochs); the CUDA calls are written as the PTX they compile to (atomicAdd as atom.global.add.u32, atomicExch as atom.global.exch.b32, __threadfence as membar.gl); each spin is written as its first read, its loop dropped (the outcome's reads already have each poll exit at its first read).
+note Why the loops are dropped: the checker's search runs a poll by atom to its run bound (mp-nc-primed-membar-gl-writer-no-reader-fence-stale-looped-polls.litmus keeps them). Every run here is a run of the looped program whose polls exit at once, so the looped program admits the outcome too.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .align 8 .u32 flag[2];
+thread 0 0
+  ld.global.nc.u32 %r0, [x];
+  atom.global.add.u32 %r1, [flag+4], 1;
+  atom.global.add.u32 %r2, [flag], 0;
+  ld.global.nc.u32 %r3, [x];
+thread 1 0
+  atom.global.add.u32 %r1, [flag+4], 0;
+  st.global.u32 [x], 1;
+  membar.gl;
+  atom.global.exch.b32 %r2, [flag], 1;
+reads 0 0 0 1 0
+reads 1 1 0

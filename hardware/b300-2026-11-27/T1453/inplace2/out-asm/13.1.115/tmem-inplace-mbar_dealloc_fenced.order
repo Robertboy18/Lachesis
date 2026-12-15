@@ -1,0 +1,23 @@
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08d0*/         SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000000
+    /*0900*/         SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x8], R37 wb=0 wait=000001
+BAR /*0910*/ @!P0    BRA 0x1dc0 wb=- wait=000001
+    /*0970*/         LDS R38, [UR6+0x14] wb=0 wait=000010
+    /*0a10*/         LDS R39, [UR6+0x18] wb=0 wait=000000
+    /*0a60*/         VOTEU.ANY UR5, UPT, PT wb=- wait=000000
+OP  /*0ae0*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+    /*0b20*/ @P0     ATOMS.AND RZ, [UR6+0x14], R37 wb=- wait=000000
+    /*0b30*/ @P0     ATOMS.AND RZ, [UR6+0x18], R38 wb=- wait=000000
+    /*0b60*/         CALL.REL.NOINC 0x1df0 wb=- wait=000000
+    /*0b90*/         CALL.REL.NOINC 0x1e50 wb=- wait=000000
+    /*0c00*/         VOTEU.ANY UR4, UPT, PT wb=- wait=000000
+    /*10d0*/         BSSY.RECONVERGENT B0, 0x1ce0 wb=- wait=000000
+    /*1c80*/         VOTEU.ANY UR4, UPT, PT wb=- wait=000000
+    /*1cd0*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*1ce0*/         BSSY.RECONVERGENT B0, 0x1d70 wb=- wait=000000
+    /*1d10*/         VOTEU.ANY UR4, UPT, PT wb=- wait=000000
+    /*1d60*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*1d90*/ @P1     EXIT  wb=- wait=001000
+    /*1db0*/         EXIT  wb=- wait=000000
+    /*1dc0*/         SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x8], R37 wb=0 wait=000000
+BAR /*1dd0*/ @!P0    BRA 0x1dc0 wb=- wait=000001

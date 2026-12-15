@@ -1,0 +1,15 @@
+<work>/tmp/toyrun --cubin tmp/build/13.3/twin-counter-kernel-last-test-minus-two.cubin --kind counter --grid 3 --block 1 --launches 20000 --batch 64 --traffic 1
+device NVIDIA B300 SXM6 AC sms 148 smem_optin 232448 kind counter entry last_arriver grid 3 block 1 n 0 launches 20000 traffic 1 poison 1 seed 1
+FAIL launch 8 out[0] = 7fffffff, want c3e4f995
+FAIL launch 23 out[0] = 7fffffff, want c7909365
+FAIL launch 26 out[0] = 7fffffff, want c2591b2a
+FAIL launch 45 out[0] = 7fffffff, want 43826a7a
+FAIL launch 47 out[0] = 7fffffff, want 48a7de3c
+FAIL launch 55 out[0] = 7fffffff, want c24b3cdb
+FAIL launch 58 out[0] = 7fffffff, want 4879c446
+FAIL launch 61 out[0] = 7fffffff, want 42d47221
+FAIL launch 88 out[0] = 7fffffff, want 3e259ba6
+FAIL launch 92 out[0] = 7fffffff, want c75c81f4
+RESULT launches 20000 checked 20000 failures 1724 partial_ctr_checked 80000 partial_ctr_failures 0 seconds 33.22
+OUTCOME out=7fffffff count 1724
+exit 0

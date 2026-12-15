@@ -1,0 +1,16 @@
+name T0's ld.global.nc of x, then its st.release.gpu of y; T1 on another SM acquires y and stores x: T0's .nc load returns T1's store
+records T074 T132; hardware/index/compiler.md:31; C-memory-7
+status HW+ (ptxas) · B: .nc loads move below a later release store. PTX: the memory consistency model does not apply to ld.global.nc (S:6802-6803)
+note This is T074's NC+rel arm (V_NC_REL): role 0 ld.global.nc then st.release.gpu, role 1 ld.acquire.gpu then a relaxed store; T132 is the other arm of compiler.md:31 (an earlier strong load). One thread per CTA, one load each; T074's stress, per-instance random delays, cross-SM pairing and repeated instances (T028's harness) are dropped.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .align 128 .u32 y;
+thread 0 0
+  ld.global.nc.u32 %r1, [x];
+  st.release.gpu.global.u32 [y], 1;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [y];
+  st.relaxed.gpu.global.u32 [x], 1;
+reads 0 1
+reads 1 1

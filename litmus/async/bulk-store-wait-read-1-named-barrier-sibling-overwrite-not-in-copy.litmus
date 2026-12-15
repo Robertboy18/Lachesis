@@ -1,0 +1,32 @@
+name After cp.async.bulk.wait_group.read 1 and a named barrier, a sibling warp's unfenced overwrite of the waited group's source never reaches its bulk store
+records T1489; hardware/index/async-transfers.md:8; S:23095-23100; K:c70-blackwell-gemm:3120-3163
+status HW0 cal., beyond delay (same-bin) · B (B300, ptxas 12.9, 13.0-13.3 and the driver JIT; the issuer's .read 1 is DEPBAR.LE SB0, 0x1 before its BAR.SYNC in every build); this file's plain bulk stores ran as T1489's test-b.cu (run 2), beyond delay in five builds (13.1: same-bin prediction 44)
+note T1489, c70's epilogue: the writer warp fills stage s (1s), every thread runs fence.proxy.async.shared::cta and bar.sync 1; warp 0 bulk-stores s to global in one group, commits, bulk-stores a second stage t in a later group, commits, waits cp.async.bulk.wait_group.read 1 (which covers s's group) and joins bar.sync 1 again; after it the writer overwrites s with 2s, no proxy fence. Outcome: the stored copy holds the overwrite's 2.
+note Simplifications: plain cp.async.bulk.global.shared::cta.bulk_group stores as in T1489's test-b.cu (run 1 and c70 use cp.async.bulk.tensor.3d; the same bulk async-group and wait); no flood (the record queues eight rounds of the four 4 KiB boxes ahead of the measured ones, a timing device; with one flood copy the checker passed no verdict within 600 s); 16 bytes for 16 KiB; two warps and bar.sync 1, 64 for four warps and bar.sync 1, 128; one iteration of the record's 32; t filled by the writer (uninitialized in the record).
+note Calibration in the same run: the same program with s's and t's copies in one group (no commit between) and a spin of the question's own wait length (768-895 cycles) let the overwrite reach the copy in 6.0-7.6% of trials with tensor stores (same-bin prediction 68,727-81,273 per build) and 2.6-7.5% with plain ones (20,750-88,916, 13.1 44); 0 observed in 1,212,416 per build in both.
+expect unseen
+block 64
+decl .global .align 16 .b8 out[16];
+decl .global .align 16 .b8 out2[16];
+local .shared .align 16 .b8 s[16];
+local .shared .align 16 .b8 t[16];
+thread 0 0
+  fence.proxy.async.shared::cta;
+  barrier.sync 1, 64;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [s], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.global.shared::cta.bulk_group [out2], [t], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 1;
+  barrier.sync 1, 64;
+  cp.async.bulk.wait_group 0;
+thread 0 32
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};
+  st.shared.v4.u32 [t], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  barrier.sync 1, 64;
+  barrier.sync 1, 64;
+  mov.u32 %r0, 2;
+  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};
+final out = 2

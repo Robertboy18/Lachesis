@@ -1,0 +1,38 @@
+name Diverged lanes of one warp make progress against each other's spin waits across alternating ping-pong handoffs
+records T770 (P0); hardware/index/collectives-warp.md:9 (F-progress-service-1); context: T764 (one spinner, one writer), T782 T784 T786 (rings of 2-32 paths)
+status HW+ · B A H (T770 P0: every trial completed all 256 rounds with no abort, in every build, on B, H and A)
+note Block 2 (diverged lanes 0 and 1 of warp 0 inside one BSSY...BSYNC region): lane 0 writes turn = 1, spins until lane 1 writes turn = 2, then writes turn = 3; lane 1 spins until turn == 1, writes turn = 2, spins until turn == 3, and stores done = 3. A scheduler running one diverged path to reconvergence before the other cannot complete this handoff.
+note T770's P0 cut to its first rounds: thread 0 zeroes turn before a CTA barrier, as the record's tid 0 zeroes c before __syncthreads (test.cu:112-113); role 0's first wait (c == 0), the rescue warp, the abort flag and the later rounds are dropped.
+expect allowed
+block 2
+decl .global .u32 done;
+local .shared .u32 turn;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p0, %r31, 0;
+  @%p0 st.volatile.shared.u32 [turn], 0;
+  bar.sync 0;
+  @!%p0 bra LANE1;
+  st.volatile.shared.u32 [turn], 1;
+  L0A:
+  ld.volatile.shared.u32 %r1, [turn];
+  setp.eq.u32 %p1, %r1, 2;
+  @!%p1 bra L0A;
+  st.volatile.shared.u32 [turn], 3;
+  bra JOIN;
+  LANE1:
+  L1A:
+  ld.volatile.shared.u32 %r2, [turn];
+  setp.eq.u32 %p2, %r2, 1;
+  @!%p2 bra L1A;
+  st.volatile.shared.u32 [turn], 2;
+  L1B:
+  ld.volatile.shared.u32 %r3, [turn];
+  setp.eq.u32 %p3, %r3, 3;
+  @!%p3 bra L1B;
+  st.global.u32 [done], %r3;
+  JOIN:
+thread 0 1
+  bra WARP0;
+final done = 3

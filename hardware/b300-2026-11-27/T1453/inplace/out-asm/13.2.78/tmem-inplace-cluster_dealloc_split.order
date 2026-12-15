@@ -1,0 +1,25 @@
+sass op=dealloc barrier=cluster cal=0 ops=1 arrives=1 waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0f40 fences=FENCE.VIEW.ASYNC.T,MEMBAR.ALL.CTA,MEMBAR.ALL.GPU
+    /*08d0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+    /*08e0*/         MEMBAR.ALL.GPU  wb=- wait=000010
+BAR /*0910*/         UCGABAR_ARV  wb=- wait=000001
+BAR /*0950*/         UCGABAR_WAIT  wb=- wait=000000
+    /*0960*/         CCTL.IVALL  wb=- wait=000000
+    /*0980*/         BAR.SYNC.DEFER_BLOCKING 0x0 wb=- wait=000000
+    /*0a10*/         BSSY.RECONVERGENT B0, 0xa70 wb=- wait=000000
+    /*0a60*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0ad0*/         BSSY.RECONVERGENT B0, 0xb40 wb=- wait=000000
+    /*0b30*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0b40*/         BSSY.RECONVERGENT B0, 0xbc0 wb=- wait=000000
+    /*0bb0*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0c50*/         BSSY.RECONVERGENT B0, 0xcb0 wb=- wait=000000
+    /*0ca0*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0cc0*/         BSSY.RECONVERGENT B0, 0xd10 wb=- wait=000000
+    /*0d00*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0d20*/         BSSY.RECONVERGENT B0, 0xd80 wb=- wait=000000
+    /*0d70*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0e30*/         LDS R39, [UR6+0x14] wb=0 wait=000111
+    /*0e70*/         LDS R38, [UR6+0x18] wb=0 wait=000000
+    /*0ec0*/         VOTEU.ANY UR5, UPT, PT wb=- wait=000000
+OP  /*0f40*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+    /*0f80*/ @P0     ATOMS.AND RZ, [UR6+0x14], R2 wb=- wait=000000
+    /*0f90*/ @P0     ATOMS.AND RZ, [UR6+0x18], R38 wb=- wait=000000

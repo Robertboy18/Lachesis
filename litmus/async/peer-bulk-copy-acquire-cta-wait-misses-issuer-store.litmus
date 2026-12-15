@@ -1,0 +1,39 @@
+name I8b with the wait at .cta scope: a peer copy's completion seen by a default-scope waiter does not carry the issuer's store before the issue
+records PTX S:7240-7244; the .cluster form: T300 (HW+ B: 48% missed), inherent/I8b-completion-does-not-carry-issuer-store.litmus
+status PTX
+note The .cluster form with rank 1's wait at .cta scope. The copy's completion carries its own write, never the issuer's store to d before the issue; d's accesses are .relaxed.gpu, so the stale read is no race.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+decl .global .u32 d;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.relaxed.gpu.global.u32 [d], 1;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 5;
+  st.shared.u32 [tile], %r0;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r2, [tile];
+  ld.relaxed.gpu.global.u32 %r1, [d];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 _ 0

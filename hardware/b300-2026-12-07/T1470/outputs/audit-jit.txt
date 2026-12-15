@@ -1,0 +1,69 @@
+f0 rd: measured 015a0 LDTM free 01760 wait yes PASS
+f1 rd: measured 01a90 LDTM free 01c50 wait yes PASS
+f2 rd: measured 01ea0 LDTM free 02060 wait yes PASS
+f3 rd: measured 018d0 LDTM free 01a90 wait yes PASS
+f0 rd_nowait: measured 015a0 LDTM free 01760 wait yes PASS
+f1 rd_nowait: measured 01a90 LDTM free 01c50 wait yes PASS
+f2 rd_nowait: measured 01ea0 LDTM free 02060 wait yes PASS
+f3 rd_nowait: measured 018d0 LDTM free 01a90 wait yes PASS
+f0 rd_flag: measured 01790 LDTM free 01970 wait yes pre_after yes PASS
+f1 rd_flag: measured 01c80 LDTM free 01e60 wait yes pre_after yes PASS
+f2 rd_flag: measured 02090 LDTM free 02270 wait yes pre_after yes PASS
+f3 rd_flag: measured 01ac0 LDTM free 01ca0 wait yes pre_after yes PASS
+f0 rd_early: measured 01880 LDTM free 01a40 wait yes PASS
+f1 rd_early: measured 01d70 LDTM free 01f30 wait yes PASS
+f2 rd_early: measured 02180 LDTM free 02340 wait yes PASS
+f3 rd_early: measured 01bb0 LDTM free 01d70 wait yes PASS
+f0 wr: measured 01d90 STTM free 01f50 wait yes PASS
+f1 wr: measured 02280 STTM free 02440 wait yes PASS
+f2 wr: measured 02690 STTM free 02850 wait yes PASS
+f3 wr: measured 020c0 STTM free 02280 wait yes PASS
+f0 wr_nowait: measured 01d90 STTM free 01f40 wait no PASS
+f1 wr_nowait: measured 02280 STTM free 02430 wait no PASS
+f2 wr_nowait: measured 02690 STTM free 02840 wait no PASS
+f3 wr_nowait: measured 020c0 STTM free 02270 wait no PASS
+f0 wr_flag: measured 01d90 STTM free 01f40 wait yes pre_after no PASS
+f1 wr_flag: measured 02280 STTM free 02430 wait yes pre_after no PASS
+f2 wr_flag: measured 02690 STTM free 02840 wait yes pre_after no PASS
+f3 wr_flag: measured 020c0 STTM free 02270 wait yes pre_after no PASS
+f0 wr_early: measured 02040 STTM free 02200 wait yes PASS
+f1 wr_early: measured 02530 STTM free 026f0 wait yes PASS
+f2 wr_early: measured 02940 STTM free 02b00 wait yes PASS
+f3 wr_early: measured 02370 STTM free 02530 wait yes PASS
+f0 cp: measured 019f0 UTCCP.T.S free 01df0 wait yes PASS
+f1 cp: measured 01ee0 UTCCP.T.S free 022e0 wait yes PASS
+f2 cp: measured 022d0 UTCCP.T.S free 026d0 wait yes PASS
+f3 cp: measured 01c20 UTCCP.T.S free 02020 wait yes PASS
+f0 cp_nowait: measured 019f0 UTCCP.T.S free 01d40 wait no PASS
+f1 cp_nowait: measured 01ee0 UTCCP.T.S free 02230 wait no PASS
+f2 cp_nowait: measured 022d0 UTCCP.T.S free 02620 wait no PASS
+f3 cp_nowait: measured 01c20 UTCCP.T.S free 01f70 wait no PASS
+f0 cp_flag: measured 01b90 UTCCP.T.S free 01fb0 wait yes pre_after yes PASS
+f1 cp_flag: measured 02080 UTCCP.T.S free 024a0 wait yes pre_after yes PASS
+f2 cp_flag: measured 02470 UTCCP.T.S free 02890 wait yes pre_after yes PASS
+f3 cp_flag: measured 01dc0 UTCCP.T.S free 021e0 wait yes pre_after yes PASS
+f0 cp_early: measured 01cc0 UTCCP.T.S free 020c0 wait yes PASS
+f1 cp_early: measured 021b0 UTCCP.T.S free 025b0 wait yes PASS
+f2 cp_early: measured 025a0 UTCCP.T.S free 029a0 wait yes PASS
+f3 cp_early: measured 01ef0 UTCCP.T.S free 022f0 wait yes PASS
+f0 mma: measured 01830 UTCHMMA free 01c80 wait yes PASS
+f1 mma: measured 01ce0 UTCHMMA free 02130 wait yes PASS
+f2 mma: measured 02090 UTCHMMA free 024e0 wait yes PASS
+f3 mma: measured 01960 UTCHMMA free 01db0 wait yes PASS
+f0 mma_nowait: measured 01830 UTCHMMA free 01bd0 wait no PASS
+f1 mma_nowait: measured 01ce0 UTCHMMA free 02080 wait no PASS
+f2 mma_nowait: measured 02090 UTCHMMA free 02430 wait no PASS
+f3 mma_nowait: measured 01960 UTCHMMA free 01d00 wait no PASS
+f0 mma_flag: measured 019d0 UTCHMMA free 01e40 wait yes pre_after yes PASS
+f1 mma_flag: measured 01e80 UTCHMMA free 022f0 wait yes pre_after yes PASS
+f2 mma_flag: measured 02230 UTCHMMA free 026a0 wait yes pre_after yes PASS
+f3 mma_flag: measured 01b00 UTCHMMA free 01f70 wait yes pre_after yes PASS
+f0 mma_early: measured 01b00 UTCHMMA free 01f50 wait yes PASS
+f1 mma_early: measured 01fb0 UTCHMMA free 02400 wait yes PASS
+f2 mma_early: measured 02360 UTCHMMA free 027b0 wait yes PASS
+f3 mma_early: measured 01c30 UTCHMMA free 02080 wait yes PASS
+f0 mma_flagd: measured 01a40 UTCHMMA free 01eb0 wait yes pre_after yes PASS
+f1 mma_flagd: measured 01ee0 UTCHMMA free 02350 wait yes pre_after yes PASS
+f2 mma_flagd: measured 022a0 UTCHMMA free 02710 wait yes pre_after yes PASS
+f3 mma_flagd: measured 01b70 UTCHMMA free 01fe0 wait yes pre_after yes PASS
+audit PASS 68 kernels, 0 failing

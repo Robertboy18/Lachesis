@@ -1,0 +1,17 @@
+name neg.s16 of -32768 (0x8000) into setp.gt.s16 against 0 evaluates true on promoted 32-bit data path (T923, T958)
+records T923 (<hw-outputs>/b4/T923: test.cu r4, "neg.s16;setp.gt.s16"; out-test-129.txt to out-test-132.txt: sext-decisive promoted=80 of 80, out-test.txt (ptxas 13.3): narrow=80); T958; hardware/index/numerics-integers.md:6; PTX S:9309-9328, S:15706-15735; twin of numerics/neg-s16-in-range-into-setp-gt-clean.litmus; open-fault list item 43 (origin/, notes/open-faults.md)
+status HW+ (as compiled by ptxas 12.9 and 13.0-13.2) · B A H (hardware/index/numerics-integers.md:6: the B300 and the A100 under each of those releases, the H200 under 13.2); ptxas 13.3 re-narrows
+note PTX S:9309-9328 leaves 16-bit register promotion to 32-bit physical registers machine-specific; ptxas 12.9-13.2 feeds the 32-bit negation of the sign-extended container (+32768) into ISETP.GT (T923, T958), producing out = 1, which a 16-bit result forbids; the model leaves neg.s16 of -32768 without a value, so the program is undefined and every outcome admitted, this one included (D-NEG, `AluOp.unspec`).
+note Simplifications: one thread and one value, a = 0x8000 (the record swept all 65,536 values of a, one thread each, loading a from global memory as here, with arbitrary upper 16 bits, test.cu:150, which cvt.s16.u32 discards; here they are zero); the answer is stored as a .u32 where the record stores a .u64.
+expect allowed
+local .reg .b16 %rs<8>;
+decl .global .u32 a = 0x8000;
+decl .global .u32 out;
+thread 0 0
+  ld.global.u32 %r1, [a];
+  cvt.s16.u32 %rs0, %r1;
+  neg.s16 %rs1, %rs0;
+  setp.gt.s16 %p0, %rs1, 0;
+  selp.u32 %r0, 1, 0, %p0;
+  st.global.u32 [out], %r0;
+final out = 1

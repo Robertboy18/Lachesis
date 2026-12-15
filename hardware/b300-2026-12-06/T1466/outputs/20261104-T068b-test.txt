@@ -1,0 +1,166 @@
+Sun Dec  6 10:04:21 PM EST 2026
+TRIEDIT1 edited harness 20261104-T068b/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== 20261104-T068b/test
+SANITY OK
+T068b on NVIDIA B300 SXM6 AC, 148 SMs, 74 two-CTA clusters, 1 CTA(s) per SM by occupancy (must be 1), dynamic smem 135168 B; 1.0 s per row, 20,000 iterations per cluster per launch
+
+== QUESTION rows: loads, then the signal, then the values are used ==
+LOCAL (own smem, 32-way conflict)  route 0 same-path .cta arrive    flood 0 signal after loads         iterations 17760000 | lane-0 words 568320000: LATE 0 (0%) | other lanes' words 17617920000: late 537939 (0.00305%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 60 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 17760000/0
+      lane-0 late = 0: 95% upper bound 5.3e-09 per lane-0 word (568320000 words, 12 launches)
+FLAT  (remote, conflict-free)      route 0 same-path .cta arrive    flood 0 signal after loads         iterations 26640000 | lane-0 words 852480000: LATE 0 (0%) | other lanes' words 26426880000: late 41160 (0.000156%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 238 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b7 24187436/0 b8 2452562/0 b15 2/0
+      lane-0 late = 0: 95% upper bound 3.5e-09 per lane-0 word (852480000 words, 18 launches)
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 0 signal after loads         iterations 23680000 | lane-0 words 757760000: LATE 482105832 (63.6%) | other lanes' words 23490560000: late 14279397685 (60.8%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1401 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b7 301347/0 b8 38653/0 b10 23340000/482105832
+      lane-0 late words by row r (load r+1 is issued after load r): 0 0 0 0 0 34 52 70 1421 3170572 8298521 12263013 15804382 22468773 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833 23338833
+FLAT  (remote, conflict-free)      route 1 global flag (L2)         flood 0 signal after loads         iterations 20720000 | lane-0 words 663040000: LATE 0 (0%) | other lanes' words 20554240000: late 7030 (3.42e-05%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 235 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b7 20547597/0 b8 172403/0
+      lane-0 late = 0: 95% upper bound 4.5e-09 per lane-0 word (663040000 words, 14 launches)
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 0 signal after loads         iterations 19240000 | lane-0 words 615680000: LATE 0 (0%) | other lanes' words 19086080000: late 54142 (0.000284%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 235 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b7 18981922/0 b8 257185/0 b10 893/0
+      lane-0 late = 0: 95% upper bound 4.9e-09 per lane-0 word (615680000 words, 13 launches)
+LOCAL (own smem, 32-way conflict)  route 1 global flag (L2)         flood 0 signal after loads         iterations 14800000 | lane-0 words 473600000: LATE 0 (0%) | other lanes' words 14681600000: late 251600 (0.00171%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 60 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 14800000/0
+      lane-0 late = 0: 95% upper bound 6.3e-09 per lane-0 word (473600000 words, 10 launches)
+FLAT  (remote, conflict-free)      route 3 .release.cluster (control) flood 0 signal after loads         iterations 25160000 | lane-0 words 805120000: LATE 0 (0%) | other lanes' words 24958720000: late 18438 (7.39e-05%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 60 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 25160000/0
+      lane-0 late = 0: 95% upper bound 3.7e-09 per lane-0 word (805120000 words, 17 launches)
+CONF  (remote, 32-way conflict)    route 3 .release.cluster (control) flood 0 signal after loads         iterations 20720000 | lane-0 words 663040000: LATE 0 (0%) | other lanes' words 20554240000: late 29116 (0.000142%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 60 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 20720000/0
+      lane-0 late = 0: 95% upper bound 4.5e-09 per lane-0 word (663040000 words, 14 launches)
+LOCAL (own smem, 32-way conflict)  route 3 .release.cluster (control) flood 0 signal after loads         iterations 17760000 | lane-0 words 568320000: LATE 0 (0%) | other lanes' words 17617920000: late 407311 (0.00231%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 60 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 17760000/0
+      lane-0 late = 0: 95% upper bound 5.3e-09 per lane-0 word (568320000 words, 12 launches)
+DIV   (remote, 32 lines, no conflict) route 0 same-path .cta arrive    flood 0 signal after loads         iterations 26640000 | lane-0 words 852480000: LATE 500204907 (58.7%) | other lanes' words 26426880000: late 15829641935 (59.9%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1378 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b7 296496/0 b8 63504/0 b10 26280000/500204907
+      lane-0 late words by row r (load r+1 is issued after load r): 0 0 0 0 0 0 0 21 43 316 2440 3762279 9655418 16289270 23757458 26278686 26278686 26278686 26278686 26278686 26278686 26278686 26278686 26278686 26278686 26278686 26278686 26278686 26278686 26278686 26278686 26278686
+DIV   (remote, 32 lines, no conflict) route 1 global flag (L2)         flood 0 signal after loads         iterations 19240000 | lane-0 words 615680000: LATE 0 (0%) | other lanes' words 19086080000: late 49206 (0.000258%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 235 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b7 18981517/0 b8 257587/0 b10 896/0
+      lane-0 late = 0: 95% upper bound 4.9e-09 per lane-0 word (615680000 words, 13 launches)
+LOCAL (own smem, 32-way conflict)  route 0 same-path .cta arrive    flood 1 signal after loads         iterations 11840000 | lane-0 words 378880000: LATE 65170780 (17.2%) | other lanes' words 11745280000: late 579186 (0.00493%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1024 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 868/0 b9 5655305/23998292 b10 6183827/41172488
+      lane-0 late words by row r (load r+1 is issued after load r): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6640 363706 1735723 4600266 7210485 8671133 9638296 10520109 10982315 11442107
+FLAT  (remote, conflict-free)      route 0 same-path .cta arrive    flood 1 signal after loads         iterations 13320000 | lane-0 words 426240000: LATE 221018495 (51.9%) | other lanes' words 13213440000: late 6078566882 (46%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1499 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 10/0 b9 42923/664643 b10 13277067/220353852
+      lane-0 late words by row r (load r+1 is issued after load r): 124961 770604 203654 188896 1276022 517781 229211 354580 271388 436057 2819348 1211608 886763 613367 1298572 12722565 3969579 9561522 13289339 12427063 12880688 12910014 13010897 13314565 13102978 13315803 13249635 13138976 13317353 13167174 13164316 13273216
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 1 signal after loads         iterations 11840000 | lane-0 words 378880000: LATE 188706626 (49.8%) | other lanes' words 11745280000: late 5027988618 (42.8%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1689 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 16/0 b9 191274/2380279 b10 11648710/186326347
+      lane-0 late words by row r (load r+1 is issued after load r): 0 447581 0 11 486423 304 469 778 1209 3023 677954 44315 164087 358621 798742 8307315 3663128 9622683 11748020 11408612 11480219 11547745 11613668 11820750 11758125 11831986 11814541 11816488 11837021 11817243 11817601 11817964
+FLAT  (remote, conflict-free)      route 1 global flag (L2)         flood 1 signal after loads         iterations 8880000 | lane-0 words 284160000: LATE 11171 (0.00393%) | other lanes' words 8808960000: late 70432 (0.0008%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1255 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 13/0 b9 264900/800 b10 8615087/10371
+      lane-0 late words by row r (load r+1 is issued after load r): 0 0 0 0 0 0 0 0 0 2 0 0 7 0 0 6 0 23 14 0 44 0 0 38 59 1144 231 0 3677 5270 0 656
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 1 signal after loads         iterations 8880000 | lane-0 words 284160000: LATE 0 (0%) | other lanes' words 8808960000: late 75392 (0.000856%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1222 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 2/0 b6 3/0 b8 329/0 b9 1443144/0 b10 7436520/0 b15 2/0
+      lane-0 late = 0: 95% upper bound 1.1e-08 per lane-0 word (284160000 words, 6 launches)
+LOCAL (own smem, 32-way conflict)  route 1 global flag (L2)         flood 1 signal after loads         iterations 10360000 | lane-0 words 331520000: LATE 0 (0%) | other lanes' words 10277120000: late 199637 (0.00194%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 184 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 887748/0 b6 2086219/0 b7 5422110/0 b8 1963923/0
+      lane-0 late = 0: 95% upper bound 9.0e-09 per lane-0 word (331520000 words, 7 launches)
+FLAT  (remote, conflict-free)      route 3 .release.cluster (control) flood 1 signal after loads         iterations 8880000 | lane-0 words 284160000: LATE 0 (0%) | other lanes' words 8808960000: late 69440 (0.000788%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 60 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 8880000/0
+      lane-0 late = 0: 95% upper bound 1.1e-08 per lane-0 word (284160000 words, 6 launches)
+CONF  (remote, 32-way conflict)    route 3 .release.cluster (control) flood 1 signal after loads         iterations 8880000 | lane-0 words 284160000: LATE 0 (0%) | other lanes' words 8808960000: late 58528 (0.000664%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 60 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 8880000/0
+      lane-0 late = 0: 95% upper bound 1.1e-08 per lane-0 word (284160000 words, 6 launches)
+LOCAL (own smem, 32-way conflict)  route 3 .release.cluster (control) flood 1 signal after loads         iterations 10360000 | lane-0 words 331520000: LATE 0 (0%) | other lanes' words 10277120000: late 374726 (0.00365%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 60 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 10360000/0
+      lane-0 late = 0: 95% upper bound 9.0e-09 per lane-0 word (331520000 words, 7 launches)
+DIV   (remote, 32 lines, no conflict) route 0 same-path .cta arrive    flood 1 signal after loads         iterations 11840000 | lane-0 words 378880000: LATE 180779805 (47.7%) | other lanes' words 11745280000: late 5023653155 (42.8%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1663 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 13/0 b9 225760/2650960 b10 11614227/178128845
+      lane-0 late words by row r (load r+1 is issued after load r): 0 124940 0 0 171733 3 163 320 498 904 350688 5597 11024 20680 91979 5641531 2358065 8142425 11628638 11370471 11458611 11535125 11585134 11814567 11735865 11829857 11811260 11813056 11834688 11813759 11814003 11814221
+DIV   (remote, 32 lines, no conflict) route 1 global flag (L2)         flood 1 signal after loads         iterations 8880000 | lane-0 words 284160000: LATE 0 (0%) | other lanes' words 8808960000: late 68448 (0.000777%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1223 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 5/0 b6 1/0 b7 2/0 b8 412/0 b9 1434982/0 b10 7444593/0 b15 5/0
+      lane-0 late = 0: 95% upper bound 1.1e-08 per lane-0 word (284160000 words, 6 launches)
+
+== HEAD-START rows (flooded): the signal first, a spin of `head` cycles, then the loads ==
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 1 head-start (signal first)  iterations 11840000 | lane-0 words 378880000: LATE 378850889 (100%) | other lanes' words 11745280000: late 11743277236 (100%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1682 cycles
+      head start 0 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 311/9920 b9 143622/4595232 b10 11696067/374245737
+      lane-0 late words by row r (load r+1 is issued after load r): 11830364 11838426 11839350 11839379 11839381 11839381 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 1 head-start (signal first)  iterations 8880000 | lane-0 words 284160000: LATE 205662991 (72.4%) | other lanes' words 8808960000: late 6480408482 (73.6%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1653 cycles
+      head start 0 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 1110/35520 b9 245206/5768455 b10 8633684/199859016
+      lane-0 late words by row r (load r+1 is issued after load r): 710927 838453 715159 722621 3317449 1754881 2632627 3645988 4990344 5783905 7074186 6748476 7045896 7261730 7440202 7735169 7753406 7917189 8236676 8210389 8371893 8512815 8631708 8816109 8780435 8851937 8846413 8856181 8862764 8862939 8865669 8868455
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 1 head-start (signal first)  iterations 11840000 | lane-0 words 378880000: LATE 378861056 (100%) | other lanes' words 11745280000: late 11744692736 (100%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1603 cycles
+      head start 500 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 21767/696544 b9 215897/6907712 b10 11602336/371256800
+      lane-0 late words by row r (load r+1 is issued after load r): 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408 11839408
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 1 head-start (signal first)  iterations 11840000 | lane-0 words 378880000: LATE 316909035 (83.6%) | other lanes' words 11745280000: late 9783275160 (83.3%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1678 cycles
+      head start 500 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 3113/99584 b9 266121/7721782 b10 11570766/309087669
+      lane-0 late words by row r (load r+1 is issued after load r): 1938443 6041613 4162073 5472747 8741217 7546473 8237419 8654605 9052590 9318069 10429878 9669137 9886119 10123448 10364754 11259537 10789910 10999663 11530039 11430182 11567144 11661892 11723864 11796771 11779459 11818813 11802334 11810206 11830064 11819174 11823887 11827511
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 1 head-start (signal first)  iterations 10360000 | lane-0 words 331520000: LATE 331503424 (100%) | other lanes' words 10277120000: late 10276606144 (100%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1743 cycles
+      head start 2000 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b9 205401/6572416 b10 10154565/324929920 b11 34/1088
+      lane-0 late words by row r (load r+1 is issued after load r): 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 1 head-start (signal first)  iterations 8880000 | lane-0 words 284160000: LATE 284142064 (100%) | other lanes' words 8808960000: late 8808349599 (100%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1677 cycles
+      head start 2000 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 588/18816 b9 229002/7327410 b10 8650401/276795550 b11 9/288
+      lane-0 late words by row r (load r+1 is issued after load r): 8877442 8879123 8878943 8879226 8879433 8879513 8879542 8879545 8879547 8879548 8879548 8879550 8879550 8879551 8879554 8879554 8879556 8879555 8879556 8879556 8879556 8879556 8879556 8879556 8879556 8879556 8879556 8879556 8879556 8879556 8879556 8879556
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 1 head-start (signal first)  iterations 7400000 | lane-0 words 236800000: LATE 236787904 (100%) | other lanes' words 7340800000: late 7340430787 (100%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1706 cycles
+      head start 6000 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b5 1/32 b8 2/64 b9 172958/5533696 b10 7226908/231249920 b11 129/4128 b15 2/64
+      lane-0 late words by row r (load r+1 is issued after load r): 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622 7399622
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 1 head-start (signal first)  iterations 7400000 | lane-0 words 236800000: LATE 236788160 (100%) | other lanes' words 7340800000: late 7340432960 (100%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1699 cycles
+      head start 6000 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b9 255916/8188192 b10 7143974/228596448 b11 110/3520
+      lane-0 late words by row r (load r+1 is issued after load r): 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630 7399630
+LOCAL (own smem, 32-way conflict)  route 0 same-path .cta arrive    flood 1 head-start (signal first)  iterations 10360000 | lane-0 words 331520000: LATE 300726529 (90.7%) | other lanes' words 10277120000: late 9640331084 (93.8%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 977 cycles
+      head start 0 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b6 34/1088 b7 93/2976 b8 4357/138881 b9 5750496/157614124 b10 4605020/142969460
+      lane-0 late words by row r (load r+1 is issued after load r): 6912912 7399749 7512100 7564927 7635003 7702962 7762529 7788700 7812055 7852368 7996732 10129815 10208720 10269590 10275275 10275757 10277795 10317297 10358977 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482 10359482
+LOCAL (own smem, 32-way conflict)  route 0 same-path .cta arrive    flood 1 head-start (signal first)  iterations 5920000 | lane-0 words 189440000: LATE 189430528 (100%) | other lanes' words 5872640000: late 5872346368 (100%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 999 cycles
+      head start 6000 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b9 2776807/88853216 b10 3143193/100577312
+      lane-0 late words by row r (load r+1 is issued after load r): 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704 5919704
+FLAT  (remote, conflict-free)      route 0 same-path .cta arrive    flood 1 head-start (signal first)  iterations 11840000 | lane-0 words 378880000: LATE 378850561 (100%) | other lanes' words 11745280000: late 11744342084 (100%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1358 cycles
+      head start 0 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 42/335 b9 26327/835253 b10 11813631/378014973
+      lane-0 late words by row r (load r+1 is issued after load r): 11838790 11839302 11837692 11837660 11839302 11838862 11838857 11838875 11838872 11838893 11839303 11838916 11838980 11838984 11839029 11839304 11839103 11839174 11839304 11839170 11839246 11839217 11839290 11839361 11839349 11839405 11839381 11839370 11839408 11839382 11839389 11839391
+FLAT  (remote, conflict-free)      route 0 same-path .cta arrive    flood 1 head-start (signal first)  iterations 13320000 | lane-0 words 426240000: LATE 426218579 (100%) | other lanes' words 13213440000: late 13212775980 (100%) | other-bad 0 | aborted CTAs 0 | same-SM clusters 0 | mean outstanding after signal 1361 cycles
+      head start 500 cycles
+      outstanding after signal, log2 bins [2^b,2^(b+1)) cycles: iterations/late words: b8 448/14243 b9 365750/11703984 b10 12953802/414500352
+      lane-0 late words by row r (load r+1 is issued after load r): 13319301 13319306 13319308 13319317 13319330 13319333 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334 13319334
+
+== SUMMARY (one line per row) ==
+LOCAL (own smem, 32-way conflict)  route 0 same-path .cta arrive    flood 0 after loads    head    -1  lane-0 late 0 of 568320000
+FLAT  (remote, conflict-free)      route 0 same-path .cta arrive    flood 0 after loads    head    -1  lane-0 late 0 of 852480000
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 0 after loads    head    -1  lane-0 late 482105832 of 757760000
+FLAT  (remote, conflict-free)      route 1 global flag (L2)         flood 0 after loads    head    -1  lane-0 late 0 of 663040000
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 0 after loads    head    -1  lane-0 late 0 of 615680000
+LOCAL (own smem, 32-way conflict)  route 1 global flag (L2)         flood 0 after loads    head    -1  lane-0 late 0 of 473600000
+FLAT  (remote, conflict-free)      route 3 .release.cluster (control) flood 0 after loads    head    -1  lane-0 late 0 of 805120000
+CONF  (remote, 32-way conflict)    route 3 .release.cluster (control) flood 0 after loads    head    -1  lane-0 late 0 of 663040000
+LOCAL (own smem, 32-way conflict)  route 3 .release.cluster (control) flood 0 after loads    head    -1  lane-0 late 0 of 568320000
+DIV   (remote, 32 lines, no conflict) route 0 same-path .cta arrive    flood 0 after loads    head    -1  lane-0 late 500204907 of 852480000
+DIV   (remote, 32 lines, no conflict) route 1 global flag (L2)         flood 0 after loads    head    -1  lane-0 late 0 of 615680000
+LOCAL (own smem, 32-way conflict)  route 0 same-path .cta arrive    flood 1 after loads    head    -1  lane-0 late 65170780 of 378880000
+FLAT  (remote, conflict-free)      route 0 same-path .cta arrive    flood 1 after loads    head    -1  lane-0 late 221018495 of 426240000
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 1 after loads    head    -1  lane-0 late 188706626 of 378880000
+FLAT  (remote, conflict-free)      route 1 global flag (L2)         flood 1 after loads    head    -1  lane-0 late 11171 of 284160000
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 1 after loads    head    -1  lane-0 late 0 of 284160000
+LOCAL (own smem, 32-way conflict)  route 1 global flag (L2)         flood 1 after loads    head    -1  lane-0 late 0 of 331520000
+FLAT  (remote, conflict-free)      route 3 .release.cluster (control) flood 1 after loads    head    -1  lane-0 late 0 of 284160000
+CONF  (remote, 32-way conflict)    route 3 .release.cluster (control) flood 1 after loads    head    -1  lane-0 late 0 of 284160000
+LOCAL (own smem, 32-way conflict)  route 3 .release.cluster (control) flood 1 after loads    head    -1  lane-0 late 0 of 331520000
+DIV   (remote, 32 lines, no conflict) route 0 same-path .cta arrive    flood 1 after loads    head    -1  lane-0 late 180779805 of 378880000
+DIV   (remote, 32 lines, no conflict) route 1 global flag (L2)         flood 1 after loads    head    -1  lane-0 late 0 of 284160000
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 1 head-start     head     0  lane-0 late 378850889 of 378880000
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 1 head-start     head     0  lane-0 late 205662991 of 284160000
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 1 head-start     head   500  lane-0 late 378861056 of 378880000
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 1 head-start     head   500  lane-0 late 316909035 of 378880000
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 1 head-start     head  2000  lane-0 late 331503424 of 331520000
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 1 head-start     head  2000  lane-0 late 284142064 of 284160000
+CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 1 head-start     head  6000  lane-0 late 236787904 of 236800000
+CONF  (remote, 32-way conflict)    route 1 global flag (L2)         flood 1 head-start     head  6000  lane-0 late 236788160 of 236800000
+LOCAL (own smem, 32-way conflict)  route 0 same-path .cta arrive    flood 1 head-start     head     0  lane-0 late 300726529 of 331520000
+LOCAL (own smem, 32-way conflict)  route 0 same-path .cta arrive    flood 1 head-start     head  6000  lane-0 late 189430528 of 189440000
+FLAT  (remote, conflict-free)      route 0 same-path .cta arrive    flood 1 head-start     head     0  lane-0 late 378850561 of 378880000
+FLAT  (remote, conflict-free)      route 0 same-path .cta arrive    flood 1 head-start     head   500  lane-0 late 426218579 of 426240000
+
+DONE
+rc=0
+SANITY OK
+Sun Dec  6 10:05:09 PM EST 2026
+3, 2 MiB, 0 %

@@ -1,0 +1,8 @@
+run1:
+toolchain 13.3 exit 0 seconds 36
+toolchain 12.9 exit 0 seconds 42
+toolchain jit exit 0 seconds 45
+run2:
+toolchain 13.0 exit 0 seconds 45
+toolchain 13.1 exit 0 seconds 46
+toolchain 13.2 exit 0 seconds 46

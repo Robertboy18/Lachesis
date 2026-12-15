@@ -1,0 +1,43 @@
+name Two words: each CTA's relaxed .cluster expect_tx 16 on the peer's word, then its relaxed local arrive on its own: both readouts see phase 0 complete (each arrive applied before the peer's expect_tx); twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T796 (Mode 7, the cross-word calibration); hardware/index/mbarrier.md:6; ledger mb2 (refuted), mb7 (one word only); T1466 (T796 test.cu PAIR mode=7 flood=0 (and flood=2), outcome both_true)
+status HW+ · B: PAIR mode=7 flood=0 neither_true=0 only0=267096 only1=323136 both_true=15976 ;; PAIR mode=7 flood=2 neither_true=0 only0=266188 only1=324136 both_true=15884 (T1466: T796 test.cu PAIR mode=7 flood=0 (and flood=2), outcome both_true, rerun with the edit, ptxas 13.3, sm_103a); calibration T796 test.cu PAIR mode=3 flood=0 (same-word arrive-first detector): PAIR mode=3 flood=0 neither_true=0 only0=0 only1=0 both_true=606208
+note Original status (expect-peer-arrive-own-two-words-cycle.litmus): HW+ · B H (7,671–18,868 of 606,208 cluster pairs on B; 22.6–37.5% on H)
+note PTX leaves relaxed updates of different words unordered. The readouts are default (.acquire.cta) test_waits after a cluster barrier where the record's are relaxed; the per-trial ready-flag handshake and skew spin are dropped. An expect_tx landing after its word's phase 0 completed lands in phase 1, which no wait observed (the model's D58).
+note Twin of mbarrier/expect-peer-arrive-own-two-words-cycle.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T796 test.cu PAIR mode=7 flood=0 (and flood=2), outcome both_true: PAIR mode=7 flood=0 neither_true=0 only0=267096 only1=323136 both_true=15976 ;; PAIR mode=7 flood=2 neither_true=0 only0=266188 only1=324136 both_true=15884). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mbarrier.expect_tx.relaxed.cluster.shared::cluster.b64 [%r2], 16;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out0], %r4;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mbarrier.expect_tx.relaxed.cluster.shared::cluster.b64 [%r2], 16;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out1], %r4;
+final out0 = 1
+final out1 = 1

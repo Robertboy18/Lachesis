@@ -1,0 +1,132 @@
+## Verdicts (originals | twins), program part x outcome part
+orig	clean	forbidden	183
+orig	undecided	open	79
+orig	race	admitted	27
+orig	race?	admitted	11
+orig	race	open	7
+orig	race?	open	5
+orig	bad	admitted	4
+orig	undecided	admitted	2
+orig	undecided	forbidden	1
+twin	race	admitted	771
+twin	race?	admitted	303
+twin	undecided	open	214
+twin	clean	forbidden	122
+twin	race?	open	109
+twin	race	open	80
+twin	undecided	admitted	15
+twin	bad	admitted	13
+forbidden verdicts whose guard failed (not counted as forbidden): 0 
+
+## Runs (files whose program is clean or race)
+clean	not run	305
+race	not run	885
+race?	not run	314
+
+## Wrongly ruled out: outcome forbidden (guard passed), seen on the GPU
+
+## Called clean (or race) but hung, faulted, or gave a value no write to its location gives
+
+## Programs
+4	original bad/admitted
+2	original clean/forbidden: 0 of 0 ordering edges calibrated
+3	original clean/forbidden: 0 of 1 ordering edges calibrated
+54	original clean/forbidden: 0 of 2 ordering edges calibrated
+55	original clean/forbidden: 0 of 3 ordering edges calibrated
+55	original clean/forbidden: 0 of 4 ordering edges calibrated
+12	original clean/forbidden: 0 of 5 ordering edges calibrated
+2	original clean/forbidden: 0 of 6 ordering edges calibrated
+27	original race/admitted
+7	original race/open
+11	original race?/admitted
+5	original race?/open
+2	original undecided/admitted
+1	original undecided/forbidden
+79	original undecided/open
+
+## Rate over strictly calibrated (every ordering edge)
+
+## Rate over calibrated (at least one ordering edge)
+
+## Per edge kind and group (clean forbidden originals with the edge as an ordering edge)
+edge	programs	calibrated on this edge (ran)	forbidden outcome seen	95% upper bound	calibrated, original not run	strictly calibrated (ran)	seen among them
+acq	84	0	0	1.0000	0	0	0
+complete:bload	64	0	0	1.0000	0	0	0
+complete:bstore	25	0	0	1.0000	0	0	0
+complete:bstore.read	3	0	0	1.0000	0	0	0
+complete:cpa	58	0	0	1.0000	0	0	0
+done:noinc	29	0	0	1.0000	0	0	0
+fence	65	0	0	1.0000	0	0	0
+proxy:C	17	0	0	1.0000	0	0	0
+proxy:P	23	0	0	1.0000	0	0	0
+proxy:gsrc	43	0	0	1.0000	0	0	0
+proxy:src	39	0	0	1.0000	0	0	0
+rel	85	0	0	1.0000	0	0	0
+rel:cbar	15	0	0	1.0000	0	0	0
+group async completion	144	0	0	1.0000	0	0	0
+group proxy fence	103	0	0	1.0000	0	0	0
+group thread release/acquire/fence	132	0	0	1.0000	0	0	0
+
+## Per weakened edge (each twin), and per edge x placement
+acq	twin forbidden by the model (edge redundant): 6; twin not run: 78; twin race/open: 8; twin race?/open: 1
+acq @ cluster	twin not run: 14; twin race/open: 1
+acq @ cta	twin forbidden by the model (edge redundant): 2; twin not run: 30; twin race?/open: 1
+acq @ grid	twin forbidden by the model (edge redundant): 4; twin not run: 34; twin race/open: 7
+complete:bload	twin not run: 64
+complete:bload @ cluster	twin not run: 10
+complete:bload @ cta	twin not run: 27
+complete:bload @ grid	twin not run: 27
+complete:bstore	twin not run: 25
+complete:bstore @ cluster	twin not run: 6
+complete:bstore @ cta	twin not run: 6
+complete:bstore @ grid	twin not run: 13
+complete:bstore.read	twin not run: 3
+complete:bstore.read @ cluster	twin not run: 1
+complete:bstore.read @ cta	twin not run: 2
+complete:cpa	twin not run: 58
+complete:cpa @ cluster	twin not run: 8
+complete:cpa @ cta	twin not run: 35
+complete:cpa @ grid	twin not run: 15
+done:noinc	twin not run: 29
+done:noinc @ cta	twin not run: 29
+fence	twin forbidden by the model (edge redundant): 6; twin not run: 64; twin race/open: 12
+fence @ cluster	twin not run: 10; twin race/open: 3
+fence @ cta	twin forbidden by the model (edge redundant): 3; twin not run: 22; twin race/open: 3
+fence @ grid	twin forbidden by the model (edge redundant): 3; twin not run: 32; twin race/open: 6
+group async completion	twin not run: 179
+group proxy fence	twin forbidden by the model (edge redundant): 100; twin not run: 96; twin race/open: 19; twin race?/open: 6; twin undecided/open: 1
+group thread release/acquire/fence	twin forbidden by the model (edge redundant): 20; twin not run: 231; twin race/open: 35; twin race?/open: 1
+late (shape) global bstore->bload	L not run: 1
+late (shape) global bstore->cpa	L not run: 6
+late (shape) global bstore->ld	L not run: 32
+late (shape) global st->bload	L not run: 32
+late (shape) global st->cpa	L not run: 19
+late (shape) of forbidden originals	L not run: 141
+late (shape) shared bload->bstore	L not run: 4
+late (shape) shared bload->ld	L not run: 26
+late (shape) shared cpa->ld	L not run: 10
+late (shape) shared st->bstore	L not run: 11
+proxy:C	twin forbidden by the model (edge redundant): 48; twin not run: 17
+proxy:C @ cluster	twin forbidden by the model (edge redundant): 12; twin not run: 5
+proxy:C @ cta	twin forbidden by the model (edge redundant): 21; twin not run: 4
+proxy:C @ grid	twin forbidden by the model (edge redundant): 15; twin not run: 8
+proxy:P	twin forbidden by the model (edge redundant): 52; twin not run: 23
+proxy:P @ cluster	twin forbidden by the model (edge redundant): 13; twin not run: 9
+proxy:P @ cta	twin forbidden by the model (edge redundant): 23; twin not run: 7
+proxy:P @ grid	twin forbidden by the model (edge redundant): 16; twin not run: 7
+proxy:gsrc	twin not run: 31; twin race/open: 5; twin race?/open: 6; twin undecided/open: 1
+proxy:gsrc @ cluster	twin not run: 8; twin race?/open: 5
+proxy:gsrc @ cta	twin not run: 23; twin race/open: 5; twin race?/open: 1; twin undecided/open: 1
+proxy:src	twin not run: 25; twin race/open: 14
+proxy:src @ cluster	twin not run: 6; twin race/open: 6
+proxy:src @ cta	twin not run: 6; twin race/open: 3
+proxy:src @ grid	twin not run: 13; twin race/open: 5
+rel	twin forbidden by the model (edge redundant): 8; twin not run: 75; twin race/open: 14
+rel @ cluster	twin not run: 15; twin race/open: 1
+rel @ cta	twin forbidden by the model (edge redundant): 4; twin not run: 24; twin race/open: 3
+rel @ grid	twin forbidden by the model (edge redundant): 4; twin not run: 36; twin race/open: 10
+rel:cbar	twin not run: 14; twin race/open: 1
+rel:cbar @ cluster	twin not run: 14; twin race/open: 1
+
+## Strictly calibrated programs
+

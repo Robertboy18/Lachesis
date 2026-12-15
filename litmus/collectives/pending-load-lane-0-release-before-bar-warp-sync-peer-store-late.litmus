@@ -1,0 +1,21 @@
+name Lane 0's st.release.gpu of a flag before its bar.warp.sync; lane 1's ld.relaxed.gpu of d, then bar.warp.sync; the peer CTA acquires the flag and stores d: lane 1's load returns the peer's store (T1147 row 2)
+records T1147 (test-b.cu); hardware/index/collectives-relays.md:14; br2
+status HW+ · B H A: late in every check (73,408 of 73,408 per round, B300). PTX: nothing orders lane 1's load before lane 0's release, which precedes the meet
+note T1147's harness: a producer warp whose lane 0 (the leader) and lanes 1-31 (readers, 32 probe loads each) reach their first bar.warp.sync at different sites, then a common bar.warp.sync and the readers' sinks; the consumer CTA acquires the flag and stores to the probed words. Here lane 1 is the only reader, with one probe load, the mask is 0x3 for the two lanes (0xffffffff in the record), and the common meet and sinks after the outcome's accesses are dropped; the leader's clock span is dropped (the special register %clock is refused by name).
+expect allowed
+grid 2
+block 2
+decl .global .u32 d;
+decl .global .align 128 .u32 f;
+decl .global .align 128 .u32 g;
+thread 0 0
+  st.release.gpu.global.u32 [f], 1;
+  bar.warp.sync 0x3;
+thread 0 1
+  ld.relaxed.gpu.global.u32 %r1, [d];
+  bar.warp.sync 0x3;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [f];
+  st.relaxed.gpu.global.u32 [d], 1;
+reads 1 1
+reads 2 1

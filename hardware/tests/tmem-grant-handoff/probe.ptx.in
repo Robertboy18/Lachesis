@@ -1,0 +1,180 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+#define ALLOC tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32
+#define FREE tcgen05.dealloc.cta_group::1.sync.aligned.b32
+#define PERMIT tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned
+#if MODE == 2
+#define SEND mbarrier.arrive.release.cta.shared::cta.b64
+#define RECV mbarrier.try_wait.parity.acquire.cta.shared::cta.b64
+#else
+#define SEND mbarrier.arrive.relaxed.cta.shared::cta.b64
+#define RECV mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64
+#endif
+
+.extern .shared .align 16 .b8 dynamic[];
+
+.visible .entry probe(.param .u64 out, .param .u64 payload, .param .u64 arena)
+.reqntid 64
+{
+    .reg .pred leader, observer, warp0, owner, requester, useful, ready, retry, stable, released;
+    .reg .b32 tid, rank, sm, current, role, base, from, first, second, count, state, setup, result_flag, old, word, one, zero;
+    .reg .b64 result, slots, start, now, elapsed;
+    .shared .align 4 .b32 role_word, setup_word, addr_word, addr_duplicate;
+    .shared .align 8 .b64 handoff_word;
+
+    mov.u32 tid, %tid.x;
+    mov.u32 rank, %ctaid.x;
+    mov.u32 sm, %smid;
+    mov.u32 word, handoff_word;
+    mov.u32 one, 1;
+    mov.u32 zero, 0;
+    setp.lt.u32 useful, sm, 4096;
+    @!useful bra leave;
+    setp.eq.u32 leader, tid, 0;
+    setp.eq.u32 observer, tid, 32;
+    setp.lt.u32 warp0, tid, 32;
+    ld.param.u64 result, [out];
+    cvta.to.global.u64 result, result;
+    mad.wide.u32 result, rank, 16, result;
+    ld.param.u64 slots, [arena];
+    cvta.to.global.u64 slots, slots;
+    mad.wide.u32 slots, sm, 16, slots;
+    @leader st.volatile.shared.u32 [dynamic], sm;
+    @leader atom.relaxed.gpu.global.add.u32 role, [slots], 1;
+    @leader st.shared.u32 [role_word], role;
+    @leader mbarrier.init.shared::cta.b64 [word], 1;
+    bar.sync 0;
+    ld.shared.u32 role, [role_word];
+    setp.eq.u32 owner, role, 0;
+    setp.eq.u32 requester, role, 1;
+    @owner bra holder;
+    @requester bra receiver;
+    @leader st.global.u32 [result], role;
+    bra leave;
+
+holder:
+    @!warp0 bra holder_join;
+    ALLOC [addr_word], 512;
+    ld.volatile.shared.u32 base, [addr_word];
+    @leader st.volatile.shared.u32 [addr_duplicate], base;
+    PERMIT;
+holder_join:
+    bar.sync 1;
+    @!leader bra holder_release_join;
+    st.release.gpu.global.u32 [slots+4], one;
+    mov.u64 start, %globaltimer;
+holder_wait:
+    ld.acquire.gpu.global.u32 count, [slots+8];
+    setp.eq.u32 ready, count, 1;
+    @ready bra hold_window;
+    mov.u64 now, %globaltimer;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 retry, elapsed, 1000000;
+    @retry bra holder_wait;
+    bra mark_release;
+hold_window:
+    mov.u64 start, %globaltimer;
+hold_loop:
+    mov.u64 now, %globaltimer;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 retry, elapsed, HOLD_NS;
+    @retry bra hold_loop;
+mark_release:
+    atom.acq_rel.gpu.global.exch.b32 old, [slots+4], 2;
+    mov.u32 current, %smid;
+    setp.eq.u32 stable, current, sm;
+    selp.u32 current, sm, 0xffffffff, stable;
+    st.global.u32 [result], zero;
+    st.global.u32 [result+4], count;
+    st.global.u32 [result+8], old;
+    st.global.u32 [result+12], current;
+    st.volatile.shared.u32 [setup_word], old;
+holder_release_join:
+    bar.sync 2;
+    @!warp0 bra leave;
+    ld.volatile.shared.u32 old, [setup_word];
+    setp.eq.u32 released, old, 1;
+    mov.u32 first, addr_word;
+    mov.u32 second, addr_duplicate;
+    selp.u32 from, first, second, released;
+    ld.volatile.shared.u32 base, [from];
+    FREE base, 512;
+    bra leave;
+
+receiver:
+    @!leader bra receiver_join;
+    mov.u64 start, %globaltimer;
+wait_holder:
+    ld.acquire.gpu.global.u32 state, [slots+4];
+    setp.eq.u32 ready, state, 1;
+    @ready bra acknowledge;
+    mov.u64 now, %globaltimer;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 retry, elapsed, 1000000;
+    @retry bra wait_holder;
+    bra receiver_setup;
+acknowledge:
+    st.release.gpu.global.u32 [slots+8], one;
+receiver_setup:
+    selp.u32 setup, 1, 0, ready;
+    st.shared.u32 [setup_word], setup;
+receiver_join:
+    bar.sync 3;
+    ld.shared.u32 setup, [setup_word];
+    setp.eq.u32 ready, setup, 1;
+    @!ready bra no_pair;
+    @!warp0 bra receive;
+#if MODE == 1
+    @leader SEND _, [word];
+#endif
+    ALLOC [addr_word], 512;
+#if MODE == 2
+    tcgen05.fence::before_thread_sync;
+#endif
+#if MODE != 1
+    @leader SEND _, [word];
+#endif
+    ld.volatile.shared.u32 base, [addr_word];
+    PERMIT;
+    bra release_join;
+
+receive:
+    @!observer bra release_join;
+    mov.u32 state, 0;
+    mov.u64 start, %globaltimer;
+wait_handoff:
+    RECV ready, [word], 0, 0;
+    @ready bra sample;
+    mov.u64 now, %globaltimer;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 retry, elapsed, 1000000;
+    @retry bra wait_handoff;
+    bra record;
+sample:
+    tcgen05.fence::after_thread_sync;
+    atom.acq_rel.gpu.global.add.u32 state, [slots+4], 0;
+    mov.u32 current, %smid;
+    setp.eq.u32 stable, current, sm;
+    @!stable mov.u32 state, 0xffffffff;
+record:
+    selp.u32 result_flag, 1, 0, ready;
+    st.global.u32 [result], one;
+    st.global.u32 [result+4], setup;
+    st.global.u32 [result+8], result_flag;
+    st.global.u32 [result+12], state;
+release_join:
+    bar.sync 4;
+    @!warp0 bra leave;
+    FREE base, 512;
+    bra leave;
+
+no_pair:
+    @leader st.global.u32 [result], one;
+    @leader st.global.u32 [result+4], zero;
+    @leader st.global.u32 [result+8], zero;
+    @leader st.global.u32 [result+12], zero;
+leave:
+    ret;
+}

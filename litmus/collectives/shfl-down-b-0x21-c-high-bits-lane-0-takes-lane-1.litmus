@@ -1,0 +1,30 @@
+name shfl.sync.down.b32 with b = 0x21 and c = 0xffffe0e1 (ignored high bits set: bval 1, clamp 1, segmask 0) over lanes 0 and 1: lane 0 takes lane 1's value with p true; lane 1's j = 2 is past the clamp, so it keeps its own with p false
+records T1164; hardware/index/collectives-warp.md:7; L2197 L2203 L2212 L2213 DSS3571 DSS3587
+status HW+ · B A H: PTX's source lane and predicate in all 2,097,152 cases per mode with the ignored high bits of b and c set and clear (ignored_bit_mismatch=0). PTX: bval = b[4:0], cval = c[4:0], segmask = c[12:8]; .down computes j = lane + bval, pval = (j <= maxLane) (S:17365-17388)
+note The record runs a full warp with membermask 0xffffffff and random a, b and c per case, b and c in registers (run-time operands); here two lanes, mask 0x3, one case whose sources stay inside the mask, b and c moved into registers. Each lane stores its d and its predicate (selp 1/0) to its own words.
+expect allowed
+block 2
+decl .global .u32 d0;
+decl .global .u32 p0;
+decl .global .u32 d1;
+decl .global .u32 p1;
+thread 0 0
+  mov.u32 %r1, 0xa0;
+  mov.u32 %r4, 0x21;
+  mov.u32 %r5, 0xffffe0e1;
+  shfl.sync.down.b32 %r2|%p1, %r1, %r4, %r5, 0x3;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [d0], %r2;
+  st.global.u32 [p0], %r3;
+thread 0 1
+  mov.u32 %r1, 0xa1;
+  mov.u32 %r4, 0x21;
+  mov.u32 %r5, 0xffffe0e1;
+  shfl.sync.down.b32 %r2|%p1, %r1, %r4, %r5, 0x3;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [d1], %r2;
+  st.global.u32 [p1], %r3;
+final d0 = 0xa1
+final p0 = 1
+final d1 = 0xa1
+final p1 = 0

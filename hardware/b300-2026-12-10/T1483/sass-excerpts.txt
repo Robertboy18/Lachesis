@@ -1,0 +1,90 @@
+== ptxas 13.3, fr_cta_s_f1 (question), probe<(int)1, (bool)1, (int)1, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0d80*/ ST.E [R6], R9 ;
+ /*0d90*/ MEMBAR.ALL.CTA ;
+ /*0da0*/ MEMBAR.ALL.GPU ;
+ /*0db0*/ ERRBAR;
+ /*0dc0*/ CGAERRBAR ;
+ /*0dd0*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R10+URZ], RZ ;
+ /*0810*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R21+URZ], R0 ;
+ /*0820*/ @P0 CCTL.IVALL ;
+== ptxas 13.3, fr_clu_s_f1 (control), probe<(int)1, (bool)0, (int)1, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0d80*/ ST.E [R6], R9 ;
+ /*0d90*/ MEMBAR.ALL.CTA ;
+ /*0da0*/ MEMBAR.ALL.GPU ;
+ /*0db0*/ ERRBAR;
+ /*0dc0*/ CGAERRBAR ;
+ /*0dd0*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R10+URZ], RZ ;
+ /*0810*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R21+URZ], R0 ;
+ /*0820*/ @P0 CCTL.IVALL ;
+== ptxas 13.3, fn_cta_s_f1 (calibration), probe<(int)0, (bool)1, (int)1, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0d70*/ ST.E [R6], R9 ;
+ /*0d80*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ ;
+ /*0810*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R21+URZ], R0 ;
+ /*0820*/ @P0 CCTL.IVALL ;
+== ptxas 13.3, fx_cta_a_f1 (question, restricted fence), probe<(int)3, (bool)1, (int)2, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0d20*/ STS [UR4+0x10], R0 ;
+ /*0d30*/ MEMBAR.ALL.CTA ;
+ /*0d40*/ FENCE.VIEW.ASYNC.S ;
+ /*0d50*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R6+URZ], RZ ;
+ /*0800*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R9+URZ], R8 ;
+ /*0810*/ @P0 CCTL.IVALL ;
+== ptxas 12.9, fr_cta_s_f1 (question), probe<(int)1, (bool)1, (int)1, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0cf0*/ ST.E [R6], R9 ;
+ /*0d00*/ MEMBAR.ALL.CTA;
+ /*0d10*/ MEMBAR.ALL.GPU ;
+ /*0d20*/ ERRBAR;
+ /*0d30*/ CGAERRBAR ;
+ /*0d40*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R10+URZ], RZ ;
+ /*07c0*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R0 ;
+ /*07d0*/ @P0 CCTL.IVALL ;
+== ptxas 12.9, fr_clu_s_f1 (control), probe<(int)1, (bool)0, (int)1, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0cf0*/ ST.E [R6], R9 ;
+ /*0d00*/ MEMBAR.ALL.CTA;
+ /*0d10*/ MEMBAR.ALL.GPU ;
+ /*0d20*/ ERRBAR;
+ /*0d30*/ CGAERRBAR ;
+ /*0d40*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R10+URZ], RZ ;
+ /*07c0*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R0 ;
+ /*07d0*/ @P0 CCTL.IVALL ;
+== ptxas 12.9, fn_cta_s_f1 (calibration), probe<(int)0, (bool)1, (int)1, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0ce0*/ ST.E [R4], R9 ;
+ /*0cf0*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ ;
+ /*07c0*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R0 ;
+ /*07d0*/ @P0 CCTL.IVALL ;
+== ptxas 12.9, fx_cta_a_f1 (question, restricted fence), probe<(int)3, (bool)1, (int)2, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0ce0*/ STS [R7+0x10], R6 ;
+ /*0cf0*/ MEMBAR.ALL.CTA ;
+ /*0d00*/ FENCE.VIEW.ASYNC.S ;
+ /*0d10*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R10+URZ], RZ ;
+ /*07d0*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R6 ;
+ /*07e0*/ @P0 CCTL.IVALL ;
+== driver JIT (620.70.10), fr_cta_s_f1 (question), probe<(int)1, (bool)1, (int)1, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0e30*/ ST.E [R6], R11 ;
+ /*0e40*/ MEMBAR.ALL.CTA ;
+ /*0e50*/ MEMBAR.ALL.GPU ;
+ /*0e60*/ ERRBAR;
+ /*0e70*/ CGAERRBAR ;
+ /*0e80*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R0+URZ], RZ ;
+ /*0890*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R0 ;
+ /*08a0*/ @P0 CCTL.IVALL ;
+== driver JIT (620.70.10), fr_clu_s_f1 (control), probe<(int)1, (bool)0, (int)1, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0e30*/ ST.E [R6], R11 ;
+ /*0e40*/ MEMBAR.ALL.CTA ;
+ /*0e50*/ MEMBAR.ALL.GPU ;
+ /*0e60*/ ERRBAR;
+ /*0e70*/ CGAERRBAR ;
+ /*0e80*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R0+URZ], RZ ;
+ /*0890*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R0 ;
+ /*08a0*/ @P0 CCTL.IVALL ;
+== driver JIT (620.70.10), fn_cta_s_f1 (calibration), probe<(int)0, (bool)1, (int)1, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0e20*/ ST.E [R6], R9 ;
+ /*0e30*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R0+URZ], RZ ;
+ /*0890*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R0 ;
+ /*08a0*/ @P0 CCTL.IVALL ;
+== driver JIT (620.70.10), fx_cta_a_f1 (question, restricted fence), probe<(int)3, (bool)1, (int)2, (int)1>: A's data store through its arrive on FULL; C's acquiring waits (TRYWAIT, then CCTL.IVALL); encodings dropped
+ /*0e30*/ STS [UR4+0x10], R6 ;
+ /*0e40*/ MEMBAR.ALL.CTA ;
+ /*0e50*/ FENCE.VIEW.ASYNC.S ;
+ /*0e60*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R0+URZ], RZ ;
+ /*08a0*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R9+URZ], R8 ;
+ /*08b0*/ @P0 CCTL.IVALL ;

@@ -1,0 +1,15 @@
+name One thread allocates all 512 columns, frees them, then (after tcgen05.fence::after_thread_sync) stores to column 0: a store to a cell no allocation holds
+records PTX S:38650-38652 ("The Tensor Memory must be allocated by a single warp in a CTA"), S:41452-41455 (tcgen05.dealloc deallocates the Tensor Memory taddr points to); no hardware record (hardware/index/tcgen05-dealloc.md: no test stores to freed columns)
+status PTX undefined
+note The free turns the cells unheld (`Upd.eval`'s free arm, `Val.unheld`), and the store's plain write right after it in coherence is `Invalid`. The after-fence orders the free before the store, so the program is bad by Invalid alone, not by a race. Wrong reading separated: a free leaving the cells as they were (the allocator's bits alone), under which the program is clean. Companion of st-outside-allocation (no allocation at all).
+expect bad
+block 1
+local .shared .align 4 .b32 a;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 512;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 0, 512;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 7;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;

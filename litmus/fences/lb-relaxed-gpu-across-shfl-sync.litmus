@@ -1,0 +1,21 @@
+name Cross-CTA relaxed.gpu load buffering across shfl.sync.idx.b32: both loads can read 1
+records T122 T124; hardware/index/fences.md:5; PTX S:7506-7533, S:17324-17326
+status HW+ · B A H (T122 Part A/B: warp passes shfl.sync.idx with earlier global load outstanding and cross-SM load buffering (1, 1) observed)
+note Missing shfl.sync sibling of fences/lb-relaxed-gpu-across-bar-warp-sync from T122: two one-thread CTAs each run ld.relaxed.gpu.global.u32, shfl.sync.idx.b32, then an independent st.relaxed.gpu.global.u32. Simplified as memory/lb-relaxed-gpu-store-from-shfl: T122's whole warp shuffles with mask 0xffffffff from lane 1 (test.cu:52); here the one launched lane shuffles from itself with mask 0x1, and the record's stress warps and pacing are omitted.
+expect allowed
+grid 2
+block 1
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  mov.u32 %r2, 7;
+  shfl.sync.idx.b32 %r3, %r2, 0, 0x1f, 0x1;
+  st.relaxed.gpu.global.u32 [y], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [y];
+  mov.u32 %r2, 7;
+  shfl.sync.idx.b32 %r3, %r2, 0, 0x1f, 0x1;
+  st.relaxed.gpu.global.u32 [x], 1;
+reads 0 1
+reads 1 1

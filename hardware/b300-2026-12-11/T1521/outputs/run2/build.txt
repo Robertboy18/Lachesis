@@ -1,0 +1,88 @@
+== test 12.9: nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a -o test-12.9 test.cu -lcuda
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+== probe 12.9: ptxas -arch=sm_103a probe.ptx
+ptxas probe.ptx, line 9; error   : Number of threads participating in barrier must be in multiple of warp size
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+== probe-ok 12.9: ptxas -arch=sm_103a probe-ok.ptx
+exit 0
+		Function : c_reg
+        /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+		Function : c96_maxntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+		Function : c96_reqntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+== test 13.0: nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a -o test-13.0 test.cu -lcuda
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+== probe 13.0: ptxas -arch=sm_103a probe.ptx
+ptxas probe.ptx, line 9; error   : Number of threads participating in barrier must be in multiple of warp size
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+== probe-ok 13.0: ptxas -arch=sm_103a probe-ok.ptx
+exit 0
+		Function : c_reg
+        /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+		Function : c96_maxntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+		Function : c96_reqntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+== test 13.1: nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a -o test-13.1 test.cu -lcuda
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+== probe 13.1: ptxas -arch=sm_103a probe.ptx
+ptxas probe.ptx, line 9; error   : Number of threads participating in barrier must be in multiple of warp size
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+== probe-ok 13.1: ptxas -arch=sm_103a probe-ok.ptx
+exit 0
+		Function : c_reg
+        /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+		Function : c96_maxntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+		Function : c96_reqntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+== test 13.2: nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a -o test-13.2 test.cu -lcuda
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+== probe 13.2: ptxas -arch=sm_103a probe.ptx
+ptxas probe.ptx, line 9; error   : Number of threads participating in barrier must be in multiple of warp size
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+== probe-ok 13.2: ptxas -arch=sm_103a probe-ok.ptx
+exit 0
+		Function : c_reg
+        /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+		Function : c96_maxntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+		Function : c96_reqntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+== test 13.3: nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a -o test-13.3 test.cu -lcuda
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+== probe 13.3: ptxas -arch=sm_103a probe.ptx
+ptxas probe.ptx, line 9; error   : Number of threads participating in barrier must be in multiple of warp size
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+== probe-ok 13.3: ptxas -arch=sm_103a probe-ok.ptx
+exit 0
+		Function : c_reg
+        /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+		Function : c96_maxntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+		Function : c96_reqntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+== test jit: nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=compute_103a -o test-jit test.cu -lcuda
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0

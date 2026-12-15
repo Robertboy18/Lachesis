@@ -1,0 +1,650 @@
+T1520 SASS excerpts (cuobjdump -sass of run 2's binaries; every kernel and build, the JIT's included, is summarized in
+outputs/run2/audit.txt, and run 1's in outputs/run1/audit.txt). Per kernel, from the measured LDTM (the first LDTM.xW
+with a write scoreboard, address without offset; the queued loads just before it are marked) to the first instruction
+waiting on its scoreboard (wait=SBn, or a DEPBAR on it). Each instruction's control bits: wr = the scoreboard it sets,
+rd = its read scoreboard, wait = the scoreboards it waits on; "..." elides instructions in between. A question
+instruction after the first wait (the xw rows' STS before 13.3) is in audit.txt with its address. In the pmov rows
+ptxas compiles each predicated mov to a SEL of the new value and the loaded register, which reads the load's result (a
+true dependency), most into another register: pmov_x64_q0, LDTM.x64 R8 (R8-R71): SEL R7, R104, R8, P3; SEL R77, R104,
+R24, P3; SEL R73, R104, R15, P3; SEL R75, R104, R39, P3; SEL R79, R104, R48, P3; SEL R81, R104, R71, P3 (12.9, 13.3
+and the JIT alike); pmov_x32_q0, LDTM.x32 R4: SEL R69, R132, R4; SEL R11, R132, R11; SEL R71, R132, R20; SEL R73, R132,
+R35. audit.txt's `dest` is the first write into the load's registers, whatever writes it (in pmov_x32_q2 and
+pmov_x64_q0 a counter in a reused register, SEL R5, RZ, 0x1, !P6 or SEL R24, RZ, 0x1, P4).
+Kernels: k<row, W, QL> as <row>_x<W>_q<QL> (the _m4, _s16, _xm variants share their kernel); probe_pN: probe.cu's p<N>.
+
+test-12.9 st_x32_q0
+    2ee0  LDTM.x32 R4, tmem[UR14]                                        wr=SB2 rd=- wait=SB2,SB3,SB4,SB5
+    2ef0  STTM.x32 tmem[UR14], R164                                      wr=- rd=- wait=SB0
+    2f00  NOP                                                            wr=- rd=- wait=-
+    2f10  FENCE.VIEW.ASYNC.T                                             wr=SB0 rd=- wait=SB2
+test-12.9 st_x32_q2
+    2f90  LDTM.x32 R68, tmem[UR14+0x80]                                  wr=- rd=- wait=SB2   (queued)
+    2fa0  LDTM.x32 R36, tmem[UR14+0xa0]                                  wr=- rd=- wait=-   (queued)
+    2fb0  LDTM.x32 R4, tmem[UR14]                                        wr=SB2 rd=- wait=SB3,SB4,SB5
+    2fc0  STTM.x32 tmem[UR14], R164                                      wr=- rd=- wait=SB0
+    2fd0  NOP                                                            wr=- rd=- wait=-
+    2fe0  FENCE.VIEW.ASYNC.T                                             wr=SB0 rd=- wait=SB2
+test-12.9 st_x64_q0
+    32e0  LDTM.x64 R8, tmem[UR14]                                        wr=SB1 rd=- wait=SB1,SB2,SB3,SB4,SB5
+    32f0  STTM.x64 tmem[UR14], R72                                       wr=- rd=- wait=SB0
+    3300  NOP                                                            wr=- rd=- wait=-
+    3310  FENCE.VIEW.ASYNC.T                                             wr=SB0 rd=- wait=SB1
+test-12.9 st_x64_q2
+    3390  LDTM.x32 R168, tmem[UR14+0x80]                                 wr=- rd=- wait=SB2   (queued)
+    33a0  LDTM.x32 R136, tmem[UR14+0xa0]                                 wr=- rd=- wait=-   (queued)
+    33b0  LDTM.x64 R8, tmem[UR14]                                        wr=SB1 rd=- wait=SB1,SB3,SB4,SB5
+    33c0  STTM.x64 tmem[UR14], R72                                       wr=- rd=- wait=SB0
+    33d0  NOP                                                            wr=- rd=- wait=-
+    33e0  FENCE.VIEW.ASYNC.T                                             wr=SB0 rd=- wait=SB1
+test-12.9 addr_x32_q0
+    3190  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=SB0,SB3,SB4,SB5
+    31a0  @UP1 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    31b0  NOP                                                            wr=- rd=- wait=-
+    31c0  ISETP.NE.AND P6, PT, R4, R100, PT                              wr=- rd=- wait=SB0
+test-12.9 addr_x32_q2
+    3260  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=SB0,SB3,SB4,SB5
+    3270  @UP1 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    3280  NOP                                                            wr=- rd=- wait=-
+    3290  ISETP.NE.AND P4, PT, R5.reuse, R100.reuse, PT                  wr=- rd=- wait=SB0
+test-12.9 addr_x64_q0
+    3790  LDTM.x64 R72, tmem[UR4]                                        wr=SB0 rd=- wait=SB0
+    37a0  @UP1 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    37b0  NOP                                                            wr=- rd=- wait=-
+    37c0  ISETP.NE.AND P4, PT, R73.reuse, R4.reuse, PT                   wr=- rd=- wait=SB0
+test-12.9 addr_x64_q2
+    3860  LDTM.x64 R72, tmem[UR4]                                        wr=SB0 rd=- wait=-
+    3870  @UP1 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    3880  NOP                                                            wr=- rd=- wait=-
+    3890  ISETP.NE.AND P5, PT, R72, R4.reuse, PT                         wr=- rd=- wait=SB0
+test-12.9 pmov_x32_q0
+    2eb0  LDTM.x32 R4, tmem[UR14]                                        wr=SB0 rd=- wait=SB0,SB2,SB3,SB4,SB5
+    2ec0  LDCU UR4, c[0x0][0x38c]                                        wr=SB2 rd=- wait=-
+    2ed0  LOP3.LUT R132, R132, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=-
+    2ee0  NOP                                                            wr=- rd=- wait=-
+    2ef0  NOP                                                            wr=- rd=- wait=SB0
+test-12.9 pmov_x32_q2
+    2f60  LDTM.x32 R68, tmem[UR14+0x80]                                  wr=- rd=- wait=SB2   (queued)
+    2f70  LDTM.x32 R36, tmem[UR14+0xa0]                                  wr=- rd=- wait=-   (queued)
+    2f80  LDTM.x32 R4, tmem[UR14]                                        wr=SB0 rd=- wait=SB0,SB3,SB4,SB5
+    2f90  LDCU UR4, c[0x0][0x38c]                                        wr=SB2 rd=- wait=-
+    2fa0  LOP3.LUT R132, R132, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=-
+    2fb0  NOP                                                            wr=- rd=- wait=-
+    2fc0  NOP                                                            wr=- rd=- wait=SB0
+test-12.9 pmov_x64_q0
+    32b0  LDTM.x64 R8, tmem[UR14]                                        wr=SB0 rd=- wait=SB0,SB1,SB2,SB3,SB4
+    32c0  LDCU UR4, c[0x0][0x38c]                                        wr=SB1 rd=- wait=-
+    32d0  LOP3.LUT R104, R104, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=-
+    32e0  NOP                                                            wr=- rd=- wait=-
+    32f0  NOP                                                            wr=- rd=- wait=SB0
+test-12.9 pmov_x64_q2
+    3380  LDTM.x32 R108, tmem[UR14+0x80]                                 wr=- rd=- wait=SB1   (queued)
+    3390  LDTM.x32 R72, tmem[UR14+0xa0]                                  wr=- rd=- wait=-   (queued)
+    33a0  LDTM.x64 R8, tmem[UR14]                                        wr=SB0 rd=- wait=SB0,SB2,SB3,SB4
+    33b0  LDCU UR4, c[0x0][0x38c]                                        wr=SB1 rd=- wait=-
+    33c0  LOP3.LUT R104, R104, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=-
+    33d0  NOP                                                            wr=- rd=- wait=-
+    33e0  NOP                                                            wr=- rd=- wait=SB0
+test-12.9 xw_x32_q0
+    35d0  LDTM.x32 R4, tmem[UR14]                                        wr=SB0 rd=- wait=SB0,SB3,SB4,SB5
+    35e0  S2R R39, SR_CgaCtaId                                           wr=SB2 rd=- wait=SB2
+    35f0  LDCU UR4, c[0x0][0x398]                                        wr=SB3 rd=- wait=-
+    3600  LOP3.LUT R37, R132, 0x80000000, RZ, 0xfc, !PT                  wr=- rd=- wait=-
+    3610  VIADD R173, R173, 0x1                                          wr=- rd=- wait=-
+    3620  MOV R36, 0x400                                                 wr=- rd=- wait=-
+    3630  ISETP.NE.AND P0, PT, RZ, UR4, PT                               wr=- rd=- wait=SB3
+    ...
+    3650  ISETP.NE.AND P1, PT, R4, R100, PT                              wr=- rd=- wait=SB0
+test-12.9 xw_x32_q2
+    3650  LDTM.x32 R68, tmem[UR14+0x80]                                  wr=- rd=- wait=SB3   (queued)
+    3660  LDTM.x32 R36, tmem[UR14+0xa0]                                  wr=- rd=- wait=SB0,SB2   (queued)
+    3670  LDTM.x32 R4, tmem[UR14]                                        wr=SB0 rd=- wait=SB4,SB5
+    3680  ISETP.NE.AND P0, PT, RZ, UR4, PT                               wr=- rd=- wait=-
+    3690  ISETP.NE.AND P3, PT, R5, R100.reuse, PT                        wr=- rd=- wait=SB0
+test-12.9 xw_x64_q0
+    3c00  LDTM.x64 R8, tmem[UR14]                                        wr=SB1 rd=- wait=SB2,SB3,SB4,SB5
+    3c10  ISETP.NE.AND P0, PT, RZ, UR4, PT                               wr=- rd=- wait=-
+    3c20  UMOV UR4, 0x10000                                              wr=- rd=- wait=-
+    3c30  SEL R5, R5, RZ, !P0                                            wr=- rd=- wait=-
+    3c40  ISETP.NE.AND P0, PT, R8.reuse, R5.reuse, PT                    wr=- rd=- wait=SB1
+test-12.9 xw_x64_q2
+    3c50  LDTM.x32 R108, tmem[UR14+0x80]                                 wr=- rd=- wait=SB1   (queued)
+    3c60  LDTM.x32 R72, tmem[UR14+0xa0]                                  wr=- rd=- wait=-   (queued)
+    3c70  LDTM.x64 R8, tmem[UR14]                                        wr=SB1 rd=- wait=SB2,SB3,SB4,SB5
+    3c80  MOV R105, 0x400                                                wr=- rd=- wait=-
+    3c90  ISETP.NE.AND P0, PT, RZ, UR4, PT                               wr=- rd=- wait=-
+    3ca0  SEL R5, R5, RZ, !P0                                            wr=- rd=- wait=-
+    3cb0  ISETP.NE.AND P5, PT, R8, R4.reuse, PT                          wr=- rd=- wait=SB1
+test-12.9 xwr_x32_q0
+    3670  LDTM.x32 R4, tmem[UR14]                                        wr=SB0 rd=- wait=-
+    3680  STS [R41+0x80], R132                                           wr=- rd=- wait=-
+    3690  LDS R39, [R41+0x80]                                            wr=SB2 rd=- wait=SB2
+    36a0  NOP                                                            wr=- rd=- wait=-
+    36b0  NOP                                                            wr=- rd=- wait=SB0
+test-12.9 xwr_x32_q2
+    3660  LDTM.x32 R68, tmem[UR14+0x80]                                  wr=- rd=- wait=-   (queued)
+    3670  LDTM.x32 R36, tmem[UR14+0xa0]                                  wr=- rd=- wait=SB2   (queued)
+    36a0  LDTM.x32 R4, tmem[UR14]                                        wr=SB0 rd=- wait=-
+    36b0  STS [R109+0x80], R132                                          wr=- rd=- wait=-
+    36c0  LDS R135, [R109+0x80]                                          wr=SB1 rd=- wait=-
+    36d0  NOP                                                            wr=- rd=- wait=-
+    36e0  NOP                                                            wr=- rd=- wait=SB0
+test-12.9 xwr_x64_q0
+    3c00  LDTM.x64 R8, tmem[UR14]                                        wr=SB2 rd=- wait=SB2,SB3,SB4,SB5
+    3c10  ISETP.NE.AND P0, PT, RZ, UR4, PT                               wr=- rd=- wait=SB1
+    3c20  UMOV UR4, 0x10000                                              wr=- rd=- wait=-
+    3c30  LEA R7, R5, R72, 0x18                                          wr=- rd=- wait=SB0
+    3c40  LOP3.LUT R5, R104, 0x80000000, RZ, 0xfc, !PT                   wr=- rd=- wait=-
+    3c50  STS [R7+0x80], R104                                            wr=- rd=- wait=-
+    3c60  SEL R5, R5, RZ, !P0                                            wr=- rd=- wait=-
+    ...
+    3c90  NOP                                                            wr=- rd=- wait=SB2
+test-12.9 xwr_x64_q2
+    3c60  LDTM.x32 R108, tmem[UR14+0x80]                                 wr=- rd=- wait=-   (queued)
+    3c70  LDTM.x32 R72, tmem[UR14+0xa0]                                  wr=- rd=- wait=-   (queued)
+    3c80  LDTM.x64 R8, tmem[UR14]                                        wr=SB2 rd=- wait=SB2,SB3,SB4,SB5
+    3c90  VIADD R149, R149, 0x1                                          wr=- rd=- wait=-
+    3ca0  ISETP.NE.AND P0, PT, RZ, UR4, PT                               wr=- rd=- wait=SB1
+    3cb0  SEL R5, R5, RZ, !P0                                            wr=- rd=- wait=-
+    3cc0  LEA R7, R6, R105, 0x18                                         wr=- rd=- wait=SB0
+    3cd0  STS [R7+0x80], R104                                            wr=- rd=- wait=-
+    3ce0  LDS R107, [R7+0x80]                                            wr=SB0 rd=- wait=-
+    ...
+    3d00  NOP                                                            wr=- rd=- wait=SB2
+
+test-13.3 st_x32_q0
+    2ed0  LDTM.x32 R4, tmem[UR15]                                        wr=SB4 rd=- wait=SB4,SB5
+    2ee0  STTM.x32 tmem[UR15], R164                                      wr=- rd=- wait=-
+    2ef0  NOP                                                            wr=- rd=- wait=-
+    2f00  FENCE.VIEW.ASYNC.T                                             wr=SB4 rd=- wait=SB4
+test-13.3 st_x32_q2
+    2f70  LDTM.x32 R68, tmem[UR14+0x80]                                  wr=- rd=- wait=SB2   (queued)
+    2f80  LDTM.x32 R36, tmem[UR14+0xa0]                                  wr=- rd=- wait=SB3   (queued)
+    2f90  LDTM.x32 R4, tmem[UR14]                                        wr=SB2 rd=- wait=SB4,SB5
+    2fa0  STTM.x32 tmem[UR14], R164                                      wr=- rd=- wait=-
+    2fb0  NOP                                                            wr=- rd=- wait=-
+    2fc0  FENCE.VIEW.ASYNC.T                                             wr=SB2 rd=- wait=SB2
+test-13.3 st_x64_q0
+    32d0  LDTM.x64 R8, tmem[UR15]                                        wr=SB1 rd=- wait=SB1,SB3,SB4,SB5
+    32e0  STTM.x64 tmem[UR15], R72                                       wr=- rd=- wait=-
+    32f0  NOP                                                            wr=- rd=- wait=-
+    3300  FENCE.VIEW.ASYNC.T                                             wr=SB1 rd=- wait=SB1
+test-13.3 st_x64_q2
+    3370  LDTM.x32 R168, tmem[UR14+0x80]                                 wr=- rd=- wait=SB0   (queued)
+    3380  LDTM.x32 R136, tmem[UR14+0xa0]                                 wr=- rd=- wait=SB2   (queued)
+    3390  LDTM.x64 R8, tmem[UR14]                                        wr=SB0 rd=- wait=SB1,SB3,SB4,SB5
+    33a0  STTM.x64 tmem[UR14], R72                                       wr=- rd=- wait=-
+    33b0  NOP                                                            wr=- rd=- wait=-
+    33c0  FENCE.VIEW.ASYNC.T                                             wr=SB0 rd=- wait=SB0
+test-13.3 addr_x32_q0
+    3140  LDTM.x32 R4, tmem[UR4]                                         wr=SB4 rd=- wait=-
+    3150  @UP0 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    3160  NOP                                                            wr=- rd=- wait=-
+    3170  ISETP.NE.U32.AND P5, PT, R4.reuse, R100.reuse, PT              wr=- rd=- wait=SB4
+test-13.3 addr_x32_q2
+    31c0  LDTM.x32 R68, tmem[UR14+0x80]                                  wr=- rd=- wait=SB2   (queued)
+    31d0  LDTM.x32 R36, tmem[UR14+0xa0]                                  wr=- rd=- wait=SB3   (queued)
+    3200  LDTM.x32 R4, tmem[UR4]                                         wr=SB2 rd=- wait=-
+    3210  @UP0 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    3220  NOP                                                            wr=- rd=- wait=-
+    3230  ISETP.NE.U32.AND P4, PT, R5.reuse, R100.reuse, PT              wr=- rd=- wait=SB2
+test-13.3 addr_x64_q0
+    3740  LDTM.x64 R72, tmem[UR4]                                        wr=SB0 rd=- wait=SB1,SB3
+    3750  @UP0 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    3760  NOP                                                            wr=- rd=- wait=-
+    3770  ISETP.NE.U32.AND P4, PT, R73.reuse, R4.reuse, PT               wr=- rd=- wait=SB0
+test-13.3 addr_x64_q2
+    37c0  LDTM.x32 R136, tmem[UR14+0x80]                                 wr=- rd=- wait=SB0   (queued)
+    37d0  LDTM.x32 R8, tmem[UR14+0xa0]                                   wr=- rd=- wait=SB4,SB5   (queued)
+    3800  LDTM.x64 R72, tmem[UR4]                                        wr=SB0 rd=- wait=SB3
+    3810  @UP0 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    3820  NOP                                                            wr=- rd=- wait=-
+    3830  ISETP.NE.U32.AND P1, PT, R73, R4.reuse, PT                     wr=- rd=- wait=SB0
+test-13.3 pmov_x32_q0
+    2ea0  LDTM.x32 R4, tmem[UR15]                                        wr=SB4 rd=- wait=SB4,SB5
+    2eb0  LDCU UR4, c[0x0][0x38c]                                        wr=SB5 rd=- wait=-
+    2ec0  LOP3.LUT R132, R132, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=SB0
+    2ed0  NOP                                                            wr=- rd=- wait=-
+    2ee0  NOP                                                            wr=- rd=- wait=SB4
+test-13.3 pmov_x32_q2
+    2f40  LDTM.x32 R68, tmem[UR14+0x80]                                  wr=- rd=- wait=SB2   (queued)
+    2f50  LDTM.x32 R36, tmem[UR14+0xa0]                                  wr=- rd=- wait=SB3   (queued)
+    2f60  LDTM.x32 R4, tmem[UR14]                                        wr=SB2 rd=- wait=SB4,SB5
+    2f70  LDCU UR4, c[0x0][0x38c]                                        wr=SB3 rd=- wait=-
+    2f80  LOP3.LUT R132, R132, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=SB0
+    2f90  NOP                                                            wr=- rd=- wait=-
+    2fa0  NOP                                                            wr=- rd=- wait=SB2
+test-13.3 pmov_x64_q0
+    32a0  LDTM.x64 R8, tmem[UR15]                                        wr=SB2 rd=- wait=SB2,SB3,SB4,SB5
+    32b0  LDCU UR4, c[0x0][0x38c]                                        wr=SB3 rd=- wait=-
+    32c0  LOP3.LUT R104, R104, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=SB0
+    32d0  NOP                                                            wr=- rd=- wait=-
+    32e0  NOP                                                            wr=- rd=- wait=SB2
+test-13.3 pmov_x64_q2
+    3360  LDTM.x32 R108, tmem[UR14+0x80]                                 wr=- rd=- wait=SB0   (queued)
+    3370  LDTM.x32 R72, tmem[UR14+0xa0]                                  wr=- rd=- wait=SB1   (queued)
+    3380  LDTM.x64 R8, tmem[UR14]                                        wr=SB0 rd=- wait=SB2,SB3,SB4,SB5
+    3390  LDCU UR4, c[0x0][0x38c]                                        wr=SB1 rd=- wait=-
+    33a0  LOP3.LUT R104, R104, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=-
+    33b0  NOP                                                            wr=- rd=- wait=-
+    33c0  NOP                                                            wr=- rd=- wait=SB0
+test-13.3 xw_x32_q0
+    3570  LDTM.x32 R4, tmem[UR15]                                        wr=SB4 rd=- wait=SB4,SB5
+    3580  LDCU UR4, c[0x0][0x398]                                        wr=SB5 rd=- wait=-
+    3590  LOP3.LUT R36, R132, 0x80000000, RZ, 0xfc, !PT                  wr=- rd=- wait=SB3
+    35a0  STS [UR16+0x80], R132                                          wr=- rd=SB3 wait=-
+    35b0  NOP                                                            wr=- rd=- wait=-
+    35c0  NOP                                                            wr=- rd=- wait=SB4
+test-13.3 xw_x32_q2
+    35e0  LDTM.x32 R68, tmem[UR14+0x80]                                  wr=- rd=- wait=SB2   (queued)
+    35f0  LDTM.x32 R36, tmem[UR14+0xa0]                                  wr=- rd=- wait=SB3   (queued)
+    3600  LDTM.x32 R4, tmem[UR14]                                        wr=SB2 rd=- wait=SB4,SB5
+    3610  LDCU UR4, c[0x0][0x398]                                        wr=SB3 rd=- wait=-
+    3620  LOP3.LUT R102, R132, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=SB1
+    3630  STS [UR16+0x80], R132                                          wr=- rd=SB0 wait=-
+    3640  NOP                                                            wr=- rd=- wait=-
+    3650  NOP                                                            wr=- rd=- wait=SB2
+test-13.3 xw_x64_q0
+    3b80  LDTM.x64 R8, tmem[UR15]                                        wr=SB2 rd=- wait=SB2,SB3,SB4,SB5
+    3b90  LOP3.LUT R5, R104, 0x80000000, RZ, 0xfc, !PT                   wr=- rd=- wait=-
+    3ba0  STS [UR16+0x80], R104                                          wr=- rd=SB3 wait=-
+    3bb0  NOP                                                            wr=- rd=- wait=-
+    3bc0  NOP                                                            wr=- rd=- wait=SB2
+test-13.3 xw_x64_q2
+    3bf0  LDTM.x32 R108, tmem[UR14+0x80]                                 wr=- rd=- wait=SB0   (queued)
+    3c00  LDTM.x32 R72, tmem[UR14+0xa0]                                  wr=- rd=- wait=SB1   (queued)
+    3c10  LDTM.x64 R8, tmem[UR14]                                        wr=SB0 rd=- wait=SB2,SB3,SB4,SB5
+    3c20  LOP3.LUT R5, R104, 0x80000000, RZ, 0xfc, !PT                   wr=- rd=- wait=-
+    3c30  STS [UR16+0x80], R104                                          wr=- rd=SB1 wait=-
+    3c40  NOP                                                            wr=- rd=- wait=-
+    3c50  NOP                                                            wr=- rd=- wait=SB0
+test-13.3 xwr_x32_q0
+    35d0  LDTM.x32 R4, tmem[UR15]                                        wr=SB4 rd=- wait=SB4,SB5
+    35e0  NOP                                                            wr=- rd=- wait=-
+    35f0  NOP                                                            wr=- rd=- wait=SB4
+test-13.3 xwr_x32_q2
+    3630  LDTM.x32 R68, tmem[UR14+0x80]                                  wr=- rd=- wait=SB2   (queued)
+    3640  LDTM.x32 R36, tmem[UR14+0xa0]                                  wr=- rd=- wait=SB3   (queued)
+    3650  LDTM.x32 R4, tmem[UR14]                                        wr=SB2 rd=- wait=SB4,SB5
+    3660  NOP                                                            wr=- rd=- wait=-
+    3670  NOP                                                            wr=- rd=- wait=SB2
+test-13.3 xwr_x64_q0
+    3bd0  LDTM.x64 R8, tmem[UR15]                                        wr=SB2 rd=- wait=SB2,SB3,SB4,SB5
+    3be0  NOP                                                            wr=- rd=- wait=-
+    3bf0  NOP                                                            wr=- rd=- wait=SB2
+test-13.3 xwr_x64_q2
+    3c40  LDTM.x32 R108, tmem[UR14+0x80]                                 wr=- rd=- wait=-   (queued)
+    3c50  LDTM.x32 R72, tmem[UR14+0xa0]                                  wr=- rd=- wait=SB1   (queued)
+    3c60  LDTM.x64 R8, tmem[UR14]                                        wr=SB1 rd=- wait=SB2,SB3,SB4,SB5
+    3c70  NOP                                                            wr=- rd=- wait=-
+    3c80  NOP                                                            wr=- rd=- wait=SB1
+
+test-jit st_x32_q0
+    2f90  LDTM.x32 R4, tmem[UR11]                                        wr=SB4 rd=- wait=SB4,SB5
+    2fa0  STTM.x32 tmem[UR11], R164                                      wr=- rd=- wait=-
+    2fb0  NOP                                                            wr=- rd=- wait=-
+    2fc0  FENCE.VIEW.ASYNC.T                                             wr=SB4 rd=- wait=SB4
+test-jit st_x32_q2
+    3010  LDTM.x32 R68, tmem[UR11+0x80]                                  wr=- rd=- wait=SB2   (queued)
+    3020  LDTM.x32 R36, tmem[UR11+0xa0]                                  wr=- rd=- wait=SB3   (queued)
+    3030  LDTM.x32 R4, tmem[UR11]                                        wr=SB2 rd=- wait=SB4,SB5
+    3040  STTM.x32 tmem[UR11], R164                                      wr=- rd=- wait=-
+    3050  NOP                                                            wr=- rd=- wait=-
+    3060  FENCE.VIEW.ASYNC.T                                             wr=SB2 rd=- wait=SB2
+test-jit st_x64_q0
+    3390  LDTM.x64 R8, tmem[UR11]                                        wr=SB1 rd=- wait=SB1,SB3,SB4,SB5
+    33a0  STTM.x64 tmem[UR11], R72                                       wr=- rd=- wait=-
+    33b0  NOP                                                            wr=- rd=- wait=-
+    33c0  FENCE.VIEW.ASYNC.T                                             wr=SB1 rd=- wait=SB1
+test-jit st_x64_q2
+    3410  LDTM.x32 R168, tmem[UR11+0x80]                                 wr=- rd=- wait=SB0   (queued)
+    3420  LDTM.x32 R136, tmem[UR11+0xa0]                                 wr=- rd=- wait=SB2   (queued)
+    3430  LDTM.x64 R8, tmem[UR11]                                        wr=SB0 rd=- wait=SB1,SB3,SB4,SB5
+    3440  STTM.x64 tmem[UR11], R72                                       wr=- rd=- wait=-
+    3450  NOP                                                            wr=- rd=- wait=-
+    3460  FENCE.VIEW.ASYNC.T                                             wr=SB0 rd=- wait=SB0
+test-jit addr_x32_q0
+    3270  LDTM.x32 R4, tmem[UR4]                                         wr=SB1 rd=- wait=-
+    3280  @UP0 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    3290  NOP                                                            wr=- rd=- wait=-
+    32a0  ISETP.NE.U32.AND P4, PT, R5.reuse, R100.reuse, PT              wr=- rd=- wait=SB1
+test-jit addr_x32_q2
+    3310  LDTM.x32 R4, tmem[UR4]                                         wr=SB1 rd=- wait=-
+    3320  @UP0 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    3330  NOP                                                            wr=- rd=- wait=-
+    3340  ISETP.NE.U32.AND P4, PT, R5.reuse, R100.reuse, PT              wr=- rd=- wait=SB1
+test-jit addr_x64_q0
+    3870  LDTM.x64 R72, tmem[UR4]                                        wr=SB0 rd=- wait=SB1,SB2
+    3880  @UP0 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    3890  NOP                                                            wr=- rd=- wait=-
+    38a0  ISETP.NE.U32.AND P4, PT, R73.reuse, R4.reuse, PT               wr=- rd=- wait=SB0
+test-jit addr_x64_q2
+    3910  LDTM.x64 R72, tmem[UR4]                                        wr=SB0 rd=- wait=SB1,SB2
+    3920  @UP0 UIADD3 UR4, UPT, UPT, UR4, 0x40, URZ                      wr=- rd=- wait=-
+    3930  NOP                                                            wr=- rd=- wait=-
+    3940  ISETP.NE.U32.AND P1, PT, R73, R4.reuse, PT                     wr=- rd=- wait=SB0
+test-jit pmov_x32_q0
+    2f70  LDTM.x32 R4, tmem[UR11]                                        wr=SB4 rd=- wait=SB4,SB5
+    2f80  LDCU UR4, c[0x0][0x38c]                                        wr=SB5 rd=- wait=-
+    2f90  LOP3.LUT R132, R132, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=SB0
+    2fa0  NOP                                                            wr=- rd=- wait=-
+    2fb0  NOP                                                            wr=- rd=- wait=SB4
+test-jit pmov_x32_q2
+    2ff0  LDTM.x32 R68, tmem[UR11+0x80]                                  wr=- rd=- wait=SB2   (queued)
+    3000  LDTM.x32 R36, tmem[UR11+0xa0]                                  wr=- rd=- wait=SB3   (queued)
+    3010  LDTM.x32 R4, tmem[UR11]                                        wr=SB2 rd=- wait=SB4,SB5
+    3020  LDCU UR4, c[0x0][0x38c]                                        wr=SB3 rd=- wait=-
+    3030  LOP3.LUT R132, R132, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=SB0
+    3040  NOP                                                            wr=- rd=- wait=-
+    3050  NOP                                                            wr=- rd=- wait=SB2
+test-jit pmov_x64_q0
+    3370  LDTM.x64 R8, tmem[UR11]                                        wr=SB2 rd=- wait=SB2,SB3,SB4,SB5
+    3380  LDCU UR4, c[0x0][0x38c]                                        wr=SB3 rd=- wait=-
+    3390  LOP3.LUT R104, R104, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=SB0
+    33a0  NOP                                                            wr=- rd=- wait=-
+    33b0  NOP                                                            wr=- rd=- wait=SB2
+test-jit pmov_x64_q2
+    3410  LDTM.x32 R108, tmem[UR11+0x80]                                 wr=- rd=- wait=SB0   (queued)
+    3420  LDTM.x32 R72, tmem[UR11+0xa0]                                  wr=- rd=- wait=SB1   (queued)
+    3430  LDTM.x64 R8, tmem[UR11]                                        wr=SB0 rd=- wait=SB2,SB3,SB4,SB5
+    3440  LDCU UR4, c[0x0][0x38c]                                        wr=SB1 rd=- wait=-
+    3450  LOP3.LUT R104, R104, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=-
+    3460  NOP                                                            wr=- rd=- wait=-
+    3470  NOP                                                            wr=- rd=- wait=SB0
+test-jit xw_x32_q0
+    3710  LDTM.x32 R4, tmem[UR10]                                        wr=SB4 rd=- wait=SB4,SB5
+    3720  LDCU UR4, c[0x0][0x398]                                        wr=SB5 rd=- wait=-
+    3730  S2UR UR11, SR_CgaCtaId                                         wr=SB2 rd=- wait=-
+    3740  LOP3.LUT R38, R132, 0x80000000, RZ, 0xfc, !PT                  wr=- rd=- wait=SB3
+    3750  VIADD R171, R171, 0x1                                          wr=- rd=- wait=-
+    3760  UMOV UR5, 0x400                                                wr=- rd=- wait=-
+    3770  UMOV UR39, 0x8000                                              wr=- rd=- wait=-
+    ...
+    37b0  ISETP.NE.U32.AND P1, PT, R4.reuse, R100.reuse, PT              wr=- rd=- wait=SB4
+test-jit xw_x32_q2
+    3740  LDTM.x32 R68, tmem[UR10+0x80]                                  wr=- rd=- wait=SB2   (queued)
+    3750  LDTM.x32 R36, tmem[UR10+0xa0]                                  wr=- rd=- wait=SB3   (queued)
+    3760  LDTM.x32 R4, tmem[UR10]                                        wr=SB2 rd=- wait=SB4,SB5
+    3770  LDCU UR4, c[0x0][0x398]                                        wr=SB3 rd=- wait=-
+    3780  LOP3.LUT R103, R132, 0x80000000, RZ, 0xfc, !PT                 wr=- rd=- wait=SB1
+    3790  S2UR UR5, SR_CgaCtaId                                          wr=SB1 rd=- wait=-
+    37a0  VIADD R171, R171, 0x1                                          wr=- rd=- wait=-
+    37b0  ISETP.NE.U32.AND P0, PT, RZ, UR4, PT                           wr=- rd=- wait=SB3
+    37c0  UMOV UR4, 0x400                                                wr=- rd=- wait=-
+    37d0  IMAD.IADD R101, R70, 0x1, R6                                   wr=- rd=- wait=SB2
+test-jit xw_x64_q0
+    3cf0  LDTM.x64 R8, tmem[UR10]                                        wr=SB2 rd=- wait=SB2,SB3,SB4,SB5
+    3d00  LDCU UR4, c[0x0][0x398]                                        wr=SB3 rd=- wait=-
+    3d10  LOP3.LUT R5, R104, 0x80000000, RZ, 0xfc, !PT                   wr=- rd=- wait=-
+    3d20  S2UR UR11, SR_CgaCtaId                                         wr=SB4 rd=- wait=-
+    3d30  VIADD R143, R143, 0x1                                          wr=- rd=- wait=-
+    3d40  UMOV UR5, 0x400                                                wr=- rd=- wait=-
+    3d50  UMOV UR39, 0x10000                                             wr=- rd=- wait=-
+    ...
+    3db0  ISETP.NE.U32.AND P1, PT, R8.reuse, R4.reuse, PT                wr=- rd=- wait=SB2
+test-jit xw_x64_q2
+    3d50  LDTM.x32 R108, tmem[UR10+0x80]                                 wr=- rd=- wait=SB0   (queued)
+    3d60  LDTM.x32 R72, tmem[UR10+0xa0]                                  wr=- rd=- wait=SB1   (queued)
+    3d70  LDTM.x64 R8, tmem[UR10]                                        wr=SB0 rd=- wait=SB2,SB3,SB4,SB5
+    3d80  LOP3.LUT R5, R104, 0x80000000, RZ, 0xfc, !PT                   wr=- rd=- wait=-
+    3d90  S2UR UR11, SR_CgaCtaId                                         wr=SB1 rd=- wait=-
+    3da0  UMOV UR5, 0x400                                                wr=- rd=- wait=-
+    3db0  VIADD R147, R147, 0x1                                          wr=- rd=- wait=-
+    3dc0  ISETP.NE.U32.AND P0, PT, RZ, UR4, PT                           wr=- rd=- wait=-
+    3dd0  UMOV UR4, 0x0                                                  wr=- rd=- wait=-
+    ...
+    3df0  ISETP.NE.U32.AND P1, PT, R9, R5.reuse, PT                      wr=- rd=- wait=SB0
+test-jit xwr_x32_q0
+    37d0  LDTM.x32 R4, tmem[UR10]                                        wr=SB1 rd=- wait=-
+    37e0  SEL R38, R38, RZ, !P0                                          wr=- rd=- wait=-
+    37f0  STS [R51], R132                                                wr=- rd=- wait=-
+    3800  LDS R39, [R51]                                                 wr=SB2 rd=- wait=-
+    3810  NOP                                                            wr=- rd=- wait=-
+    3820  NOP                                                            wr=- rd=- wait=SB1
+test-jit xwr_x32_q2
+    3830  LDTM.x32 R4, tmem[UR10]                                        wr=SB0 rd=- wait=-
+    3840  STS [R109], R132                                               wr=- rd=- wait=-
+    3850  LDS R135, [R109]                                               wr=SB1 rd=- wait=-
+    3860  NOP                                                            wr=- rd=- wait=-
+    3870  NOP                                                            wr=- rd=- wait=SB0
+test-jit xwr_x64_q0
+    3d10  LDTM.x64 R8, tmem[UR10]                                        wr=SB2 rd=- wait=SB2,SB3,SB4,SB5
+    3d20  IMAD.U32 R72, RZ, RZ, UR4                                      wr=- rd=- wait=SB1
+    3d30  UMOV UR4, 0x0                                                  wr=- rd=- wait=-
+    3d40  LOP3.LUT R5, R104, 0x80000000, RZ, 0xfc, !PT                   wr=- rd=- wait=-
+    3d50  VIADD R143, R143, 0x1                                          wr=- rd=- wait=-
+    3d60  UMOV UR39, 0x10000                                             wr=- rd=- wait=-
+    3d70  VIADD R6, R72, UR4                                             wr=- rd=- wait=-
+    ...
+    3e00  NOP                                                            wr=- rd=- wait=SB2
+test-jit xwr_x64_q2
+    3d60  LDTM.x32 R108, tmem[UR10+0x80]                                 wr=- rd=- wait=SB0   (queued)
+    3d90  LDTM.x32 R72, tmem[UR10+0xa0]                                  wr=- rd=- wait=SB1   (queued)
+    3da0  LDTM.x64 R8, tmem[UR10]                                        wr=SB0 rd=- wait=SB2,SB3,SB4,SB5
+    3db0  VIADD R5, R105, UR4                                            wr=- rd=- wait=-
+    3dc0  LDCU UR4, c[0x0][0x398]                                        wr=SB1 rd=- wait=-
+    3dd0  VIADD R147, R147, 0x1                                          wr=- rd=- wait=-
+    3de0  IMAD.U32 R106, RZ, RZ, UR5                                     wr=- rd=- wait=-
+    3df0  ISETP.NE.U32.AND P0, PT, RZ, UR4, PT                           wr=- rd=- wait=SB1
+    3e00  LEA R7, R106, R5, 0x18                                         wr=- rd=- wait=-
+    ...
+    3e60  NOP                                                            wr=- rd=- wait=SB0
+
+probe-12.9 probe_p0
+    0430  LDTM.x32 R4, tmem[UR5]                                         wr=SB3 rd=- wait=-
+    0440  NOP                                                            wr=- rd=- wait=-
+    0450  STG.E desc[UR8][R2.64+0x4], R5                                 wr=- rd=SB0 wait=SB3
+probe-12.9 probe_p10
+    0400  LDTM.x32 R4, tmem[UR7]                                         wr=SB1 rd=- wait=-
+    0410  NOP                                                            wr=- rd=- wait=SB0,SB2
+    0420  @P0 ELECT P1, URZ, PT                                          wr=- rd=- wait=-
+    0430  UTCCP.T.S tmem[UR7], gdesc[UR4]                                wr=- rd=SB0 wait=-
+    0440  @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80                    wr=- rd=- wait=-
+    0450  PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x80                        wr=- rd=- wait=-
+    0460  @P0 BRA.U.ANY 0x420                                            wr=- rd=- wait=SB0
+    ...
+    04c0  STG.E desc[UR10][R2.64], R4                                    wr=- rd=- wait=SB1
+probe-12.9 probe_p1
+    0430  LDTM.x32 R4, tmem[UR5]                                         wr=SB3 rd=- wait=-
+    0440  NOP                                                            wr=- rd=- wait=-
+    0450  STG.E desc[UR8][R2.64+0x4], R5                                 wr=- rd=SB0 wait=SB3
+probe-12.9 probe_p2
+    0410  LDTM.x32 R4, tmem[UR5]                                         wr=SB0 rd=- wait=-
+    0420  NOP                                                            wr=- rd=- wait=-
+    0430  LDC R11, c[0x0][0x38c]                                         wr=SB0 rd=- wait=SB0
+probe-12.9 probe_p3
+    0420  LDTM.x32 R4, tmem[UR5]                                         wr=SB0 rd=- wait=-
+    0430  @UP0 UIADD3 UR5, UPT, UPT, UR5, UR9, URZ                       wr=- rd=- wait=-
+    0440  NOP                                                            wr=- rd=- wait=-
+    0450  LDCU.64 UR8, c[0x0][0x358]                                     wr=SB1 rd=- wait=-
+    0460  VIADD R37, R4, UR5                                             wr=- rd=- wait=SB0
+probe-12.9 probe_p4
+    0420  LDTM.x32 R4, tmem[UR5]                                         wr=SB0 rd=- wait=-
+    0430  STTM tmem[UR5], R36                                            wr=- rd=SB1 wait=SB2
+    0440  NOP                                                            wr=- rd=- wait=-
+    0450  FENCE.VIEW.ASYNC.T                                             wr=SB0 rd=- wait=SB0
+probe-12.9 probe_p5
+    0430  LDTM.x32 R4, tmem[UR5]                                         wr=SB0 rd=- wait=-
+    0440  BRA.U !UP0, 0x470                                              wr=- rd=- wait=SB3
+    0450  LDTM.x32 R4, tmem[UR5+0x20]                                    wr=SB1 rd=- wait=SB0
+probe-12.9 probe_p6
+    0430  LDTM.x64 R4, tmem[UR5]                                         wr=SB3 rd=- wait=-
+    0440  NOP                                                            wr=- rd=- wait=-
+    0450  STG.E desc[UR8][R2.64+0x4], R5                                 wr=- rd=SB0 wait=SB3
+probe-12.9 probe_p7
+    0430  LDTM.x32 R4, tmem[UR5]                                         wr=SB0 rd=- wait=-
+    0440  NOP                                                            wr=- rd=- wait=-
+    0450  @P0 LDC R4, c[0x0][0x38c]                                      wr=SB0 rd=- wait=SB0
+probe-12.9 probe_p8
+    06e0  LDTM.x32 R4, tmem[UR6]                                         wr=SB2 rd=- wait=-
+    06f0  UIADD3 UR5, UPT, UPT, UR5, 0x10, URZ                           wr=- rd=- wait=-
+    0700  VIADD R0, R0, 0x10                                             wr=- rd=- wait=-
+    0710  NOP                                                            wr=- rd=- wait=-
+    0720  UISETP.GE.AND UP0, UPT, UR5, -0xc, UPT                         wr=- rd=- wait=-
+    0730  VIADD R37, R4, UR7                                             wr=- rd=- wait=SB1,SB2
+probe-12.9 probe_p9
+    0440  LDTM.x32 R4, tmem[UR7]                                         wr=SB0 rd=- wait=-
+    0450  NOP                                                            wr=- rd=- wait=SB2
+    0460  @P0 ELECT P1, URZ, PT                                          wr=- rd=- wait=-
+    0470  UTCHMMA gdesc[UR4], gdesc[UR4], tmem[UR7], tmem[UR14], idesc[UR15], UP0 wr=- rd=SB1 wait=-
+    0480  @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80                    wr=- rd=- wait=-
+    0490  PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x80                        wr=- rd=- wait=-
+    04a0  @P0 BRA.U.ANY 0x460                                            wr=- rd=- wait=SB1
+    ...
+    0500  STG.E desc[UR10][R2.64], R4                                    wr=- rd=- wait=SB0
+
+probe-13.3 probe_p0
+    0310  LDTM.x32 R4, tmem[UR4]                                         wr=SB3 rd=- wait=-
+    0320  NOP                                                            wr=- rd=- wait=-
+    0330  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0340  USHF.R.U32.HI UR4, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0350  USHF.L.U32 UR4, UR5, UR4, URZ                                  wr=- rd=- wait=-
+    0360  STG.E desc[UR6][R2.64+0x4], R5                                 wr=- rd=SB0 wait=SB3
+probe-13.3 probe_p10
+    02d0  LDTM.x32 R4, tmem[UR6]                                         wr=SB1 rd=- wait=-
+    02e0  NOP                                                            wr=- rd=- wait=SB0,SB1,SB2
+probe-13.3 probe_p1
+    0310  LDTM.x32 R4, tmem[UR4]                                         wr=SB3 rd=- wait=-
+    0320  NOP                                                            wr=- rd=- wait=-
+    0330  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0340  USHF.R.U32.HI UR4, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0350  USHF.L.U32 UR4, UR5, UR4, URZ                                  wr=- rd=- wait=-
+    0360  STG.E desc[UR6][R2.64+0x4], R5                                 wr=- rd=SB0 wait=SB3
+probe-13.3 probe_p2
+    02f0  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=-
+    0300  NOP                                                            wr=- rd=- wait=-
+    0310  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0320  USHF.R.U32.HI UR4, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0330  USHF.L.U32 UR4, UR5, UR4, URZ                                  wr=- rd=- wait=-
+    0340  LDC R11, c[0x0][0x38c]                                         wr=SB0 rd=- wait=SB0
+probe-13.3 probe_p3
+    0300  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=-
+    0310  @UP0 UIADD3 UR4, UPT, UPT, UR4, UR7, URZ                       wr=- rd=- wait=-
+    0320  NOP                                                            wr=- rd=- wait=-
+    0330  LDCU.64 UR6, c[0x0][0x358]                                     wr=SB1 rd=- wait=-
+    0340  VIADD R37, R4, UR4                                             wr=- rd=- wait=SB0
+probe-13.3 probe_p4
+    0300  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=-
+    0310  STTM tmem[UR4], R36                                            wr=- rd=SB1 wait=SB2
+    0320  NOP                                                            wr=- rd=- wait=-
+    0330  FENCE.VIEW.ASYNC.T                                             wr=SB0 rd=- wait=SB0
+probe-13.3 probe_p5
+    0300  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=-
+    0310  BRA.U !UP0, 0x340                                              wr=- rd=- wait=SB0
+probe-13.3 probe_p6
+    0310  LDTM.x64 R4, tmem[UR4]                                         wr=SB3 rd=- wait=-
+    0320  NOP                                                            wr=- rd=- wait=-
+    0330  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0340  USHF.R.U32.HI UR4, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0350  USHF.L.U32 UR4, UR5, UR4, URZ                                  wr=- rd=- wait=-
+    0360  STG.E desc[UR6][R2.64+0x4], R5                                 wr=- rd=SB0 wait=SB3
+probe-13.3 probe_p7
+    0310  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=-
+    0320  NOP                                                            wr=- rd=- wait=-
+    0330  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0340  USHF.R.U32.HI UR4, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0350  USHF.L.U32 UR4, UR5, UR4, URZ                                  wr=- rd=- wait=-
+    0360  @P0 LDC R4, c[0x0][0x38c]                                      wr=SB0 rd=- wait=SB0
+probe-13.3 probe_p8
+    0480  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=-
+    0490  LDCU UR7, c[0x0][0x38c]                                        wr=SB0 rd=- wait=-
+    04a0  PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x80                        wr=- rd=- wait=-
+    04b0  IMAD.MOV.U32 R0, RZ, RZ, 0x4                                   wr=- rd=- wait=-
+    04c0  NOP                                                            wr=- rd=- wait=-
+    04d0  UIADD3 UR6, UPT, UPT, UR6, 0x4, URZ                            wr=- rd=- wait=-
+    04e0  VIADD R37, R4, UR7                                             wr=- rd=- wait=SB0
+probe-13.3 probe_p9
+    02f0  LDTM.x32 R4, tmem[UR6]                                         wr=SB0 rd=- wait=-
+    0300  NOP                                                            wr=- rd=- wait=SB0,SB1
+
+Run 3 (compile only; outputs/run3/audit.txt, every build and the JIT): the probes that write a register of the pending
+load (p2 a plain mov, p5 a second load, p7 a branch-guarded mov, p11 a plain mov at width 64, whose new value ptxas
+puts after a wait on the load in R7 under 12.9 and the JIT, R5 under 13.0-13.3: LDC R7, c[0x0][0x38c]; the wait is
+taken by IMAD.SHL.U32 R11 under the five ptxas, by the store of R7's loaded value under the JIT), under
+12.9, 13.3 and the JIT; and litmus.ptx, the litmus program, in which every build deletes the load (its value is dead
+under the mov): the 7 is set before the store to the cells and stored to out.
+
+probe-12.9 probe_p11
+    03f0  LDTM.x64 R4, tmem[UR5]                                         wr=SB1 rd=- wait=-
+    0400  NOP                                                            wr=- rd=- wait=-
+    0410  IMAD.SHL.U32 R11, R0, 0x40, RZ                                 wr=- rd=- wait=SB1
+probe-12.9 probe_p2
+    0410  LDTM.x32 R4, tmem[UR5]                                         wr=SB0 rd=- wait=-
+    0420  NOP                                                            wr=- rd=- wait=-
+    0430  LDC R11, c[0x0][0x38c]                                         wr=SB0 rd=- wait=SB0
+probe-12.9 probe_p5
+    0430  LDTM.x32 R4, tmem[UR5]                                         wr=SB0 rd=- wait=-
+    0440  BRA.U !UP0, 0x470                                              wr=- rd=- wait=SB3
+    0450  LDTM.x32 R4, tmem[UR5+0x20]                                    wr=SB1 rd=- wait=SB0
+probe-12.9 probe_p7
+    0430  LDTM.x32 R4, tmem[UR5]                                         wr=SB0 rd=- wait=-
+    0440  NOP                                                            wr=- rd=- wait=-
+    0450  @P0 LDC R4, c[0x0][0x38c]                                      wr=SB0 rd=- wait=SB0
+probe-13.3 probe_p11
+    02d0  LDTM.x64 R4, tmem[UR4]                                         wr=SB1 rd=- wait=-
+    02e0  NOP                                                            wr=- rd=- wait=-
+    02f0  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0300  USHF.R.U32.HI UR4, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0310  USHF.L.U32 UR4, UR5, UR4, URZ                                  wr=- rd=- wait=-
+    0320  IMAD.SHL.U32 R11, R0, 0x40, RZ                                 wr=- rd=- wait=SB1
+probe-13.3 probe_p2
+    02f0  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=-
+    0300  NOP                                                            wr=- rd=- wait=-
+    0310  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0320  USHF.R.U32.HI UR4, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0330  USHF.L.U32 UR4, UR5, UR4, URZ                                  wr=- rd=- wait=-
+    0340  LDC R11, c[0x0][0x38c]                                         wr=SB0 rd=- wait=SB0
+probe-13.3 probe_p5
+    0300  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=-
+    0310  BRA.U !UP0, 0x340                                              wr=- rd=- wait=SB0
+probe-13.3 probe_p7
+    0310  LDTM.x32 R4, tmem[UR4]                                         wr=SB0 rd=- wait=-
+    0320  NOP                                                            wr=- rd=- wait=-
+    0330  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0340  USHF.R.U32.HI UR4, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0350  USHF.L.U32 UR4, UR5, UR4, URZ                                  wr=- rd=- wait=-
+    0360  @P0 LDC R4, c[0x0][0x38c]                                      wr=SB0 rd=- wait=SB0
+probe-jit probe_p11
+    0320  LDTM.x64 R4, tmem[UR4]                                         wr=SB3 rd=- wait=-
+    0330  NOP                                                            wr=- rd=- wait=-
+    0340  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0350  USHF.R.U32.HI UR5, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0360  STG.E desc[UR6][R2.64+0xc], R7                                 wr=- rd=SB1 wait=SB3
+probe-jit probe_p2
+    0320  LDTM.x32 R4, tmem[UR4]                                         wr=SB1 rd=- wait=-
+    0330  NOP                                                            wr=- rd=- wait=-
+    0340  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0350  USHF.R.U32.HI UR5, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0360  LDC R11, c[0x0][0x38c]                                         wr=SB1 rd=- wait=SB1
+probe-jit probe_p5
+    0340  LDTM.x32 R4, tmem[UR4]                                         wr=SB1 rd=- wait=-
+    0350  BRA.U !UP0, 0x380                                              wr=- rd=- wait=SB1
+probe-jit probe_p7
+    0340  LDTM.x32 R4, tmem[UR4]                                         wr=SB1 rd=- wait=-
+    0350  NOP                                                            wr=- rd=- wait=-
+    0360  ULOP3.LUT UR4, UR4, 0xffff, URZ, 0xc0, !UPT                    wr=- rd=- wait=-
+    0370  USHF.R.U32.HI UR5, URZ, 0x5, UR4                               wr=- rd=- wait=-
+    0380  @P0 LDC R4, c[0x0][0x38c]                                      wr=SB1 rd=- wait=SB1
+
+litmus-12.9 lit (no LDTM in the kernel)
+    0350  IMAD.MOV.U32 R7, RZ, RZ, 0x7                                   wr=- rd=- wait=-
+    ...
+    03a0  STTM tmem[UR5], R6                                             wr=- rd=SB1 wait=-
+    03b0  FENCE.VIEW.ASYNC.T                                             wr=SB2 rd=- wait=-
+    03c0  NOP                                                            wr=- rd=- wait=SB2
+    03d0  STG.E desc[UR6][R2.64], R7                                     wr=- rd=SB0 wait=SB0
+litmus-13.3 lit (no LDTM in the kernel)
+    0230  IMAD.MOV.U32 R5, RZ, RZ, 0x7                                   wr=- rd=- wait=-
+    ...
+    0270  STTM tmem[UR4], R6                                             wr=- rd=SB0 wait=-
+    0280  FENCE.VIEW.ASYNC.T                                             wr=SB2 rd=- wait=-
+    0290  NOP                                                            wr=- rd=- wait=SB2
+    02a0  MOV R4, 0x40                                                   wr=- rd=- wait=-
+    02b0  STG.E desc[UR10][R2.64], R5                                    wr=- rd=- wait=SB1
+litmus-jit lit (no LDTM in the kernel)
+    0240  IMAD.MOV.U32 R9, RZ, RZ, 0x7                                   wr=- rd=- wait=-
+    ...
+    0290  STTM tmem[UR4], R4                                             wr=- rd=SB1 wait=-
+    02a0  FENCE.VIEW.ASYNC.T                                             wr=SB2 rd=- wait=-
+    02b0  NOP                                                            wr=- rd=- wait=SB2
+    02c0  MOV R0, 0x40                                                   wr=- rd=- wait=-
+    02d0  STG.E desc[UR8][R2.64], R9                                     wr=- rd=- wait=-

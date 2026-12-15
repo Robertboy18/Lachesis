@@ -1,0 +1,71 @@
+name Relayed after only the issuer's gate arrive, not the fill's completion, the old fill lands over the refill at depth 1
+records T1150, T353; hardware/index/async-relays-fills.md:10; hardware/ledger/orders-async.md ac10 qy10
+status HW+ · B H (B300 14-19% of words with the flood, 61-67% without at depth 1)
+note T1150 at depth 1: in a four-CTA cluster rank 0 fills rank 2's tile with the cold old fill A (0s) by a global-to-shared::cluster bulk copy counted on rank 2's full barrier; rank 2 starts a relaxed .cluster remote arrive to rank 1, the last hop, which after its relaxed .cta wait loop issues the refill B (1s) into rank 2's tile counted on rank 2's second barrier; rank 2 waits both and reads. 16 bytes stand for 16 KiB; depths 2, 4 and 8 and the DRAM flood are dropped. Outcome: rank 2 reads A's 0 over B.
+note 
+expect allowed
+grid 4
+cluster 4
+decl .global .align 16 .b8 A[16];
+decl .global .align 16 .b8 B[16];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 full2;
+local .shared .align 8 .b64 gate;
+local .shared .align 8 .b64 hop;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r5, full;
+  mapa.shared::cluster.u32 %r6, %r5, 2;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 2;
+  mov.u32 %r9, gate;
+  mapa.shared::cluster.u32 %r10, %r9, 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [A], 16, [%r6];
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r10];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [B], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [hop], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, full2;
+  mapa.shared::cluster.u32 %r6, %r5, 2;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LH:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [hop], 0;
+  @!%p1 bra LH;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [B], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 2 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 16;
+  mbarrier.init.shared::cta.b64 [full2], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full2], 16;
+  mbarrier.init.shared::cta.b64 [gate], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, hop;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LG:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p3, [gate], 0;
+  @!%p3 bra LG;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r6];
+  LF2:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [full2], 0;
+  @!%p2 bra LF2;
+  LF3:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [full], 0;
+  @!%p2 bra LF3;
+  ld.shared.u32 %r1, [tile];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 2 0

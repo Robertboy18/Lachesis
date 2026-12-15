@@ -1,0 +1,8 @@
+sass op=dealloc barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=09b0 witness=01a0F 01d0T 03b0T 0620F 06a0T 07f0F 0800F 08d0F 0910F fences=FENCE.VIEW.ASYNC.T:1
+OP  /*09b0*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+    /*09f0*/ @P0     ATOMS.AND RZ, [UR7+0x14], R37 wb=- wait=000000
+    /*0a00*/ @P0     ATOMS.AND RZ, [UR7+0x18], R38 wb=- wait=000000
+    /*0a30*/         CALL.REL.NOINC 0x1cc0 wb=- wait=000000
+    /*0a60*/         CALL.REL.NOINC 0x1cf0 wb=- wait=000000
+BAR /*0a80*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000000
+    /*0ae0*/         VOTEU.ANY UR4, UPT, PT wb=- wait=000000

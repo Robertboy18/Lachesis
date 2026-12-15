@@ -1,0 +1,19 @@
+name A cp.async whose source size n lies strictly between 0 and its copy size writes the source's first n bytes and zeros in [n, N)
+records T939 T969 (R186 R192); hardware/index/async-transfers.md:15; S:20858-20912
+status HW+ · B A H (every row)
+note T939: one thread fills its shared tile with 7s, then cp.async.ca.shared.global copies 16 bytes with source size 8 from a global source of 1s, commits, waits wait_group 0 and reads the tile's first and third words. The record ran 224 rows (.ca at 4, 8 and 16 bytes, .cg at 16, run-time and immediate sizes); this is one row.
+note Outcome: the first word 1, the third word 0 (zero-filled).
+expect allowed
+decl .global .align 16 .b8 src[16];
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  cp.async.ca.shared.global [tile], [src], 16, 8;
+  cp.async.commit_group;
+  cp.async.wait_group 0;
+  ld.shared.u32 %r1, [tile];
+  ld.shared.u32 %r2, [tile+8];
+reads 0 1 0

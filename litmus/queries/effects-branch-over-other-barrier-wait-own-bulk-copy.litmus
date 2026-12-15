@@ -1,0 +1,34 @@
+name A one-shot relaxed.cta query on barrier A whose false path waits on barrier B before joining to issue its own cp.async.bulk onto A never answered true from that copy (T583 Q2)
+records T583 (test.cu Q2; Q1, @!p exit before the copy, likewise 0); hardware/index/query-gates-effects.md:5; PTX S:7227-7244
+status CO · B H (T583 Q2: 0 early true in each of about 131,000-135,000 trials per flood level and build, ptxas 13.0-13.3, against the Q0 calibration's 53-77%; under 12.9 the calibration gave 0 and 9 of 151,552, deciding nothing; the H200 0, R48; the branch waits on the query, query-gates-effects.md:5)
+note Warp 0 lane 0 arms count-1 barrier A with expect_tx 16, queries A once (relaxed.cta), branches past a relaxed try_wait loop on barrier B when %p1 is true (warp 1 lane 0 arrives .release.cta on B), and at the join issues cp.async.bulk completing A. Under reading (Y) of PTX S:7227-7244, the copy's complete-tx is ordered after the thread's earlier query: forbidden.
+note Simplifications of T583 (test.cu:17-52): two threads (warp 0 lane 0 and warp 1 lane 0), one trial, unbounded acquiring try_wait drain loop for the record's 131,072-step loop; the record's __syncthreads after the initialization is written barrier.sync 1, 64 for the two launched warps; warp 1's 1,024-cycle delay and warps 2-7's flood dropped.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect forbidden
+block 64
+decl .global .align 16 .u32 src[4];
+decl .global .u32 out;
+local .shared .align 16 .u32 dst[4];
+local .shared .align 8 .b64 barA;
+local .shared .align 8 .b64 barB;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [barA], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [barA], 16;
+  mbarrier.init.shared::cta.b64 [barB], 1;
+  barrier.sync 1, 64;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [barA], 0;
+  @%p1 bra PASS;
+  OTHER:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [barB], 0;
+  @!%p2 bra OTHER;
+  PASS:
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src], 16, [barA];
+  DRAIN:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p3, [barA], 0;
+  @!%p3 bra DRAIN;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+thread 0 32
+  barrier.sync 1, 64;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [barB];
+final out = 1

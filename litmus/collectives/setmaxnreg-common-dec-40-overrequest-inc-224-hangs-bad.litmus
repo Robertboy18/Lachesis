@@ -1,0 +1,39 @@
+name One common setmaxnreg.dec 40 site in warpgroup 0 releases 88 registers per thread while warpgroup 1's common setmaxnreg.inc 224 requests 96: the CTA's pool never holds enough, and the kernel hangs on the machine (T169 mode 3)
+records T169 (test.cu mode 3); hardware/index/registers.md:7, :12; PTX S:46443-46449
+status HW+ (hang) · B (T169 mode 3: no completion within 15 s, a WG1 increase staying blocked, the record's expected over-request control; registers.md:7 lists B and H for its fact)
+note Two warpgroups (block 256, .maxnreg 128), each warp cut to its lane 0. Warpgroup 0 (warps 0-3) runs one common setmaxnreg.dec.sync.aligned.u32 40, releasing 88 registers per thread (11,264 for its 128 threads); warpgroup 1 (warps 4-7) runs one common setmaxnreg.inc.sync.aligned.u32 224, needing 96 more per thread (12,288). The pool is per CTA and setmaxnreg.inc blocks until enough registers are available in it (S:46443-46449; registers.md:12, T768: credit does not cross CTAs), so the increase is never served. The machine hung, so the project's rules (Litmus tests: a machine broke the program) gives bad; D-SMR (SURFACE.md) drops the register count, so a clean verdict is a model finding.
+note Simplifications of T169 (test.cu:68-83, mode 3): one lane per warp; the record launched two CTAs per SM so that no spare registers were left (test.cu:101), here one CTA, the pool being per CTA (S:46443-46446); warp skew delays and counters dropped.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect bad
+block 256
+directive .maxnreg 128
+decl .global .u32 done[4];
+thread 0 0
+  WG0:
+  setmaxnreg.dec.sync.aligned.u32 40;
+thread 0 32
+  bra WG0;
+thread 0 64
+  bra WG0;
+thread 0 96
+  bra WG0;
+thread 0 128
+  WG1:
+  mov.u32 %r31, %tid.x;
+  shr.u32 %r30, %r31, 5;
+  sub.u32 %r30, %r30, 4;
+  setmaxnreg.inc.sync.aligned.u32 224;
+  mov.u64 %rd1, done;
+  mul.wide.u32 %rd2, %r30, 4;
+  add.u64 %rd1, %rd1, %rd2;
+  st.global.u32 [%rd1], 1;
+thread 0 160
+  bra WG1;
+thread 0 192
+  bra WG1;
+thread 0 224
+  bra WG1;
+final done = 1
+final done+4 = 1
+final done+8 = 1
+final done+12 = 1

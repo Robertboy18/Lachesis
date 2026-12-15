@@ -1,0 +1,45 @@
+name Thread A arms M2 for 16 bytes, peeks M1 (relaxed test_wait), on false re-queries it once (a dead re-query), passes an empty cp.async.bulk.wait_group.read 0 and copies whatever the answers, then loops on M1 (relaxed try_wait) until true; thread B queries M2 once (relaxed) and then arrives relaxed on M1 with a count data-dependent on the answer: B's query answers true (A's copy landed before the query that let A past its wait was answered)
+records T576 (ARM 4, A1259 F1's dead re-query); hardware/index/query-loops.md:6; ledger qy10; Hold
+status HW+ (1,429–50,622 of 606,208 per build; H200 50%) · B H
+note PTX gives no order from B's relaxed query to its relaxed arrive (S:29946–29947; a data dependency is not an order), so PTX is silent on B seeing the copy. The copy is reached whatever the peek says. The record's A and B are lane 0 of warps 0 and 1, meeting at bar.sync 1, 64 per trial; here two lanes of one warp and one barrier.sync 0; B's random delay, the flood and the trial loop are dropped; B's runtime zero is a global word read as 0.
+expect allowed
+block 2
+decl .global .align 16 .u32 src[4];
+decl .global .align 16 .u32 src3[4];
+decl .global .u32 zero;
+decl .global .u32 out;
+local .shared .align 16 .u32 dst[4];
+local .shared .align 8 .b64 m1;
+local .shared .align 8 .b64 m2;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [m1], 1;
+  mbarrier.init.shared::cta.b64 [m2], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [m2], 16;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [m1], 0;
+  @%p1 bra C4;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p5, [m1], 0;
+  C4:
+  cp.async.bulk.wait_group.read 0;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src], 16, [m2];
+  @%p1 bra D4;
+  L4:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p6, [m1], 0;
+  @!%p6 bra L4;
+  D4:
+thread 0 1
+  barrier.sync 0;
+  ld.global.u32 %r9, [zero];
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [m2], 0;
+  selp.u32 %r1, 1, 0, %p1;
+  and.b32 %r2, %r1, %r9;
+  add.u32 %r3, %r2, 1;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [m1], %r3;
+  st.global.u32 [out], %r1;
+  WB:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [m2], 0;
+  @!%p2 bra WB;
+reads 1 0
+final out = 1

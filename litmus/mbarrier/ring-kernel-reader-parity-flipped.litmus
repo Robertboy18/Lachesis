@@ -1,0 +1,81 @@
+name As mbarrier/ring-kernel-two-rounds, but the reader computes its parity with xor in place of and: it waits on full at parity 1 of a fresh mbarrier, passes at once and loads the slot before the producer's store, a data race
+records `neg-phase` copy (`<work>/copies/neg-phase.ptx`, job-directory material on no branch); twin of mbarrier/ring-kernel-two-rounds; T1503 (this program hung at its first launch on the B300, ended by the watchdog after 10 s)
+status PTX
+note The change: thread 1's parity and.b32 %r9, %r7, 1 is xor.b32 %r9, %r7, 1, so in rounds 0 and 1 it waits on full[s] at parity 1. On a fresh mbarrier parity 1 names the immediately preceding phase, complete (S:29895-29914; D-FP, T1411), so the wait passes before thread 0 arrives, and nothing orders thread 0's store to slot[s] before thread 1's load of it: they conflict, are weak and unrelated in causality order, a data race (S:7116-7119). The load may also read the slot's leftover contents (S:4177-4179). The fault it must show: race.
+note Everything else as in mbarrier/ring-kernel-two-rounds (the kernel, its simplifications and its launch).
+expect bad
+block 2
+decl .global .align 4 .u32 out[2];
+local .shared .align 8 .b8 full[16];
+local .shared .align 8 .b8 empty[16];
+local .shared .align 8 .b8 slot[16];
+thread 0 0
+  ENTRY:
+  mov.u64 %rd1, out;
+  mov.u32 %r1, 2;
+  mov.u32 %r2, %ntid.x;
+  add.s32 %r3, %r2, -1;
+  mov.u32 %r4, %tid.x;
+  setp.ne.s32 %p1, %r4, 0;
+  @%p1 bra $L__BB0_2;
+  mbarrier.init.shared.b64 [full], 1;
+  mbarrier.init.shared.b64 [full+8], 1;
+  mbarrier.init.shared.b64 [empty], %r3;
+  mbarrier.init.shared.b64 [empty+8], %r3;
+  $L__BB0_2:
+  bar.sync 0;
+  mov.u32 %r5, 0;
+  mov.u32 %r6, 0;
+  @%p1 bra $L__BB0_6;
+  $L__BB0_3:
+  setp.ge.u32 %p2, %r5, %r1;
+  @%p2 bra $L__BB0_9;
+  shr.u32 %r7, %r5, 1;
+  not.b32 %r8, %r7;
+  and.b32 %r9, %r8, 1;
+  and.b32 %r10, %r5, 1;
+  shl.b32 %r11, %r10, 3;
+  mov.u32 %r12, empty;
+  add.s32 %r13, %r12, %r11;
+  $L__BB0_4:
+  mbarrier.try_wait.parity.shared::cta.b64 %p3, [%r13], %r9;
+  @!%p3 bra $L__BB0_4;
+  mov.u32 %r12, slot;
+  add.s32 %r14, %r12, %r11;
+  st.shared.u32 [%r14], %r5;
+  mov.u32 %r12, full;
+  add.s32 %r14, %r12, %r11;
+  mbarrier.arrive.shared.b64 %rd2, [%r14];
+  add.s32 %r5, %r5, 1;
+  bra $L__BB0_3;
+  $L__BB0_6:
+  setp.ge.u32 %p2, %r5, %r1;
+  @%p2 bra $L__BB0_8;
+  shr.u32 %r7, %r5, 1;
+  xor.b32 %r9, %r7, 1;
+  and.b32 %r10, %r5, 1;
+  shl.b32 %r11, %r10, 3;
+  mov.u32 %r12, full;
+  add.s32 %r13, %r12, %r11;
+  $L__BB0_7:
+  mbarrier.try_wait.parity.shared::cta.b64 %p3, [%r13], %r9;
+  @!%p3 bra $L__BB0_7;
+  mov.u32 %r12, slot;
+  add.s32 %r14, %r12, %r11;
+  ld.shared.u32 %r15, [%r14];
+  add.s32 %r6, %r6, %r15;
+  mov.u32 %r12, empty;
+  add.s32 %r14, %r12, %r11;
+  mbarrier.arrive.shared.b64 %rd2, [%r14];
+  add.s32 %r5, %r5, 1;
+  bra $L__BB0_6;
+  $L__BB0_8:
+  cvta.to.global.u64 %rd3, %rd1;
+  mul.wide.u32 %rd4, %r4, 4;
+  add.s64 %rd3, %rd3, %rd4;
+  st.global.u32 [%rd3], %r6;
+  $L__BB0_9:
+  ret;
+thread 0 1
+  bra ENTRY;
+final out+4 = 1

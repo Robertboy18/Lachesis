@@ -1,0 +1,44 @@
+.version 9.3
+.target sm_103a
+.address_size 64
+.global .u32 out;
+.visible .entry litmus()
+{
+.reg .b32 %r<32>;
+.reg .b64 %rd<32>;
+.reg .pred %p<16>;
+.reg .f32 %f<16>;
+.reg .u32 %lt_c, %lt_t, %lt_i;
+.reg .pred %lt_p;
+.shared .align 8 .b64 bar;
+mov.u32 %lt_c, %ctaid.x;
+mov.u32 %lt_t, %tid.x;
+mad.lo.u32 %lt_i, %lt_c, 1, %lt_t;
+setp.eq.u32 %lt_p, %lt_i, 0;
+@%lt_p bra LT0;
+setp.eq.u32 %lt_p, %lt_i, 1;
+@%lt_p bra LT1;
+ret;
+LT0:
+mbarrier.init.shared::cta.b64 [bar], 1;
+fence.acq_rel.cluster;
+barrier.cluster.arrive.relaxed;
+barrier.cluster.wait.acquire;
+LW:
+mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+@!%p1 bra LW;
+st.global.u32 [out], 1;
+barrier.cluster.arrive.release;
+barrier.cluster.wait.acquire;
+ret;
+LT1:
+barrier.cluster.arrive.relaxed;
+barrier.cluster.wait.acquire;
+mov.u32 %r1, bar;
+mapa.shared::cluster.u32 %r2, %r1, 0;
+mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+barrier.cluster.arrive.release;
+barrier.cluster.wait.acquire;
+ret;
+}
+

@@ -1,0 +1,65 @@
+name Relayed through a 16-byte copy's completion without first observing the fill, the old fill lands over the refill; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T406 T409; hardware/index/async-relays-fills.md:7; T1466 (T409 test.cu chain=0 (CHAIN=false, calibration))
+status HW+ · B: chain=0 launches=16 trials=37888 old_words=202303048 new_words=418453944 other=0 timeouts=0 (T1466: T409 test.cu chain=0 (CHAIN=false, calibration), rerun with the edit, ptxas 13.3, sm_103a)
+note Original status (fill-unobserved-relayed-by-copy-completion-refill-under-fill.litmus): HW+ · B (34% of trials)
+note T406: in a two-CTA cluster rank 1 fills rank 0's stage with the cold old tile (0s) by a global-to-shared::cluster bulk copy completing on rank 0's b0, waits on its own e, then refills rank 0's stage with the hot tile (1s) completing on rank 0's b1; rank 0 relays through a disjoint 16-byte copy into rank 1 completing on rank 1's e, then waits b1 and b0 and reads its stage. 16 bytes stand for 64 KiB. Outcome: rank 0 reads the old 0.
+note CHAIN=false (calibration): rank 0 relays at once.
+note Twin of async/fill-unobserved-relayed-by-copy-completion-refill-under-fill.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T409 test.cu chain=0 (CHAIN=false, calibration): chain=0 launches=16 trials=37888 old_words=202303048 new_words=418453944 other=0 timeouts=0). The full fence also orders the fencing thread's earlier accesses (mbarrier.arrive.expect_tx.shared::cta.b64 _, [b0], 16; mbarrier.arrive.expect_tx.shared::cta.b64 _, [b1], 16; mbarrier.arrive.expect_tx.shared::cta.b64 _, [e], 16; st.global.v4.u32 [hot], {%r0, %r0, %r0, %r0}) before its later operations.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 oldt[16];
+decl .global .align 16 .b8 hot[16];
+decl .global .align 16 .b8 middle[16];
+local .shared .align 8 .b64 b0;
+local .shared .align 8 .b64 b1;
+local .shared .align 8 .b64 e;
+local .shared .align 16 .b8 s[16];
+local .shared .align 16 .b8 r[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [b0], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [b0], 16;
+  mbarrier.init.shared::cta.b64 [b1], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [b1], 16;
+  fence.acq_rel.cluster;
+  mov.u32 %r5, e;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, r;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [middle], 16, [%r6];
+  LB1:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [b1], 0;
+  @!%p1 bra LB1;
+  LB0:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [b0], 0;
+  @!%p1 bra LB0;
+  ld.shared.u32 %r1, [s];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [hot], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [e], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [e], 16;
+  fence.acq_rel.cluster;
+  mov.u32 %r5, b0;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  mov.u32 %r9, b1;
+  mapa.shared::cluster.u32 %r10, %r9, 0;
+  mov.u32 %r7, s;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [oldt], 16, [%r6];
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [e], 0;
+  @!%p1 bra LE;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [hot], 16, [%r10];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0

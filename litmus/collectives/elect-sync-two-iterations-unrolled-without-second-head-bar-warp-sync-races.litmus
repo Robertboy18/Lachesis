@@ -1,0 +1,22 @@
+name As collectives/elect-sync-two-iterations-unrolled-bar-warp-sync-second-read-not-first-value, without the second iteration's head bar.warp.sync: the elected lane's store of 2 races with the other lane's first load
+records T1474 (hardware/b300-2026-12-09/T1474/README.md: the warp rows are compiler-ordered); PTX S:26861-26863, S:28691-28692, data race (S:7116-7119); twin of collectives/elect-sync-two-iterations-unrolled-bar-warp-sync-second-read-not-first-value; loop form collectives/elect-sync-loop-without-head-bar-warp-sync-next-store-races-read
+status PTX (S:7116-7119: without the head bar.warp.sync the elected lane's next store and the other lane's load are unordered conflicting accesses; T1474's warp rows are compiler-ordered, so no row exhibits this race)
+note The loop form's race at n = 2, written out: nothing orders lane 1's first load before lane 0's store of 2 (the second elect.sync orders no memory). A data race (S:7116-7119). Bad. The outcome shown: the first load returns 2.
+note Simplifications as in the loop form.
+expect bad
+block 2
+local .shared .align 4 .u32 d;
+thread 0 1
+  W:
+  elect.sync %r5|%p5, 3;
+  @%p5 st.shared.u32 [d], 1;
+  bar.warp.sync 3;
+  @!%p5 ld.shared.u32 %r1, [d];
+  elect.sync %r5|%p5, 3;
+  @%p5 st.shared.u32 [d], 2;
+  bar.warp.sync 3;
+  @!%p5 ld.shared.u32 %r2, [d];
+thread 0 0
+  bra W;
+reads 0 2 2
+values 1 2

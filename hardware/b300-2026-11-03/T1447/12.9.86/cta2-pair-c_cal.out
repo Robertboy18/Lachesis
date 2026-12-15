@@ -1,0 +1,27 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=3 threads=256 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=2097 units=158902272 cells=2603454824448 wrong=2603454824448 wrong_y=0 wrong_a=2603454824448
+progress rank=1 launches=2097 units=158902272 cells=2603454824448 wrong=2603454824448 wrong_y=0 wrong_a=2603454824448
+progress rank=0 launches=4192 units=317652992 cells=5204426620928 wrong=5204426620928 wrong_y=0 wrong_a=5204426620928
+progress rank=1 launches=4192 units=317652992 cells=5204426620928 wrong=5204426620928 wrong_y=0 wrong_a=5204426620928
+total rank=0 launches=6284 units=476176384 cells=7801673875456 wrong=7801673875456 wrong_y=0 wrong_a=7801673875456
+total rank=1 launches=6284 units=476176384 cells=7801673875456 wrong=7801673875456 wrong_y=0 wrong_a=7801673875456
+same_sm=0
+log rank=0 value=1152 chunks=8296280
+log rank=0 value=1136 chunks=8087444
+log rank=0 value=1184 chunks=3584998
+log rank=0 value=1144 chunks=2589692
+log rank=0 value=1120 chunks=2036072
+log rank=0 value=1168 chunks=1853204
+log rank=0 value=1104 chunks=1251044
+log rank=0 value=1200 chunks=715306
+log rank=1 value=1136 chunks=11725076
+log rank=1 value=1152 chunks=5341554
+log rank=1 value=1144 chunks=2753382
+log rank=1 value=1120 chunks=2666214
+log rank=1 value=1184 chunks=2412532
+log rank=1 value=1104 chunks=2055722
+log rank=1 value=1168 chunks=945274
+log rank=1 value=1200 chunks=393478
+row_exit=0

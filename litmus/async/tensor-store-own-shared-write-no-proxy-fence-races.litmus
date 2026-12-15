@@ -1,0 +1,18 @@
+name A thread's st.shared of a tile, then its own cp.async.bulk.tensor store of that tile with no fence.proxy.async between: the store's async-proxy read races with the generic write
+records PTX S:7343-7354 (proxy-preserved base causality: the generic proxy, or the same proxy in the same thread block), S:7097-7108 (morally strong: the same proxy), S:7116-7119 (data race), S:20837-20843 (accessing a location across proxies needs fence.proxy.async); hardware/index/proxies-writes.md:5 (an unfenced generic shared store then a bulk store missed the last store in 99.99-100% of 2.96M trials, as did a thread's own bulk read of its earlier store: R12, F-proxies-1), :7 (the cross-warp tensor store unfenced read stale bytes, 68.46-99.99%: T1456)
+status PTX (racy); HW+ · B (stale reads unfenced, proxies-writes.md:5, :7)
+note The bad side of async/tma-tile-store-128b-swizzle-inverse-absolute-shared-declared-map without its swizzle: thread 0 writes stage = {1, 1, 1, 1} by st.shared.v4 and stores it through a declared 1D u32 box-4 map over dst (primed to 7s) by cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group, waited by cp.async.bulk.wait_group 0, with no fence.proxy.async.shared::cta between the write and the store. A model that let program order alone order a generic write before its thread's async-proxy read would call this clean.
+note Outcome: dst word 0 is 1 (the write seen); the expectation is the program's (bad), not the outcome's.
+expect bad
+decl .param .align 64 .b8 gmap[128];
+decl .global .align 128 .u32 dst[4] = {7, 7, 7, 7};
+tensormap gmap = dst .u32 dims {4} strides {} box {4} steps {1} swizzle none
+local .shared .align 128 .u32 stage[4];
+thread 0 0
+  mov.u64 %rd4, gmap;
+  cvta.param.u64 %rd5, %rd4;
+  st.shared.v4.u32 [stage], {1, 1, 1, 1};
+  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd5, {0}], [stage];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final dst = 1

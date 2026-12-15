@@ -1,0 +1,29 @@
+Sun Dec  6 10:13:11 PM EST 2026
+TRIEDIT1 edited harness T553/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T553/test
+SANITY OK
+arm 0 global, no fence, commit (calibration)             stale 0 of 1212416 trials, timeouts 0, no error
+arm 1 global, fence.release.cta, commit (question)       stale 0 of 1212416 trials, timeouts 0, no error
+arm 2 global, fence.acq_rel.cta, commit (question)       stale 0 of 1212416 trials, timeouts 0, no error
+arm 3 global, fence.release.cluster, commit (question)   stale 0 of 1212416 trials, timeouts 0, no error
+arm 4 global, fence.acq_rel.cluster, commit (question)   stale 0 of 1212416 trials, timeouts 0, no error
+arm 5 global, spin 256, commit (delay)                   stale 0 of 1212416 trials, timeouts 0, no error
+arm 6 global, spin 1024, commit (delay)                  stale 0 of 1212416 trials, timeouts 0, no error
+arm 7 global, no fence, arrive.release.cta (PTX control) stale 0 of 1212416 trials, timeouts 0, no error
+arm 8 global, commit THEN store (sanity: stale detectable) stale 280 of 1212416 trials, timeouts 0, no error
+arm 9 global, no fence, commit; reader without anchor (window) stale 0 of 1212416 trials, timeouts 0, no error
+arm 0 global, no fence, commit (calibration)             stale 0 of 1212416 trials, timeouts 0, no error
+arm 1 global, fence.release.cta, commit (question)       stale 0 of 1212416 trials, timeouts 0, no error
+arm 2 global, fence.acq_rel.cta, commit (question)       stale 0 of 1212416 trials, timeouts 0, no error
+arm 3 global, fence.release.cluster, commit (question)   stale 0 of 1212416 trials, timeouts 0, no error
+arm 4 global, fence.acq_rel.cluster, commit (question)   stale 0 of 1212416 trials, timeouts 0, no error
+arm 5 global, spin 256, commit (delay)                   stale 0 of 1212416 trials, timeouts 0, no error
+arm 6 global, spin 1024, commit (delay)                  stale 0 of 1212416 trials, timeouts 0, no error
+arm 7 global, no fence, arrive.release.cta (PTX control) stale 0 of 1212416 trials, timeouts 0, no error
+arm 8 global, commit THEN store (sanity: stale detectable) stale 164 of 1212416 trials, timeouts 0, no error
+arm 9 global, no fence, commit; reader without anchor (window) stale 0 of 1212416 trials, timeouts 0, no error
+rc=0
+SANITY OK
+Sun Dec  6 10:13:19 PM EST 2026
+3, 2 MiB, 0 %

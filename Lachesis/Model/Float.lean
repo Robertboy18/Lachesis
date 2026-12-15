@@ -1,0 +1,329 @@
+import FloatLib.Floats.Formats.BinaryInterchange.Format.Catalog
+import FloatLib.Floats.Formats.BinaryInterchange.Model.Carrier
+
+/-!
+# Floating-point values
+
+This module defines how the model computes on floating-point elements, in the register computations (`AluOp.flt`, `fcvt`
+and `fsetp`, `Model/Syntax.lean`) and in each element of an MMA (`Model/Numerics.lean`, D15). It follows one rule of
+PTX: "Instructions that support rounding modifiers are IEEE-754 compliant" (S:11208).
+
+1. **Exact values.** An element read in its format (`Fmt`) is a NaN, a signed infinity or a signed number `n / d · 2^q`
+   (`Ex`, `Fmt.ex`); a zero keeps its sign. Under `.ftz` a subnormal is the zero of its sign (S:11208–11213). The
+   formats, `.f16` to `.e5m2`, are defined here once.
+2. **The operation** is computed exactly (`Arith.eval`): a sum, difference, product, fused product and sum (no rounding
+   between, S:11964), quotient, square root, negation, magnitude, or the larger or smaller operand (PTX's `max_num` and
+   `max_nan`, with +0 above −0, S:12553–12583). IEEE 754's special cases and signs of zero come with it.
+3. **One rounding** (`Fmt.round`) takes the exact result into the destination format in the instruction's mode (`Mode`,
+   S:11644–11661). Under `.ftz`, a result below the least normal after rounding is the zero of its sign (tininess after
+   rounding, as on the machines: T030, T085, T1481). An overflow is the infinity, or the largest finite value where the
+   mode rounds away from that infinity or under `.satfinite` (S:20115–20124). `.sat` clamps the exact result to [+0, 1]
+   and a NaN to +0 (S:11214–11215); clamping before rounding equals clamping after, since 0 and 1 are representable and
+   rounding is monotone.
+4. **NaNs.** A NaN result is any NaN of the format, which PTX leaves unspecified (S:11218–11219, S:12372,
+   S:13583–13584), except where PTX names the canonical NaN (`max`, `min` under `.NaN`, S:12406, S:12538), whose bits
+   are the machines' (`Fmt.canon`).
+5. **Comparisons** (`setp`, `set`) order exact values, with −0 equal to +0 and a NaN unordered (`Ex.cmp`). Each of PTX's
+   comparisons is the set of outcomes it holds on (`Rel`; Tables 23–25, S:7847–7935).
+
+The rounding is this module's own (`Fmt.mag`). FloatLib supplies the formats' layouts and constants, not its arithmetic:
+that would have to be trusted through its runtime code or its proofs' specification, and would still need this module
+for `.ftz`, `.sat`, `.satfinite`, PTX's NaN rule and the MMA's measured overflow.
+-/
+
+namespace Lachesis.Float
+
+open FloatLib.Floats.Formats.BinaryInterchange
+
+/-! ## Formats and their elements -/
+
+/-- A floating-point format: its exponent and fraction widths and special codes (FloatLib's `FloatFormat`), and the
+number of low bits its reader ignores, 13 for `.tf32`, which is read from a 32-bit register, and 0 for every other
+format. -/
+structure Fmt extends FloatFormat where
+  low : Nat := 0
+  deriving DecidableEq, Repr
+
+/-- The width an element occupies; for `.tf32`, its 32-bit register. -/
+def Fmt.bits (f : Fmt) : Nat := f.bitWidth + f.low
+
+/-! The formats (S:3433–3464, S:3485–3498): `.f16`, `.bf16`, `.tf32` (read in a 32-bit register's high 19 bits), `.f32`,
+`.f64`, `.e4m3` (no infinity, one NaN code per sign, S:3442–3445) and `.e5m2`. -/
+def f16 : Fmt := { toFloatFormat := .binary16 }
+def bf16 : Fmt := { toFloatFormat := .bfloat16 }
+def tf32 : Fmt := { toFloatFormat := .tf32, low := 13 }
+def f32 : Fmt := { toFloatFormat := .binary32 }
+def f64 : Fmt := { toFloatFormat := .binary64 }
+def e4m3 : Fmt := { toFloatFormat := .e4m3fn }
+def e5m2 : Fmt := { toFloatFormat := .e5m2 }
+
+/-- A term of a sum, `sig · 2^(exp − frac)`: a signed significand `sig` and MMA-Sim's raw exponent `exp`, the exponent
+of the significand's place `2^frac`. -/
+structure Term where
+  sig : Int
+  exp : Int
+  frac : Nat
+  deriving DecidableEq, Repr
+
+/-- A product: significands multiply, raw exponents add (the MMA's products, `Numerics.dot`). -/
+def Term.mul (x y : Term) : Term := ⟨x.sig * y.sig, x.exp + y.exp, x.frac + y.frac⟩
+
+/-- Bits `x` in FloatLib's layout of `f`, with the ignored low bits dropped. -/
+def Fmt.model (f : Fmt) (x : Nat) : Model f.toFloatFormat := .ofNatBits (x / 2 ^ f.low)
+
+/-- The number bits `x` encode, as a term, in IEEE 754's layout with the format's special codes; none for a NaN or an
+infinity. -/
+def Fmt.decode (f : Fmt) (x : Nat) : Option Term :=
+  let v := f.model x
+  let sig : Int := (if v.expField == 0 then 0 else 2 ^ f.fracWidth) + v.fracField
+  if v.isNaN || v.isInf then none
+  else some ⟨if v.signBit then -sig else sig, ((max v.expField 1 : Nat) : Int) - f.exponentBias, f.fracWidth⟩
+
+/-- The sign bit of the bits `neg` names (S:3433–3464), and the largest finite magnitude's bits. -/
+def Fmt.sign (f : Fmt) (neg : Bool) : Nat := if neg then f.signMaskNat else 0
+def Fmt.maxFin (f : Fmt) : Nat := (Model.maxFinite f.toFloatFormat false).toNatBits
+
+/-- The infinity of sign `neg`, `none` in a format without one (`.e4m3`). -/
+def Fmt.inf (f : Fmt) (neg : Bool) : Option Nat := (Model.infinity? f.toFloatFormat neg).map (·.toNatBits)
+
+/-- The canonical NaN, which PTX names (S:12406, S:12538) but does not encode: every bit set but the sign, the word the
+machines write (`0x7fffffff` for `.f32`, T1112; `0x7fff` for `.f16` and `.bf16`, T1459; `cvt`'s NaN in each format,
+T983). -/
+def Fmt.canon (f : Fmt) : Nat := f.signMaskNat - 1
+
+/-! ## Exact values and the rounding -/
+
+/-- A rounding direction (S:11644–11661): to nearest, ties to even (`.rn`); toward zero (`.rz`); toward −∞ (`.rm`);
+toward +∞ (`.rp`). -/
+inductive Mode | rn | rz | rm | rp
+  deriving DecidableEq, Repr
+
+/-- An exact value: a NaN, PTX's canonical one when `canon` (S:12406, S:12538) and otherwise one PTX leaves unspecified
+(S:11218–11219); an infinity; or the number `n / d · 2^q` (`d > 0`). Numbers and infinities carry their sign `neg`,
+zeros included. -/
+inductive Ex
+  | nan (canon : Bool)
+  | inf (neg : Bool)
+  | num (neg : Bool) (n d : Nat) (q : Int)
+  deriving DecidableEq, Repr
+
+/-- Element bits `x` of `f` as an exact value. With `ftz`, a subnormal is the zero of its sign (S:11208–11213). -/
+def Fmt.ex (f : Fmt) (ftz : Bool) (x : Nat) : Ex :=
+  let v := f.model x
+  match f.decode x with
+  | some t => .num v.signBit (if ftz && t.sig.natAbs < 2 ^ t.frac then 0 else t.sig.natAbs) 1 (t.exp - t.frac)
+  | none => if v.isNaN then .nan false else .inf v.signBit
+
+/-- The magnitude's bits of `n / d · 2^q` (`n`, `d` positive, sign `neg`) rounded in mode `m` to `f`'s fraction bits
+below its leading place. There is no largest exponent: an overflowing value gives bits past `f.maxFin`. Without `ftz`,
+the leading place is taken no lower than the least normal exponent's, which gives the subnormals. With `ftz` there is no
+least exponent, and a result below the least normal after rounding is zero: PTX flushes a subnormal result
+(S:11208–11213), read as the rounded one (tininess after rounding). T085 shows tininess after rounding, not before, for
+directed `mul.ftz.f32`, and a B300 run shows it for `mul.rn.ftz.f32` and `fma.rn.ftz.f32`; other operations are
+untested.
+Tests: `litmus/numerics/ftz-rn-mul-fma-tiny-after-rounding-keeps-least-normal.litmus`. -/
+def Fmt.mag (f : Fmt) (m : Mode) (neg ftz : Bool) (n d : Nat) (q : Int) : Nat :=
+  let a := n.log2
+  let b := d.log2
+  -- the leading place `2^e`, `e = ⌊log₂ (n / d · 2^q)⌋`, and the place the rounding keeps the fraction bits below
+  let e : Int := (a : Int) - b - (if n * 2 ^ b < d * 2 ^ a then 1 else 0) + q
+  let lead := if ftz then e else max e (1 - (f.exponentBias : Int))
+  -- the value in units of the last place kept is `N / D`
+  let k : Int := q - lead + f.fracWidth
+  let N := if 0 ≤ k then n * 2 ^ k.toNat else n
+  let D := if 0 ≤ k then d else d * 2 ^ (-k).toNat
+  let r := N / D
+  let t := N % D
+  let up := t != 0 && match m with
+    | .rn => D < 2 * t || (2 * t == D && r % 2 == 1)
+    | .rz => false
+    | .rm => neg
+    | .rp => !neg
+  -- the biased exponent times the fraction's unit plus the significand: the encoding, past the least normal's too
+  let v : Int := (lead + f.exponentBias - 1) * 2 ^ f.fracWidth + (r + up.toNat : Nat)
+  if ftz && v < 2 ^ f.fracWidth then 0 else v.toNat
+
+/-- Exact value `x` rounded into `f` in mode `m` (`Fmt.mag`), with `.ftz` and `.satfinite` (`sf`). An overflow is the
+infinity of its sign (`Fmt.inf`), or the largest finite value where the mode rounds away from that infinity (`.rz`,
+`.rm` of a positive value, `.rp` of a negative one: IEEE 754 §7.4) or under `.satfinite`, which also takes an infinity
+there (S:20115–20124). A zero keeps its sign. A canonical NaN gives `Fmt.canon`; an unspecified one gives `none`,
+meaning any NaN of `f` (`AluOp.lanes`). So does an overflow in a format without an infinity, which only `.satfinite`
+conversions reach (S:19862–19866). -/
+def Fmt.round (f : Fmt) (m : Mode) (ftz sf : Bool) : Ex → Option Nat
+  | .nan c => if c then some f.canon else none
+  | .inf neg => if sf then some (f.sign neg + f.maxFin) else f.inf neg
+  | .num neg n d q =>
+    let b := if n = 0 then 0 else f.mag m neg ftz n d q
+    if b ≤ f.maxFin then some (f.sign neg + b)
+    else if sf || m == .rz || m == (if neg then .rp else .rm) then some (f.sign neg + f.maxFin) else f.inf neg
+
+namespace Ex
+
+/-- The sign. -/
+def isNeg : Ex → Bool
+  | .num s .. | .inf s => s
+  | .nan _ => false
+
+/-- `-x` (S:12353); a NaN gives an unspecified NaN (S:12372). -/
+def neg : Ex → Ex
+  | .nan _ => .nan false
+  | .inf s => .inf !s
+  | .num s n d q => .num (!s) n d q
+
+/-- `|x|` (S:12299). A NaN gives an unspecified NaN (S:12318, S:14160). PTX passes a `.f64` NaN through unchanged, which
+the model reads as any NaN (D-NAN, `AluOp.unspec`). -/
+def abs : Ex → Ex
+  | .nan _ => .nan false
+  | .inf _ => .inf false
+  | .num _ n d q => .num false n d q
+
+/-- The signed numerator `±n · d' · 2^k` of `±(n / d) · 2^k` over the common denominator `d · d'`. -/
+def over (s : Bool) (n d' : Nat) (k : Int) : Int := (if s then -1 else 1) * (n * d' * 2 ^ k.toNat : Nat)
+
+/-- `x + y` (IEEE 754 §6.1, §6.3): a NaN, or infinities of opposite signs, give a NaN; an exact zero sum of operands of
+opposite signs is +0, or −0 rounding toward −∞ (`m`), and of operands of one sign that sign. -/
+def add (m : Mode) : Ex → Ex → Ex
+  | .nan _, _ | _, .nan _ => .nan false
+  | .inf s, .inf t => if s == t then .inf s else .nan false
+  | .inf s, .num .. | .num .., .inf s => .inf s
+  | .num s n d q, .num t n' d' q' =>
+    let e := min q q'
+    let v := over s n d' (q - e) + over t n' d (q' - e)
+    .num (if v = 0 then (if s == t then s else m == .rm) else decide (v < 0)) v.natAbs (d * d') e
+
+/-- `x · y`: an infinity times a zero is a NaN; the sign is the operands' signs' product. -/
+def mul : Ex → Ex → Ex
+  | .nan _, _ | _, .nan _ => .nan false
+  | .inf s, .inf t => .inf (s != t)
+  | .inf s, .num t n _ _ | .num t n _ _, .inf s => if n = 0 then .nan false else .inf (s != t)
+  | .num s n d q, .num t n' d' q' => .num (s != t) (n * n') (d * d') (q + q')
+
+/-- `x / y`: two infinities, two zeros or a NaN give a NaN; a nonzero number over a zero an infinity; the sign is the
+operands' signs' product. -/
+def div : Ex → Ex → Ex
+  | .nan _, _ | _, .nan _ | .inf _, .inf _ => .nan false
+  | .inf s, .num t .. => .inf (s != t)
+  | .num s .., .inf t => .num (s != t) 0 1 0
+  | .num s n d q, .num t n' d' q' =>
+    if n' = 0 then (if n = 0 then .nan false else .inf (s != t)) else .num (s != t) (n * d') (d * n') (q - q')
+
+/-- `√x`: `−∞` and the negative numbers give a NaN, `±0` keeps its sign, and `+∞` gives `+∞` (S:12882–12909). A positive
+root is truncated to 64 binary places, plus half a unit of the last place where the truncation is inexact. `Fmt.round`
+rounds this value as it would the exact root: in units of `2^(q/2)` a float's root has its leading place at 1 or above,
+and no format keeps more than 52 fraction bits. -/
+def sqrt : Ex → Ex
+  | .inf false => .inf false
+  | .num s 0 _ _ => .num s 0 1 0
+  | .num false n d q =>
+    let m := n * d * 2 ^ (q % 2).toNat * 4 ^ 64
+    let r := m.sqrt
+    .num false (2 * r + if r * r = m then 0 else 1) (d * 2 ^ 65) (q / 2)
+  | _ => .nan false
+
+/-- The order of `x` and `y`, `none` when one is a NaN (unordered); −0 equals +0 (S:7847–7935). -/
+def cmp : Ex → Ex → Option Ordering
+  | .nan _, _ | _, .nan _ => none
+  | .inf s, .inf t => some (if s == t then .eq else if s then .lt else .gt)
+  | .inf s, .num .. => some (if s then .lt else .gt)
+  | .num .., .inf t => some (if t then .gt else .lt)
+  | .num s n d q, .num t n' d' q' =>
+    let e := min q q'
+    some (compare (over s n d' (q - e)) (over t n' d (q' - e)))
+
+/-- PTX's `max` (`hi`) or `min` of `x` and `y` (S:12553–12583): a NaN gives way to the other operand (`max_num`), two
+give a NaN, or under `.NaN` (`nan`) one makes the result the canonical NaN (`max_nan`, S:12406, S:12538); of equal
+operands +0 is the larger ("+0.0 > -0.0 here"). -/
+def pick (hi nan : Bool) (x y : Ex) : Ex :=
+  match x, y, x.cmp y with
+  | .nan _, .nan _, _ => .nan nan
+  | .nan _, _, _ => if nan then .nan true else y
+  | _, .nan _, _ => if nan then .nan true else x
+  | _, _, some .lt => if hi then y else x
+  | _, _, some .gt => if hi then x else y
+  | _, _, _ => if hi == x.isNeg then y else x
+
+/-- `.sat`: `x` clamped to [+0, 1], and a NaN to +0 (S:11214–11215). −0 also becomes +0: PTX's range "[0.0, 1.0]" could
+hold −0, and the model reads its lower bound as +0, as `max` orders +0 above −0 (S:12583). No hardware record decides
+this. -/
+def sat (x : Ex) : Ex :=
+  match x.cmp (.num false 0 1 0), x.cmp (.num false 1 1 0) with
+  | some .gt, some .lt => x
+  | some .gt, _ => .num false 1 1 0
+  | _, _ => .num false 0 1 0
+
+end Ex
+
+/-! ## The computations -/
+
+/-- An element operation (S:11605–12654, S:13557–14414): its operands' exact values in, the exact result out. -/
+inductive Arith
+  /-- `x + y` (S:11605–11718, S:13587–13696). -/
+  | add
+  /-- `x − y` (S:11719–11832, S:13697–13807). -/
+  | sub
+  /-- `x · y` (S:11833–11947, S:13808–13918). -/
+  | mul
+  /-- `x · y + z`, one rounding (S:11948–12058, S:13919–14046). -/
+  | fma
+  /-- `x / y` (S:12185–12282). -/
+  | div
+  /-- `√x` (S:12854–12974). -/
+  | sqrt
+  /-- `−x` (S:12337–12389, S:14047–14113). -/
+  | neg
+  /-- `|x|` (S:12283–12336, S:14114–14180). -/
+  | abs
+  /-- `max` (`hi`) or `min` of `k` operands, folded from the left (S:12577–12594), a NaN absorbing under `.NaN`. -/
+  | pick (hi nan : Bool) (k : Nat)
+  deriving DecidableEq, Repr
+
+def Arith.arity : Arith → Nat
+  | .add | .sub | .mul | .div => 2
+  | .fma => 3
+  | .sqrt | .neg | .abs => 1
+  | .pick _ _ k => k
+
+/-- The exact result on operands `xs` (of `o.arity`), rounding mode `m` fixing an exact zero sum's sign. -/
+def Arith.eval (m : Mode) : Arith → List Ex → Ex
+  | .add, [x, y] => x.add m y
+  | .sub, [x, y] => x.add m y.neg
+  | .mul, [x, y] => x.mul y
+  | .fma, [x, y, z] => (x.mul y).add m z
+  | .div, [x, y] => x.div y
+  | .sqrt, [x] => x.sqrt
+  | .neg, [x] => x.neg
+  | .abs, [x] => x.abs
+  | .pick hi nan _, x :: xs => xs.foldl (Ex.pick hi nan) x
+  | _, _ => .nan false
+
+/-- A comparison: the outcomes of `Ex.cmp` it holds on, less, equal, greater, unordered (Tables 23–25, S:7847–7935):
+`eq` is `⟨false, true, false, false⟩`, `ltu` `⟨true, false, false, true⟩`, `num` `⟨true, true, true, false⟩`. -/
+structure Rel where
+  lt : Bool
+  eq : Bool
+  gt : Bool
+  un : Bool
+  deriving DecidableEq, Repr
+
+def Rel.holds (r : Rel) : Option Ordering → Bool
+  | some .lt => r.lt
+  | some .eq => r.eq
+  | some .gt => r.gt
+  | none => r.un
+
+/-! ## The approximate functions -/
+
+/-- An approximate floating-point function, whose result PTX gives within a stated error rather than exactly (`div` with
+`.full` or `.approx`; S:12185–12282, S:12655–12769, S:12854–13066, S:13327–13489, S:13490–13542). Its real function and
+error bound are in `Model/Approx.lean`; the names are here so that `Instr.approx` can use them without the reals. -/
+inductive Fn
+  | rcp | div (full : Bool) | sqrt | rsqrt | ex2 | lg2 | tanh
+  deriving DecidableEq, Repr
+
+/-- The number of sources (`rcp`, `sqrt`, `rsqrt`, `ex2`, `lg2`, `tanh` one; `div` two): a premise of the step, as
+`Arith.arity` is of `AluOp`'s. -/
+def Fn.arity : Fn → Nat
+  | .div _ => 2
+  | _ => 1
+
+end Lachesis.Float

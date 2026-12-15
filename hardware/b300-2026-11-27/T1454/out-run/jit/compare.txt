@@ -1,0 +1,31 @@
+class ties pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class overflow pairs=32768 compared=32768 nan_expected=0 mismatches=0
+class subnormal pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class cancel_zero pairs=16384 compared=16384 nan_expected=0 mismatches=0
+class zero_operand pairs=16384 compared=16384 nan_expected=0 mismatches=0
+class opposite_close pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class infinities pairs=4096 compared=4096 nan_expected=2 mismatches=0 nan_words=7fffffffx2
+class nan pairs=4096 compared=4096 nan_expected=4096 mismatches=0 nan_words=7fffffffx4096
+class hashed_near pairs=8388608 compared=8388608 nan_expected=0 mismatches=0
+class hashed_uniform pairs=8388608 compared=8388608 nan_expected=65362 mismatches=0 nan_words=7fffffffx65362
+pairs total=17047552 compared=17047552 mismatches=0
+c111 L=4 rows=128 ctas=2 threads=0 words=512 mismatches=0
+c111 L=8 rows=128 ctas=2 threads=0 words=1024 mismatches=0
+c111 L=12 rows=128 ctas=2 threads=0 words=1536 mismatches=0
+c111 L=16 rows=128 ctas=2 threads=0 words=2048 mismatches=0
+c111 L=28 rows=128 ctas=2 threads=0 words=3584 mismatches=0
+c111 L=16 rows=512 ctas=2 threads=0 words=8192 mismatches=0
+c111 L=1024 rows=128 ctas=2 threads=0 words=131072 mismatches=8820 kind0=2196 kind1=2228 kind2=2200 kind3=2196 unwritten=8820 rows_hit=128 in_prefix=8820
+  0 0 43f10000 ffffffff
+  0 1 43f07800 ffffffff
+  0 2 43f0ed00 ffffffff
+  0 3 43f80500 ffffffff
+  0 4 43f96300 ffffffff
+c111 L=65536 rows=16 ctas=2 threads=0 words=1048576 mismatches=1384 kind0=328 kind1=316 kind2=360 kind3=380 unwritten=1384 rows_hit=16 in_prefix=1384
+  0 0 c1080000 ffffffff
+  0 1 c103b800 ffffffff
+  0 2 c1042900 ffffffff
+  0 3 c106a100 ffffffff
+  0 4 bf7a1000 ffffffff
+c111-legacy: no hardware result
+verdict=mismatch

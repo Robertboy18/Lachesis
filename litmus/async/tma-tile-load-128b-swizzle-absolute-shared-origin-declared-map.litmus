@@ -1,0 +1,28 @@
+name A 128-byte-swizzled cp.async.bulk.tensor.2d tile load at shared offset +128 swizzles by absolute shared address, not relative to the supplied origin (the map declared by the launch)
+records T535, T533; hardware/index/tcgen05-descriptors.md:11-12
+status HW+ · B (all 8,192 elements matched absolute map and 0 matched origin + swizzle(b) under ptxas 13.3 and 12.9)
+note Twin of async/tma-tile-load-128b-swizzle-absolute-shared-origin with the map the launch gives: a 2D f16 map over gsrc with box 64x1 (128x1 bytes), row stride 128 bytes and 128-byte swizzle, a .param map declared by a tensormap line and taken by cvta.param, as T535's host-encoded maps are. Global input has word 0 = 0x11111111 (bytes 0..3) and word 4 = 0x22222222 (bytes 16..19). Loading into 1024-aligned tile + 128 (row phase 1) places chunk 0 at (tile + 128) ^ 16 = tile + 144 and chunk 1 at (tile + 144) ^ 16 = tile + 128, whereas origin-relative swizzle would leave chunk 0 at tile + 128. Outcome: [tile+128] = 0x22222222, [tile+144] = 0x11111111.
+note Simplifications: one thread, the map needing no warp-wide publication; the box has 1 row where T535's has 128 (test.cu:32); the copy is spelled .shared::cta.global.tile where T535's is .shared::cluster.global (test.cu:57).
+expect allowed
+decl .global .align 128 .u32 gsrc[32] = {0x11111111, 0, 0, 0, 0x22222222, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+decl .param .align 64 .b8 gmap[128];
+decl .global .u32 out128;
+decl .global .u32 out144;
+tensormap gmap = gsrc .f16 dims {64, 1} strides {128} box {64, 1} steps {1, 1} swizzle 128
+local .shared .align 1024 .b8 tile[256];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mov.u64 %rd2, gmap;
+  cvta.param.u64 %rd3, %rd2;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 128;
+  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+128], [%rd3, {0, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r10, [tile+128];
+  ld.shared.u32 %r11, [tile+144];
+  st.global.u32 [out128], %r10;
+  st.global.u32 [out144], %r11;
+final out128 = 0x22222222
+final out144 = 0x11111111

@@ -1,0 +1,30 @@
+T1546 SASS excerpts — the well-formed M=256 paired MMA in each cubin this record ran.
+Full .sass dumps kept on the node, hashed in sha256.txt. ptxas 13.3.73, sm_103a, cuobjdump 13.3.73.
+
+The point: every run of this record issues the paired MMA as UTCHMMA.2CTA with a well-formed
+M=256 instruction descriptor (cta2-pair: FA4's 0x10210490; T590/T1021: c70's 0x10200010), not the
+ill-formed M=64,N=8 descriptor 0x04020010 the six reduced litmus files spell as a placeholder.
+
+== cta2-pair-m_fa4 (FA4's hand-off form, idesc 0x10210490; the reduced FA4 copy) ==
+UTCHMMA.2CTA : 8     (six M=256 N=128 kind::f16 paired MMAs + two after the P2 wait, as go.sh spells FA4's round)
+idesc 0x10210490 : present in the MMA operands
+As recorded in cta2-pair's own SASS audit (T1447), FA4's default remote arrive lowers to a bare
+SYNCS.ARRIVE.TRANS64.RED.A1T0 after wait::st's FENCE.VIEW.ASYNC.T, no MEMBAR; m_geom's
+.release.cluster arrive adds MEMBAR.ALL.GPU. m_cal_a/m_cal_d move the arrive above the stores and
+add the spin's CS2R; the audit PASSed for every m_* row (see outputs/cta2-pair-run.log preflight).
+
+== t590 (commit-alone, idesc 0x10200010) ==
+UTCHMMA.2CTA : 4            (the tile's n=(k&3)+1 up to 4 paired MMAs)
+idesc 0x10200010 : present  ("kind::f16, f16 A/B, f32 D, M256 N128")
+SYNCS.ARRIVE.*.RED : 12     (the multicast tcgen05.commit.cta_group::2 ... multicast::cluster, mask 3,
+                             plus the epilogue's remote handback)
+
+== t1021b (service, four-CTA masks incl. 0x5, idesc 0x10200010) ==
+UTCHMMA.2CTA : 120         (eight paired MMAs per mask row, over the mask templates 0x3/0x5/0xa/0x4/0x2
+                            and their calibration/reference/question instantiations)
+idesc 0x10200010 : present
+SYNCS.ARRIVE.*.RED : 30    (each row's multicast commit with its mask)
+
+So the paired-MMA machinery these six litmus outcomes rest on (UTCHMMA.2CTA, the multicast commit,
+the paired alloc's hidden-mbarrier hand-over) is the well-formed M=256 lowering, the same family
+T1544 placed; the descriptor shape 0x04020010 is a litmus-file artifact, not the hardware's.

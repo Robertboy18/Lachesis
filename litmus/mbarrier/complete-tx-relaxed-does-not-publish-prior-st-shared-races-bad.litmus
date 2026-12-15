@@ -1,0 +1,27 @@
+name Standalone mbarrier.complete_tx has only .relaxed semantics and does not publish a thread's prior generic st.shared to an acquiring waiter
+records PTX S:29357-29365 (mbarrier.complete_tx permits only .sem = .relaxed), S:29389-29390 (.relaxed provides no memory ordering or visibility guarantees), S:7116-7119
+status PTX racy
+note Refutes lowering standalone mbarrier.complete_tx to the same .release.cluster operation as a bulk copy's implicit complete-tx.
+expect bad
+block 64
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [bar], 16;
+  st.shared.u32 [x], 0;
+  SYNC0:
+  bar.sync 0;
+  mov.u32 %r31, %tid.x;
+  setp.ge.u32 %p15, %r31, 32;
+  @%p15 bra AFTER1;
+  st.shared.u32 [x], 1;
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+thread 0 32
+  bra SYNC0;
+  AFTER1:
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r0, [x];
+reads 1 0

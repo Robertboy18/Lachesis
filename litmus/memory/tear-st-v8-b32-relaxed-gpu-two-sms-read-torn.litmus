@@ -1,0 +1,24 @@
+name Two writers on different SMs store 32-byte st.relaxed.gpu.global.v8.b32 patterns to one slot; writer 0's ld.relaxed.gpu.global.v8.b32 reads a torn slot (first element its own pattern, last element the other's)
+records T1207 (<hw-outputs>/b4/T1207/test.cu:1-10, 84-110, mode st-v8, Q2), T1212 (<hw-outputs>/b4/T1212/test.cu:14-25, mode 0, the same st/ld v8 pair); hardware/ledger/decided.md:7 (F-memory-atomicity-2: 32-byte accesses and racing stores never split, plausibility only)
+status HW0 cal. · B: T1207 st-v8 torn_reads 0 of 909,312,000 while the st-split calibration (each writer's two st.v4.b32 halves with a 64-319-cycle spin, the other writer in the opposite half order) tore 874,639,040; T1212 mode 0 torn 0 of 465,567,744 per rep in eight reps against 207.9M-210.8M in its split mode 1 (every build read: ptxas 12.9 and 13.0-13.3)
+note Each writer is thread 0 of a one-thread CTA on its own SM: writer 0 stores pattern 1 in all eight elements, writer 1 pattern 2, then writer 0 reads the slot once. The read's elements 0 and 7 are stored to r0 and r7. Outcome: r0 = 1 and r7 = 2, a read mixing the two stores.
+note PTX: the two strong stores are morally strong (relaxed, .gpu, same GPU), so no data race; a vector access is a set of scalar element accesses in unspecified order (S:6855-6860), so a torn read is allowed by the text. Never observed with the calibration firing, so unseen (the model may admit or forbid it).
+note T1212 ran another shape for the same question: per slot one writer CTA rewriting the slot with a new value 32,768 times and three reader CTAs each reading it 32,768 times (test.cu:7-29). This file keeps T1207's two-writer shape. Both records count a read torn when any two of its eight elements differ; this file checks elements 0 and 7, one from each half the split calibrations write separately.
+note Simplifications: one store and one read per writer (the record: a grid rendezvous, many iterations, eight reads per writer, both writers reading; its initial zeroing store by side 0 dropped, globals start at zero, S:4179-4181).
+expect unseen
+grid 2
+decl .global .align 32 .u32 x[8];
+decl .global .u32 r0;
+decl .global .u32 r7;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.relaxed.gpu.global.v8.b32 [x], {%r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1};
+  ld.relaxed.gpu.global.v8.b32 {%r10, %r11, %r12, %r13, %r14, %r15, %r16, %r17}, [x];
+  st.global.u32 [r0], %r10;
+  st.global.u32 [r7], %r17;
+thread 1 0
+  mov.u32 %r1, 2;
+  st.relaxed.gpu.global.v8.b32 [x], {%r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1};
+final r0 = 1
+final r7 = 2
+values 0 1 2

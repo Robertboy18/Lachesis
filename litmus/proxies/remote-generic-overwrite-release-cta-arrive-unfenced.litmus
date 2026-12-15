@@ -1,0 +1,33 @@
+name A peer's generic overwrite (st.shared::cluster) after a bare .release.cta remote arrive overtakes the reader's earlier shared read
+records T691; hardware/index/proxies-remote.md:7
+status HW+ (unfenced) · B H
+note Placement kept: two CTAs of one cluster, one lane each. Rank 1's lane reads its word (2, its own store before the cluster barrier) and remote-arrives on rank 0's barrier; rank 0's lane waits and overwrites the word with 1 by st.shared::cluster. Flood and 32-way conflicts dropped. Both lanes then meet at an exit cluster barrier (the record's cluster_sync, non-aligned), so rank 1 does not exit while rank 0 still writes its shared memory. Outcome: the read returns the peer's later 1. No asynchronous unit: decidable.
+expect allowed
+grid 2
+cluster 2
+local .shared .align 8 .b64 empty;
+local .shared .align 4 .u32 word;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r7, word;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  st.shared::cluster.u32 [%r8], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  st.shared.u32 [word], 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, empty;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  ld.shared.u32 %r1, [word];
+  mbarrier.arrive.release.cta.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 1

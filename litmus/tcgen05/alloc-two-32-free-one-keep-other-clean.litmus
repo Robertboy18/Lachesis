@@ -1,0 +1,24 @@
+name Two simultaneous 32-column allocations at bases 0 and 32: freeing base 0 leaves base 32 intact and readable until its own free
+records PTX S:41520-41522 ("Multiple non-exclusive allocations may exist simultaneously"), S:41453-41455 (tcgen05.dealloc deallocates the Tensor Memory specified by taddr), S:41464-41465
+status PTX clean
+note Reduced from alloc-two-256-free-one-keep-other-clean (387f342fb, #1252) by dropping ld.shared address speculation: two 32-column grants tried over dom {0, 32, 20} occupy bases 0 and 32 in either grant order, so immediate frees at 0 and 32 free each allocation whole while keeping the search tiny. Separates wrong readings where Upd.dealloc clears all live entries of TmemState.sizes or turns cells outside [taddr, taddr + nCols) back to Val.unheld.
+expect allowed
+program clean
+block 1
+decl .global .u32 out = 0;
+local .shared .align 4 .b32 s0;
+local .shared .align 4 .b32 s1;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [s0], 32;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [s1], 32;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r1, 32;
+  mov.u32 %r3, 20;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r1], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 0, 32;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r1];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 32, 32;
+final out = 20

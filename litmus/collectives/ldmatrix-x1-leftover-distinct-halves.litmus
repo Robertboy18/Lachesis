@@ -1,0 +1,22 @@
+name ldmatrix.x1 on uninitialized shared memory admits a 32-bit written value with distinct 16-bit halves
+records PTX S:4177-4179, S:34926-34930; T651 (D-LO)
+status PTX S:4177-4179 (leftover shared memory admits any 16-bit halves; ldMatrixChoices tries cross-half pairs of dom16)
+note Lane 0 writes 0x00020001 to global scratch (putting 0x00020001 in the program's written values), and both lanes execute ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r4}, [%r3] on uninitialized shared tile, then lane 0 writes %r4 to out0. Admitted (with Faulty [leftover], lo = 1, hi = 2).
+expect allowed
+block 2
+decl .global .u32 scratch;
+decl .global .u32 out0;
+local .shared .align 16 .b8 tile[128];
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.eq.u32 %p0, %r30, 0;
+  @%p0 st.global.u32 [scratch], 0x00020001;
+  shl.b32 %r2, %r30, 4;
+  mov.u32 %r3, tile;
+  add.u32 %r3, %r3, %r2;
+  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r4}, [%r3];
+  @%p0 st.global.u32 [out0], %r4;
+thread 0 1
+  bra W;
+final out0 = 0x00020001

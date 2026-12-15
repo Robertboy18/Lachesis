@@ -1,0 +1,74 @@
+name A tcgen05.cp from warp 0 and a non-accumulating tcgen05.mma from warp 1 onto the same Tensor Memory columns, unordered between them, race; the cell-by-cell mixed outcome the B300 showed is not admitted (D-TOT)
+records T944 (V5, the control row: <hw-outputs>/b4/T944/out-test.txt:34 `V5 spin= 368 seventeen_fault=0 sixteen_mma_last=310377600 one_copy_last=896 other=0`; line 34 of out-test-129.txt, -130, -131 and -132, the other ptxas builds: one_copy_last=3968, 24960, 13760 and 2880); hardware/index/tcgen05-pipelines.md:12 (tc8, D498); hardware/ledger/orders-async.md:53 (tc8: from another warp refuted); PTX S:41197 (different warps never pipelined), S:7116-7119 (data race), S:6855-6860 (vector operations as unordered scalar ones); Lachesis/SURFACE.md:248 (D-TOT)
+status HW+ (mixed outcome; T944 V5 control, ptxas 12.9 and 13.0-13.3) · B
+note Control twin of pipe-cp-before-same-thread-overwriting-mma-d (T944's question row V0), as T944's V5 row is the calibration of V0: the copy and the MMA come from different warps, which PTX never pipelines (S:41197), and nothing orders them before both commits arrive, so the copy's write and the MMA's D write conflict unordered: a data race (S:7116-7119). The program is bad whatever the outcome.
+note Warp 0's lane 0 initializes the copy source (0x40004000 in every word), allocates 32 columns, publishes the address across bar.sync 0 (before- and after-fences) and issues tcgen05.cp.cta_group::1.128x256b to column 0 (128 lanes by columns 0-7) and its commit; warp 1's lane 0 initializes its own all-one f16 operand tile and, after the same bar.sync and its after-fence, issues the non-accumulating (%p0 false) M = 128, N = 8 tcgen05.mma.cta_group::1.kind::f16 to the same address (128 lanes by columns 0-7, D = 16.0, 0x41800000) and its commit. Both commits arrive on one count-2 mbarrier, as T944's V5 commits to its count-2 bar2; warp 0 waits on it, runs the after-fence, loads lane 0's columns 0 and 1 and frees the columns.
+note Outcome: lane 0's column 0 holds the copy's 0x40004000 and column 1 the MMA's 16.0 (0x41800000), one tile last in one cell and the other in the next. The B300 showed such a split: in T944's V5 row (thread 32's MMA writing columns 496-511 after a flag and a spin, racing thread 0's last copies) the copy was last in 896 cells at spin 368, fewer than the 1,024 cells one copy shares with the MMA (128 lanes by 8 columns), so in some trial one copy was last in part of its overlap and the MMA in the rest; the same spin's counts in the other builds are no multiples of 1,024 either, while whole writes give only multiples. The record does not say which cells split, so the pair of cells here is a choice. The model does not admit the outcome: D-TOT (Lachesis/SURFACE.md:248, approved December 9) keeps a copy's and an MMA's D as one write each, which coherence orders whole, although PTX's vector rule (S:6855-6860) and the machine allow the mix. Hence expect bad (the race, which the model must find), not allowed.
+note Simplifications of T944's V5: one copy instead of 64 into all 512 columns, N = 8 at column 0 instead of N = 16 at columns 496-511 (the MMA's D is exactly the copy's footprint), no flag or spin between the copy and the MMA (they add no order), one iteration, the source and operand tiles at zero leading and stride offsets (as pipe-cp-before-same-thread-overwriting-mma-d), and only lane 0 of each warp, reading lane 0's two cells instead of every warp's 16 columns.
+expect bad
+block 64
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 128 .b8 matrix2[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  mov.u32 %r11, 0x40004000;
+  st.shared.v4.u32 [matrix2], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [matrix2+16], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [matrix2+32], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [matrix2+48], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [matrix2+64], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [matrix2+80], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [matrix2+96], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [matrix2+112], {%r11, %r11, %r11, %r11};
+  fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r30, matrix2;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd2, %r30;
+  or.b64 %rd2, %rd2, 0x400000000000;
+  tcgen05.cp.cta_group::1.128x256b [%r0], %rd2;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x2.b32 {%r4, %r5}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out0], %r4;
+  st.global.u32 [out1], %r5;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 32
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW1;
+final out0 = 0x40004000
+final out1 = 0x41800000

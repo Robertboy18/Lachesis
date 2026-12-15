@@ -1,0 +1,27 @@
+name 32-byte swizzle wraps phase modulo 2 at tile+256 (phase (256 / 128) % 2 = 0, chunk 0 stays at tile+256)
+records T533, T535 (tile loads swizzle by the absolute shared address at 32-, 64- and 128-byte swizzle, phase width 1 bit at 32 bytes); hardware/index/tcgen05-descriptors.md:11-12
+status HW+ · B (T533 at destination offsets 128, 256 and 384; T535 at origins 128 and 384)
+note A 32-byte-swizzled f16 row loaded at tile+256: the phase is (256 / 128) mod 2 = 0, so chunk 0 stays at tile+256 and chunk 1 at tile+272; a 3-bit phase (as the 128-byte swizzle) would put chunk 0 at tile+288. Simplification: one 32-byte row, the records' boxes being whole tiles.
+expect allowed
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[8] = {0x11111111, 0, 0, 0, 0x22222222, 0, 0, 0};
+decl .global .u32 a;
+decl .global .u32 b;
+tensormap m = g .f16 dims {16, 1} strides {32} box {16, 1} steps {1, 1} swizzle 32
+local .shared .align 1024 .b8 tile[512];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;
+  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+256], [%rd2, {0, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile+256];
+  ld.shared.u32 %r2, [tile+272];
+  st.global.u32 [a], %r1;
+  st.global.u32 [b], %r2;
+final a = 0x11111111
+final b = 0x22222222

@@ -1,0 +1,28 @@
+name collectives/bar-sync-0-loop-head-and-publish-reader-sees-each-iteration unrolled to its two iterations: lane 17 stores 1, bar.sync 0, warp 1's lane 0 loads; bar.sync 0, lane 17 stores 2, bar.sync 0, the load: the second load does not return 1
+records T1472 (hardware/b300-2026-12-09/T1472/README.md, as the loop form); PTX S:26712-26716, S:7273-7274, S:26734-26737, S:26702-26707; kernel K:d06-triton-ln-bwd-lock:322-339; loop form collectives/bar-sync-0-loop-head-and-publish-reader-sees-each-iteration
+status HW0 cal. · B (T1472: 0 stale and 0 newer of 155,189,248 iterations in each question row, bar_q, bar_qp, bar_qr, barrier_q and barrier_qp, under ptxas 13.3, ptxas 12.9 and the driver JIT; in the same run bar_late_d2000 and bar_nopub_p read stale in every iteration; the SASS keeps one BAR.SYNC per barrier site in the loop). The order program clean also rests on, the head barrier holding lane 17's next store behind the reader's load, is CO in T1472: the reader's compare consumes its load before the back edge to the head BAR.SYNC (without the head barrier, bar_nohead_r, the delayed reader loaded the next value in all but about 19,000)
+note The loop form's program at n = 2, its iterations written out: the second iteration's barriers are separate sites here, where the machine and the loop form run the same two sites again. The first iteration's head bar.sync 0 is dropped, since nothing precedes it. The outcome rests on the publishing barriers alone: lane 17's store of 1 precedes its store of 2 in program order, and the store of 2 happens before the second load through the third bar.sync (S:7273-7274, S:26712-26716), so the second load cannot read 1. Forbidden. The second bar.sync, the second iteration's head, is what makes the program clean: it orders the first load before the store of 2; the twin without it races. So the outcome separates a barrier that synchronizes execution without ordering the participants' memory accesses, and `program clean` separates one barrier ordering only the round it publishes (the reuse of d judged a race: a completeness miss, not a soundness failure).
+note Simplifications as in the loop form.
+expect forbidden
+program clean
+note Program clean (PTX): as the loop form.
+block 33
+local .shared .align 4 .u32 d;
+thread 0 32
+  CTA:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 17;
+  setp.eq.u32 %p1, %r0, 32;
+  @%p0 st.shared.u32 [d], 1;
+  bar.sync 0;
+  @%p1 ld.shared.u32 %r1, [d];
+  bar.sync 0;
+  @%p0 st.shared.u32 [d], 2;
+  bar.sync 0;
+  @%p1 ld.shared.u32 %r2, [d];
+thread 0 0
+  bra CTA;
+thread 0 17
+  bra CTA;
+reads 0 1 1
+values 1 2

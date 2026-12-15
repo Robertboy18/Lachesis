@@ -1,0 +1,26 @@
+## Calibrated programs (at least one edge), by
+placement:	86 grid; 4 cta; 2 cluster
+cycle:	22 rf+rf; 22 rf+fr; 17 fr+rf; 7 fr+fr; 6 co+rf; 6 rf+co; 3 fr+co; 3 co+fr; 2 co+rf+fr; 1 rf+rf+fr; 1 co+fr+fr; 1 rf+rf+co; 1 fr+rf+rf
+ordering edges:	37 fence; 27 fence+rel; 16 acq+fence; 12 acq+rel
+weakenings calibrated:	42 fence-drop; 10 release-relaxed; 9 fence-drop+release-relaxed; 9 acquire-relaxed+release-relaxed; 9 fence-scope; 4 acquire-relaxed; 4 acquire-relaxed+fence-drop; 3 fence-drop+fence-scope; 1 acquire-relaxed+fence-scope; 1 fence-scope+release-relaxed
+
+## Rate with and without the programs overlapping litmus/ (loose counts include the strict ones)
+all	clean	strict: seen 0 of 31	calibrated: seen 0 of 86	upper95 0.0342
+all	race	strict: seen 0 of 3	calibrated: seen 0 of 6	upper95 0.3930
+without overlap	clean	strict: seen 0 of 31	calibrated: seen 0 of 85	upper95 0.0346
+without overlap	race	strict: seen 0 of 3	calibrated: seen 0 of 6	upper95 0.3930
+
+## Admitted files run: outcome seen at least once / at least K times, by placement and by weakening
+acquire-relaxed	219 run	seen 40	seen >= 3: 35
+bar-sync-arrive	27 run	seen 0	seen >= 3: 0
+cluster	661 run	seen 18	seen >= 3: 15
+cluster-arrive-relaxed	22 run	seen 0	seen >= 3: 0
+collective-drop	31 run	seen 0	seen >= 3: 0
+cta	675 run	seen 7	seen >= 3: 5
+fence-drop	1010 run	seen 217	seen >= 3: 202
+fence-scope	455 run	seen 54	seen >= 3: 51
+grid	1293 run	seen 387	seen >= 3: 362
+original	510 run	seen 30	seen >= 3: 29
+proxy-fence-drop	176 run	seen 1	seen >= 3: 1
+release-relaxed	327 run	seen 70	seen >= 3: 64
+warp	148 run	seen 0	seen >= 3: 0

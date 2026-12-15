@@ -1,0 +1,24 @@
+name After init, the initializer's st.release.cta flag; another warp's acquiring poll sees it and arrives: the arrive counts on the fresh barrier
+records T1420, T1423; hardware/index/mbarrier-lifetime.md:11
+status HW0 cal., delay? · B only (driver JIT 13.4)
+note PTX orders the init before the peer's arrive through the release/acquire flag. The record's poller is another warp and its flag is zeroed before the trial; here the poller is a second lane of the initializer's warp and the flag unprimed, since both the other-warp placement (block 64) and a priming barrier.sync end in the runner's search gap (ordering objects) while this form decides; PTX's release and acquire draw no distinction between the two placements. The poll is shaped exiting at its first read (value 1).
+expect allowed
+block 2
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 flag;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.release.cta.shared::cta.u32 [flag], 1;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  st.global.u32 [out], 1;
+thread 0 1
+  LF:
+  ld.acquire.cta.shared::cta.u32 %r1, [flag];
+  setp.eq.u32 %p2, %r1, 0;
+  @%p2 bra LF;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+reads 1 1
+final out = 1

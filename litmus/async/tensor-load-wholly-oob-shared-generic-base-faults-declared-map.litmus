@@ -1,0 +1,20 @@
+name A cp.async.bulk.tensor load whose tensor map global_address is a shared-memory generic address faults even when the requested box is wholly out of bounds (the map declared by the launch)
+records T1434 (row c1.shared, 1D load, replace map: README rows table, probe.ptx:59-84, 133-161); hardware/index/tensor-maps.md:12
+status HW+ (fault, counted) · B (faulted CUDA_ERROR_ILLEGAL_ADDRESS across all five ptxas builds 12.9-13.3, 1D and 2D, driver and tensormap.replace maps)
+note Twin of async/tensor-load-wholly-oob-shared-generic-base-faults with a declared map: the tensormap line names the .shared buffer sbuf as the tensor, as row c1.shared's map takes the shared allocation's generic address for its global_address (README rows table); a 1D u32 map of dimension 64 and box 16. Thread 0 initializes the mbarrier, credits the whole box (64 bytes) and issues cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes at coordinate {64}, wholly out of bounds, then waits (probe.ptx:134, 149-161). A launch places a map only over a .global tensor (Front.tmapOf: T1435, a wholly out-of-bounds load touches its tensor's base page; T1434's counted fault for the shared base), so the file is refused by name, never certified.
+note Simplifications: one thread, the map needing no warp-wide publication; the record's canary fill, guards and read-back are dropped, since no outcome reads them.
+expect bad
+decl .param .align 64 .b8 gmap[128];
+decl .shared .align 128 .u32 sbuf[64];
+local .shared .align 128 .b8 box[64];
+local .shared .align 8 .b64 bar;
+tensormap gmap = sbuf .u32 dims {64} strides {} box {16} steps {1} swizzle none
+thread 0 0
+  mov.u64 %rd4, gmap;
+  cvta.param.u64 %rd5, %rd4;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [box], [%rd5, {64}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;

@@ -1,0 +1,27 @@
+name After a bar.sync 0 that publishes a scan word, lane 0 copies it into a second shared word, then a second bar.sync 0, then warp 1 loads the copy: the load is not stale
+records flashinfer-ai/flashinfer#6222 and sgl-project/sglang#43030 (the fix: __syncthreads() right after `if (tid < num_experts) prefix[tid] = scan_buf[tid];`); PTX S:26712-26716, S:7273-7274, S:26734-26737; twin of collectives/bar-sync-0-copy-after-barrier-read-by-other-warp-races; same order as collectives/bar-sync-0-lane-1-store-seen-by-other-warp (T1471)
+status PTX · the reports: with the added barrier Compute Sanitizer racecheck (A100) reports no hazard and the output is correct; T1471 (B300): a store before bar.sync 0 never read stale by another warp after it
+note As the twin, with the fix's one added bar.sync 0 between lane 0's copy and lane 32's load, the only difference. Lane 0's store precedes its second bar.sync in program order, which synchronizes with lane 32's second bar.sync (S:7273-7274), which precedes its load; every participant's prior accesses are performed when the barrier completes (S:26712-26716): the store happens before the load, which cannot read the 0 it overwrote. Forbidden.
+note Program clean (PTX): the conflicting pairs are lane 32's stores of scan_buf and prefix before the first barrier against lane 0's load and store after it, and lane 0's store of prefix against lane 32's load after the second barrier; the barriers order each pair (S:26712-26716, S:7273-7274); every other access is by one thread (S:7116-7119).
+note Simplifications as in the twin.
+expect forbidden
+program clean
+block 33
+local .shared .align 4 .u32 scan_buf;
+local .shared .align 4 .u32 prefix;
+thread 0 32
+  CTA:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  setp.eq.u32 %p1, %r0, 32;
+  @%p1 st.shared.u32 [scan_buf], 5;
+  @%p1 st.shared.u32 [prefix], 0;
+  bar.sync 0;
+  @%p0 ld.shared.u32 %r1, [scan_buf];
+  @%p0 st.shared.u32 [prefix], %r1;
+  bar.sync 0;
+  @%p1 ld.shared.u32 %r2, [prefix];
+thread 0 0
+  bra CTA;
+reads 0 0
+values 0 5

@@ -1,0 +1,42 @@
+name 2-thread T520 proxy control: fence.proxy.async.shared::cta before EMPTY arrive holds ldmatrix.x1 read ahead of cp.async.bulk refill
+records T468, T520; hardware/index/proxies.md:6, :8; ledger px1, px2
+status PTX S:34959, S:27100-27102; T520 HW0 cal. on B (the fence.proxy.async.shared::cta control for ldmatrix-default-arrive-bulk-refill-overtakes-2thread)
+note Same 2-thread program as ldmatrix-default-arrive-bulk-refill-overtakes-2thread with fence.proxy.async.shared::cta placed between warp 1's ldmatrix.sync.aligned.m8n8.x1.shared.b16 and its default .release.cta mbarrier.arrive on empty. Clean and forbidden: fence.proxy.async.shared::cta orders the generic-proxy ldmatrix read before the empty handoff that releases warp 0's async-proxy cp.async.bulk refill (S:27100-27102, T520), so ldmatrix reads only the primed 0s.
+note Partial-warp launch simplification (2 launched threads under block 64 for Prog.Launch's search bound): PTX requires all 32 warp threads at ldmatrix.sync.aligned (S:34856-34861), so program clean is omitted.
+expect forbidden
+block 64
+decl .global .align 16 .u32 src1[4] = {0x00010001, 0x00010001, 0x00010001, 0x00010001};
+decl .global .u32 out;
+local .shared .align 8 .b64 empty;
+local .shared .align 8 .b64 full;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [empty], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [full], 1;
+  mov.u32 %r0, 0;
+  @%p15 st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  @%p15 fence.proxy.async.shared::cta;
+  bar.sync 0;
+  @!%p15 bra CONSUMER;
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src1], 16, [full];
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 0;
+  @!%p2 bra LF;
+  exit;
+  CONSUMER:
+  mov.u32 %r5, tile;
+  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r1}, [%r5];
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.shared::cta.b64 %rd1, [empty];
+  st.global.u32 [out], %r1;
+thread 0 32
+  bra START;
+final out = 0x00010001
+values 0 0x00010001

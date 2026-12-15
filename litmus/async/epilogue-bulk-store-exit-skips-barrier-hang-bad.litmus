@@ -1,0 +1,27 @@
+name Epilogue bulk-store exit bad neighbour: issuer warp exits after commit_group while sibling warp reaches a trailing CTA barrier (D-EX)
+records PTX S:26586-26588, S:26702-26706; D-EX (approved: an exit releases nothing at any barrier or shuffle); T054, T095, T1051
+status D-EX (bad neighbour of async/epilogue-bulk-store-exit-without-wait-group-clean)
+note Kernel-edits-drop proving pair (family 1a, bad neighbour): same two-warp epilogue bulk-store program as async/epilogue-bulk-store-exit-without-wait-group-clean, except thread 0 32 reaches a trailing bar.sync 1 after thread 0 0 exits following cp.async.bulk.commit_group. Under D-EX an exited thread arrives nowhere, so bar.sync 1 hangs.
+expect bad
+block 64
+decl .global .align 16 .u32 out[4];
+local .shared .align 16 .u32 stage[4];
+thread 0 0
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  mov.u32 %r1, 0x12345678;
+  @%p15 st.shared.v4.u32 [stage], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  @!%p15 bra SIBLING;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [stage], 16;
+  cp.async.bulk.commit_group;
+  exit;
+  SIBLING:
+  bar.sync 1;
+  exit;
+thread 0 32
+  bra START;
+final out = 0x12345678
+values 0 0x12345678

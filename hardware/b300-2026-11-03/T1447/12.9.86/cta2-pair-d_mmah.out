@@ -1,0 +1,16 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+holders dynamic=81920 footprint=82944
+ctas=148 clusters=74 n=1 seconds=30
+progress launches=13832 pairs=1023568 foreign_rank0=0 foreign_rank1=0 checked=8586310713344 overlaps=0 queued=968115 early_ret_after_late_issue=0 undone=0 same_sm=0
+progress holders=2047136 holder_foreign=0 holder_checked=8586310713344 holder_timeouts=0 sm_mismatch=1936230
+progress launches=27730 pairs=2052020 foreign_rank0=0 foreign_rank1=0 checked=17213591388160 overlaps=0 queued=1940995 early_ret_after_late_issue=0 undone=0 same_sm=0
+progress holders=4104040 holder_foreign=0 holder_checked=17213591388160 holder_timeouts=0 sm_mismatch=3881990
+total launches=41701 pairs=3085874 foreign_rank0=0 foreign_rank1=0 checked=25886187323392 overlaps=0 queued=2918318 early_ret_after_late_issue=0 undone=0 same_sm=0
+total holders=6171748 holder_foreign=0 holder_checked=25886187323392 holder_timeouts=0 sm_mismatch=5836636
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=2918318 p0=186720 p1=188736 p50=194464 p99=197728 p100=205376
+dealloc_ns_rank0 n=3085874 p0=96 p1=96 p50=96 p99=128 p100=128
+dealloc_ns_rank1 n=3085874 p0=96 p1=96 p50=128 p99=160 p100=160
+early_ret_before_late_issue_ns n=3085874 p0=6752 p1=6784 p50=6944 p99=7040 p100=7104
+row_exit=0

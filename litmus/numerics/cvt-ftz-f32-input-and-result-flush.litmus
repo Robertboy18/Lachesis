@@ -1,0 +1,32 @@
+name cvt-ftz-f32-input-and-result-flush
+expect allowed
+note PTX 9.4 S:20085-20090; tininess after rounding with an unbounded exponent as T030 and T085 measured it for other operations: .ftz on cvt flushes .f32 subnormal inputs (cvt.ftz.f64.f32 on -2^-127 -> -0.0) and .f32 subnormal results (cvt.rn.ftz.f32.f64 on -2^-127 -> -0.0; cvt.ftz.f32.bf16 on -2^-133 -> -0.0; (1 - 2^-25)*2^-126 gives 2^-126 under .rn.ftz and +0.0 under .rz.ftz).
+block 1
+
+decl .global .u64 d0;
+decl .global .u32 y0;
+decl .global .u32 y1;
+decl .global .u32 y2;
+decl .global .u32 y3;
+local .reg .b16 %rs<2>;
+local .reg .f64 %fd<2>;
+
+thread 0 0
+  cvt.ftz.f64.f32 %fd0, 0f80400000;
+  st.global.f64 [d0], %fd0;
+  cvt.rn.ftz.f32.f64 %r0, 0dB800000000000000;
+  st.global.u32 [y0], %r0;
+  mov.b16 %rs0, 0x8040;
+  cvt.ftz.f32.bf16 %r1, %rs0;
+  st.global.u32 [y1], %r1;
+  cvt.rn.ftz.f32.f64 %r2, 0d380FFFFFF0000000;
+  st.global.u32 [y2], %r2;
+  cvt.rz.ftz.f32.f64 %r3, 0d380FFFFFF0000000;
+  st.global.u32 [y3], %r3;
+
+final d0 = 0x00000000
+final d0+4 = 0x80000000
+final y0 = 0x80000000
+final y1 = 0x80000000
+final y2 = 0x00800000
+final y3 = 0x00000000

@@ -1,0 +1,26 @@
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+    /*0280*/         DEPBAR.LE SB0, 0x36 wb=- wait=000000
+OP  /*0290*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4 wb=0 wait=000000
+    /*02f0*/         NANOSLEEP 0x64 wb=- wait=000000
+    /*0310*/         DEPBAR.LE SB0, 0x36 wb=- wait=000000
+OP  /*0320*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4 wb=0 wait=000000
+    /*03f0*/         ATOMS.OR RZ, [UR4], R3 wb=- wait=000000
+    /*0400*/         STS [UR6], R2 wb=- wait=000000
+    /*0440*/         STS [UR6], R3 wb=- wait=000000
+    /*0450*/         CALL.REL.NOINC 0x2210 wb=- wait=000001
+    /*0460*/         WARPSYNC.ALL  wb=- wait=000000
+    /*0500*/         BSSY.RECONVERGENT B0, 0x560 wb=- wait=000000
+    /*0550*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*05c0*/         BSSY.RECONVERGENT B0, 0x630 wb=- wait=000000
+    /*0620*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0630*/         BSSY.RECONVERGENT B0, 0x6b0 wb=- wait=000000
+    /*06a0*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0740*/         BSSY.RECONVERGENT B0, 0x7a0 wb=- wait=000000
+    /*0790*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*07b0*/         BSSY.RECONVERGENT B0, 0x800 wb=- wait=000000
+    /*07f0*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0810*/         BSSY.RECONVERGENT B0, 0x870 wb=- wait=000000
+    /*0860*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+BAR /*0870*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000000
+    /*0890*/         LDS R2, [UR6] wb=0 wait=000001

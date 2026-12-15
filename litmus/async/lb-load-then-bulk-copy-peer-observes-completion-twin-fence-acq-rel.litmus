@@ -1,0 +1,44 @@
+name A bulk copy is performed before its issuer's earlier load returns: the peer observing its complete_tx stores what the load reads; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T129 [R9b]; hardware/index/async-transfers.md:5; T1466 (T129 test-c.cu COPY (question))
+status HW+ · B: COPY (question): 8 ld.relaxed.gpu; cp.async.bulk 16 B to peer smem, complete_tx on peer barrier / instances valid: 2960000  invalid: 0  clusters with both CTAs on one SM: 0 / issuer loads returning the observer's later store: 10237296 of 23680000 words; instances with any: 2917374 (T1466: T129 test-c.cu COPY (question), rerun with the edit, ptxas 13.3, sm_103a); calibration T129 test-c.cu ARRIVE (positive control, T116/T118): ARRIVE (positive control, T116/T118): 8 ld.relaxed.gpu; mbarrier.arrive.relaxed.cluster on peer barrier / instances valid: 2960000  invalid: 0  clusters with both CTAs on one SM: 0 / issuer loads returning the observer's later store: 15589436 of 23680000 words; instances with any: 2958531
+note Original status (lb-load-then-bulk-copy-peer-observes-completion.litmus): HW+ · B H
+note T129: rank 0 of a two-CTA cluster loads x (ld.relaxed.gpu), then performs the operation below; rank 1 observes it and then stores x = 1 (st.relaxed.gpu). The load flood of warps 1-7 is dropped. Outcome: rank 0's load returns rank 1's later 1 (load buffering through the operation).
+note The bulk-copy row: a 16-byte global-to-peer copy completing on rank 1's barrier; rank 1 waits .acquire.cluster.
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+note Twin of async/lb-load-then-bulk-copy-peer-observes-completion.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T129 test-c.cu COPY (question): COPY (question): 8 ld.relaxed.gpu; cp.async.bulk 16 B to peer smem, complete_tx on peer barrier / instances valid: 2960000  invalid: 0  clusters with both CTAs on one SM: 0 / issuer loads returning the observer's later store: 10237296 of 23680000 words; instances with any: 2917374). The full fence also orders the fencing thread's earlier accesses (mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [bar], 16) before its later operations.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 x;
+decl .global .align 16 .b8 src[16];
+
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [bar], 16;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  st.relaxed.gpu.global.u32 [x], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 1

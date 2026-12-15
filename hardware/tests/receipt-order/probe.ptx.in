@@ -1,0 +1,225 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+#define ARRIVE mbarrier.arrive.relaxed.cta.shared::cta.b64
+#define EXPECT mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64
+#define EXPECT_ONLY mbarrier.expect_tx.relaxed.cta.shared::cta.b64
+#define COMPLETE mbarrier.complete_tx.relaxed.cta.shared::cta.b64
+#define INIT mbarrier.init.shared::cta.b64
+#define INVAL mbarrier.inval.shared::cta.b64
+#define PEEK mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64
+#define WAIT mbarrier.try_wait.parity.acquire.cta.shared::cta.b64
+#define COMMIT tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64
+#define AFTER tcgen05.fence::after_thread_sync
+#define COPY cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [destination], [source], 16, [word]
+#define SPIN(label, ...) mov.u32 now, %clock; label: __VA_ARGS__; @finished bra label##_done; mov.u32 elapsed, %clock; sub.u32 elapsed, elapsed, now; setp.lt.u32 retry, elapsed, 131072; @retry bra label; label##_done:
+#define DRAIN(label) SPIN(label, WAIT finished, [word], 0, 0)
+
+.visible .entry probe(.param .u64 out, .param .u64 in)
+.reqntid 128
+{
+    .reg .pred lane0, leader, active, window, peek, finished, retry;
+    .reg .b32 tid, block, word, destination, own, now, elapsed, sink, marker, done, low, high, zero, bytes, rest;
+    .reg .b64 result, source, token;
+    .shared .align 8 .b64 mb;
+    .shared .align 16 .b8 data[16];
+    .shared .align 8 .b8 private_mb[1024];
+
+    mov.u32 tid, %tid.x;
+    mov.u32 block, %ctaid.x;
+    mov.u32 word, mb;
+    mov.u32 destination, data;
+    setp.eq.u32 leader, tid, 0;
+    setp.lt.u32 lane0, tid, 32;
+#if FLOOD
+    mov.u32 own, private_mb;
+    mad.lo.u32 own, tid, 8, own;
+    @!lane0 INIT [own], 1;
+#endif
+#if MODE == 5 || MODE == 6 || MODE == 14 || MODE == 17 || MODE == 18 || MODE == 19
+    @leader INIT [word], 3;
+#elif MODE == 22 || MODE == 23
+    @leader INIT [word], 2;
+#elif MODE != 20 && MODE != 21
+    @leader INIT [word], 1;
+#endif
+    bar.sync 0;
+    @leader bra main;
+#if FLOOD
+    @lane0 bra leave;
+    mov.u32 now, %clock;
+flood:
+    PEEK window, [own], 0;
+    @window bra leave;
+    mov.u32 elapsed, %clock;
+    sub.u32 elapsed, elapsed, now;
+    setp.lt.u32 active, elapsed, 8192;
+    @active bra flood;
+#endif
+    bra leave;
+
+main:
+    ld.param.u64 source, [in];
+    cvta.to.global.u64 source, source;
+    mov.u32 marker, 0;
+    mov.u32 sink, 0;
+    mov.b64 token, 0;
+    mov.u32 now, %clock;
+warm:
+    mov.u32 elapsed, %clock;
+    sub.u32 elapsed, elapsed, now;
+    setp.lt.u32 active, elapsed, 512;
+    @active bra warm;
+
+#if MODE == 0 || MODE == 1 || MODE == 13
+    PEEK peek, [word], 0;
+#if MODE == 13
+    AFTER;
+#endif
+#if MODE == 1
+    ARRIVE _, [word];
+#else
+    COMMIT [word];
+#endif
+    DRAIN(query_drain)
+    selp.u32 marker, 1, 0, peek;
+#elif MODE == 2 || MODE == 3 || MODE == 4 || MODE == 20
+#if MODE == 2
+    INVAL [word];
+#endif
+#if MODE == 2 || MODE == 20
+    INIT [word], 1;
+#endif
+    AFTER;
+    COMMIT [word];
+    DRAIN(commit_drain)
+#if MODE == 4
+    @!finished bra result_row;
+    mov.u32 marker, 1;
+    INVAL [word];
+    INIT [word], 1;
+    PEEK finished, [word], 0;
+#endif
+#elif MODE == 5 || MODE == 6 || MODE == 14
+#if MODE == 6
+    ARRIVE _, [word];
+#endif
+    mbarrier.arrive.noComplete.shared::cta.b64 token, [word], 1;
+#if MODE == 5
+    AFTER;
+    COMMIT [word];
+#endif
+    mbarrier.pending_count.b64 marker, token;
+#if MODE == 14
+    ARRIVE _, [word];
+#endif
+    ARRIVE _, [word];
+    DRAIN(arrive_drain)
+#elif MODE == 7 || MODE == 8 || MODE == 9 || MODE == 21
+#if MODE == 7
+    INVAL [word];
+#endif
+#if MODE == 7 || MODE == 21
+    INIT [word], 1;
+    COPY;
+    EXPECT _, [word], 16;
+#else
+    EXPECT _, [word], 16;
+    COPY;
+#endif
+    DRAIN(copy_drain)
+    @finished ld.shared.u32 sink, [destination];
+#if MODE == 9
+    @!finished bra result_row;
+    mov.u32 marker, 1;
+    INVAL [word];
+    INIT [word], 1;
+    EXPECT _, [word], 16;
+    PEEK finished, [word], 0;
+#endif
+#elif MODE == 10 || MODE == 11 || MODE == 12
+#if MODE == 11
+    COMPLETE [word], 16;
+#endif
+    EXPECT token, [word], 16;
+#if MODE == 10
+    COPY;
+#elif MODE == 12
+    COMPLETE [word], 16;
+#endif
+    DRAIN(expect_drain)
+#elif MODE == 15 || MODE == 16
+    EXPECT _, [word], 16;
+#if MODE == 16
+    COPY;
+    DRAIN(force_first)
+    @!finished bra result_row;
+    EXPECT_ONLY [word], 16;
+#else
+    EXPECT_ONLY [word], 16;
+    COPY;
+#endif
+    PEEK peek, [word], 0;
+    selp.u32 marker, 1, 0, peek;
+    selp.u32 bytes, 4, 8, peek;
+    sub.u32 rest, 16, bytes;
+    COMPLETE [word], bytes;
+    COMPLETE [word], rest;
+    DRAIN(split_drain)
+    @finished ld.shared.u32 sink, [destination];
+#elif MODE == 17 || MODE == 18 || MODE == 19
+#if MODE == 18
+    ARRIVE _, [word];
+#endif
+    mbarrier.arrive.shared::cta.b64 token, [word];
+#if MODE == 17
+    AFTER;
+    COMMIT [word];
+#elif MODE == 19
+    ARRIVE _, [word];
+#endif
+    ARRIVE _, [word];
+    DRAIN(plain_drain)
+#elif MODE == 22 || MODE == 23
+#if MODE == 23
+    AFTER;
+    COMMIT [word];
+#endif
+    mbarrier.arrive.shared::cta.b64 token, [word];
+#if MODE == 22
+    AFTER;
+    COMMIT [word];
+#endif
+    DRAIN(pair_drain)
+#elif MODE == 24 || MODE == 25
+#if MODE == 25
+    ARRIVE _, [word];
+    DRAIN(first_phase)
+    @!finished bra result_row;
+#endif
+    mbarrier.arrive.shared::cta.b64 token, [word];
+#if MODE == 25
+    SPIN(second_phase, WAIT finished, [word], 1, 0)
+#else
+    DRAIN(lone_drain)
+#endif
+#else
+#error unknown mode
+#endif
+
+result_row:
+    ld.param.u64 result, [out];
+    cvta.to.global.u64 result, result;
+    mad.wide.u32 result, block, 16, result;
+    selp.u32 done, 1, 0, finished;
+#if MODE == 10 || MODE == 11 || MODE == 12 || MODE == 17 || MODE == 18 || MODE == 19 || MODE == 22 || MODE == 23 || MODE == 24 || MODE == 25
+    mov.b64 {low, high}, token;
+    st.global.v4.u32 [result], {done, marker, low, high};
+#else
+    mov.u32 zero, 0;
+    st.global.v4.u32 [result], {done, marker, sink, zero};
+#endif
+leave:
+    ret;
+}

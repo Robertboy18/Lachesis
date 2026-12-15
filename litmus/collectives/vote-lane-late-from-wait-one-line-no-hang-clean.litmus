@@ -1,0 +1,50 @@
+name Two lanes meet at one vote.sync.ballot line, lane 1 after a wait that always ends, with a spin on w reachable only on a ballot of fewer than both lanes: clean
+records none; PTX S:28382-28383, S:28412-28417, S:7278-7280
+status PTX
+note y's release/acquire pair orders x = 2 before x = 1 (S:7278-7280), so lane 1's wait always ends and x ends 1; vote.sync waits for both lanes (S:28382-28383), whose ballot copies both predicates (S:28412-28417), so %r5 = 3, %p6 holds and neither lane reaches the spin on w at H. As litmus/collectives/vote-lane-late-from-wait-one-line-clean, with a recognized wait on the never-written w in place of the undefined read: a search that forms the meeting with each lane alone (no runs hold both meetings, Prog.Met) would find a hang there, on a run the model refuses.
+expect forbidden
+program clean
+grid 3
+block 2
+decl .global .u32 x;
+decl .global .u32 y;
+decl .global .u32 z;
+decl .global .u32 w;
+thread 0 0
+  W0:
+  ld.acquire.gpu.global.u32 %r1, [y];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra W0;
+  st.relaxed.gpu.global.u32 [x], 1;
+  exit;
+thread 1 0
+  st.relaxed.gpu.global.u32 [x], 2;
+  st.relaxed.gpu.global.u32 [z], 1;
+  st.release.gpu.global.u32 [y], 1;
+  exit;
+thread 2 0
+  WARP:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p9, 0, 0;
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 bra MEET;
+  ld.relaxed.gpu.global.u32 %r1, [z];
+  setp.eq.u32 %p2, %r1, 1;
+  @%p2 bra MEET;
+  W1:
+  ld.relaxed.gpu.global.u32 %r2, [x];
+  setp.ne.u32 %p3, %r2, 1;
+  @%p3 bra W1;
+  MEET:
+  vote.sync.ballot.b32 %r5, %p9, 0xffffffff;
+  setp.ge.u32 %p6, %r5, 3;
+  @%p6 bra DONE;
+  H:
+  ld.relaxed.gpu.global.u32 %r6, [w];
+  setp.ne.u32 %p7, %r6, 1;
+  @%p7 bra H;
+  DONE:
+  exit;
+thread 2 1
+  bra WARP;
+final x = 2

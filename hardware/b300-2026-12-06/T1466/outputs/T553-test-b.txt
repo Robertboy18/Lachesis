@@ -1,0 +1,33 @@
+Sun Dec  6 10:09:42 PM EST 2026
+TRIEDIT1 edited harness T553/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 25462 MiB, 0 %, 615.71.10
+== T553/test-b
+SANITY OK
+arm  0 no fence, commit (calibration)                       stale 4848949 of 4849664 words, trials with any 606131 of 606208, timeouts 0, writer 2922 cycles/trial, same-SM clusters 0, no error
+arm  1 fence.release.cta, commit (outside PTX: .cta)        stale 3225595 of 4849664 words, trials with any 603300 of 606208, timeouts 0, writer 3961 cycles/trial, same-SM clusters 0, no error
+arm  2 fence.acq_rel.cta, commit (outside PTX: .cta)        stale 3198165 of 4849664 words, trials with any 603366 of 606208, timeouts 0, writer 3967 cycles/trial, same-SM clusters 0, no error
+arm  3 fence.release.cluster, commit (question)             stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 6800 cycles/trial, same-SM clusters 0, no error
+arm  4 fence.acq_rel.cluster, commit (question)             stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 6125 cycles/trial, same-SM clusters 0, no error
+arm  5 spin 256, commit (delay)                             stale 2327757 of 4849664 words, trials with any 597723 of 606208, timeouts 0, writer 3893 cycles/trial, same-SM clusters 0, no error
+arm  6 spin 1024, commit (delay)                            stale 69 of 4849664 words, trials with any 69 of 606208, timeouts 0, writer 5209 cycles/trial, same-SM clusters 0, no error
+arm 10 spin 4096, commit (delay)                            stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 8233 cycles/trial, same-SM clusters 0, no error
+arm 11 spin 16384, commit (delay)                           stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 20452 cycles/trial, same-SM clusters 0, no error
+arm  7 no fence, arrive.release.cluster (PTX control)       stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 6821 cycles/trial, same-SM clusters 0, no error
+arm  8 commit THEN stores (sanity: stale detectable)        stale 4849072 of 4849664 words, trials with any 606134 of 606208, timeouts 0, writer 2825 cycles/trial, same-SM clusters 0, no error
+arm  9 no fence, commit; reader without anchor              stale 4848932 of 4849664 words, trials with any 606131 of 606208, timeouts 0, writer 2922 cycles/trial, same-SM clusters 0, no error
+arm  0 no fence, commit (calibration)                       stale 4848963 of 4849664 words, trials with any 606132 of 606208, timeouts 0, writer 2922 cycles/trial, same-SM clusters 0, no error
+arm  1 fence.release.cta, commit (outside PTX: .cta)        stale 3224802 of 4849664 words, trials with any 603380 of 606208, timeouts 0, writer 3961 cycles/trial, same-SM clusters 0, no error
+arm  2 fence.acq_rel.cta, commit (outside PTX: .cta)        stale 3201181 of 4849664 words, trials with any 603358 of 606208, timeouts 0, writer 3965 cycles/trial, same-SM clusters 0, no error
+arm  3 fence.release.cluster, commit (question)             stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 6799 cycles/trial, same-SM clusters 0, no error
+arm  4 fence.acq_rel.cluster, commit (question)             stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 6123 cycles/trial, same-SM clusters 0, no error
+arm  5 spin 256, commit (delay)                             stale 2324999 of 4849664 words, trials with any 597744 of 606208, timeouts 0, writer 3895 cycles/trial, same-SM clusters 0, no error
+arm  6 spin 1024, commit (delay)                            stale 56 of 4849664 words, trials with any 56 of 606208, timeouts 0, writer 5208 cycles/trial, same-SM clusters 0, no error
+arm 10 spin 4096, commit (delay)                            stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 8233 cycles/trial, same-SM clusters 0, no error
+arm 11 spin 16384, commit (delay)                           stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 20452 cycles/trial, same-SM clusters 0, no error
+arm  7 no fence, arrive.release.cluster (PTX control)       stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 7987 cycles/trial, same-SM clusters 0, no error
+arm  8 commit THEN stores (sanity: stale detectable)        stale 4848623 of 4849664 words, trials with any 606087 of 606208, timeouts 0, writer 3808 cycles/trial, same-SM clusters 0, no error
+arm  9 no fence, commit; reader without anchor              stale 4848926 of 4849664 words, trials with any 606131 of 606208, timeouts 0, writer 2922 cycles/trial, same-SM clusters 0, no error
+rc=0
+SANITY OK
+Sun Dec  6 10:09:56 PM EST 2026
+6, 25462 MiB, 0 %

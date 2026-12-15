@@ -1,0 +1,25 @@
+name One thread completes and observes phase 0, runs mbarrier.inval and mbarrier.init, and issues cp.async.bulk on the reinitialized mbarrier
+records PTX S:7227-7244, S:29153-29155, S:29197-29209; T1407, T1418, T845; hardware/index/mbarrier-lifetime.md:11,13
+status PTX, open both ways; CO · B only (T1407, T1418: 0 early or uncredited of 9,216 bulk copies after completed phase + inval + init)
+note The thread initializes M (count 1), completes phase 0 by mbarrier.arrive and observes it by a try_wait.parity loop, invalidates M and re-initializes it (count 1), arms expect_tx 16, issues a 16-byte cp.async.bulk from src (all 1s) to dst on M, waits for the new incarnation's phase 0 and loads dst.
+note PTX S:29153-29155 and S:29197-29209 require mbarrier.inval before re-initializing a valid mbarrier location and make non-init mbarrier operations on an invalidated location undefined. On whether the thread's mbarrier.inval is ordered before its later cp.async.bulk's implicit complete-tx signal, PTX points both ways: S:7228-7230 says asynchronous operations are ordered after prior instructions in the same thread, while S:7230-7232 and S:7237-7244 say they are outside program order and cp.async.bulk's implicit complete-tx is ordered only with respect to the copy's own memory operations, not transitively with respect to prior instructions from the issuing thread (hence expect unseen and no program clean line). In the model, D-INIT (Exec.MbarInitSignal) orders mbarrier.init before the copy's complete-tx signal on M, while Upd.obj .inval = false excludes mbarrier.inval from AtomicWith and MbarInitSignal covers only IsMbarInit, so mbarrier.inval and the copy's complete-tx signal conflict without causality or moral strength (judged bad [race]).
+expect unseen
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 M;
+local .shared .align 16 .u32 dst[4];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.arrive.shared::cta.b64 _, [M];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [M], 0;
+  @!%p0 bra LW0;
+  mbarrier.inval.shared::cta.b64 [M];
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [M], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dst], [src], 16, [M];
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [M], 0;
+  @!%p1 bra LW1;
+  ld.shared.u32 %r1, [dst];
+reads 0 0
+values 0 1

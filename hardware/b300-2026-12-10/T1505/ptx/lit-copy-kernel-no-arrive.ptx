@@ -1,0 +1,37 @@
+.version 9.0
+.target sm_90
+.address_size 64
+
+.visible .global .align 16 .u32 src[4] = {1, 2, 3, 4};
+.visible .global .align 4 .u32 dst[2];
+
+.visible .entry copy_kernel_no_arrive()
+{
+	.reg .b64 	%rd<6>;
+	.reg .b32 	%r<6>;
+	.reg .pred 	%p<3>;
+	.shared .align 8 .b64 flag;
+	.shared .align 16 .b8 slot[16];
+
+ENTRY:
+	mov.u64 %rd1, src;
+	mov.u64 %rd2, dst;
+	mov.u32 %r0, %tid.x;
+	setp.ne.u32 %p1, %r0, 0;
+	@!%p1 mbarrier.init.shared::cta.b64 [flag], 1;
+	bar.sync 0;
+	@%p1 bra WAIT;
+	cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [slot], [%rd1], 16, [flag];
+WAIT:
+	mbarrier.try_wait.parity.shared::cta.b64 %p2, [flag], 0;
+	@!%p2 bra WAIT;
+	and.b32 %r1, %r0, 3;
+	shl.b32 %r2, %r1, 2;
+	mov.u32 %r3, slot;
+	add.u32 %r4, %r3, %r2;
+	ld.shared.u32 %r5, [%r4];
+	mul.wide.u32 %rd4, %r0, 4;
+	add.s64 %rd5, %rd2, %rd4;
+	st.global.u32 [%rd5], %r5;
+	ret;
+}

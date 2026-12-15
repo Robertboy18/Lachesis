@@ -1,0 +1,15 @@
+12.9: 240 kernels; 240     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+13.0: 240 kernels; 240     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+13.1: 240 kernels; 240     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+13.2: 240 kernels; 240     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+13.3: 240 kernels; 240     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+12.9-100a: 0 kernels; 
+13.3-100a: 0 kernels; 
+jit: 242 functions in the JIT's cubin; STL/LDL: 0
+12.9 STL/LDL: 0
+13.0 STL/LDL: 0
+13.1 STL/LDL: 0
+13.2 STL/LDL: 0
+13.3 STL/LDL: 0
+12.9-100a STL/LDL: 0
+13.3-100a STL/LDL: 0

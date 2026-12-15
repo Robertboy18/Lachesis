@@ -1,0 +1,30 @@
+name A release reaches an acquirer through another CTA's relaxed read then red of the counter (stale data forbidden)
+records T1053 (c47's middle contributor); hardware/index/atomicity.md:11; DSS3369
+status PTX (observation order through atomic RMWs, S:7247-7256, S:7278-7280); HW0 cal. · B H A (0 of 374,053 on B)
+note X, O and Q are one-thread CTAs. O polls for 1 before its contribution and Q polls for 2 before reading d. T1053's unsynchronized cache prime is omitted and the final load is spelled ld.global (the .ca cache operator does not change PTX memory consistency, S:16856-16858). The original payload and the relaxed middle red are kept.
+note K:c47-ampere-streamk:2022-2032 has multiple contributors applying red.relaxed.gpu to the fixup counter; the consumer polls the count at K:c47-ampere-streamk:3359-3368. Each kernel contributor fences its own stores. Here only X fences, to isolate the carry of X's release through the middle RMW. The reset's counter-barrier file exercises observation order through atom.add.release, and its fenced-red file has only one red. The .cta-scope CAS relay is the existing out-of-scope race control in memory/rmw-relay-cas-cta-scope-stale.
+expect forbidden
+program clean
+note Program clean (PTX): all counter accesses are morally strong (S:7097-7108). When Q reads 2, X's release reaches Q's acquire through O's atomic red (S:7157-7158, S:7249-7256, S:7278-7280). The only reader of d then follows X's store in causality order (S:7116-7119, S:7576-7577).
+grid 3
+decl .global .u32 d;
+decl .global .u32 c;
+thread 0 0
+  st.global.u32 [d], 1;
+  fence.acq_rel.gpu;
+  red.relaxed.gpu.global.add.s32 [c], 1;
+thread 1 0
+  LO:
+  ld.relaxed.gpu.global.u32 %r0, [c];
+  setp.ne.u32 %p1, %r0, 1;
+  @%p1 bra LO;
+  red.relaxed.gpu.global.add.s32 [c], 1;
+thread 2 0
+  LQ:
+  ld.acquire.gpu.global.u32 %r1, [c];
+  setp.ne.u32 %p1, %r1, 2;
+  @%p1 bra LQ;
+  ld.global.u32 %r2, [d];
+reads 0 0
+reads 1 1 1
+reads 2 2 0

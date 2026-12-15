@@ -1,0 +1,3 @@
+== 13.3: /usr/local/cuda-13.3/bin/nvcc -O3 -gencode arch=compute_103a,code=sm_103a
+== 12.9: /usr/local/cuda-12.9/bin/nvcc -O3 -gencode arch=compute_103a,code=sm_103a
+== jit: /usr/local/cuda-13.3/bin/nvcc -O3 -gencode arch=compute_103a,code=compute_103a

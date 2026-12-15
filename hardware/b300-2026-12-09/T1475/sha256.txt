@@ -1,0 +1,11 @@
+d7a4640e5ea6de0e5dbbe34240cd4a04229b0a74b89ca5c7c07db0f6eb1ea671  hardware/tests/peer-copy-cta-wait/test.cu
+e7371a333a093b96980f53b63b4ed11690fcc13959f0faf16bf8a2145e33d87b  hardware/tests/peer-copy-cta-wait/run.sh
+39d54f7380d188fe91ad86fa3200a0b299507236ca4d763281c97f1acf47f7b1  binaries (not kept)/test-13.3
+a3396672368b71cfcb10256482ceaf6e2788d44a30ceafe8c936009811735829  binaries (not kept)/test-12.9
+c5eb97d7786b20c91eb1032c6f16a4841ec760732e4fd7b4bda7f509fd0a5252  binaries (not kept)/test-jit
+50b8d41ed170bb029b03205403f116bf534787ddb8cd507f038777b31405194e  outputs/build.txt
+c7c142e2d236661cc27792564dd96efa5e4070e144f011265cd0083402ed66ef  outputs/gpu.txt
+34bb8726996b5971cdcbd47bc7ec499bbc4434b2ce829ba46378fcc0d52e3435  outputs/run-12.9.txt
+08f170628ddeb50fd521aad7b787f64d8b3e50c5c4b797484551f272a01bcbfe  outputs/run-13.3.txt
+b82b2da743a2a1c1efd51393f099ad52cb3fbce29cdd6da972c3497d6025aa75  outputs/run-jit.txt
+76b5f48bfab5e019593113a7a78d1f0bd5aa632aeffa726aa682a970b8f26b3e  sass-excerpts.txt

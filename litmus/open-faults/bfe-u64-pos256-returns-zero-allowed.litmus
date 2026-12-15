@@ -1,0 +1,13 @@
+name 64-bit bfe.u64 with pos = 256 reads past bit 63 and returns 0 on hardware without mod-256 wrap (T1110)
+records T1110; hardware/index/numerics-integers.md:10; PTX S:10504-10509; open-fault list item 40 (origin/, notes/open-faults.md)
+status HW+ (as compiled) · B A H (ptxas 12.9-13.3: 64-bit bfe uses full 32-bit pos and len; hardware/index/numerics-integers.md:10 labels the cause ptxas, the expansion, not hardware; T1110 out-test.txt and out-test-129.txt to out-test-132.txt, each with the row of this input, "MISMATCH bfe.u64 a=0x1 b=0xffffffff c=0x100 d=0x8 got=0x0 ptx=0x1")
+note Simplification: the record loaded the operands from global memory, one thread per case; here moves put them in registers. The source is the record's a = 1 (the list's file had 255, an input T1110 never ran, test.cu:141-143); PTX's & 0xff semantics would extract 1.
+expect allowed
+decl .global .u64 out;
+thread 0 0
+  mov.u64 %rd1, 1;
+  mov.u32 %r1, 256;
+  mov.u32 %r2, 8;
+  bfe.u64 %rd2, %rd1, %r1, %r2;
+  st.global.u64 [out], %rd2;
+final out = 0

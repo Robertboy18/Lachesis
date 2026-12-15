@@ -1,0 +1,26 @@
+name st.async.weak.shared::cluster.mbarrier::complete_tx::bytes with destination in rank 1 and mbarrier in rank 0 (different CTAs)
+records PTX S:18621-18626 ("The shared memory addresses of destination operand a and the mbarrier object mbar belong to the same CTA within the same cluster as the executing thread ... Otherwise, the behavior is undefined.")
+status PTX: undefined because destination operand a (rank 1) and mbarrier operand mbar (rank 0) belong to different CTAs.
+expect bad
+grid 2
+cluster 2
+directive .explicitcluster
+local .shared .align 8 .b64 M;
+local .shared .u32 s;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [M], 4;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r0, s;
+  mapa.shared::cluster.u32 %r1, %r0, 1;
+  mov.u32 %r2, M;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  st.async.weak.shared::cluster.mbarrier::complete_tx::bytes.u32 [%r1], 7, [%r3];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;

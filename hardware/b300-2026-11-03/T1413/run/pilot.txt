@@ -1,0 +1,21 @@
+
+== query-copy-hold/q2_read_relaxed.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=256 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=20 trials=757760 valid=677429 no_query=0 not_drained=80331 no_writer=0 writer_timeout=80331 same_sm=0
+true old=526771 new=0 unwritten=0 other=0
+false old=150658 new=0 unwritten=0 other=0
+hold_true <256=0 <512=0 <1024=48 <2048=254449 <4096=259482 <8192=12735 <16384=0 >=16384=57
+hold_false <256=72 <512=81 <1024=1785 <2048=135901 <4096=12588 <8192=41 <16384=0 >=16384=190
+row_exit=0
+
+== query-copy-hold/q2_first_relaxed.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=256 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=20 trials=757760 valid=675898 no_query=0 not_drained=81862 no_writer=0 writer_timeout=81862 same_sm=0
+true old=525496 new=0 unwritten=0 other=0
+false old=150402 new=0 unwritten=0 other=0
+hold_true <256=0 <512=0 <1024=85 <2048=235239 <4096=260209 <8192=29855 <16384=0 >=16384=108
+hold_false <256=46 <512=25 <1024=1497 <2048=134374 <4096=14282 <8192=29 <16384=0 >=16384=149
+row_exit=0
+

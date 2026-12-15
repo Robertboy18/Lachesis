@@ -1,0 +1,19 @@
+# E: 6 edited lines of the captured kernel's 7463
+K:420	E-reacquire
+-	mbarrier.arrive.expect_tx.shared.b64 %rd199, [%r28+32], %r550;
++	{ .reg .pred %rq; RQ_420: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %rq, [%r28+32], %r4643; @!%rq bra RQ_420; } mbarrier.arrive.expect_tx.shared.b64 %rd199, [%r28+32], %r550;
+K:463	E-reacquire
+-	mbarrier.arrive.expect_tx.shared.b64 %rd204, [%r3], %r561;
++	{ .reg .pred %rq; RQ_463: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %rq, [%r3], %r4640; @!%rq bra RQ_463; } mbarrier.arrive.expect_tx.shared.b64 %rd204, [%r3], %r561;
+K:506	E-reacquire
+-	mbarrier.arrive.expect_tx.shared.b64 %rd209, [%r21], %r572;
++	{ .reg .pred %rq; RQ_506: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %rq, [%r21], %r4640; @!%rq bra RQ_506; } mbarrier.arrive.expect_tx.shared.b64 %rd209, [%r21], %r572;
+K:548	E-reacquire
+-	mbarrier.arrive.expect_tx.shared.b64 %rd214, [%r34+32], %r583;
++	{ .reg .pred %rq; RQ_548: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %rq, [%r34+32], %r580; @!%rq bra RQ_548; } mbarrier.arrive.expect_tx.shared.b64 %rd214, [%r34+32], %r583;
+K:591	E-reacquire
+-	mbarrier.arrive.expect_tx.shared.b64 %rd217, [%r36+32], %r594;
++	{ .reg .pred %rq; RQ_591: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %rq, [%r36+32], %r4643; @!%rq bra RQ_591; } mbarrier.arrive.expect_tx.shared.b64 %rd217, [%r36+32], %r594;
+K:641	E-reacquire
+-	mbarrier.arrive.expect_tx.shared.b64 %rd222, [%r42+32], %r608;
++	{ .reg .pred %rq; RQ_641: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %rq, [%r42+32], %r603; @!%rq bra RQ_641; } mbarrier.arrive.expect_tx.shared.b64 %rd222, [%r42+32], %r608;

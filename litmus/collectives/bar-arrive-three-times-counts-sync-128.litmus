@@ -1,0 +1,144 @@
+name Warp 0 executes bar.arrive 1, 128 three times (3 x 32 = 96) and warp 1 executes bar.sync 1, 128 (+32 = 128): barrier completes without a third warp
+records T095 (V2, test-f.cu); hardware/index/collectives.md:5; F-barriers-4 L553 L1883; context: T895 (k = 3 at count 128 in the non-aligned spelling); PTX S:26700-26710
+status HW+ · B: T095 V2 (warp 0 bar.arrive 1, 128 three times, warp 1 bar.sync 1, 128) 0 rescues before pass in all 11,840 trials, the harness control V5 needing one rescue in all 11,840. T895 ran the same k = 3 count in the non-aligned spelling (barrier.arrive, barrier.sync): bucket 0 in all 592 CTAs per build on B, 528 on H (R171), 432 on A
+note k = 3 separates every-encounter warp credit from an at-most-two cap (T095's table); the suite's bar-arrive-twice-counts-sync-96 is T895's non-aligned k = 2.
+note All launched lanes of each warp reach its aligned barrier sites. Lane 32 stores y = 1 after the sync as the completion witness; T095's rescue warps (warps 2 and up) and its shared counter are dropped.
+expect allowed
+block 64
+decl .global .u32 y;
+thread 0 0
+  WARP0_0:
+  bar.arrive 1, 128;
+  bar.arrive 1, 128;
+  bar.arrive 1, 128;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+thread 0 32
+  WARP0_1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 32;
+  bar.sync 1, 128;
+  @%p15 st.global.u32 [y], 1;
+thread 0 33
+  bra WARP0_1;
+thread 0 34
+  bra WARP0_1;
+thread 0 35
+  bra WARP0_1;
+thread 0 36
+  bra WARP0_1;
+thread 0 37
+  bra WARP0_1;
+thread 0 38
+  bra WARP0_1;
+thread 0 39
+  bra WARP0_1;
+thread 0 40
+  bra WARP0_1;
+thread 0 41
+  bra WARP0_1;
+thread 0 42
+  bra WARP0_1;
+thread 0 43
+  bra WARP0_1;
+thread 0 44
+  bra WARP0_1;
+thread 0 45
+  bra WARP0_1;
+thread 0 46
+  bra WARP0_1;
+thread 0 47
+  bra WARP0_1;
+thread 0 48
+  bra WARP0_1;
+thread 0 49
+  bra WARP0_1;
+thread 0 50
+  bra WARP0_1;
+thread 0 51
+  bra WARP0_1;
+thread 0 52
+  bra WARP0_1;
+thread 0 53
+  bra WARP0_1;
+thread 0 54
+  bra WARP0_1;
+thread 0 55
+  bra WARP0_1;
+thread 0 56
+  bra WARP0_1;
+thread 0 57
+  bra WARP0_1;
+thread 0 58
+  bra WARP0_1;
+thread 0 59
+  bra WARP0_1;
+thread 0 60
+  bra WARP0_1;
+thread 0 61
+  bra WARP0_1;
+thread 0 62
+  bra WARP0_1;
+thread 0 63
+  bra WARP0_1;
+final y = 1

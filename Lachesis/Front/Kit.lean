@@ -1,0 +1,572 @@
+import Front.Decode
+
+/-!
+# Reading one PTX statement
+
+The general part of the front end, which reads PTX text straight into the model's `Instr`, written once for every entry:
+
+* **A statement** (`Stmt.of`): its tokens (`lex`) as a guard `@p` or `@!p`, the opcode's parts and the operands (`Opd`,
+  S:5569–5606, S:7731–7769).
+* **The reader** `R`: an entry (`Compute.lean`, `Memory.lean`, `Async.lean`, `Table.lean`) takes its qualifiers from the
+  bag the opcode gives, each by the name PTX's syntax block spells (`one`, `need`, `flag`, `ty`), then its operands in
+  the syntax's order, each at the type it gives (`dst`, `src`, `mem`, `tmem`, `label`). Then `done` fails the statement
+  if anything is left unread, so nothing the text says is dropped.
+* **Names** (`Names`): what each name in scope stands for by its innermost declaration (`Bind`), a register with its id
+  and declared type, a laid-out variable (`Front.Var`) or a call's argument.
+* **For the checker:** the numbers the operands name (`Rest.lits`: each literal at its type, each address offset), in
+  reading order, the values the search tries (`Runner.domOf`).
+
+A line marked `-- ptxas` only rejects text ptxas rejects (a register of another kind, a literal the type does not take);
+it adds no meaning, and could go if the claims were stated for texts ptxas accepts.
+-/
+
+namespace Lachesis.Front
+
+/-! ## Tokens -/
+
+/-- A token: a word (an identifier, opcode with its qualifiers, register, label or literal: `isWordChar`), a punctuation
+character, a string literal. -/
+inductive Tok where
+  | word (s : String)
+  | punct (c : Char)
+  | str (s : String)
+  deriving DecidableEq, Repr
+
+def isWordChar (c : Char) : Bool :=
+  c.isAlphanum || ['_', '$', '%', '.', ':', '-'].contains c
+
+inductive LexMode where
+  | code (word : List Char)
+  | line
+  | block
+  | str (acc : List Char)
+
+private def pushWordRev (w : List Char) (out : List Tok) : List Tok :=
+  if w.isEmpty then out else .word (String.ofList w.reverse) :: out
+
+/-- The lexer, tail-recursive and linear: white space separates tokens, comments (`//` and non-nested `/* */`) are white
+space (S:1874–1903), and a string literal is kept whole. `none` on an unclosed comment or string. -/
+def lexAux : List Char → LexMode → List Tok → Option (List Tok)
+  | [], .code w, out => some ((pushWordRev w out).reverse)
+  | [], .line, out => some out.reverse
+  | [], .block, _ => none
+  | [], .str _, _ => none
+  | '\n' :: cs, .line, out => lexAux cs (.code []) out
+  | _ :: cs, .line, out => lexAux cs .line out
+  | '*' :: '/' :: cs, .block, out => lexAux cs (.code []) out
+  | _ :: cs, .block, out => lexAux cs .block out
+  | '\\' :: c :: cs, .str acc, out => lexAux cs (.str (c :: '\\' :: acc)) out
+  | '\n' :: _, .str _, _ => none
+  | '"' :: cs, .str acc, out =>
+      let sTok := Tok.str (String.ofList ('"' :: acc.reverse ++ ['"']))
+      lexAux cs (.code []) (sTok :: out)
+  | c :: cs, .str acc, out => lexAux cs (.str (c :: acc)) out
+  | '/' :: '/' :: cs, .code w, out => lexAux cs .line (pushWordRev w out)
+  | '/' :: '*' :: cs, .code w, out => lexAux cs .block (pushWordRev w out)
+  | '"' :: cs, .code w, out => lexAux cs (.str []) (pushWordRev w out)
+  | c :: cs, .code w, out =>
+      if c.isWhitespace then lexAux cs (.code []) (pushWordRev w out)
+      else if isWordChar c then lexAux cs (.code (c :: w)) out
+      else lexAux cs (.code []) (.punct c :: pushWordRev w out)
+
+/-- Lex raw PTX text into tokens, returning `none` on unclosed block comments or strings. -/
+def lex (s : String) : Option (List Tok) := lexAux s.toList (.code []) []
+
+/-- The value of the digits `cs` in base `b` (2, 8, 10 or 16: S:2413–2421), none where a character, lower-cased, is no
+digit of the base. -/
+def digits? (b : Nat) (cs : List Char) : Option Nat :=
+  cs.foldlM (fun n c => (("0123456789abcdef".toList.take b).idxOf? c.toLower).map (n * b + ·)) 0
+
+/-- A PTX integer literal's value: decimal, `0x` hexadecimal, `0` octal or `0b` binary, with an optional `-` and `U`
+suffix, or `WARP_SZ` (S:2405–2428, S:2458–2460). -/
+def parseIntLit? (s : String) : Option Int :=
+  if s == "WARP_SZ" then some 32
+  else
+    let cs := s.toList
+    let (neg, cs) := match cs with
+      | '-' :: rest => (true, rest)
+      | _ => (false, cs)
+    let cs := match cs.reverse with
+      | 'u' :: r | 'U' :: r => r.reverse
+      | _ => cs
+    let nat? : Option Nat := match cs with
+      | '0' :: 'x' :: ds@(_ :: _) | '0' :: 'X' :: ds@(_ :: _) => digits? 16 ds
+      | '0' :: 'b' :: ds@(_ :: _) | '0' :: 'B' :: ds@(_ :: _) => digits? 2 ds
+      | '0' :: ds@(_ :: _) => digits? 8 ds
+      | ds@(_ :: _) => digits? 10 ds
+      | [] => none
+    nat?.map fun n => if neg then -(n : Int) else (n : Int)
+
+/-- An integer literal `w`. -/
+def intOf (w : String) : Except String Int :=
+  match parseIntLit? w with | some v => pure v | none => throw s!"`{w}`: not a number"
+
+/-- A natural number written as a PTX integer literal. -/
+def natOf (w : String) : Except String Nat := do
+  let v ← intOf w
+  if v ≥ 0 then pure v.toNat else throw s!"`{w}`: not a natural number"
+
+/-! ## Statements -/
+
+/-- An operand as written (S:5569–5606, S:7731–7769): a word (a register, a variable, a label or a literal), the sink
+`_`, `!a`, `a|b`, `a+k`, a memory operand `[a]` (`[t, {…}]` for a tensor copy), a vector `{a, …}`. -/
+inductive Opd
+  | word (s : String) | sink | neg (a : Opd) | pipe (a b : Opd) | sum (a k : String) | mem (xs : List Opd)
+  | vec (xs : List Opd) | paren (xs : List Opd)
+  deriving Repr, Inhabited
+
+/-- Operands separated by commas, and the tokens after them. One more than the number of tokens bounds the nesting and
+the operands together, as each step of `go` and `opd` consumes a token. -/
+def readOpds (ts : List Tok) : Option (List Opd × List Tok) := go (ts.length + 1) ts
+where
+  /-- One operand and the tokens after it. -/
+  opd : Nat → List Tok → Option (Opd × List Tok)
+    | 0, _ => none
+    | n + 1, .punct '[' :: ts => do
+      let (xs, ts) ← go n ts
+      match ts with | .punct ']' :: ts => pure (.mem xs, ts) | _ => none
+    | n + 1, .punct '{' :: ts => do
+      let (xs, ts) ← go n ts
+      match ts with | .punct '}' :: ts => pure (.vec xs, ts) | _ => none
+    | n + 1, .punct '(' :: ts => do
+      let (xs, ts) ← go n ts
+      match ts with | .punct ')' :: ts => pure (.paren xs, ts) | _ => none
+    | n + 1, .punct '!' :: ts => do let (a, ts) ← opd n ts; pure (.neg a, ts)
+    | _ + 1, .word a :: .punct '+' :: .word k :: ts => pure (.sum a k, ts)
+    | n + 1, .word a :: .punct '|' :: ts => do
+      let (b, ts) ← opd n ts
+      pure (.pipe (if a == "_" then .sink else .word a) b, ts)
+    | _ + 1, .word a :: ts => pure (if a == "_" then .sink else .word a, ts)
+    | _, _ => none
+  go : Nat → List Tok → Option (List Opd × List Tok)
+    | 0, _ => none
+    | n + 1, ts => do
+      let (a, ts) ← opd n ts
+      match ts with
+      | .punct ',' :: ts => do let (as, ts) ← go n ts; pure (a :: as, ts)
+      | _ => pure ([a], ts)
+
+/-- An instruction statement: its guard (the predicate's name, `false` under `@!`, S:7735–7769), its opcode's parts
+(`ld.global.u32`: `ld`, `global`, `u32`), its operands. -/
+structure Stmt where
+  guard : Option (String × Bool)
+  op : List String
+  opds : List Opd
+  deriving Repr
+
+/-- A statement from its tokens, the last of which is `;`. -/
+def Stmt.of (ts : List Tok) : Option Stmt := do
+  let (g, ts) := match ts with
+    | .punct '@' :: .punct '!' :: .word p :: ts => (some (p, false), ts)
+    | .punct '@' :: .word p :: ts => (some (p, true), ts)
+    | ts => (none, ts)
+  let .word op :: ts := ts | none
+  let (os, rest) ← if ts == [.punct ';'] then some ([], ts) else readOpds ts
+  if rest != [.punct ';'] then none
+  pure ⟨g, op.splitOn ".", os⟩
+
+/-! ## Special registers and scopes -/
+
+/-- The special registers a launch fixes (`Front.launched`), as PTX spells them, each a 32-bit register the launch
+initializes before the thread's first line (S:46520–46522). -/
+def launchedNames : List String := launched.map PTX.SReg.print
+
+/-- The special registers `mov` reads as any value of their widths: those PTX lets change while the thread runs, the
+counters `%clock`, `%clock64` (S:47415–47463), `%globaltimer` (S:47588–47600) and `%smid` (S:46922–46924), and
+`%envreg0` to `%envreg31`, "initialized by the driver prior to kernel launch", their "precise semantics … defined in the
+driver documentation" (S:47565–47573).
+
+Departure from PTX (choice, stricter): D-ENV. Each `mov` of a `%envreg<n>` reads any 32-bit value, where the driver
+gives the register one value before the launch (S:47565–47573), so two reads may differ. PTX: S:47565–47573. Basis: no
+production kernel studied and no proved kernel reads one. -/
+def varying : List (String × Nat) :=
+  [("%clock", 32), ("%clock64", 64), ("%globaltimer", 64), ("%smid", 32)] ++
+    (List.range 32).map fun i => (s!"%envreg{i}", 32)
+
+/-- `.sys`'s scope: `.gpu`. **Premise of the front end: `.sys` is `.gpu`.** The model's programs are one grid's threads
+on one device, with no host threads and no other device: the set PTX gives `.sys`, "all threads in the current program,
+including all kernel grids invoked by the host program on all compute devices, and all threads constituting the host
+program itself" (S:7036–7040), is then the set it gives `.gpu`, "all threads in the current program executing on the
+same compute device as the current thread" (S:7032–7034). -/
+def sysScope : Scope := .gpu
+
+/-- The scopes (S:7010–7043); `.sys` is `.gpu` (`sysScope`). -/
+def scopes : List (String × Scope) := [("cta", .cta), ("cluster", .cluster), ("gpu", .gpu), ("sys", sysScope)]
+
+/-! ## The CUDA runtime's functions -/
+
+/-- The CUDA runtime's device functions a program may call (`Front.call`), each declared `.extern .func` (`topsOf`),
+with the lines a call reads as: none for `vprintf`, which `printf` calls, and `trap` for `__assertfail`, which a failed
+`assert` calls.
+
+Departure from PTX (premise, both): D-RT. A call runs its callee's body until `ret` (S:26458–26459), and an `.extern`
+callee's body is not in the module: these two are the runtime's. The premise: `vprintf` "prints formatted output from a
+kernel to a host-side output stream" (CUDA C++ Programming Guide 12.6, §7.35) and writes no memory or register the
+program reads. Its result, "the number of arguments parsed" (§7.35), is never read (a read of a call's argument is
+refused by name, `varNamed`). Looser: its reads of the format string and the arguments are no events, so a race on them,
+or an invalid pointer among them, is not judged. Stricter: `__assertfail` "stops the kernel execution" (§7.32), as
+`trap` aborts it (S:46405), but here a run reaching it is undefined (`Instr.trap`), so the program is bad where the
+guide gives the stop. PTX: S:26458–26459. Basis: the guide; on B300, H200 and A100 an asserting thread never ran its
+next instruction (T1135); no production kernel studied reads `vprintf`'s result. -/
+def runtime : List (String × List (Instr Reg)) := [("vprintf", []), ("__assertfail", [.trap])]
+
+/-! ## The reader -/
+
+/-- What a name in scope stands for: a register, with its declaration's id and type (S:4283–4298); a variable as the
+layout places it (`Front.Var`); or a call's argument, a function-scoped `.param` variable, per-thread and read-write,
+"that serve[s] as function call arguments" (S:3083–3088). A call's argument is laid out nowhere, since the calls the
+reader takes read none (`runtime`, D-RT): `st.param` writes one as no line (`Memory.lean`'s `st`), and nothing reads one
+(`varNamed`). -/
+inductive Bind | reg (id : Nat) (t : PTX.Ty) | var (v : Var) | arg
+
+/-- What a statement is read against: each name in scope, by its innermost declaration ("any variable declared within a
+scope is not available outside the scope", S:26277–26280; ptxas binds registers and variables alike to the innermost
+one); the launched special registers' slots; the cluster's CTAs; and whether the statement is guarded. -/
+structure Names where
+  name : String → Option Bind
+  /-- A launched special register's register id (`launchedNames`), which only `mov` and `cvt` read (S:46520–46521). -/
+  sreg : String → Option Nat := fun _ => none
+  /-- The number of CTAs in a cluster. -/
+  cluster : Nat := 1
+  /-- Whether the statement read has a guard (S:7735–7769; `readStmt`), which `bra` reads to count a `bra.uni`
+  (`Warned`). -/
+  guarded : Bool := false
+
+/-- What the statement has left unread, the registers it writes, the numbers it named (`lit`), and each set of
+qualifiers its form asked for (`one`; what the probes vary, `Tools/Corpus.lean`). -/
+structure Rest where
+  quals : List String
+  opds : List Opd
+  wrote : List Reg := []
+  lits : Array Nat := #[]
+  asked : Array (List String) := #[]
+
+abbrev R := ReaderT Names (StateT Rest DM)
+
+/-- The first qualifier `p` reads, taken from the bag. Two of one set are read in their written order (`.dst.src` in
+`cp.async.bulk.shared::cluster.shared::cta`); qualifiers of different sets are each found by their own, so
+`cp.async.ca.global.shared`, which ptxas rejects for its order, is read as `.shared.global`.
+
+Departure from PTX (looser): D-QO. Qualifiers may come in any order where their position carries no meaning. PTX's
+syntax blocks give one order (`ld.relaxed.scope{.ss}…`, S:17777–17787; `atom{.sem}{.scope}{.space}.op…`, S:27247), and
+its examples use others (`ld.global.relaxed.sys.u32`, S:7552–7555; `atom.global.cluster.relaxed.add.u32`, S:27646).
+Position carries meaning only among several qualifiers of one kind, which an entry reads from one set in their order:
+the types (`cvt.dtype.atype`, S:19623; `mma`'s four, S:34113), the state spaces (`cp.async.bulk.dst.src`, S:21101) and
+the layouts (`mma`'s `.row.col`, S:34113). PTX: S:17777–17787, S:27247. Basis: PTX's own examples use other orders. -/
+def take? {α : Type} (p : String → Option α) : R (Option α) := do
+  let r ← getThe Rest
+  match r.quals.find? (p · |>.isSome) with
+  | some q => modifyThe Rest ({ · with quals := r.quals.erase q }); pure (p q)
+  | none => pure none
+
+/-- Refused by name: a construct the model does not take, or text PTX leaves ill-formed, `what` naming it with its PTX
+lines. The program is not read; `evtchk` judges it by the file's expectation (`Runner.judgeRefused`). A statement
+failing otherwise (a qualifier no entry knows, a name nothing declares, a form not covered) is not read either, but is
+no refusal by name (`NOTCOV`). -/
+def refuse {α : Type} (what : String) : R α := throw s!"refused: {what}"
+
+/-- Refused by name where the bag holds a qualifier satisfying `p`. -/
+def refuseQ (p : String → Bool) (what : String) : R Unit := do
+  if (← getThe Rest).quals.any p then refuse what
+
+/-- At most one qualifier of a set PTX's syntax spells (`.sem = { .relaxed, .acquire }`), each with its meaning. -/
+def one {α : Type} (xs : List (String × α)) : R (Option α) := do
+  modifyThe Rest fun r => { r with asked := r.asked.push (xs.map (·.1)) }
+  take? (xs.lookup ·)
+
+/-- Exactly one. -/
+def need {α : Type} (what : String) (xs : List (String × α)) : R α := do
+  match ← one xs with
+  | some a => pure a
+  | none => throw s!"no {what}, one of .{" .".intercalate (xs.map (·.1))}"
+
+/-- `.sync.aligned`, both required. -/
+def syncAligned : R Unit := do
+  need "sync" [("sync", ())]
+  need "aligned" [("aligned", ())]
+
+/-- An optional qualifier. -/
+def flag (q : String) : R Bool := do pure (← one [(q, ())]).isSome
+
+/-- Qualifiers `qs`, at most one present, read and given no meaning. `why` says why, citing PTX or a departure; an
+untrusted lint checks that every call cites an `S:` line or a `D<n>`. -/
+def ignore (qs : List String) (why : String) : R Unit := do
+  let _ := why
+  let _ ← one (qs.map fun q => (q, ()))
+
+/-- The instruction type and its spelling, one of `xs`: the first type qualifier (`PTX.types`) not yet read, so that two
+types are read in their order (`set.CmpOp.dtype.stype`). A type outside `xs` is not covered; `xs` lists what the reader
+takes, not always all PTX spells. -/
+def tyNamed (xs : List String) : R (String × PTX.Ty) := do
+  let (s, t) ← need "type" (PTX.types.map fun (s, t) => (s, (s, t)))
+  if xs.contains s then pure (s, t)
+  else throw s!"not covered: .{s}"
+
+def ty (xs : List String) : R PTX.Ty := do pure (← tyNamed xs).2
+
+/-- Nothing left unread, and no register written twice: "when specified as destination operand, all elements in vector
+expression must be unique, otherwise behavior is undefined" (S:5683–5685). `p|q` is read the same way, since a register
+holds one value. -/
+def done : R Unit := do
+  let r ← getThe Rest
+  if let q :: _ := r.quals then throw s!"not read: .{q}"
+  if !r.opds.isEmpty then throw "not read: an operand"
+  if r.wrote.eraseDups.length != r.wrote.length then
+    refuse "a destination register named twice (undefined, S:5683-5685)"
+
+/-- The next operand. -/
+def next : R Opd := do
+  let r ← getThe Rest
+  match r.opds with
+  | o :: os => modifyThe Rest ({ · with opds := os }); pure o
+  | [] => throw "an operand missing"
+
+/-- The next operand, if any. -/
+def next? : R (Option Opd) := do
+  if (← getThe Rest).opds.isEmpty then pure none else some <$> next
+
+/-! ## Operands -/
+
+/-- A number an operand names, for the checker's values (`LitmusRead.lits`). -/
+def lit (n : Nat) : R Unit := modifyThe Rest fun r => { r with lits := r.lits.push n }
+
+/-- The register named `s`, of a kind `ok` takes. -/
+def regNamed (ok : PTX.Kind → Bool) (s : String) : R (Reg × PTX.Kind) := do
+  match (← read).name s with
+  | some (.reg id t) =>
+    let k := t.kind
+    -- a register of a kind the form does not take: only `ld`, `st` and `cvt` take a wider one, at a bit or integer type
+    -- (S:8053–8067), which their forms read (`regWidth`); ptxas rejects the others
+    if !ok k then refuse s!"{s}: a register of another kind (S:8053-8067)"
+    pure (← regOf id, k)
+  | _ => throw s!"{s}: no register"
+
+/-- A destination of kind `k`: its register, or a fresh one for the sink `_` (S:7731–7733). -/
+def dstOf (k : PTX.Kind) : Opd → R Reg
+  | .word s => do
+    let r := (← regNamed (· == k) s).1
+    modifyThe Rest fun st => { st with wrote := st.wrote ++ [r] }
+    pure r
+  | .sink => freshReg
+  | _ => throw "a destination expected"
+
+def dst (t : PTX.Ty) : R Reg := do dstOf t.kind (← next)
+
+/-- The width of the register an operand names, if it names one of bits. -/
+def regBits (o : Opd) : R (Option Nat) := do
+  match o with
+  | .word s => do
+    let some (.reg _ t) := (← read).name s | return none
+    pure (match t.kind with | .bits w => some w | .pred => none)
+  | _ => pure none
+
+/-- The width `rw` of the registers a vector names, the first register's or else the type's; each is of the type's kind
+or, for an integer or bit-size type, wider (S:8053–8067). A floating-point type in a wider bit-size register, which PTX
+allows (Tables 27 and 28, S:8653–8679), is refused by name (`SURFACE.md`, Refusals by name). -/
+def regWidth (t : PTX.Ty) (xs : List Opd) : R Nat := do
+  let rw := (← xs.findSomeM? regBits).getD t.width
+  if rw < t.width then refuse s!"ill-formed: a register of {rw} bits for a {t.width}-bit type (S:8053-8067)"
+  if rw > t.width && !t.int then refuse s!"a {t.width}-bit floating-point type in a {rw}-bit register (S:8653-8679)"
+  pure rw
+
+/-- A literal's value at type `t` (S:2405–2412, S:2400–2402). An integer is taken modulo `2^w`, a negative one as its
+two's complement; at `.pred`, 0 is false and any other value true. `0f` or `0d` with 8 or 16 hexadecimal digits is a 32-
+or 64-bit float's bits (S:2438–2441), only at its own width: PTX converts a 64-bit constant to the type at its use
+(S:2436–2438), and ptxas 13.3 accepts `0d` at `.f32` and `0f` at `.f64`, a conversion not read here, so refused. -/
+def litAt (t : PTX.Ty) (s : String) : Option (Except String Nat) :=
+  let hex := fun (n : Nat) (cs : List Char) => if cs.length == n then digits? 16 cs else none
+  match parseIntLit? s, s.toList with
+  | some v, _ =>
+    if t matches .f .. then some (.error s!"{s}: an integer literal at a floating-point type") else -- ptxas
+    some (.ok (match t.kind with | .pred => if v = 0 then 0 else 1 | .bits w => (v % 2 ^ w).toNat))
+  | none, '0' :: c :: cs =>
+    let w := if c == 'f' || c == 'F' then 32 else if c == 'd' || c == 'D' then 64 else 0
+    if w == 0 then none else (hex (w / 4) cs).map fun n =>
+      if t.kind == .bits w && (t matches .b _ || t matches .f _ 1) then .ok n
+      else .error s!"refused: {s}: a {w}-bit float literal at another type (converted, S:2436-2438)"
+  | none, _ => none
+
+/-- A constant offset `k` added to an address, a signed 32-bit integer (S:5588–5595): `[a+k]`, and `mov`'s and `cvta`'s
+`var+imm` (S:17009, S:19543). Nonnegative offsets are recorded for the checker's address literals. -/
+def disp (k : Int) : R Int := do
+  if k < -2 ^ 31 || k ≥ 2 ^ 31 then refuse "an address offset outside the signed 32-bit range (S:5588–5595)"
+  if k ≥ 0 then lit k.toNat
+  pure k
+
+/-- Variable `v`'s address plus `k`: a shared one's in the executing CTA's window, any other's an immediate. Not
+covered: `k` below 0. Refused: `k` of `2^18` or more, past the variable's slot, where the address could name the next
+variable (D-LAY, `Vars.of`; S:5592–5595, S:19571–19573; T1010, T1011). -/
+def varAt (v : Var) (k : Int) : R (Src Reg) := do
+  let k ← disp k
+  if k < 0 then throw s!"a negative offset from {v.name}"
+  if k ≥ 2 ^ 18 then
+    refuse s!"an offset of 2^18 or more from {v.name} (D-LAY, S:5592–5595, S:19571–19573; T1010, T1011)"
+  let n := v.base + k.toNat
+  pure (if v.space == .shared then .shared n else .imm n)
+
+/-- The variable named `s`. -/
+def varNamed (s : String) : R Var := do
+  match (← read).name s with
+  | some (.var v) => pure v
+  | some .arg => refuse s!"{s}, a call's argument, read (S:3083-3088; no call the reader takes writes one, D-RT)"
+  | _ => throw s!"{s}: no variable"
+
+/-- A source at type `t` (S:5569–5606): a register of its kind, a literal (`litAt`), a variable's address `x` or
+`x+k`. -/
+def srcOf (t : PTX.Ty) : Opd → R (Src Reg)
+  | .word s => do
+    match (← read).name s, litAt t s with
+    | some (.reg ..), _ => pure (.reg (← regNamed (· == t.kind) s).1)
+    | some (.var v), _ => varAt v 0
+    | some .arg, _ => varAt (← varNamed s) 0
+    | none, some (.ok n) => do lit n; pure (.imm n)
+    | none, some (.error e) => throw e
+    | none, none => throw s!"{s}: no variable or register"
+  | .sum s k => do let k ← liftExcept (intOf k); varAt (← varNamed s) k
+  | _ => throw "a source expected"
+
+def src (t : PTX.Ty) : R (Src Reg) := do srcOf t (← next)
+
+/-- An operand's integer literal, unconverted: an operand ptxas range-checks (a membermask, `natLit?`'s). -/
+def rawLit? : Opd → Option Int
+  | .word s => parseIntLit? s
+  | _ => none
+
+/-- A literal read as a count, a size or an offset (an mbarrier count, S:29127–29130; `cp.async`'s size, S:20878–20879;
+`wait_group`'s `N`, S:21034, S:23081; `setmaxnreg`'s count, S:46459–46460; a half-split offset, S:41756–41757), recorded
+for the checker (`lit`); its reader checks its range. None for an operand that is no literal. A negative one is
+refused. -/
+def natLit? (o : Opd) : R (Option Nat) := do
+  let some v := rawLit? o | pure none
+  if v < 0 then refuse "a negative immediate count, size or offset"
+  lit v.toNat; pure (some v.toNat)
+
+/-- A predicate source with its `!` (S:7735–7769): the register's value and whether it is negated. -/
+def predSrcOf : Opd → R (Src Reg × Bool)
+  | .neg a => do pure (← srcOf .pred a, true)
+  | a => do pure (← srcOf .pred a, false)
+
+def predSrc : R (Src Reg × Bool) := do predSrcOf (← next)
+
+/-- One of the spellings `xs`, as written. -/
+def oneOf (xs : List String) : R (Option String) := one (xs.map fun x => (x, x))
+
+/-- Whether variable `v` lies in the window `w` an instruction's state space names: its own space's, a shared variable
+the cluster's window too, a global one the generic window. -/
+def holds (w : Win) (v : Var) : Bool :=
+  match w with
+  | .sp s => v.space == s
+  | .generic => v.space == .global
+  | .cluster => v.space == .shared
+
+/-- A bracketed address `[a]` or `[a+k]` (S:5569–5606): the name `a` and the offset `k`, 0 for `[a]`; `what` names the
+operand expected. -/
+def addrOf (what : String) : Opd → R (String × Int)
+  | .mem [.word s] => pure (s, 0)
+  | .mem [.sum s k] => do pure (s, ← liftExcept (intOf k))
+  | _ => throw s!"{what} expected"
+
+/-- A memory operand `[a]` or `[a+k]` in window `w` (S:5569–5661): a 32- or 64-bit register's value plus `k` at its
+width (`Src.disp`), or a variable's address plus `k`, the variable in `w` (`holds`). -/
+def memOf (w : Win) (o : Opd) : R (Src Reg) := do
+  let (s, k) ← addrOf "an address" o
+  if let some (.reg id t) := (← read).name s then
+    if let .bits rw := t.kind then
+      if rw != 32 && rw != 64 then refuse s!"ill-formed: {s}, an address register of {rw} bits (S:5569-5606)"
+      let r ← regOf id
+      let k ← disp k
+      return .disp r rw k
+  let v ← varNamed s
+  if !holds w v then throw s!"an access of {v.name} in another state space"
+  varAt v k
+
+def mem (w : Win) : R (Src Reg) := do memOf w (← next)
+
+/-- A Tensor Memory address `[t+k]` (S:38627–38641): a 32-bit register and `k` as a 32-bit pattern. -/
+def tmemOf (o : Opd) : R (Src Reg × Nat) := do
+  let (s, k) ← addrOf "a Tensor Memory address" o
+  let (r, _) ← regNamed (· == .bits 32) s
+  let k ← disp k
+  pure (.reg r, ofInt 32 k)
+
+def tmem : R (Src Reg × Nat) := do tmemOf (← next)
+
+/-- A vector of `n` operands (`{a, …}`, S:5683–5691); a single operand is read as itself or as `{a}`.
+
+Departure from PTX (choice, looser): D-LIT. A scalar `ld` or `st` takes a one-element brace list, where PTX's vectors
+have two, four or eight elements (S:17802). And `st` takes a literal source (`st`'s `srcOf`), where "Operand b must be
+in the .reg state space" (S:18435). PTX: S:18435, S:5683–5691. Basis: each means its register form (T137, T5006). -/
+def vecOf (n : Nat) : Opd → R (List Opd)
+  | .vec xs => if xs.length == n then pure xs else throw s!"a vector of {xs.length}, not {n}"
+  | a => if n == 1 then pure [a] else throw "a vector expected"
+
+/-- A source that may be a launched special register (`Names.sreg`; `mov` and `cvt` read them, S:46520–46521). -/
+def srcS (t : PTX.Ty) (o : Opd) : R (Src Reg) := do
+  if let .word s := o then
+    if let some id := (← read).sreg s then return .reg (← regOf id)
+  srcOf t o
+
+/-- A membermask is a 32-bit integer (`shfl.sync` S:17328, `bar.warp.sync` S:26856, `vote.sync` S:28386, `redux.sync`
+S:28563, `elect.sync` S:28685): a `.b32`, `.u32` or `.s32` register read at the step, or a signed or unsigned 32-bit
+integer literal. A literal is converted to 32 bits (S:2409–2412), so `-1` is every lane. A partial literal mask is
+refused by name (D-WARP); a register mask that is not full has no step (`Step.meetStep`). -/
+def maskOpd (o : Opd) : R (Src Reg) := do
+  if let some v := rawLit? o then
+    if -2 ^ 31 ≤ v ∧ v < 2 ^ 32 then
+      if (v % 2 ^ 32).toNat != full then refuse "a partial membermask (D-WARP)"
+      lit full
+      return .imm full
+  else if let .word s := o then
+    if let some (.reg id t) := (← read).name s then
+      if t.int && t.width == 32 then return .reg (← regOf id)
+  refuse "a membermask other than a 32-bit integer (S:17328, S:26856, S:28386, S:28563, S:28685)"
+
+/-- A label (S:26330–26370). -/
+def label : R String := do
+  let .word s ← next | throw "a label expected"
+  pure s
+
+/-! ## Lines -/
+
+/-- What a statement reads as: the lines the thread runs (an instruction with the lines it needs before and after it),
+a branch to a label or through a `.branchtargets` table (S:26343–26406), resolved where the program's labels are
+placed, or an mbarrier query with its `.sem.scope` (S:29945–29951), whose meaning is its loop's (`Loop.lean`). -/
+inductive Out
+  | ins (is : List (Instr Reg))
+  | bra (l : String)
+  | brx (idx : Reg) (table : String)
+  | query (o : Rd) (sc : Scope) (d : Reg) (a : Src Reg) (ph : Phase) (par : Src Reg) (hint : Option (Src Reg))
+  deriving Repr
+
+/-- An instruction form: reads its qualifiers and operands and gives the lines. -/
+abbrev Form := R Out
+
+/-- The form a statement's opcode names: the longest name in the table its opcode's parts begin with, its remaining
+parts the qualifier bag. -/
+def lookupForm (table : List (String × Form)) (op : List String) : Option (Form × List String) :=
+  let hits := table.filterMap fun (k, f) =>
+    let ks := k.splitOn "."
+    if op.take ks.length == ks then some (ks.length, f) else none
+  match hits.foldl (fun b h => if b.all (·.1 < h.1) then some h else b) none with
+  | some (n, f) => some (f, op.drop n)
+  | none => none
+
+/-- A statement read: its guard (S:7735–7769) and what its entry reads, with nothing left unread. A predicated statement
+that lowers to no instruction is refused by name (`SURFACE.md`, Refusals by name): its guard reads its predicate
+register (S:7742–7745), which no line would read. -/
+def readStmt (table : List (String × Form)) (E : Names) (st : Stmt) : DM (Guard Reg × Out × Rest) := do
+  let some (f, qs) := lookupForm table st.op | throw s!"not in the table: {".".intercalate st.op}"
+  if qs.contains "L2::cache_hint" then
+    throw s!"refused: {".".intercalate st.op} (.L2::cache_hint, S:17922-17930, S:18158-18166, S:18412-18420, S:20925-20930, S:21299-21307, S:21667-21672, S:22481-22486, S:22915-22920, S:23993-24938, S:27522-27531, S:27925-27934; T971)"
+  let g : Guard Reg ← match st.guard with
+    | some (p, pos) => do pure (some ((← ((regNamed (· == .pred) p).run E).run' { quals := [], opds := [] }).1, pos))
+    | none => pure none
+  let (o, r) ← tryCatch (((do let o ← f; done; pure o : R Out).run { E with guarded := st.guard.isSome }).run
+      { quals := qs, opds := st.opds }) fun e =>
+    throw s!"{e}: `{".".intercalate st.op}`"
+  match g, o with
+  | some _, .ins [] =>
+    throw s!"refused: a predicated statement that lowers to no instruction (its guard reads its predicate, S:7742-7745): `{".".intercalate st.op}`"
+  | _, _ => pure (g, o, r)
+
+end Lachesis.Front

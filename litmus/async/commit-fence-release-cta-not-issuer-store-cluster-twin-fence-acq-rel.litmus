@@ -1,0 +1,37 @@
+name fence.release.cta before an empty multicast tcgen05.commit does not publish the issuer's earlier store to the peer CTA's observer; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T553 (test-b, test-c); hardware/index/async.md:12; hardware/ledger/orders-async.md ac1; T1466 (T553 test-b.cu arm 1 (fence.release.cta, commit), 2 reps)
+status HW+ · B: arm  1 fence.release.cta, commit (outside PTX: .cta)        stale 3225595 of 4849664 words, trials with any 603300 of 606208, timeouts 0, writer 3961 cycles/trial, same-SM clusters 0, no error ;; arm  1 fence.release.cta, commit (outside PTX: .cta)        stale 3224802 of 4849664 words, trials with any 603380 of 606208, timeouts 0, writer 3961 cycles/trial, same-SM clusters 0, no error (T1466: T553 test-b.cu arm 1 (fence.release.cta, commit), 2 reps, rerun with the edit, ptxas 13.3, sm_103a); calibration T553 test-b.cu arm 0 (no fence, commit: calibration), 2 reps: arm  0 no fence, commit (calibration)                       stale 4848949 of 4849664 words, trials with any 606131 of 606208, timeouts 0, writer 2922 cycles/trial, same-SM clusters 0, no error ;; arm  0 no fence, commit (calibration)                       stale 4848963 of 4849664 words, trials with any 606132 of 606208, timeouts 0, writer 2922 cycles/trial, same-SM clusters 0, no error
+note Original status (commit-fence-release-cta-not-issuer-store-cluster.litmus): HW+ · B (65-81% through; outside PTX's pattern)
+note T553 (T300f's geometry): rank 0 of a two-CTA cluster stores fresh global lines, then issues an empty tcgen05.commit multicast to rank 1's barrier (mask 0x2); rank 1 waits .acquire.cta, runs fence.acquire.cluster and reads with ld.global.cg (the record's spelling). One word for the eight lines; the store flood is dropped.
+note The fence.release.cta row (fence.acq_rel.cta behaved alike).
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+note Twin of async/commit-fence-release-cta-not-issuer-store-cluster.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T553 test-b.cu arm 1 (fence.release.cta, commit), 2 reps: arm  1 fence.release.cta, commit (outside PTX: .cta)        stale 3225595 of 4849664 words, trials with any 603300 of 606208, timeouts 0, writer 3961 cycles/trial, same-SM clusters 0, no error ;; arm  1 fence.release.cta, commit (outside PTX: .cta)        stale 3224802 of 4849664 words, trials with any 603380 of 606208, timeouts 0, writer 3961 cycles/trial, same-SM clusters 0, no error). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 d;
+local .shared .align 8 .b64 bar;
+local .reg .b16 %rs<4>;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.global.u32 [d], 1;
+  fence.release.cta;
+  mov.u16 %rs0, 2;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [bar], %rs0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  fence.acquire.cluster;
+  ld.global.cg.u32 %r1, [d];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

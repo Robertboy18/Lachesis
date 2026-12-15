@@ -1,0 +1,39 @@
+name sqrt.rnd.f32 and sqrt.rnd.f64 round the exact square root in the instruction's mode and preserve +0, -0 and +inf
+records PTX: sqrt syntax, special-case table and IEEE 754 rounding modes (S:12854-12974)
+status PTX
+note Exact values: sqrt(2) in .f32 rounds to 0x3fb504f3 in .rn/.rz/.rm and 0x3fb504f4 in .rp; sqrt(5) rounds to 0x400f1bbd in .rn/.rp and 0x400f1bbc in .rz/.rm; in .f64 sqrt(2) rounds to 0x3ff6a09e667f3bcd in .rn and 0x3ff6a09e667f3bcc in .rz; -0.0, +0.0 and +inf map to themselves (S:12882-12909).
+expect allowed
+block 1
+decl .global .u32 x[7];
+decl .global .u64 y[2];
+local .reg .f64 %fd<4>;
+thread 0 0
+  sqrt.rn.f32 %f1, 0f40000000;
+  st.global.u32 [x], %f1;
+  sqrt.rp.f32 %f2, 0f40000000;
+  st.global.u32 [x+4], %f2;
+  sqrt.rn.f32 %f3, 0f40a00000;
+  st.global.u32 [x+8], %f3;
+  sqrt.rz.f32 %f4, 0f40a00000;
+  st.global.u32 [x+12], %f4;
+  sqrt.rn.f32 %f5, 0f80000000;
+  st.global.u32 [x+16], %f5;
+  sqrt.rn.f32 %f6, 0f00000000;
+  st.global.u32 [x+20], %f6;
+  sqrt.rn.f32 %f7, 0f7f800000;
+  st.global.u32 [x+24], %f7;
+  sqrt.rn.f64 %fd1, 0d4000000000000000;
+  st.global.u64 [y], %fd1;
+  sqrt.rz.f64 %fd2, 0d4000000000000000;
+  st.global.u64 [y+8], %fd2;
+final x = 0x3fb504f3
+final x+4 = 0x3fb504f4
+final x+8 = 0x400f1bbd
+final x+12 = 0x400f1bbc
+final x+16 = 0x80000000
+final x+20 = 0x00000000
+final x+24 = 0x7f800000
+final y = 0x667f3bcd
+final y+4 = 0x3ff6a09e
+final y+8 = 0x667f3bcc
+final y+12 = 0x3ff6a09e

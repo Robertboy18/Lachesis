@@ -1,0 +1,4 @@
+<work>/tmp/toyrun --cubin tmp/build/13.3/mb-relaxed-obs.cubin --kind mbobs --block 33 --launches 200000 --traffic 0
+device NVIDIA B300 SXM6 AC sms 148 smem_optin 232448 kind mbobs entry mbar_handoff grid 1 block 33 n 0 launches 200000 traffic 0 poison 1 seed 1
+RESULT launches 200000 checked 6600000 failures 0 seconds 1.28
+exit 0

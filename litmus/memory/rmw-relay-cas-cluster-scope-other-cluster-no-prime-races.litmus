@@ -1,0 +1,25 @@
+name A .cluster-scope CAS relay from another cluster without Q's unsynchronized prime: outside PTX's observation chain at both hops, so c and d race
+records PTX S:7099-7108, S:7116-7119, S:7247-7257, S:7278-7280; twin of memory/rmw-relay-cas-cluster-scope-other-cluster-stale (T1482 rows clu_po_wgdg_q, clu_po_wgdg_qf) without Q's unsynchronized prime
+status PTX: O's atom.relaxed.cluster.cas runs in cluster 1 while X and Q run in cluster 0, so O's scope includes neither X nor Q (S:7099-7108); no observation reaches Q (S:7247-7257), O's CAS races with X's red and Q's acquire on c, and Q's weak load of d races with X's weak store (S:7116-7119), bad.
+note Repaired twin of memory/rmw-relay-cas-cluster-scope-other-cluster-stale (kept unchanged as it holds T1482's unsynchronized cache prime of d), leaving only the cross-cluster relay scope fault.
+expect bad
+grid 4
+cluster 2
+decl .global .u32 d;
+decl .global .u32 c;
+thread 0 0
+  st.global.u32 [d], 1;
+  fence.acq_rel.gpu;
+  red.relaxed.gpu.global.add.u32 [c], 1;
+thread 1 0
+  LQ:
+  ld.acquire.gpu.global.u32 %r1, [c];
+  setp.ne.u32 %p1, %r1, 2;
+  @%p1 bra LQ;
+  ld.global.u32 %r2, [d];
+thread 2 0
+  LO:
+  atom.relaxed.cluster.global.cas.b32 %r0, [c], 1, 2;
+  setp.ne.u32 %p1, %r0, 1;
+  @%p1 bra LO;
+reads 1 2 0

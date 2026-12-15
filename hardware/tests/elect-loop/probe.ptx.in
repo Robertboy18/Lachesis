@@ -1,0 +1,300 @@
+// TRIHWX8 (T1474): elect.sync inside a runtime-bounded loop, the shape of K:c70-blackwell-gemm:1455-1646 and
+// K:triton-descriptor-sm100:935-972 (each K iteration the warp runs elect.sync and the elected lane issues the
+// stage's work and its signal). Per iteration t, with v = epoch * T + t + 1, the elected lane of a full-mask
+// elect.sync stores v to a shared word and other lanes read it after a synchronization, counting each read stale
+// (below v), fresh or newer (above v). Every lane of each running warp executes every elect.sync.
+// FORM=0 (32 threads): one warp: bar.warp.sync -1 (head), elect.sync, the elected lane's store, bar.warp.sync -1,
+// every lane loads; the 31 lanes not elected count. MODE=1 removes the second bar.warp.sync; MODE=2 moves the load above
+// the elected store. ptxas emits one NOP for each bar.warp.sync -1 and nothing else; without it (MODE=1) the
+// store and the loads are the same warp's instruction stream in program order: these rows show the compiled order
+// (CO), not hardware.
+// FORM=1 (128 threads): bar.sync 0 (head); warp 0 runs elect.sync and its elected lane stores; bar.sync 0; warp 1's 32
+// lanes load and count. MODE=1 moves the store after the second bar.sync; MODE=2 removes the second bar.sync. PRE > 0:
+// warp 0 spins PRE cycles after the head bar.sync before its elect.sync; LD > 0 (MODE=1): warp 0 spins LD cycles
+// after the second bar.sync before its elect.sync and late store. MODE=3 removes the head bar.sync; D > 0: warp 1 spins
+// D cycles after the second bar.sync before its loads (with MODE=3: newer values). Each spin starts after a volatile
+// shared gate load read after the barrier and branched on (T987).
+// FORM=2 (64 threads): a two-stage mbarrier ring, stage s = t & 1, phase ph = (t >> 1) & 1 (FULL[s], EMPTY[s] of
+// count 1): warp 0's lanes wait EMPTY[s] with parity ph ^ 1, run elect.sync, and the elected lane stores v to
+// DATA[s] and arrives (release.cta) on FULL[s]; warp 1's lanes wait FULL[s] with parity ph, load DATA[s] and count,
+// meet bar.warp.sync -1, run elect.sync, and the elected lane arrives on EMPTY[s]. MODE=1: the producer's elected
+// lane arrives on FULL[s] first, spins D cycles, then stores; MODE=3: warp 1's bar.warp.sync, elect.sync and elected
+// EMPTY arrive moved whole to right after the FULL wait, before the warp's loads, which follow a D-cycle spin; MODE=4, MODE=3's twin with the block in place (not matched in delay): warp 1
+// spins D cycles after the FULL wait, then loads, meets bar.warp.sync and arrives as in MODE=0. (Removing warp 1's
+// bar.warp.sync is no calibration: ptxas puts the compares consuming the load before the elected arrive.) Result per CTA:
+// [stale, fresh, newer, FORM].
+.version 8.8
+.target TARGET
+.address_size 64
+
+.global .align 4 .b32 gepoch[512];
+.global .align 4 .u32 gtrips = TRIALS;
+
+.visible .entry probe(.param .u64 out, .param .u64 payload)
+{
+    .reg .pred w0, w1, rep, pe, again, cmp, ok, cnt, gp;
+    .reg .b32 tid, lane, warp, cta, t, n, v, base, epoch, r, f, nstale, nfresh, nnewer, next, zero, e, sa, sc, sg, z;
+    .reg .b32 s, ph, php, data, full, empty;
+    .reg .b64 a, ge, res, gt, start, now, d, tok;
+    .shared .align 4 .b32 sbase;
+    .shared .align 128 .b32 sgate;
+    .shared .align 16 .b32 scount[4];
+    .shared .align 128 .b32 sd[64];
+    .shared .align 8 .b64 sbar[4];
+
+    mov.u32 tid, %tid.x;
+    and.b32 lane, tid, 31;
+    shr.u32 warp, tid, 5;
+    mov.u32 cta, %ctaid.x;
+    setp.eq.u32 w0, warp, 0;
+    setp.eq.u32 w1, warp, 1;
+#if FORM == 0
+    mov.pred rep, w0;
+#else
+    setp.eq.u32 rep, tid, 32;
+#endif
+    mov.u64 ge, gepoch;
+    mul.wide.u32 a, cta, 4;
+    add.u64 ge, ge, a;
+    mov.u64 gt, gtrips;
+    ld.volatile.global.u32 n, [gt];
+    mov.u32 sa, sd;
+    mov.u32 sc, scount;
+    mov.u32 sg, sgate;
+    mov.u32 zero, 0;
+    setp.eq.u32 cmp, tid, 0;
+    @cmp ld.global.u32 epoch, [ge];
+    @cmp st.shared.u32 [sbase], epoch;
+    @cmp st.shared.u32 [sd], zero;
+    @cmp st.shared.u32 [sg], zero;
+    @cmp st.shared.u32 [sd+128], zero;
+    @cmp st.shared.v4.u32 [scount], {zero, zero, zero, zero};
+#if FORM == 2
+    @cmp mbarrier.init.shared::cta.b64 [sbar], 1;
+    @cmp mbarrier.init.shared::cta.b64 [sbar+8], 1;
+    @cmp mbarrier.init.shared::cta.b64 [sbar+16], 1;
+    @cmp mbarrier.init.shared::cta.b64 [sbar+24], 1;
+#endif
+    bar.sync 0;
+    ld.shared.u32 epoch, [sbase];
+    mul.lo.u32 base, epoch, n;
+    mov.u32 t, 0;
+    mov.u32 nstale, 0;
+    mov.u32 nfresh, 0;
+    mov.u32 nnewer, 0;
+    mov.u32 r, 0;
+    mov.pred cnt, 0;
+#if FORM == 2
+    @w1 bra consumer;
+#endif
+iter:
+    .pragma "nounroll";
+    add.u32 v, base, t;
+    add.u32 v, v, 1;
+#if FORM == 0
+    bar.warp.sync -1;
+#if MODE == 2
+    ld.shared.u32 r, [sa];
+#endif
+    elect.sync e|pe, 0xffffffff;
+    @pe st.shared.u32 [sa], v;
+#if MODE != 1
+    bar.warp.sync -1;
+#endif
+#if MODE != 2
+    ld.shared.u32 r, [sa];
+#endif
+    not.pred cnt, pe;
+#elif FORM == 1
+#if MODE != 3
+    bar.sync 0;
+#endif
+    @!w0 bra skip;
+#if PRE > 0
+    ld.volatile.shared.u32 z, [sg];
+    setp.ne.u32 gp, z, 0;
+    @gp trap;
+    mov.u64 start, %clock64;
+prespin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, PRE;
+    @again bra prespin;
+#endif
+#if MODE != 1
+    elect.sync e|pe, 0xffffffff;
+    @pe st.shared.u32 [sa], v;
+#endif
+skip:
+#if MODE != 2
+    bar.sync 0;
+#endif
+#if MODE == 1
+    @!w0 bra lskip;
+#if LD > 0
+    ld.volatile.shared.u32 z, [sg];
+    setp.ne.u32 gp, z, 0;
+    @gp trap;
+    mov.u64 start, %clock64;
+ldspin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, LD;
+    @again bra ldspin;
+#endif
+    elect.sync e|pe, 0xffffffff;
+    @pe st.shared.u32 [sa], v;
+lskip:
+#endif
+#if D > 0
+    @!w1 bra rskip;
+    ld.volatile.shared.u32 z, [sg];
+    setp.ne.u32 gp, z, 0;
+    @gp trap;
+    mov.u64 start, %clock64;
+rdspin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, D;
+    @again bra rdspin;
+rskip:
+#endif
+    @w1 ld.shared.u32 r, [sa];
+    mov.pred cnt, w1;
+#else
+    // FORM 2, warp 0: the producer
+    and.b32 s, t, 1;
+    shr.u32 ph, t, 1;
+    and.b32 ph, ph, 1;
+    xor.b32 php, ph, 1;
+    shl.b32 f, s, 7;
+    add.u32 data, sa, f;
+    mov.u32 full, sbar;
+    shl.b32 f, s, 3;
+    add.u32 full, full, f;
+    add.u32 empty, full, 16;
+pwait:
+    mbarrier.try_wait.parity.shared::cta.b64 ok, [empty], php;
+    @!ok bra pwait;
+    elect.sync e|pe, 0xffffffff;
+#if MODE == 1
+    @pe mbarrier.arrive.release.cta.shared::cta.b64 tok, [full];
+    @!pe bra pspun;
+    mov.u64 start, %clock64;
+pspin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, D;
+    @again bra pspin;
+    st.shared.u32 [data], v;
+pspun:
+#else
+    @pe st.shared.u32 [data], v;
+    @pe mbarrier.arrive.release.cta.shared::cta.b64 tok, [full];
+#endif
+#endif
+    setp.lt.u32 cmp, r, v;
+    and.pred cmp, cmp, cnt;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nstale, nstale, f;
+    setp.eq.u32 cmp, r, v;
+    and.pred cmp, cmp, cnt;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nfresh, nfresh, f;
+    setp.gt.u32 cmp, r, v;
+    and.pred cmp, cmp, cnt;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nnewer, nnewer, f;
+    add.u32 t, t, 1;
+    setp.lt.u32 again, t, n;
+    @again bra iter;
+#if FORM == 2
+    bra finish;
+consumer:
+    .pragma "nounroll";
+    add.u32 v, base, t;
+    add.u32 v, v, 1;
+    and.b32 s, t, 1;
+    shr.u32 ph, t, 1;
+    and.b32 ph, ph, 1;
+    shl.b32 f, s, 7;
+    add.u32 data, sa, f;
+    mov.u32 full, sbar;
+    shl.b32 f, s, 3;
+    add.u32 full, full, f;
+    add.u32 empty, full, 16;
+cwait:
+    mbarrier.try_wait.parity.shared::cta.b64 ok, [full], ph;
+    @!ok bra cwait;
+#if MODE == 3
+    bar.warp.sync -1;
+    elect.sync e|pe, 0xffffffff;
+    @pe mbarrier.arrive.release.cta.shared::cta.b64 tok, [empty];
+    mov.u64 start, %clock64;
+cspin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, D;
+    @again bra cspin;
+    ld.shared.u32 r, [data];
+#elif MODE == 4
+    mov.u64 start, %clock64;
+cqspin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, D;
+    @again bra cqspin;
+    ld.shared.u32 r, [data];
+#else
+    ld.shared.u32 r, [data];
+#endif
+    setp.lt.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nstale, nstale, f;
+    setp.eq.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nfresh, nfresh, f;
+    setp.gt.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nnewer, nnewer, f;
+#if MODE != 3
+    bar.warp.sync -1;
+    elect.sync e|pe, 0xffffffff;
+    @pe mbarrier.arrive.release.cta.shared::cta.b64 tok, [empty];
+#endif
+    add.u32 t, t, 1;
+    setp.lt.u32 again, t, n;
+    @again bra consumer;
+finish:
+#endif
+    // sum the counting lanes' counts
+#if FORM == 0
+    red.shared.add.u32 [sc], nstale;
+    red.shared.add.u32 [sc+4], nfresh;
+    red.shared.add.u32 [sc+8], nnewer;
+    bar.warp.sync -1;
+#else
+    @w1 red.shared.add.u32 [sc], nstale;
+    @w1 red.shared.add.u32 [sc+4], nfresh;
+    @w1 red.shared.add.u32 [sc+8], nnewer;
+    bar.sync 0;
+#endif
+    setp.eq.u32 cmp, tid, 0;
+    @cmp add.u32 next, epoch, 1;
+    @cmp st.global.u32 [ge], next;
+    @!cmp bra done;
+    ld.param.u64 res, [out];
+    cvta.to.global.u64 res, res;
+    mul.wide.u32 a, cta, 16;
+    add.u64 res, res, a;
+    ld.shared.u32 nstale, [sc];
+    ld.shared.u32 nfresh, [sc+4];
+    ld.shared.u32 nnewer, [sc+8];
+    st.global.u32 [res+4], nfresh;
+    st.global.u32 [res+8], nnewer;
+    mov.u32 f, FORM;
+    st.global.u32 [res+12], f;
+    st.global.u32 [res], nstale;
+done:
+    ret;
+}

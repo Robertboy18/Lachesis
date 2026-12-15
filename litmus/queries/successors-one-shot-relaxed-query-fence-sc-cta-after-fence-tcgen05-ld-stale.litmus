@@ -1,0 +1,71 @@
+name After a single true .relaxed.cta query on another warp's committed MMA, then fence.sc.cta and tcgen05.fence::after_thread_sync, tcgen05.ld read the previous accumulator (T481 test-e, fence.sc.cta arm)
+records T481 (test-e.cu, arm fence.sc.cta); hardware/ledger/orders.md:75 (qy1: a warp's tcgen05.ld of another warp's committed MMA, bare or across fence.sc.cta); hardware/index/query-successors.md:12 (T481e's protocol)
+status HW+ · B only (T481 test-e.cu, lever 3, fence.sc.cta arm: 898,432 stale lane-trials with 1,148,290 true lane-0 answers under ptxas 13.3, 1,277,536 with 1,098,836 under 12.9, 898,976 and 1,007,392 under driver 615; the unfenced calibration 2,387,296 and 3,373,888 stale, the 512-cycle spin about the fence's rate; fence.acquire.cta 0 in every run, fence.acq_rel.cta 0 except under 12.9 with driver 610, 1,270,528)
+note December 7 rule: an mbarrier query outside a retry loop orders nothing (S:29944-29947), and CTA-scope fence.sc.cta does not order a relaxed query before tcgen05.ld of another warp's committed MMA (warp 1's tcgen05.mma write and warp 4's tcgen05.ld read conflict unordered on Tensor Memory, S:41148-41160, S:41255-41265, S:7115-7121). Placement kept from T481 test-e (test-e.cu:1-6, 81, 119, 154): warp 0 (thread 0) allocates and frees the Tensor Memory, the MMA producer is warp 1's lane 0 (thread 32, sub-partition 1), the consumer warp 4's lane 0 (thread 128, Tensor Memory lanes 0-31). Warp 0 allocates 32 columns and primes lane 0's column 0 to 3 with tcgen05.st + tcgen05.wait::st; after bar.sync 0, warp 1 issues tcgen05.mma.cta_group::1.kind::f16 (M = 64, N = 8, K = 16, reading uninitialized shared tile matrix, 0 on its finite realization, writing 0 to lane 0) and commits to bar; warp 4 runs mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0, fence.sc.cta, tcgen05.fence::after_thread_sync and tcgen05.ld, storing ok = 1 and out = 3 (stale).
+note Simplifications of T481 (test-e.cu:38-64, 124-152): one trial with the accumulator primed to 3 and one M64 N8 K16 MMA over an uninitialized shared tile (one shared source per operand byte; descriptor and lane-0 mask constants formed by shifts/bitwise-not to keep domOf small); one launched lane per active warp (threads 0, 32 and 128, Tools/Runner.lean format doc) and disable-output-lane {0xfffffffe, 0xffffffff, 0xffffffff, 0xffffffff} masking D to lane 0 (the lane T481's hit counter observes, S:44170-44189); flood warps, clocks and dummy arrives dropped; warp 1 waits for its commit and meets warp 0 at bar.sync 0 before the free.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a (the MMA producer moved back from warp 0 to the record's warp 1).
+expect allowed
+block 160
+decl .global .u32 ok;
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r3, 3;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 32
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  mov.u64 %rd2, 1;
+  shl.b64 %rd2, %rd2, 46;
+  or.b64 %rd1, %rd1, %rd2;
+  mov.u32 %r1, 4;
+  shl.b32 %r1, %r1, 7;
+  add.u32 %r1, %r1, 1;
+  shl.b32 %r1, %r1, 13;
+  add.u32 %r1, %r1, 1;
+  shl.b32 %r1, %r1, 4;
+  not.b32 %r20, 1;
+  not.b32 %r21, 0;
+  not.b32 %r22, 0;
+  not.b32 %r23, 0;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, {%r20, %r21, %r22, %r23}, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+thread 0 128
+  bar.sync 0;
+  ld.shared.u32 %r0, [taddr];
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  fence.sc.cta;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  selp.u32 %r5, 1, 0, %p1;
+  st.global.u32 [ok], %r5;
+  st.global.u32 [out], %r4;
+  bar.sync 0;
+reads 0 0
+reads 1 0
+reads 2 0
+final ok = 1
+final out = 3

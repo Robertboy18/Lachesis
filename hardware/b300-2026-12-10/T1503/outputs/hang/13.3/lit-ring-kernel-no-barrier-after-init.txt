@@ -1,0 +1,5 @@
+<work>/tmp/toyrun --cubin tmp/build/13.3/lit-ring-kernel-no-barrier-after-init.cubin --kind lit --entry ring_kernel_no_barrier_after_init --grid 1 --block 2 --zero out --final out+4=1 --launches 2000 --timeout 5
+device NVIDIA B300 SXM6 AC sms 148 smem_optin 232448 kind lit entry ring_kernel_no_barrier_after_init grid 1 block 2 n 0 launches 2000 traffic 0 poison 1 seed 1
+RESULT launches 2000 checked 2000 failures 0 seconds 0.29
+OUTCOME out+4=1  count 2000
+exit 0

@@ -1,0 +1,16 @@
+name A warp represented by lane 1 alone: lane 1, its lowest launched lane, allocates all 512 columns, reads the address, stores it and frees the columns
+records PTX S:41445-41451, S:41560-41569 (the warp allocates; no lane named); T1452 (hardware/index/tcgen05-alloc.md:27: the alloc lowered to an elected branch, `ELECT` under the warp's mask, the elected lane storing the base)
+status PTX clean
+note The lowest launched lane performs the warp's allocation (`Env.leads`, Model/Syntax.lean), as the machines' `ELECT` picks the lowest lane of the warp's mask. A litmus file representing a warp by lanes other than lane 0 (alloc-lane5-mma-to-fresh-grant) needs it. Wrong reading separated: lane 0 by number, under which this warp allocates nothing, the address read is the slot's leftover contents and the free names no allocation (bad).
+note Simplification: the warp's other lanes are not represented, as in every litmus file of representative lanes.
+expect allowed
+program clean
+block 2
+decl .global .u32 out = 2;
+local .shared .align 4 .b32 a;
+thread 0 1
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 512;
+  ld.shared.u32 %r0, [a];
+  st.global.u32 [out], %r0;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+final out = 0

@@ -1,0 +1,382 @@
+
+== xcta-proxy/cal_exit target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=1435503780 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=1212416 fired_words=1435503780 lat_p1=2 lat_p10=2 lat_p50=2 lat_p90=2 lat_p99=2 lat_max=2
+arm=all lat=[0,256) trials=1212416 fired=1212416 fired_words=1435503780
+row_exit=0
+sass_check=PASS 10 in the actor window, waits [], fences [], clocks 2; no-wait path 10 instructions
+
+== xcta-proxy/q_exit target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=7786 lat_p10=7801 lat_p50=7828 lat_p90=7999 lat_p99=8022 lat_max=8338
+arm=all lat=[4096,8192) trials=1212372 fired=0 fired_words=0
+arm=all lat=[8192,16384) trials=44 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 25 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0830, SYNCS.PHASECHK.TRANS64.TRYWAIT@1d80], fences [], clocks 2; membars: actor [MEMBAR.ALL.CTA@07e0, MEMBAR.ALL.GPU@07f0, ERRBAR@0800, CGAERRBAR@0810, CCTL.IVALL@0840, CCTL.IVALL@1d90], peer [CCTL.IVALL@1ae0, MEMBAR.ALL.CTA@1b00, MEMBAR.ALL.GPU@1b10, MEMBAR.ALL.CTA@1b30, MEMBAR.ALL.GPU@1b40, ERRBAR@1b50, CGAERRBAR@1b60, CCTL.IVALL@1f60]
+
+== xcta-proxy/ctl_exit target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=7627 lat_p10=7645 lat_p50=7818 lat_p90=7843 lat_p99=7864 lat_max=8336
+arm=all lat=[4096,8192) trials=1212412 fired=0 fired_words=0
+arm=all lat=[8192,16384) trials=4 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 28 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0860, SYNCS.PHASECHK.TRANS64.TRYWAIT@1d80], fences [FENCE.VIEW.ASYNC.S@0840], clocks 2; membars: actor [MEMBAR.ALL.CTA@07d0, MEMBAR.ALL.GPU@07e0, ERRBAR@07f0, CGAERRBAR@0800, MEMBAR.ALL.CTA@0820, MEMBAR.ALL.GPU@0830, CCTL.IVALL@0870, CCTL.IVALL@1d90], peer [CCTL.IVALL@1b10, MEMBAR.ALL.CTA@1b30, MEMBAR.ALL.GPU@1b40, ERRBAR@1b50, CGAERRBAR@1b60, CCTL.IVALL@1f60]
+
+== xcta-proxy/bare_exit target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=7597 lat_p10=7609 lat_p50=7634 lat_p90=7840 lat_p99=7865 lat_max=8312
+arm=all lat=[4096,8192) trials=1212399 fired=0 fired_words=0
+arm=all lat=[8192,16384) trials=17 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 25 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0830, SYNCS.PHASECHK.TRANS64.TRYWAIT@1d50], fences [], clocks 2; membars: actor [MEMBAR.ALL.CTA@07e0, MEMBAR.ALL.GPU@07f0, ERRBAR@0800, CGAERRBAR@0810, CCTL.IVALL@0840, CCTL.IVALL@1d60], peer [CCTL.IVALL@1ae0, MEMBAR.ALL.CTA@1b00, MEMBAR.ALL.GPU@1b10, ERRBAR@1b20, CGAERRBAR@1b30, CCTL.IVALL@1f30]
+
+== xcta-proxy/cal_entry target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=2 lat_p10=2 lat_p50=2 lat_p90=2 lat_p99=2 lat_max=2
+arm=all lat=[0,256) trials=1212416 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 10 in the actor window, waits [], fences [], clocks 2; flood loop 8 STS; no-wait path 10 instructions
+
+== xcta-proxy/q_entry target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=969 lat_p10=969 lat_p50=971 lat_p90=971 lat_p99=1123 lat_max=1129
+arm=all lat=[512,1024) trials=1174007 fired=0 fired_words=0
+arm=all lat=[1024,2048) trials=38409 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 24 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0ce0, SYNCS.PHASECHK.TRANS64.TRYWAIT@1ea0], fences [], clocks 2; membars: actor [MEMBAR.ALL.CTA@0c90, MEMBAR.ALL.GPU@0ca0, ERRBAR@0cb0, CGAERRBAR@0cc0, CCTL.IVALL@0cf0, CCTL.IVALL@1eb0], peer [CCTL.IVALL@1c00, MEMBAR.ALL.CTA@1c20, MEMBAR.ALL.GPU@1c30, MEMBAR.ALL.CTA@1c50, MEMBAR.ALL.GPU@1c60, ERRBAR@1c70, CGAERRBAR@1c80, CCTL.IVALL@2080]; flood loop 8 STS
+
+== xcta-proxy/ctl_entry target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=833 lat_p10=833 lat_p50=833 lat_p90=834 lat_p99=834 lat_max=854
+arm=all lat=[512,1024) trials=1212416 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 27 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0d10, SYNCS.PHASECHK.TRANS64.TRYWAIT@1ea0], fences [FENCE.VIEW.ASYNC.S@0cf0], clocks 2; membars: actor [MEMBAR.ALL.CTA@0c80, MEMBAR.ALL.GPU@0c90, ERRBAR@0ca0, CGAERRBAR@0cb0, MEMBAR.ALL.CTA@0cd0, MEMBAR.ALL.GPU@0ce0, CCTL.IVALL@0d20, CCTL.IVALL@1eb0], peer [CCTL.IVALL@1c30, MEMBAR.ALL.CTA@1c50, MEMBAR.ALL.GPU@1c60, ERRBAR@1c70, CGAERRBAR@1c80, CCTL.IVALL@2080]; flood loop 8 STS
+
+== xcta-proxy/bare_entry target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=820 lat_p10=820 lat_p50=821 lat_p90=824 lat_p99=971 lat_max=979
+arm=all lat=[512,1024) trials=1212416 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 24 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0ce0, SYNCS.PHASECHK.TRANS64.TRYWAIT@1e70], fences [], clocks 2; membars: actor [MEMBAR.ALL.CTA@0c90, MEMBAR.ALL.GPU@0ca0, ERRBAR@0cb0, CGAERRBAR@0cc0, CCTL.IVALL@0cf0, CCTL.IVALL@1e80], peer [CCTL.IVALL@1c00, MEMBAR.ALL.CTA@1c20, MEMBAR.ALL.GPU@1c30, ERRBAR@1c40, CGAERRBAR@1c50, CCTL.IVALL@2050]; flood loop 8 STS
+
+== xcta-proxy/match_entry target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=hand trials=606208 fired=0 fired_words=0 lat_p1=930 lat_p10=930 lat_p50=930 lat_p90=930 lat_p99=1085 lat_max=1096
+arm=hand lat=[512,1024) trials=560622 fired=0 fired_words=0
+arm=hand lat=[1024,2048) trials=45586 fired=0 fired_words=0
+arm=delay trials=606208 fired=0 fired_words=0 lat_p1=992 lat_p10=992 lat_p50=992 lat_p90=992 lat_p99=1152 lat_max=1152
+arm=delay lat=[512,1024) trials=560622 fired=0 fired_words=0
+arm=delay lat=[1024,2048) trials=45586 fired=0 fired_words=0
+short_pairs=0
+row_exit=0
+sass_check=PASS 28 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0d40], fences [], clocks 3; membars: actor [MEMBAR.ALL.CTA@0cd0, MEMBAR.ALL.GPU@0ce0, ERRBAR@0cf0, CGAERRBAR@0d00, CCTL.IVALL@0d50], peer [CCTL.IVALL@1cd0, MEMBAR.ALL.CTA@1cf0, MEMBAR.ALL.GPU@1d00, MEMBAR.ALL.CTA@1d20, MEMBAR.ALL.GPU@1d30, ERRBAR@1d40, CGAERRBAR@1d50, CCTL.IVALL@20e0]; flood loop 8 STS; no-wait path 17 instructions
+
+== xcta-proxy/rq_entry target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=hand trials=606208 fired=0 fired_words=0 lat_p1=354 lat_p10=357 lat_p50=510 lat_p90=510 lat_p99=510 lat_max=523
+arm=hand lat=[256,512) trials=606161 fired=0 fired_words=0
+arm=hand lat=[512,1024) trials=47 fired=0 fired_words=0
+arm=delay trials=606208 fired=0 fired_words=0 lat_p1=396 lat_p10=396 lat_p50=552 lat_p90=552 lat_p99=552 lat_max=591
+arm=delay lat=[256,512) trials=65256 fired=0 fired_words=0
+arm=delay lat=[512,1024) trials=540952 fired=0 fired_words=0
+short_pairs=0
+row_exit=0
+sass_check=PASS 23 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0d00], fences [], clocks 3; membars: actor [], peer [MEMBAR.ALL.CTA@1c90, MEMBAR.ALL.GPU@1ca0]; flood loop 8 STS; no-wait path 17 instructions
+
+== xcta-proxy/rctl_entry target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=216 lat_p10=216 lat_p50=216 lat_p90=217 lat_p99=379 lat_max=398
+arm=all lat=[0,256) trials=1193747 fired=0 fired_words=0
+arm=all lat=[256,512) trials=18669 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 21 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0cd0, SYNCS.PHASECHK.TRANS64.TRYWAIT@1e00], fences [FENCE.VIEW.ASYNC.S@0cb0], clocks 2; membars: actor [MEMBAR.ALL.CTA@0c90, MEMBAR.ALL.GPU@0ca0], peer []; flood loop 8 STS
+
+== xcta-proxy/rbare_entry target=sm_103a backend=ptxas-13.3 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=hand trials=606208 fired=0 fired_words=0 lat_p1=170 lat_p10=354 lat_p50=354 lat_p90=357 lat_p99=357 lat_max=372
+arm=hand lat=[0,256) trials=35979 fired=0 fired_words=0
+arm=hand lat=[256,512) trials=570229 fired=0 fired_words=0
+arm=delay trials=606208 fired=0 fired_words=0 lat_p1=240 lat_p10=396 lat_p50=396 lat_p90=396 lat_p99=396 lat_max=435
+arm=delay lat=[0,256) trials=35979 fired=0 fired_words=0
+arm=delay lat=[256,512) trials=570229 fired=0 fired_words=0
+short_pairs=0
+row_exit=0
+sass_check=PASS 23 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0d00], fences [], clocks 3; membars: actor [], peer []; flood loop 8 STS; no-wait path 17 instructions
+actor_code q_exit bare_exit same
+actor_code q_entry bare_entry same
+actor_code rq_entry rbare_entry same
+
+== xcta-proxy/cal_exit target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=1493698132 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=1212416 fired_words=1493698132 lat_p1=2 lat_p10=2 lat_p50=2 lat_p90=2 lat_p99=2 lat_max=2
+arm=all lat=[0,256) trials=1212416 fired=1212416 fired_words=1493698132
+row_exit=0
+sass_check=PASS 9 in the actor window, waits [], fences [], clocks 2; no-wait path 9 instructions
+
+== xcta-proxy/q_exit target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=7786 lat_p10=7852 lat_p50=7966 lat_p90=7987 lat_p99=7993 lat_max=8544
+arm=all lat=[4096,8192) trials=1212368 fired=0 fired_words=0
+arm=all lat=[8192,16384) trials=48 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 24 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0820, SYNCS.PHASECHK.TRANS64.TRYWAIT@1d50], fences [], clocks 2; membars: actor [MEMBAR.ALL.CTA@07d0, MEMBAR.ALL.GPU@07e0, ERRBAR@07f0, CGAERRBAR@0800, CCTL.IVALL@0830, CCTL.IVALL@1d60], peer [CCTL.IVALL@1a90, MEMBAR.ALL.CTA@1ab0, MEMBAR.ALL.GPU@1ac0, MEMBAR.ALL.CTA@1ae0, MEMBAR.ALL.GPU@1af0, ERRBAR@1b00, CGAERRBAR@1b10, CCTL.IVALL@1f30]
+
+== xcta-proxy/ctl_exit target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=7657 lat_p10=7711 lat_p50=7811 lat_p90=7832 lat_p99=7841 lat_max=8448
+arm=all lat=[4096,8192) trials=1212372 fired=0 fired_words=0
+arm=all lat=[8192,16384) trials=44 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 27 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0850, SYNCS.PHASECHK.TRANS64.TRYWAIT@1d50], fences [FENCE.VIEW.ASYNC.S@0830], clocks 2; membars: actor [MEMBAR.ALL.CTA@07c0, MEMBAR.ALL.GPU@07d0, ERRBAR@07e0, CGAERRBAR@07f0, MEMBAR.ALL.CTA@0810, MEMBAR.ALL.GPU@0820, CCTL.IVALL@0860, CCTL.IVALL@1d60], peer [CCTL.IVALL@1ac0, MEMBAR.ALL.CTA@1ae0, MEMBAR.ALL.GPU@1af0, ERRBAR@1b00, CGAERRBAR@1b10, CCTL.IVALL@1f30]
+
+== xcta-proxy/bare_exit target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=7597 lat_p10=7796 lat_p50=7823 lat_p90=7847 lat_p99=7868 lat_max=8094
+arm=all lat=[4096,8192) trials=1212416 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 24 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0820, SYNCS.PHASECHK.TRANS64.TRYWAIT@1d20], fences [], clocks 2; membars: actor [MEMBAR.ALL.CTA@07d0, MEMBAR.ALL.GPU@07e0, ERRBAR@07f0, CGAERRBAR@0800, CCTL.IVALL@0830, CCTL.IVALL@1d30], peer [CCTL.IVALL@1a90, MEMBAR.ALL.CTA@1ab0, MEMBAR.ALL.GPU@1ac0, ERRBAR@1ad0, CGAERRBAR@1ae0, CCTL.IVALL@1f00]
+
+== xcta-proxy/cal_entry target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=2 lat_p10=2 lat_p50=2 lat_p90=2 lat_p99=2 lat_max=2
+arm=all lat=[0,256) trials=1212416 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 10 in the actor window, waits [], fences [], clocks 2; flood loop 8 STS; no-wait path 10 instructions
+
+== xcta-proxy/q_entry target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=964 lat_p10=964 lat_p50=965 lat_p90=965 lat_p99=981 lat_max=1125
+arm=all lat=[512,1024) trials=1204981 fired=0 fired_words=0
+arm=all lat=[1024,2048) trials=7435 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 24 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0cc0, SYNCS.PHASECHK.TRANS64.TRYWAIT@1e70], fences [], clocks 2; membars: actor [MEMBAR.ALL.CTA@0c70, MEMBAR.ALL.GPU@0c80, ERRBAR@0c90, CGAERRBAR@0ca0, CCTL.IVALL@0cd0, CCTL.IVALL@1e80], peer [CCTL.IVALL@1bb0, MEMBAR.ALL.CTA@1bd0, MEMBAR.ALL.GPU@1be0, MEMBAR.ALL.CTA@1c00, MEMBAR.ALL.GPU@1c10, ERRBAR@1c20, CGAERRBAR@1c30, CCTL.IVALL@2050]; flood loop 8 STS
+
+== xcta-proxy/ctl_entry target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=833 lat_p10=833 lat_p50=834 lat_p90=835 lat_p99=838 lat_max=859
+arm=all lat=[512,1024) trials=1212416 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 27 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0cf0, SYNCS.PHASECHK.TRANS64.TRYWAIT@1e70], fences [FENCE.VIEW.ASYNC.S@0cd0], clocks 2; membars: actor [MEMBAR.ALL.CTA@0c60, MEMBAR.ALL.GPU@0c70, ERRBAR@0c80, CGAERRBAR@0c90, MEMBAR.ALL.CTA@0cb0, MEMBAR.ALL.GPU@0cc0, CCTL.IVALL@0d00, CCTL.IVALL@1e80], peer [CCTL.IVALL@1be0, MEMBAR.ALL.CTA@1c00, MEMBAR.ALL.GPU@1c10, ERRBAR@1c20, CGAERRBAR@1c30, CCTL.IVALL@2050]; flood loop 8 STS
+
+== xcta-proxy/bare_entry target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=815 lat_p10=815 lat_p50=815 lat_p90=821 lat_p99=823 lat_max=975
+arm=all lat=[512,1024) trials=1212416 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 24 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0cc0, SYNCS.PHASECHK.TRANS64.TRYWAIT@1e40], fences [], clocks 2; membars: actor [MEMBAR.ALL.CTA@0c70, MEMBAR.ALL.GPU@0c80, ERRBAR@0c90, CGAERRBAR@0ca0, CCTL.IVALL@0cd0, CCTL.IVALL@1e50], peer [CCTL.IVALL@1bb0, MEMBAR.ALL.CTA@1bd0, MEMBAR.ALL.GPU@1be0, ERRBAR@1bf0, CGAERRBAR@1c00, CCTL.IVALL@2020]; flood loop 8 STS
+
+== xcta-proxy/match_entry target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=hand trials=606208 fired=0 fired_words=0 lat_p1=927 lat_p10=927 lat_p50=927 lat_p90=1078 lat_p99=1085 lat_max=1103
+arm=hand lat=[512,1024) trials=317191 fired=0 fired_words=0
+arm=hand lat=[1024,2048) trials=289017 fired=0 fired_words=0
+arm=delay trials=606208 fired=0 fired_words=0 lat_p1=992 lat_p10=992 lat_p50=992 lat_p90=1148 lat_p99=1152 lat_max=1152
+arm=delay lat=[512,1024) trials=317191 fired=0 fired_words=0
+arm=delay lat=[1024,2048) trials=289017 fired=0 fired_words=0
+short_pairs=0
+row_exit=0
+sass_check=PASS 28 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0d20], fences [], clocks 3; membars: actor [MEMBAR.ALL.CTA@0cb0, MEMBAR.ALL.GPU@0cc0, ERRBAR@0cd0, CGAERRBAR@0ce0, CCTL.IVALL@0d30], peer [CCTL.IVALL@1c80, MEMBAR.ALL.CTA@1ca0, MEMBAR.ALL.GPU@1cb0, MEMBAR.ALL.CTA@1cd0, MEMBAR.ALL.GPU@1ce0, ERRBAR@1cf0, CGAERRBAR@1d00, CCTL.IVALL@20b0]; flood loop 8 STS; no-wait path 17 instructions
+
+== xcta-proxy/rq_entry target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=hand trials=606208 fired=0 fired_words=0 lat_p1=355 lat_p10=355 lat_p50=505 lat_p90=505 lat_p99=505 lat_max=526
+arm=hand lat=[256,512) trials=606157 fired=0 fired_words=0
+arm=hand lat=[512,1024) trials=51 fired=0 fired_words=0
+arm=delay trials=606208 fired=0 fired_words=0 lat_p1=396 lat_p10=396 lat_p50=552 lat_p90=552 lat_p99=552 lat_max=591
+arm=delay lat=[256,512) trials=225059 fired=0 fired_words=0
+arm=delay lat=[512,1024) trials=381149 fired=0 fired_words=0
+short_pairs=0
+row_exit=0
+sass_check=PASS 23 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0ce0], fences [], clocks 3; membars: actor [], peer [MEMBAR.ALL.CTA@1c40, MEMBAR.ALL.GPU@1c50]; flood loop 8 STS; no-wait path 17 instructions
+
+== xcta-proxy/rctl_entry target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=all trials=1212416 fired=0 fired_words=0 lat_p1=216 lat_p10=375 lat_p50=377 lat_p90=377 lat_p99=378 lat_max=396
+arm=all lat=[0,256) trials=22820 fired=0 fired_words=0
+arm=all lat=[256,512) trials=1189596 fired=0 fired_words=0
+row_exit=0
+sass_check=PASS 21 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0cb0, SYNCS.PHASECHK.TRANS64.TRYWAIT@1dd0], fences [FENCE.VIEW.ASYNC.S@0c90], clocks 2; membars: actor [MEMBAR.ALL.CTA@0c70, MEMBAR.ALL.GPU@0c80], peer []; flood loop 8 STS
+
+== xcta-proxy/rbare_entry target=sm_103a backend=ptxas-12.9 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+shared_per_sm=233472 dynamic_shared_bytes=204800 predicted_ctas_per_sm=1
+fired_words=0 other=0 checked=59592671232 trials=1212416 same_sm=0
+arm=hand trials=606208 fired=0 fired_words=0 lat_p1=171 lat_p10=353 lat_p50=355 lat_p90=355 lat_p99=355 lat_max=372
+arm=hand lat=[0,256) trials=36365 fired=0 fired_words=0
+arm=hand lat=[256,512) trials=569843 fired=0 fired_words=0
+arm=delay trials=606208 fired=0 fired_words=0 lat_p1=240 lat_p10=396 lat_p50=396 lat_p90=396 lat_p99=396 lat_max=435
+arm=delay lat=[0,256) trials=36365 fired=0 fired_words=0
+arm=delay lat=[256,512) trials=569843 fired=0 fired_words=0
+short_pairs=0
+row_exit=0
+sass_check=PASS 23 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0ce0], fences [], clocks 3; membars: actor [], peer []; flood loop 8 STS; no-wait path 17 instructions
+actor_code q_exit bare_exit same
+actor_code q_entry bare_entry same
+actor_code rq_entry rbare_entry same
+DONE rc=0

@@ -1,0 +1,25 @@
+name A failing atom.release.gpu.global.cas, then a relaxed flag; the flag's reader does atom.acquire.gpu.add on the same word, then a weak load of x. Under EVT's reading of a failed compare-and-swap as a write-back (PTX points both ways), the add reads the write-back and synchronizes, so the reader cannot load x = 0
+records PTX S:6910-6913 S:27277-27280 S:27516-27520 S:27535-27543 S:7147-7160 S:7278-7280; T1049 (hardware/index/atomicity.md:12); T272 (SASS: MEMBAR.ALL.GPU before a failing ATOMG.E.CAS.STRONG.GPU)
+status PTX, on a reading the text leaves open (a check question Q1); no run. Table 20 counts "atomic operations if they result in a write" (S:6910-6913), and a failed cas "leaves the value at location a unchanged" (S:27279-27280, S:27519-27520). But atom's semantics assigns *a = cas(r,s,t) = (r == s) ? t : r on every cas (S:27535-27543). Read the first way, the failed CAS writes nothing, heads no release pattern, and the weak accesses to x race. Read the second way, which EVT takes (Event.lean Op.writes, no condition on the value read), the reader's atom.acquire.add must read the CAS's write-back, they synchronize, and out = 10 is forbidden. T1049 "does not separate a failed CAS as read from one as write"; T272's SASS fences a failing compare-and-swap's release half like any other. The November design search's ledger took the first reading (C-memory-1, ledger/archive/constraints/C-memory.md at 7e3c8f8fc: "atom.cas whose comparison fails does not write", from S:6910-6913 and S:27275-27280, without the semantics block); it is material, not authority.
+note From a collaborator digest1 (#571, item 2;, failed-atom-release-cas-synchronizes-race.litmus). PTX's text points both ways (S:6910-6913 and S:27279-27280 vs S:27535-27543) and no hardware test ran this program (T1049 does not separate the two readings), so neither forbidden nor program clean is settled by PTX or a calibrated record: expect unseen (EVT's Op.writes reading forbids out = 10 and judges the program clean). Twin: succeeded-atom-release-cas-synchronizes-clean (compare value 0), where both readings synchronize.
+expect unseen
+grid 2
+decl .global .u32 x;
+decl .global .u32 f;
+decl .global .u32 go;
+decl .global .u32 out;
+thread 0 0
+  st.global.u32 [x], 1;
+  atom.release.gpu.global.cas.b32 %r0, [f], 2, 2;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 st.relaxed.gpu.global.u32 [go], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [go];
+  setp.eq.u32 %p1, %r1, 1;
+  @!%p1 bra END;
+  atom.acquire.gpu.global.add.u32 %r2, [f], 3;
+  ld.global.u32 %r3, [x];
+  add.u32 %r4, %r3, 10;
+  st.global.u32 [out], %r4;
+  END:
+final out = 10

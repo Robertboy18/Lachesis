@@ -1,0 +1,208 @@
+# name	Sm (blind)	Sm (other)	verdict (blind)	verdict (other size)
+c0000	16	64	bad [race], outcome admitted	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0001	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0002	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED bad [race], outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0003	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0004	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0006	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0008	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0009	64	16	clean, outcome forbidden	clean, outcome forbidden
+c0010	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0011	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0012	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0013	16	64	bad [race], outcome admitted	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0014	32	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0016	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0017	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0018	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0019	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0022	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0023	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0024	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0025	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0027	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0029	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0031	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0034	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0035	64	16	bad [race], outcome not found (a racy read's bytes from two writes not tried)	bad [race], outcome not found (a racy read's bytes from two writes not tried)
+c0036	64	16	bad [race], outcome not found (a racy read's bytes from two writes not tried)	bad [race], outcome not found (a racy read's bytes from two writes not tried)
+c0037	32	16	UNDECIDED bad [race], outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED bad [race], outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0039	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0040	16	64	UNDECIDED bad [race], outcome admitted (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0041	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0042	64	16	clean, outcome forbidden	clean, outcome forbidden
+c0043	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0044	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0045	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0046	16	64	bad [race], outcome admitted	bad [race], outcome admitted
+c0047	16	64	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0049	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0050	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0053	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0054	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0057	64	16	UNDECIDED bad [race], outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED bad [race], outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0061	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0062	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0063	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0066	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0069	32	16	bad [leftover], outcome admitted	bad [leftover], outcome admitted
+c0070	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED bad [race], outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0074	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0075	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0076	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0077	32	16	bad [race], outcome admitted	bad [race], outcome admitted
+c0079	16	64	bad [race], outcome admitted	bad [race], outcome admitted
+c0080	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0081	64	16	clean, outcome forbidden	clean, outcome forbidden
+c0083	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0090	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0091	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0092	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0093	16	64	bad [race], outcome admitted	bad [race], outcome admitted
+c0095	16	64	bad [race], outcome admitted	bad [race], outcome admitted
+c0097	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0098	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0099	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0101	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0102	32	16	bad [race], outcome admitted	bad [race], outcome admitted
+c0105	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0106	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0107	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 2 programs)	clean, outcome forbidden
+c0108	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0110	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0111	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0113	64	16	bad [race], outcome admitted	bad [race], outcome admitted
+c0114	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0116	16	64	bad [leftover], outcome admitted	bad [leftover], outcome admitted
+c0117	16	64	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 2 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0118	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0120	16	64	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0124	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0126	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0127	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	bad [race], outcome admitted
+c0129	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0131	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0132	16	64	bad [race], outcome admitted	bad [race], outcome admitted
+c0134	16	64	bad [race], outcome admitted	UNDECIDED bad [race], outcome admitted (time limit: search stopped at 120 s after 1 programs)
+c0135	16	64	bad [race], outcome admitted	UNDECIDED bad [race], outcome admitted (time limit: search stopped at 120 s after 2 programs)
+c0137	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0138	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0140	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0143	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0144	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0145	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0149	16	64	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0150	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0152	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0153	64	16	UNDECIDED bad [race], outcome not found (time limit: search stopped at 120 s after 1 programs)	bad [race], outcome not found (a racy read's bytes from two writes not tried)
+c0154	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0155	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0157	16	64	bad [leftover], outcome admitted	bad [leftover], outcome admitted
+c0158	16	64	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0159	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0162	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0163	64	16	clean, outcome forbidden	clean, outcome forbidden
+c0164	32	16	bad [leftover], outcome admitted	bad [leftover], outcome admitted
+c0165	16	64	UNDECIDED bad [race], outcome admitted (time limit: search stopped at 120 s after 2 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0167	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0168	64	16	clean, outcome forbidden	clean, outcome forbidden
+c0169	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0170	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0172	16	64	bad [race], outcome not found (a racy read's bytes from two writes not tried)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0173	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0174	16	64	bad [race], outcome admitted	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0176	64	16	clean, outcome forbidden	clean, outcome forbidden
+c0177	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0178	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0180	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0181	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0184	32	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 2 programs)	clean, outcome forbidden
+c0186	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0187	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0188	32	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0189	32	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	bad [race], outcome admitted
+c0190	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0191	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0192	64	16	clean, outcome forbidden	clean, outcome forbidden
+c0195	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0196	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0198	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0200	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0201	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0202	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0203	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0204	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0206	16	64	UNDECIDED bad [race], outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0207	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0209	64	16	UNDECIDED bad [leftover], outcome admitted (time limit: search stopped at 120 s after 1 programs)	UNDECIDED bad [leftover], outcome admitted (time limit: search stopped at 120 s after 1 programs)
+c0210	32	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0211	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0214	64	16	bad [race], outcome admitted	bad [race], outcome admitted
+c0216	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	bad [race], outcome admitted
+c0220	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0221	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 2 programs)
+c0224	64	16	clean, outcome forbidden	clean, outcome forbidden
+c0225	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0230	16	64	bad [race], outcome admitted	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0231	32	16	UNDECIDED bad [race], outcome admitted (time limit: search stopped at 120 s after 1 programs)	UNDECIDED bad [race], outcome admitted (time limit: search stopped at 120 s after 1 programs)
+c0232	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0234	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0235	16	64	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0236	16	64	bad [race], outcome admitted	UNDECIDED bad [race], outcome not found (time limit: search stopped at 120 s after 2 programs)
+c0237	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0241	16	64	UNDECIDED bad [race], outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0243	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0244	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0245	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0246	16	64	bad [race], outcome not found (a racy read's bytes from two writes not tried)	bad [race], outcome not found (a racy read's bytes from two writes not tried)
+c0247	64	16	clean, outcome forbidden	clean, outcome forbidden
+c0250	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0251	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0253	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	bad [race], outcome admitted
+c0254	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0255	16	64	bad [race], outcome admitted	bad [race], outcome admitted
+c0257	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0259	16	64	bad [race], outcome not found (a racy read's bytes from two writes not tried)	bad [race], outcome not found (a racy read's bytes from two writes not tried)
+c0260	16	64	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0261	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED bad [race], outcome admitted (time limit: search stopped at 120 s after 1 programs)
+c0263	16	64	bad [race], outcome admitted	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0266	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	bad [race], outcome admitted
+c0268	16	64	bad [race], outcome admitted	bad [race], outcome admitted
+c0269	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0270	32	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED bad [race], outcome admitted (time limit: search stopped at 120 s after 2 programs)
+c0271	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0272	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0274	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0276	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0277	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0278	16	64	bad [race], outcome admitted	bad [race], outcome admitted
+c0279	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0281	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0282	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0283	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0284	16	64	bad [race], outcome not found (a racy read's bytes from two writes not tried)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0285	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0287	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0288	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0289	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0290	32	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0291	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0292	16	64	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0297	16	64	bad [race], outcome admitted	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0299	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0300	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0301	64	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0302	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0303	32	16	bad [race], outcome admitted	bad [race], outcome admitted
+c0304	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0305	32	16	clean, outcome forbidden	clean, outcome forbidden
+c0306	64	16	clean, outcome forbidden	clean, outcome forbidden
+c0307	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0308	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0309	16	64	clean, outcome forbidden	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)
+c0310	16	64	bad [race], outcome admitted	bad [race], outcome admitted
+c0312	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0313	16	64	clean, outcome forbidden	clean, outcome forbidden
+c0315	32	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	bad [race], outcome not found (a racy read's bytes from two writes not tried)
+c0316	32	16	UNDECIDED no fault found, outcome not found (time limit: search stopped at 120 s after 1 programs)	clean, outcome forbidden
+c0317	32	16	UNDECIDED bad [leftover], outcome admitted (time limit: search stopped at 120 s after 1 programs)	UNDECIDED bad [leftover], outcome admitted (time limit: search stopped at 120 s after 1 programs)

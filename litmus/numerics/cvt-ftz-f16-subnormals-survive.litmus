@@ -1,0 +1,30 @@
+name cvt-ftz-f16-subnormals-survive
+expect allowed
+note PTX 9.4 S:20085-20090 and B300 record T253 (HW+, ptxas 13.3): .ftz on cvt flushes single-precision (.f32) subnormal inputs and results only, so .f16 subnormals (+/-2^-20 = 0x0010/0x8010, 2^-24 = 0x0001) survive cvt.rn.ftz.f16.f32 and cvt.ftz.f32.f16 while cvt.ftz.f32.f32 flushes 2^-127 (0x00400000) to +0.0.
+block 1
+
+decl .global .u32 y0;
+decl .global .u32 y1;
+decl .global .u32 y2;
+decl .global .u32 y3;
+local .reg .b16 %rs<6>;
+
+thread 0 0
+  cvt.rn.ftz.f16.f32 %rs0, 0f35800000;
+  cvt.rn.ftz.f16.f32 %rs1, 0fB5800000;
+  mov.b32 %r0, {%rs0, %rs1};
+  st.global.u32 [y0], %r0;
+  cvt.rn.ftz.f16.f32 %rs2, 0f33800000;
+  mov.b16 %rs3, 0;
+  mov.b32 %r1, {%rs2, %rs3};
+  st.global.u32 [y1], %r1;
+  mov.b16 %rs4, 0x0010;
+  cvt.ftz.f32.f16 %r2, %rs4;
+  st.global.u32 [y2], %r2;
+  cvt.ftz.f32.f32 %r3, 0f00400000;
+  st.global.u32 [y3], %r3;
+
+final y0 = 0x80100010
+final y1 = 0x00000001
+final y2 = 0x35800000
+final y3 = 0x00000000

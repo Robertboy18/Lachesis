@@ -1,0 +1,16 @@
+name Two stores per thread across SMs, the first a st.release.gpu: final (x, y) = (1, 2)
+records T170; hardware/index/fences.md:10; L1030 L1230
+status HW+ · B A H (3.53% on B)
+note Each side is thread 0 of a one-thread CTA on its own SM. The outcome final (x, y) = (1, 2) means each thread's second store lost to the other's first. A release orders earlier accesses only; T170 puts the release first.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  st.release.gpu.global.u32 [x], 1;
+  st.relaxed.gpu.global.u32 [y], 1;
+thread 1 0
+  st.release.gpu.global.u32 [y], 2;
+  st.relaxed.gpu.global.u32 [x], 2;
+final x = 1
+final y = 2

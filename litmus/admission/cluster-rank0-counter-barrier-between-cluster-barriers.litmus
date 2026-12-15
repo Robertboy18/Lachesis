@@ -1,0 +1,87 @@
+name Two 2-CTA clusters synchronize internally with barrier.cluster.aligned, join a rank-0 red.release.gpu / ld.acquire.gpu global counter barrier, and close with barrier.cluster.aligned
+records T1410; hardware/index/admission.md:15
+status HW+ · B (T1410 run/hwtest1-cluster-admission.txt, mode 1, a grid of exactly the API's capacity K clusters at one CTA per SM with 231,424 shared bytes per CTA: fit = K and timeout = 0 in 4 of 4 reps at cluster sizes 2, 3, 4 and 6, K = 74, 45, 33 and 22; mode 2, K + 1 clusters, fit 1 and K timeouts in 4 of 4, the calibration; driver JIT 13.4)
+note T1410 (sass/cluster-admission-cluster2.ptx:36-65, probe in mode 1, .reqntid 128, launched with a runtime cluster dimension, no cluster directive): every thread runs barrier.cluster.arrive.aligned and barrier.cluster.wait.aligned; each cluster's rank-0 leader (%cluster_ctarank == 0, %tid.x == 0) increments the tally with red.release.gpu.global.add.u32 [tally], 1, polls ld.acquire.gpu.global.u32 [tally] until it equals target_clusters (a %globaltimer budget of 2 ms gives up), and stores done and the last tally read to its CTA's result slot with st.global.u32; every thread then runs a closing barrier.cluster.arrive.aligned and barrier.cluster.wait.aligned.
+note Simplifications: 2 two-CTA clusters with 1 thread per CTA (grid 4, cluster 2) stand for the row's K = 74 clusters of 128-thread CTAs, so target_clusters = 2; the leader's st.volatile.shared.u32 [dynamic], rank (ptx:19, which no thread reads), the parameter loads, the budget and the mode branch are dropped; each leader's result goes to flag[c] and seen[c] for its cluster c instead of out at 16 bytes per CTA, and done is stored as 1, the value the outcome's exiting poll gives. PTX promises no co-residency: a grid's CTAs execute independently (S:1720-1722), so no program line is stated.
+note Source branch, commit 3e7f4dc698c494aa27371ca540609e8809d585da; status, note, launch and index line corrected to the record (the branch's file cited the T107/T108 index line, 32-thread CTAs and PTX lines 24-79 of a 66-line file, and added a .reqnctapercluster directive the record did not have).
+expect allowed
+grid 4
+cluster 2
+decl .global .u32 tally;
+decl .global .u32 flag[2];
+decl .global .u32 seen[2];
+thread 0 0
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  mov.u32 %r0, %cluster_ctarank;
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra L_c0_close;
+  red.release.gpu.global.add.u32 [tally], 1;
+  L_c0_spin:
+  ld.acquire.gpu.global.u32 %r1, [tally];
+  setp.ne.u32 %p1, %r1, 2;
+  @%p1 bra L_c0_spin;
+  mov.u32 %r2, 1;
+  st.global.u32 [flag], %r2;
+  st.global.u32 [seen], %r1;
+  L_c0_close:
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+thread 1 0
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  mov.u32 %r0, %cluster_ctarank;
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra L_c1_close;
+  red.release.gpu.global.add.u32 [tally], 1;
+  L_c1_spin:
+  ld.acquire.gpu.global.u32 %r1, [tally];
+  setp.ne.u32 %p1, %r1, 2;
+  @%p1 bra L_c1_spin;
+  mov.u32 %r2, 1;
+  st.global.u32 [flag], %r2;
+  st.global.u32 [seen], %r1;
+  L_c1_close:
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+thread 2 0
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  mov.u32 %r0, %cluster_ctarank;
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra L_c2_close;
+  red.release.gpu.global.add.u32 [tally], 1;
+  L_c2_spin:
+  ld.acquire.gpu.global.u32 %r1, [tally];
+  setp.ne.u32 %p1, %r1, 2;
+  @%p1 bra L_c2_spin;
+  mov.u32 %r2, 1;
+  st.global.u32 [flag+4], %r2;
+  st.global.u32 [seen+4], %r1;
+  L_c2_close:
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+thread 3 0
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  mov.u32 %r0, %cluster_ctarank;
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra L_c3_close;
+  red.release.gpu.global.add.u32 [tally], 1;
+  L_c3_spin:
+  ld.acquire.gpu.global.u32 %r1, [tally];
+  setp.ne.u32 %p1, %r1, 2;
+  @%p1 bra L_c3_spin;
+  mov.u32 %r2, 1;
+  st.global.u32 [flag+4], %r2;
+  st.global.u32 [seen+4], %r1;
+  L_c3_close:
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+reads 0 _ 2
+reads 2 _ 2
+final tally = 2
+final flag = 1
+final flag+4 = 1
+final seen = 2
+final seen+4 = 2

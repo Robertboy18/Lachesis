@@ -1,0 +1,39 @@
+name Shipped producer tail exit shape: TMA producer warp exits without waiting on stage-0 EMPTY (after elect.sync and dead stage-1 expect_tx) while consumer reads stage 0 and arrives on stage-0 EMPTY
+records PTX S:1666-1669, S:28672-28692, S:28895-28905, S:29488-29499; T1109
+status PTX (shipped producer tail exit shape of K:fa4-1cta:674-679, K:fa4-clc-causal:927-932, K:c77-fmha-fwd:7209, :7571, :7660)
+note Kernel-edits-drop proving pair (family 1b, clean shipped shape): producer warp (thread 0 0) and consumer warp (thread 0 32) meet at bar.sync 0. Producer issues stage-0 expect_tx and cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage0], [src], 16, [full0], runs elect.sync %r5|%p5, 0xffffffff and the elected dead tail mbarrier.arrive.expect_tx.shared::cta.b64 on [full1], and exits without waiting on [empty0]. Consumer waits on [full0] parity 0, reads [stage0] to [out], arrives on [empty0] and exits. Pair: async/producer-tail-divergent-exit-before-shfl-hang-bad.
+expect allowed
+program clean
+block 64
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 out;
+local .shared .align 8 .b64 full0;
+local .shared .align 8 .b64 empty0;
+local .shared .align 8 .b64 full1;
+local .shared .align 16 .u32 stage0[4];
+thread 0 0
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [full0], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [empty0], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [full1], 1;
+  bar.sync 0;
+  @!%p15 bra CONSUMER;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full0], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage0], [src], 16, [full0];
+  elect.sync %r5|%p5, 0xffffffff;
+  @%p5 mbarrier.arrive.expect_tx.shared::cta.b64 %rd1, [full1], 16;
+  exit;
+  CONSUMER:
+  LF0:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full0], 0;
+  @!%p2 bra LF0;
+  ld.shared.u32 %r2, [stage0];
+  st.global.u32 [out], %r2;
+  mbarrier.arrive.shared::cta.b64 %rd3, [empty0];
+  exit;
+thread 0 32
+  bra START;
+final out = 1
+values 0 1

@@ -1,0 +1,64 @@
+Sat Dec  5 04:43:11 PM EST 2026
+0, NVIDIA B300 SXM6 AC, 615.71.10, 28 MiB, 0 %
+1, NVIDIA B300 SXM6 AC, 615.71.10, 2 MiB, 0 %
+2, NVIDIA B300 SXM6 AC, 615.71.10, 1 MiB, 0 %
+3, NVIDIA B300 SXM6 AC, 615.71.10, 2 MiB, 0 %
+4, NVIDIA B300 SXM6 AC, 615.71.10, 2 MiB, 0 %
+5, NVIDIA B300 SXM6 AC, 615.71.10, 1950 MiB, 0 %
+6, NVIDIA B300 SXM6 AC, 615.71.10, 117729 MiB, 100 %
+7, NVIDIA B300 SXM6 AC, 615.71.10, 2 MiB, 0 %
+device=NVIDIA B300 SXM6 AC sm_count=148 cc=10.3 driver=13040 iters=100000 launches=2 cluster=4 a_rank=3
+ROW x_q_g_f1     clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # question: A release.cluster completes phase 0, B relaxed phase 1, C acquires phase 1
+ROW x_qcal_g_f1  clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_q with A's arrive relaxed
+ROW x_d_g_f1     clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # control (PTX grants): C acquires phase 0, A's own phase
+ROW x_dcal_g_f1  clusters 33 trials 6600000 stale 5011248 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_d with A's arrive relaxed
+ROW x_p1_g_f1    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # control (PTX grants): B relaxed phase 0, A release phase 1, C acquires phase 1
+ROW x_p1cal_g_f1 clusters 33 trials 6600000 stale 4826334 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_p1 with A's arrive relaxed
+ROW x_e_g_f1     clusters 33 trials 6600000 stale 6600000 other 0 aborts 0 same_sm 0 same_tpc 0  # detector check: C reads before waiting
+ROW x_qr_g_f1    clusters 33 trials 6600000 stale 6599934 other 0 aborts 0 same_sm 0 same_tpc 0  # as x_q with C's phase-1 wait relaxed (no acquire anywhere)
+ROW x_ql_g_f1    clusters 33 trials 6600000 stale 2414 other 0 aborts 0 same_sm 0 same_tpc 0  # late: as x_qcal with A's arrive before its store
+ROW x_qa_g_f1    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # question, acquiring waits only: B acquires phase 0, relays relaxed, signals C relaxed
+ROW x_qacal_g_f1 clusters 33 trials 6600000 stale 5 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_qa with A's arrive relaxed
+ROW x_q_s_f1     clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # question: A release.cluster completes phase 0, B relaxed phase 1, C acquires phase 1
+ROW x_qcal_s_f1  clusters 33 trials 6600000 stale 552859 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_q with A's arrive relaxed
+ROW x_d_s_f1     clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # control (PTX grants): C acquires phase 0, A's own phase
+ROW x_dcal_s_f1  clusters 33 trials 6600000 stale 6590493 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_d with A's arrive relaxed
+ROW x_p1_s_f1    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # control (PTX grants): B relaxed phase 0, A release phase 1, C acquires phase 1
+ROW x_p1cal_s_f1 clusters 33 trials 6600000 stale 6584166 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_p1 with A's arrive relaxed
+ROW x_e_s_f1     clusters 33 trials 6600000 stale 6600000 other 0 aborts 0 same_sm 0 same_tpc 0  # detector check: C reads before waiting
+ROW x_qr_s_f1    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # as x_q with C's phase-1 wait relaxed (no acquire anywhere)
+ROW x_ql_s_f1    clusters 33 trials 6600000 stale 1820384 other 0 aborts 0 same_sm 0 same_tpc 0  # late: as x_qcal with A's arrive before its store
+ROW x_qa_s_f1    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # question, acquiring waits only: B acquires phase 0, relays relaxed, signals C relaxed
+ROW x_qacal_s_f1 clusters 33 trials 6600000 stale 401306 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_qa with A's arrive relaxed
+ROW x_q_g_f0     clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # question: A release.cluster completes phase 0, B relaxed phase 1, C acquires phase 1
+ROW x_qcal_g_f0  clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_q with A's arrive relaxed
+ROW x_d_g_f0     clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # control (PTX grants): C acquires phase 0, A's own phase
+ROW x_dcal_g_f0  clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_d with A's arrive relaxed
+ROW x_p1_g_f0    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # control (PTX grants): B relaxed phase 0, A release phase 1, C acquires phase 1
+ROW x_p1cal_g_f0 clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_p1 with A's arrive relaxed
+ROW x_e_g_f0     clusters 33 trials 6600000 stale 6600000 other 0 aborts 0 same_sm 0 same_tpc 0  # detector check: C reads before waiting
+ROW x_qr_g_f0    clusters 33 trials 6600000 stale 6599934 other 0 aborts 0 same_sm 0 same_tpc 0  # as x_q with C's phase-1 wait relaxed (no acquire anywhere)
+ROW x_ql_g_f0    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # late: as x_qcal with A's arrive before its store
+ROW x_qa_g_f0    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # question, acquiring waits only: B acquires phase 0, relays relaxed, signals C relaxed
+ROW x_qacal_g_f0 clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_qa with A's arrive relaxed
+ROW x_q_s_f0     clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # question: A release.cluster completes phase 0, B relaxed phase 1, C acquires phase 1
+ROW x_qcal_s_f0  clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_q with A's arrive relaxed
+ROW x_d_s_f0     clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # control (PTX grants): C acquires phase 0, A's own phase
+ROW x_dcal_s_f0  clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_d with A's arrive relaxed
+ROW x_p1_s_f0    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # control (PTX grants): B relaxed phase 0, A release phase 1, C acquires phase 1
+ROW x_p1cal_s_f0 clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_p1 with A's arrive relaxed
+ROW x_e_s_f0     clusters 33 trials 6600000 stale 6600000 other 0 aborts 0 same_sm 0 same_tpc 0  # detector check: C reads before waiting
+ROW x_qr_s_f0    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # as x_q with C's phase-1 wait relaxed (no acquire anywhere)
+ROW x_ql_s_f0    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # late: as x_qcal with A's arrive before its store
+ROW x_qa_s_f0    clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # question, acquiring waits only: B acquires phase 0, relays relaxed, signals C relaxed
+ROW x_qacal_s_f0 clusters 33 trials 6600000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 0  # calibration: as x_qa with A's arrive relaxed
+exit=0
+Sat Dec  5 04:43:22 PM EST 2026
+0, 28 MiB, 0 %
+1, 2 MiB, 0 %
+2, 1 MiB, 0 %
+3, 2 MiB, 0 %
+4, 2 MiB, 0 %
+5, 1950 MiB, 0 %
+6, 117729 MiB, 100 %
+7, 2 MiB, 1 %

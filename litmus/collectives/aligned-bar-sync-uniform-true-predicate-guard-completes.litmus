@@ -1,0 +1,22 @@
+name Lanes 0 and 1 reach one predicated @%p0 bar.sync 0 instruction with %p0 uniformly true across all lanes: completes cleanly
+records T959 T876; hardware/index/collectives-aligned.md:6-7; F-barriers-aligned-2; context: T958 (O3P, uncalibrated sanity count); PTX S:26734-26737, S:7273-7274
+status HW+ (completion) · B A H: T959 UC (@gp bar.sync 1, 64 under a uniform parameter predicate, in a loop) wrong lanes 0 of 6,400 on B (five builds), H (R190) and A (a74); T876 P0 (@q bar.sync 0, q = i < 8 true in every pass for every lane, trip 2) bad = 0 on B (five builds). The value 9 is PTX's: a bar.sync synchronizes with a bar.sync on the same barrier (S:7273-7274)
+note Block 2: positive companion to aligned-bar-sync-diverged-predicate-guard-bad. Both lanes evaluate %p0 = true at the shared @%p0 bar.sync 0 line (S:26734-26737 allows a guarded aligned barrier whose condition every thread evaluates identically).
+note Not the records': lane 0's shared store of 9 before the barrier and lane 1's load and global store after it. T876 P0's lanes each stored and re-read their own word and T959 checked per-lane accumulators, so the records decide completion; out = 9 then follows from S:7273-7274.
+expect allowed
+program clean
+block 2
+decl .global .u32 out;
+local .shared .u32 s;
+thread 0 0
+  UG:
+  mov.u32 %r0, %tid.x;
+  setp.lt.u32 %p0, %r0, 32;
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 st.shared.u32 [s], 9;
+  @%p0 bar.sync 0;
+  @!%p1 ld.shared.u32 %r1, [s];
+  @!%p1 st.global.u32 [out], %r1;
+thread 0 1
+  bra UG;
+final out = 9

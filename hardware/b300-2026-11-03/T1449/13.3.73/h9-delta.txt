@@ -1,0 +1,6 @@
+-1 IMAD.U32
+-1 MOV
+-2 NOP
+-1 S2UR
+-1 UIADD3.X
+-2 UMOV

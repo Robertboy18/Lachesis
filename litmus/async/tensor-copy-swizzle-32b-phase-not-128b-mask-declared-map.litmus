@@ -1,0 +1,25 @@
+name 32-byte swizzle at tile+256 does not XOR by unmasked phase 2 (32 bytes)
+records T533, T535; hardware/index/tcgen05-descriptors.md:11-12
+status HW+ · B (T533, T535: 0 mismatches against the 1-bit phase at 32-byte swizzle)
+note The program of tensor-copy-swizzle-32b-phase-wraps-declared-map; the outcome a 3-bit phase gives (chunk 0 at tile+288, tile+256 the other chunk) is not what the records saw.
+expect forbidden
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[8] = {0x11111111, 0, 0, 0, 0x22222222, 0, 0, 0};
+decl .global .u32 a;
+tensormap m = g .f16 dims {16, 1} strides {32} box {16, 1} steps {1, 1} swizzle 32
+local .shared .align 1024 .b8 tile[512];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.shared.u32 [tile+288], 0;
+  fence.proxy.async.shared::cta;
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;
+  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+256], [%rd2, {0, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile+288];
+  st.global.u32 [a], %r1;
+final a = 0x11111111

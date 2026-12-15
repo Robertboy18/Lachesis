@@ -1,0 +1,29 @@
+name A warp's returned st.shared::cluster store can stay undelivered after the warp exits, past the peer's cluster barrier
+records T174; hardware/index/async-transfers.md:17
+status HW+ · B H
+note T174: CTA 0's thread stores 1 into CTA 1's shared word by st.shared::cluster and exits (exited threads count as arrived at the cluster barrier); CTA 1's thread, its word first 0, passes barrier.cluster.arrive/wait and reads the word. Outcome: the old 0.
+note As in the record, CTA 1 zeroes its word before cluster barrier #1 (arrive.release, wait.acquire), which CTA 0 passes before storing, so the store cannot precede CTA 1's start or its zeroing; after its read CTA 1 spins (ld.relaxed.cluster for the record's ld.volatile) until the word holds 1 before exiting (the record spins until every probe word landed), so the store never targets an exited CTA. One 32-bit store stands for the record's 16 x 16-byte stores per lane; the flood warps are dropped.
+expect allowed
+grid 2
+cluster 2
+local .shared .align 4 .b32 w;
+thread 0 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r7, w;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  mov.u32 %r0, 1;
+  st.shared::cluster.u32 [%r8], %r0;
+  exit;
+thread 1 0
+  st.shared.u32 [w], 0;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  ld.shared.u32 %r1, [w];
+  LW:
+  ld.relaxed.cluster.shared.u32 %r2, [w];
+  setp.ne.u32 %p1, %r2, 1;
+  @%p1 bra LW;
+reads 1 0 1

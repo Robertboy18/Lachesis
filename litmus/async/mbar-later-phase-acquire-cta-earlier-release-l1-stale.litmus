@@ -1,0 +1,64 @@
+name An .acquire.cta wait on phase 1 leaves an L1-primed observer reading the old value phase 0's release.cluster arrive published
+records T1169 (harness of T387); hardware/index/async-chains.md:8
+status HW+ · B H (stale in nearly every trial)
+note T1169: CTA 0 warp 0 is O, warp 1 is C, CTA 1 is A (barriers B and G in CTA 0, R in CTA 1, all count 1). O primes its L1 with the old payload (ld.global.ca, the record's spelling), arrives .release.cluster on R; A waits on R, stores the payload and arrives .release.cluster on B (phase 0); O waits B phase 0 and arrives on G; C waits on G and completes B's phase 1 by a relaxed arrive; O waits B phase 1 and reloads with ld.global.ca. One trial; the waits keep the record's spellings (C's relaxed.cluster waits on G and on B's phase 0, A's acquire.cluster wait on R, test.cu:41-60, 123-134). Outcome: O's reload is the old 0.
+note Arm 1 CAL; O's phase-0 wait, like C's waits, is relaxed.
+note The record branches on the prime's value (test.cu:109) and makes the reload's address depend on the phase-1 wait's result (test.cu:117-118) only to keep ptxas from moving the loads; here both loads are plain, in program order.
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+expect allowed
+grid 2
+cluster 2
+block 64
+decl .global .u32 d;
+local .shared .align 8 .b64 B;
+local .shared .align 8 .b64 G;
+local .shared .align 8 .b64 R;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [B], 1;
+  mbarrier.init.shared::cta.b64 [G], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, R;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  barrier.sync 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.global.ca.u32 %r2, [d];
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r6];
+  LO0:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [B], 0;
+  @!%p1 bra LO0;
+  mbarrier.arrive.shared::cta.b64 %rd0, [G];
+  LO1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [B], 1;
+  @!%p1 bra LO1;
+  ld.global.ca.u32 %r1, [d];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  barrier.sync 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LC:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p2, [G], 0;
+  @!%p2 bra LC;
+  LCB:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p2, [B], 0;
+  @!%p2 bra LCB;
+  mbarrier.arrive.relaxed.cluster.shared::cta.b64 %rd1, [B];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [R], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, B;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LA:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p3, [R], 0;
+  @!%p3 bra LA;
+  st.global.u32 [d], 1;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0 0

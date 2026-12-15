@@ -1,0 +1,68 @@
+{
+  "stock": {
+    "ptx": "kernels/c70-blackwell-gemm.ptx",
+    "witness": "D5000/Lachesis/Corpus/specs/inscope-witnesses.json",
+    "a_b_sites": [
+      {
+        "line": 739,
+        "empty": "%r69",
+        "full": "%r606",
+        "parity": "%r2536"
+      },
+      {
+        "line": 839,
+        "empty": "%r83",
+        "full": "%r648",
+        "parity": "%r2536"
+      }
+    ],
+    "c_sites_removed_from_both_arms": [
+      1985,
+      2036,
+      2087,
+      2138,
+      2187,
+      2235,
+      2283,
+      2331,
+      2379,
+      2427,
+      2475,
+      2523,
+      2571,
+      2619,
+      2667,
+      2715
+    ],
+    "input_sha256": {
+      "kernels/c70-blackwell-gemm.ptx": "00ad39c156b2f8b06f117e2047422b579b43d3b2298f62932c8b6dfc689ef63d",
+      "D5000/Lachesis/Corpus/specs/inscope-witnesses.json": "6931889acc8bc0fff47d3b9d5fc4ef30c8f858ab533e6a62ab7b2aa2769679af"
+    }
+  },
+  "twin": {
+    "ptx": "hardware/tests/minitwins/edited/c70-blackwell-gemm.ptx",
+    "witness": "hardware/tests/minitwins/twin-specs.json",
+    "a_b_sites": [
+      {
+        "line": 655,
+        "empty": "%r69",
+        "full": "%r521",
+        "parity": "%r1315"
+      },
+      {
+        "line": 757,
+        "empty": "%r83",
+        "full": "%r565",
+        "parity": "%r1315"
+      }
+    ],
+    "c_sites_removed_from_both_arms": [
+      1809,
+      1868
+    ],
+    "input_sha256": {
+      "hardware/tests/minitwins/edited/c70-blackwell-gemm.ptx": "0ae5ae1e557e6c3cd51792e664db367d810d64695336ee66fad99e08217422d9",
+      "hardware/tests/minitwins/twin-specs.json": "f4bd69b4e4625848548a47981a18f6eb7aa3b40e2200529f7bc243701d956f6c"
+    }
+  }
+}

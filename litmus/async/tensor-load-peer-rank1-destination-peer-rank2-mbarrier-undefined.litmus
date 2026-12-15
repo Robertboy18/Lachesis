@@ -1,0 +1,39 @@
+name A tensor load into rank 1's shared memory whose mbarrier lies in rank 2's is undefined under .cta_group::1
+records PTX S:22389-22393
+status PTX
+note Under .cta_group::1, a .shared::cluster tensor load requires its mbarrier to lie in the destination CTA's shared memory (S:22389-22393; Env.ctaWin). Placing the destination in peer rank 1 and the mbarrier in peer rank 2 separates same-CTA equality from "both mine or neither mine".
+expect bad
+grid 3
+cluster 3
+decl .param .align 64 .b8 gmap[128];
+decl .global .align 128 .u32 src[4] = {7, 7, 7, 7};
+tensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none
+local .shared .align 8 .b64 bar;
+local .shared .align 128 .u32 tile[4];
+thread 0 0
+  mov.u64 %rd4, gmap;
+  cvta.param.u64 %rd5, %rd4;
+  mov.u32 %r3, tile;
+  mov.u32 %r6, bar;
+  mapa.shared::cluster.u32 %r4, %r3, 1;
+  mapa.shared::cluster.u32 %r7, %r6, 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [%r4], [%rd5, {0}], [%r7];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 2 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;

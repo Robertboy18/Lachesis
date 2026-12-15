@@ -1,0 +1,32 @@
+name A cp.async.bulk.tensor load into a peer CTA's shared memory completing on the issuer's own mbarrier: under .cta_group::1, the default, the mbarrier must lie in the destination's CTA, so the copy is undefined
+records PTX S:22385-22393 (with .cta_group::1 the mbarrier object must be in the shared memory of the same CTA as the destination), S:21092-21330 (the bulk copy's destination and mbarrier in .shared::cluster)
+status PTX (undefined); no record
+note Thread 0 of CTA 0 initializes its own bar, arms it for 16 bytes, and after a cluster barrier loads a declared 1D u32 box-4 map over src at {0} into CTA 1's tile (mapa'd) on its own bar, then waits on it. Under .cta_group::1 (the default, S:22389-22393), a .shared::cluster cp.async.bulk.tensor load's mbarrier must lie in the destination's CTA; Model/Step.lean's .cpBulk guard checks via Env.ctaWin that destination and mbarrier lie in the same CTA's shared window, leaving this program undefined (bad [undefined]).
+expect bad
+grid 2
+cluster 2
+decl .param .align 64 .b8 gmap[128];
+decl .global .align 128 .u32 src[4] = {7, 7, 7, 7};
+tensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none
+local .shared .align 8 .b64 bar;
+local .shared .align 128 .b8 tile[16];
+thread 0 0
+  mov.u64 %rd4, gmap;
+  cvta.param.u64 %rd5, %rd4;
+  mov.u32 %r3, tile;
+  mapa.shared::cluster.u32 %r4, %r3, 1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [%r4], [%rd5, {0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;

@@ -1,0 +1,487 @@
+######## run1
+TRIHWX4 fa4-own run summary (derived from each row's <row>.out and audit files; go.log order)
+
+== none-0-emb-180  rc=0  soak 180.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  kernel ref  edit none  shape L: launches  184958 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches  184958 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 31 trials 9396224 old 9389124 new 7100 writer_timeouts 0 load_left_mean 100
+  T118 variant 2: launches 31 trials 9396224 old 9396224 new 0 writer_timeouts 84 load_left_mean 7547
+  audit cutlass___call___flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_None_008.sm_103a.sass.audit: verdict none: PASS
+
+== none-0-133  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0
+  kernel ref  edit none  shape L: launches   65077 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   65077 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 11 trials 3334144 old 3331613 new 2531 writer_timeouts 0 load_left_mean 100
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 141 load_left_mean 7595
+  audit ref-L-none.sass.audit: verdict none: PASS
+
+== cal_P-0-133  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_P cubin dd3d26b50fc2fee5 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_P dd3d26b50fc2fee549380b72969868f8330564f431b903f8e7ef8dd4aa586247 ptxas 13.3 spin 0
+  kernel ref  edit none  shape L: launches   24074 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   24074 bad_launches       0 bad_elements 0
+  kernel test edit cal_P shape L: launches   24075 bad_launches   24075 bad_elements 246050240578
+  kernel test edit cal_P shape K: launches   24075 bad_launches   24075 bad_elements 1046857495330
+  T118 variant 1: launches 11 trials 3334144 old 3331616 new 2528 writer_timeouts 0 load_left_mean 99
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 7275
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_P.sass.audit: verdict cal_P: PASS; opcode multiset, edited minus unedited: identical
+  calibration shape L: p = 24075/24075 = 1; unedited 0/24074 bad; (1 - p)^n = 0 (p = 1)
+  follower shape L: of 100 logged bad launches, 100 touch a follower block (0 only follower, 0 only leader); p_f >= 100/24075; (1 - p_f)^n <= 3.03e-44
+  calibration shape K: p = 24075/24075 = 1; unedited 0/24074 bad; (1 - p)^n = 0 (p = 1)
+  follower shape K: of 100 logged bad launches, 100 touch a follower block (0 only follower, 0 only leader); p_f >= 100/24075; (1 - p_f)^n <= 3.03e-44
+
+== cal_P-1024-133  rc=0  soak 60.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_P cubin f47780ae1aa028fd (106848 B) embedded as @kernels_binary (96496 -> 106968 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_P f47780ae1aa028fd21d81a38f24f5b78e3e1d82c154928256c7c5f13ebe86884 ptxas 13.3 spin 1024
+  kernel ref  edit none  shape L: launches   21200 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   21200 bad_launches       0 bad_elements 0
+  kernel test edit cal_P shape L: launches   21201 bad_launches   21201 bad_elements 355296029238
+  kernel test edit cal_P shape K: launches   21201 bad_launches   21201 bad_elements 1119219266856
+  T118 variant 1: launches 11 trials 3334144 old 3331527 new 2617 writer_timeouts 0 load_left_mean 98
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 23 load_left_mean 7336
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_P.sass.audit: verdict cal_P: PASS; opcode multiset, edited minus unedited: {'BRA': 2, 'CS2R': 4, 'LDL.LU.64': 27, 'IMAD.MOV.U32': 80, 'LDL.LU': 14, 'IMAD.U32': 2, 'MOV': 10, 'IADD3': 2, 'NOP': 1, 'ISETP.GE.U32.AND.EX': 2, 'IMAD.X': 2, 'STL': 73, 'LDL': 13, 'ISETP.GE.U32.AND': 2, 'S2R': 10, 'SHF.R.U32.HI': 5, 'R2UR': -1, 'LOP3.LUT': 8}
+  calibration shape L: p = 21201/21201 = 1; unedited 0/21200 bad; (1 - p)^n = 0 (p = 1)
+  follower shape L: of 100 logged bad launches, 100 touch a follower block (0 only follower, 0 only leader); p_f >= 100/21201; (1 - p_f)^n <= 2.95e-44
+  calibration shape K: p = 21201/21201 = 1; unedited 0/21200 bad; (1 - p)^n = 0 (p = 1)
+  follower shape K: of 100 logged bad launches, 100 touch a follower block (0 only follower, 0 only leader); p_f >= 100/21201; (1 - p_f)^n <= 2.95e-44
+
+== cal_P-8192-133  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_P cubin fb24202cd734cb6e (106848 B) embedded as @kernels_binary (96496 -> 106968 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_P fb24202cd734cb6e3b99dd545eb05f319c2aae14c177f3a63faed5c9160f4d68 ptxas 13.3 spin 8192
+  kernel ref  edit none  shape L: launches   16002 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   16002 bad_launches       0 bad_elements 0
+  kernel test edit cal_P shape L: launches   16003 bad_launches   16003 bad_elements 268243819513
+  kernel test edit cal_P shape K: launches   16003 bad_launches   16003 bad_elements 1026225259525
+  T118 variant 1: launches 11 trials 3334144 old 3331624 new 2520 writer_timeouts 0 load_left_mean 97
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 7225
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_P.sass.audit: verdict cal_P: PASS; opcode multiset, edited minus unedited: {'ISETP.GE.U32.AND': 2, 'LDL.LU.64': 27, 'R2UR': -1, 'BRA': 2, 'LDL.LU': 14, 'IMAD.U32': 2, 'ISETP.GE.U32.AND.EX': 2, 'MOV': 10, 'IADD3': 2, 'IMAD.X': 2, 'STL': 73, 'IMAD.MOV.U32': 80, 'CS2R': 4, 'NOP': 1, 'LOP3.LUT': 8, 'S2R': 10, 'SHF.R.U32.HI': 5, 'LDL': 13}
+  calibration shape L: p = 16003/16003 = 1; unedited 0/16002 bad; (1 - p)^n = 0 (p = 1)
+  follower shape L: of 100 logged bad launches, 100 touch a follower block (0 only follower, 0 only leader); p_f >= 100/16003; (1 - p_f)^n <= 2.74e-44
+  calibration shape K: p = 16003/16003 = 1; unedited 0/16002 bad; (1 - p)^n = 0 (p = 1)
+  follower shape K: of 100 logged bad launches, 100 touch a follower block (0 only follower, 0 only leader); p_f >= 100/16003; (1 - p_f)^n <= 2.74e-44
+
+== cal_R-0-133  rc=0  soak 60.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_R cubin d198c44f10dc3cc1 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_R d198c44f10dc3cc187acbf29a58462d22fc6d1dff15af713d48be6175ce3d18a ptxas 13.3 spin 0
+  kernel ref  edit none  shape L: launches   37235 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   37235 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape L: launches   37236 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape K: launches   37236 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 11 trials 3334144 old 3331570 new 2574 writer_timeouts 0 load_left_mean 98
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 7334
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_R.sass.audit: verdict cal_R: PASS; opcode multiset, edited minus unedited: identical
+  calibration shape L: p = 0/37236 = 0; unedited 0/37235 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/37236 = 0; unedited 0/37235 bad; (1 - p)^n = uncalibrated (p = 0)
+
+== cal_R-1024-133  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_R cubin 0dbc47b5110e889e (96376 B) embedded as @kernels_binary (96496 -> 96496 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_R 0dbc47b5110e889e7797351cb61e54506f147eb5a2ba5b243610765c056c5a01 ptxas 13.3 spin 1024
+  kernel ref  edit none  shape L: launches   43035 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   43035 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape L: launches   43036 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape K: launches   43036 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 11 trials 3334144 old 3331575 new 2569 writer_timeouts 0 load_left_mean 97
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 7222
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_R.sass.audit: verdict cal_R: PASS; opcode multiset, edited minus unedited: {'IMAD.X': 2, 'BRA': 2, 'NOP': -6, 'ISETP.GE.U32.AND.EX': 2, 'IADD3': 2, 'CS2R': 4, 'ISETP.GE.U32.AND': 2}
+  calibration shape L: p = 0/43036 = 0; unedited 0/43035 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/43036 = 0; unedited 0/43035 bad; (1 - p)^n = uncalibrated (p = 0)
+
+== cal_R-8192-133  rc=0  soak 60.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_R cubin ab2864c2e80396c7 (96376 B) embedded as @kernels_binary (96496 -> 96496 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_R ab2864c2e80396c7d6520ef7c2ae2a063b77224555a25cf5ee0675bbe499601c ptxas 13.3 spin 8192
+  kernel ref  edit none  shape L: launches   20785 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   20785 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape L: launches   20786 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape K: launches   20786 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 11 trials 3334144 old 3331603 new 2541 writer_timeouts 0 load_left_mean 97
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 7176
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_R.sass.audit: verdict cal_R: PASS; opcode multiset, edited minus unedited: {'CS2R': 4, 'IMAD.X': 2, 'ISETP.GE.U32.AND': 2, 'BRA': 2, 'NOP': -6, 'IADD3': 2, 'ISETP.GE.U32.AND.EX': 2}
+  calibration shape L: p = 0/20786 = 0; unedited 0/20785 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/20786 = 0; unedited 0/20785 bad; (1 - p)^n = uncalibrated (p = 0)
+
+== cal_E-0-133  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_E cubin 4ebd4f88351a661f (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_E 4ebd4f88351a661fbc828af042aedd22dbb4d6585d989d3d01c46c2c71d4d427 ptxas 13.3 spin 0
+  kernel ref  edit none  shape L: launches   26500 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   26500 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape L: launches   26501 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape K: launches   26501 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 11 trials 3334144 old 3331554 new 2590 writer_timeouts 0 load_left_mean 103
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 7281
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_E.sass.audit: verdict cal_E: PASS; opcode multiset, edited minus unedited: identical
+  calibration shape L: p = 0/26501 = 0; unedited 0/26500 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/26501 = 0; unedited 0/26500 bad; (1 - p)^n = uncalibrated (p = 0)
+
+== cal_E-1024-133  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_E cubin 5c2e372701c0d6da (96440 B) embedded as @kernels_binary (96496 -> 96560 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_E 5c2e372701c0d6da50f899bb2a1b5994fafd247cef954638970bf6c608931852 ptxas 13.3 spin 1024
+  kernel ref  edit none  shape L: launches   17050 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   17050 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   17050 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape L: launches   17051 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape K: launches   17051 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape R: launches   17051 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 11 trials 3334144 old 3331649 new 2495 writer_timeouts 0 load_left_mean 97
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 7223
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_E.sass.audit: verdict cal_E: PASS; opcode multiset, edited minus unedited: {'IMAD.X': 2, 'NOP': -6, 'CS2R': 4, 'BRA': 2, 'ISETP.GE.U32.AND.EX': 2, 'ISETP.GE.U32.AND': 2, 'IADD3': 2}
+  calibration shape L: p = 0/17051 = 0; unedited 0/17050 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/17051 = 0; unedited 0/17050 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape R: p = 0/17051 = 0; unedited 0/17050 bad; (1 - p)^n = uncalibrated (p = 0)
+
+== cal_E-8192-133  rc=0  soak 60.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_E cubin 763fe499a3dbfcb0 (96440 B) embedded as @kernels_binary (96496 -> 96560 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_E 763fe499a3dbfcb0aaa6bcc65d66a5b48dd3f7e1093383b3f2fb1b97d3adc74a ptxas 13.3 spin 8192
+  kernel ref  edit none  shape L: launches   12455 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   12455 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   12455 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape L: launches   12456 bad_launches   12456 bad_elements 148523450688
+  kernel test edit cal_E shape K: launches   12456 bad_launches   12456 bad_elements 774894025368
+  kernel test edit cal_E shape R: launches   12456 bad_launches   12456 bad_elements 148443209136
+  T118 variant 1: launches 11 trials 3334144 old 3331531 new 2613 writer_timeouts 0 load_left_mean 100
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 7222
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_E.sass.audit: verdict cal_E: PASS; opcode multiset, edited minus unedited: {'CS2R': 4, 'ISETP.GE.U32.AND': 2, 'BRA': 2, 'NOP': -6, 'IADD3': 2, 'IMAD.X': 2, 'ISETP.GE.U32.AND.EX': 2}
+  calibration shape L: p = 12456/12456 = 1; unedited 0/12455 bad; (1 - p)^n = 0 (p = 1)
+  follower shape L: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/12456; (1 - p_f)^n <= 6.7e-30
+  calibration shape K: p = 12456/12456 = 1; unedited 0/12455 bad; (1 - p)^n = 0 (p = 1)
+  follower shape K: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/12456; (1 - p_f)^n <= 6.7e-30
+  calibration shape R: p = 12456/12456 = 1; unedited 0/12455 bad; (1 - p)^n = 0 (p = 1)
+  follower shape R: of 66 logged bad launches, 66 touch a follower block (0 only follower, 0 only leader); p_f >= 66/12456; (1 - p_f)^n <= 1.83e-29
+
+== none-0-129  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 0af8c48f505e3263 (100512 B) embedded as @kernels_binary (96496 -> 100624 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 0af8c48f505e3263f24c2071910f7a20129f160cc480a6f096d50c9234cb9f3f ptxas 12.9 spin 0
+  kernel ref  edit none  shape L: launches   22298 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   22298 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   22298 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 11 trials 3334144 old 3331501 new 2643 writer_timeouts 0 load_left_mean 98
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 7238
+  audit ref-L-none.sass.audit: verdict none: PASS
+
+== cal_P-8192-129  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 0af8c48f505e3263 (100512 B) embedded as @kernels_binary (96496 -> 100624 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_P cubin 65af4b0395984958 (112024 B) embedded as @kernels_binary (96496 -> 112136 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 0af8c48f505e3263f24c2071910f7a20129f160cc480a6f096d50c9234cb9f3f ptxas 12.9 spin 0; test-L cal_P 65af4b0395984958a05a6e63c5f5d04a965b9ba28e55783c3b4a65e5578527dc ptxas 12.9 spin 8192
+  kernel ref  edit none  shape L: launches    6622 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches    6622 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches    6622 bad_launches       0 bad_elements 0
+  kernel test edit cal_P shape L: launches    6623 bad_launches    6623 bad_elements 111058824817
+  kernel test edit cal_P shape K: launches    6623 bad_launches    6623 bad_elements 422798719738
+  kernel test edit cal_P shape R: launches    6623 bad_launches    6623 bad_elements 111072297478
+  T118 variant 1: launches 11 trials 3334144 old 3331623 new 2521 writer_timeouts 0 load_left_mean 97
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 7220
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_P.sass.audit: verdict cal_P: PASS; opcode multiset, edited minus unedited: {'NOP': 6, 'LDL': 11, 'BRA': 2, 'SHF.R.U32.HI': 5, 'IADD3': 2, 'STL': 73, 'CS2R': 3, 'ISETP.GE.U32.AND.EX': 2, 'ISETP.GE.U32.AND': 2, 'S2R': 10, 'SHF.L.U32': 1, 'IMAD.MOV.U32': 78, 'UIADD3': 1, 'LDL.LU.64': 27, 'LOP3.LUT': 8, 'IMAD.X': 2, 'MOV': 22, 'LDL.LU': 14, 'HFMA2': 3}
+  calibration shape L: p = 6623/6623 = 1; unedited 0/6622 bad; (1 - p)^n = 0 (p = 1)
+  follower shape L: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/6623; (1 - p_f)^n <= 5.73e-30
+  calibration shape K: p = 6623/6623 = 1; unedited 0/6622 bad; (1 - p)^n = 0 (p = 1)
+  follower shape K: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/6623; (1 - p_f)^n <= 5.73e-30
+  calibration shape R: p = 6623/6623 = 1; unedited 0/6622 bad; (1 - p)^n = 0 (p = 1)
+  follower shape R: of 66 logged bad launches, 66 touch a follower block (0 only follower, 0 only leader); p_f >= 66/6623; (1 - p_f)^n <= 1.57e-29
+
+== cal_R-8192-129  rc=0  soak 60.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 0af8c48f505e3263 (100512 B) embedded as @kernels_binary (96496 -> 100624 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_R cubin 970743574ee8ff81 (101608 B) embedded as @kernels_binary (96496 -> 101720 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 0af8c48f505e3263f24c2071910f7a20129f160cc480a6f096d50c9234cb9f3f ptxas 12.9 spin 0; test-L cal_R 970743574ee8ff810d7f6653af2c8612858b988c36466e6386ca65155626efb2 ptxas 12.9 spin 8192
+  kernel ref  edit none  shape L: launches    9525 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches    9525 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches    9525 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape L: launches    9526 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape K: launches    9526 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape R: launches    9526 bad_launches    9526 bad_elements 107082556658
+  T118 variant 1: launches 11 trials 3334144 old 3331565 new 2579 writer_timeouts 0 load_left_mean 100
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 106 load_left_mean 7484
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_R.sass.audit: verdict cal_R: PASS; opcode multiset, edited minus unedited: {'BRA': 2, 'IADD3': 2, 'ISETP.GE.U32.AND': 2, 'IMAD.X': 2, 'CS2R': 4, 'NOP': 2, 'ISETP.GE.U32.AND.EX': 2}
+  calibration shape L: p = 0/9526 = 0; unedited 0/9525 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/9526 = 0; unedited 0/9525 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape R: p = 9526/9526 = 1; unedited 0/9525 bad; (1 - p)^n = 0 (p = 1)
+  follower shape R: of 200 logged bad launches, 200 touch a follower block (0 only follower, 0 only leader); p_f >= 200/9526; (1 - p_f)^n <= 1.68e-88
+
+== cal_E-8192-129  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 0af8c48f505e3263 (100512 B) embedded as @kernels_binary (96496 -> 100624 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_E cubin 0d8da9b8ba774b21 (101672 B) embedded as @kernels_binary (96496 -> 101784 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 0af8c48f505e3263f24c2071910f7a20129f160cc480a6f096d50c9234cb9f3f ptxas 12.9 spin 0; test-L cal_E 0d8da9b8ba774b21592fdff6ae2a7946e6262db3399f515e36155243e0c4a12d ptxas 12.9 spin 8192
+  kernel ref  edit none  shape L: launches   13574 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   13574 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   13574 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape L: launches   13575 bad_launches   13575 bad_elements 161866236600
+  kernel test edit cal_E shape K: launches   13575 bad_launches   13575 bad_elements 844507578225
+  kernel test edit cal_E shape R: launches   13575 bad_launches   13575 bad_elements 161778786465
+  T118 variant 1: launches 11 trials 3334144 old 3329554 new 4590 writer_timeouts 0 load_left_mean 101
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 23 load_left_mean 7585
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_E.sass.audit: verdict cal_E: PASS; opcode multiset, edited minus unedited: {'ISETP.GE.U32.AND': 2, 'BRA': 2, 'IADD3': 2, 'NOP': 2, 'CS2R': 4, 'IMAD.X': 2, 'ISETP.GE.U32.AND.EX': 2}
+  calibration shape L: p = 13575/13575 = 1; unedited 0/13574 bad; (1 - p)^n = 0 (p = 1)
+  follower shape L: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/13575; (1 - p_f)^n <= 6.8e-30
+  calibration shape K: p = 13575/13575 = 1; unedited 0/13574 bad; (1 - p)^n = 0 (p = 1)
+  follower shape K: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/13575; (1 - p_f)^n <= 6.8e-30
+  calibration shape R: p = 13575/13575 = 1; unedited 0/13574 bad; (1 - p)^n = 0 (p = 1)
+  follower shape R: of 66 logged bad launches, 66 touch a follower block (0 only follower, 0 only leader); p_f >= 66/13575; (1 - p_f)^n <= 1.86e-29
+
+######## run2
+TRIHWX4 fa4-own run summary (derived from each row's <row>.out and audit files; go.log order)
+
+== none-0-emb-120  rc=0  soak 120.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  kernel ref  edit none  shape L: launches  111614 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches  111614 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches  111614 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 21 trials 6365184 old 6357320 new 7864 writer_timeouts 0 load_left_mean 101
+  T118 variant 2: launches 21 trials 6365184 old 6365184 new 0 writer_timeouts 19 load_left_mean 6765
+  audit cutlass___call___flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_None_008.sm_103a.sass.audit: verdict none: PASS
+
+== none-0-133  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0
+  kernel ref  edit none  shape L: launches   44749 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   44749 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   44749 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 11 trials 3334144 old 3330007 new 4137 writer_timeouts 0 load_left_mean 101
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 26 load_left_mean 6873
+  audit ref-L-none.sass.audit: verdict none: PASS
+
+== cal_R-0-133  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_R cubin d198c44f10dc3cc1 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_R d198c44f10dc3cc187acbf29a58462d22fc6d1dff15af713d48be6175ce3d18a ptxas 13.3 spin 0
+  kernel ref  edit none  shape L: launches   21195 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   21195 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   21195 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape L: launches   21196 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape K: launches   21196 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape R: launches   21196 bad_launches   21196 bad_elements 98934486
+  T118 variant 1: launches 11 trials 3334144 old 3330189 new 3955 writer_timeouts 0 load_left_mean 109
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 6684
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_R.sass.audit: verdict cal_R: PASS; opcode multiset, edited minus unedited: identical
+  calibration shape L: p = 0/21196 = 0; unedited 0/21195 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/21196 = 0; unedited 0/21195 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape R: p = 21196/21196 = 1; unedited 0/21195 bad; (1 - p)^n = 0 (p = 1)
+  follower shape R: of 200 logged bad launches, 196 touch a follower block (0 only follower, 4 only leader); p_f >= 196/21196; (1 - p_f)^n <= 3.06e-86
+
+== cal_R-1024-133  rc=0  soak 60.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_R cubin 0dbc47b5110e889e (96376 B) embedded as @kernels_binary (96496 -> 96496 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_R 0dbc47b5110e889e7797351cb61e54506f147eb5a2ba5b243610765c056c5a01 ptxas 13.3 spin 1024
+  kernel ref  edit none  shape L: launches   22672 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   22672 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   22672 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape L: launches   22673 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape K: launches   22673 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape R: launches   22673 bad_launches   22673 bad_elements 244071460801
+  T118 variant 1: launches 11 trials 3334144 old 3330196 new 3948 writer_timeouts 0 load_left_mean 97
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 0 load_left_mean 6518
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_R.sass.audit: verdict cal_R: PASS; opcode multiset, edited minus unedited: {'BRA': 2, 'CS2R': 4, 'ISETP.GE.U32.AND': 2, 'ISETP.GE.U32.AND.EX': 2, 'IADD3': 2, 'IMAD.X': 2, 'NOP': -6}
+  calibration shape L: p = 0/22673 = 0; unedited 0/22672 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/22673 = 0; unedited 0/22672 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape R: p = 22673/22673 = 1; unedited 0/22672 bad; (1 - p)^n = 0 (p = 1)
+  follower shape R: of 200 logged bad launches, 200 touch a follower block (0 only follower, 0 only leader); p_f >= 200/22673; (1 - p_f)^n <= 5.75e-88
+
+== cal_R-8192-133  rc=0  soak 60.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_R cubin ab2864c2e80396c7 (96376 B) embedded as @kernels_binary (96496 -> 96496 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_R ab2864c2e80396c7d6520ef7c2ae2a063b77224555a25cf5ee0675bbe499601c ptxas 13.3 spin 8192
+  kernel ref  edit none  shape L: launches   13136 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   13136 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   13136 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape L: launches   13137 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape K: launches   13137 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape R: launches   13137 bad_launches   13137 bad_elements 147674106587
+  T118 variant 1: launches 11 trials 3334144 old 3329998 new 4146 writer_timeouts 0 load_left_mean 99
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 72 load_left_mean 6659
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_R.sass.audit: verdict cal_R: PASS; opcode multiset, edited minus unedited: {'BRA': 2, 'NOP': -6, 'IADD3': 2, 'IMAD.X': 2, 'ISETP.GE.U32.AND': 2, 'ISETP.GE.U32.AND.EX': 2, 'CS2R': 4}
+  calibration shape L: p = 0/13137 = 0; unedited 0/13136 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/13137 = 0; unedited 0/13136 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape R: p = 13137/13137 = 1; unedited 0/13136 bad; (1 - p)^n = 0 (p = 1)
+  follower shape R: of 200 logged bad launches, 200 touch a follower block (0 only follower, 0 only leader); p_f >= 200/13137; (1 - p_f)^n <= 3.02e-88
+
+== cal_R-0-129  rc=0  soak 60.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 0af8c48f505e3263 (100512 B) embedded as @kernels_binary (96496 -> 100624 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_R cubin f5832c25956508a0 (100512 B) embedded as @kernels_binary (96496 -> 100624 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 0af8c48f505e3263f24c2071910f7a20129f160cc480a6f096d50c9234cb9f3f ptxas 12.9 spin 0; test-L cal_R f5832c25956508a089b4046b556ecf538e3f9784669bfeb601e3a985ce14a2fb ptxas 12.9 spin 0
+  kernel ref  edit none  shape L: launches   26852 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   26852 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   26852 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape L: launches   26853 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape K: launches   26853 bad_launches       0 bad_elements 0
+  kernel test edit cal_R shape R: launches   26853 bad_launches      48 bad_elements 3211
+  T118 variant 1: launches 11 trials 3334144 old 3329990 new 4154 writer_timeouts 0 load_left_mean 102
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 16 load_left_mean 6624
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_R.sass.audit: verdict cal_R: PASS; opcode multiset, edited minus unedited: identical
+  calibration shape L: p = 0/26853 = 0; unedited 0/26852 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/26853 = 0; unedited 0/26852 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape R: p = 48/26853 = 0.001788; unedited 0/26852 bad; (1 - p)^n = 1.37e-21
+  follower shape R: of 48 logged bad launches (all), 17 touch a follower block (9 only follower, 31 only leader); p_f >= 17/26853; (1 - p_f)^n <= 4.12e-08
+
+######## run3
+TRIHWX4 fa4-own run summary (derived from each row's <row>.out and audit files; go.log order)
+
+== cal_E-2048-133  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_E cubin 7846ab9a4a4f9201 (96440 B) embedded as @kernels_binary (96496 -> 96560 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_E 7846ab9a4a4f920193339ab4243b7643a0e384bac176ec58f7f05acf6070583a ptxas 13.3 spin 2048
+  kernel ref  edit none  shape L: launches    2346 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches    2346 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches    2346 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape L: launches    2347 bad_launches    2347 bad_elements 6466213131
+  kernel test edit cal_E shape K: launches    2347 bad_launches    2347 bad_elements 28759025085
+  kernel test edit cal_E shape R: launches    2347 bad_launches    2347 bad_elements 5740336800
+  T118 variant 1: launches 11 trials 3334144 old 3330261 new 3883 writer_timeouts 4 load_left_mean 205
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 2362 load_left_mean 13979
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_E.sass.audit: verdict cal_E: PASS; opcode multiset, edited minus unedited: {'NOP': -6, 'IMAD.X': 2, 'ISETP.GE.U32.AND.EX': 2, 'ISETP.GE.U32.AND': 2, 'BRA': 2, 'IADD3': 2, 'CS2R': 4}
+  calibration shape L: p = 2347/2347 = 1; unedited 0/2346 bad; (1 - p)^n = 0 (p = 1)
+  follower shape L: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/2347; (1 - p_f)^n <= 3.1e-30
+  calibration shape K: p = 2347/2347 = 1; unedited 0/2346 bad; (1 - p)^n = 0 (p = 1)
+  follower shape K: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/2347; (1 - p_f)^n <= 3.1e-30
+  calibration shape R: p = 2347/2347 = 1; unedited 0/2346 bad; (1 - p)^n = 0 (p = 1)
+  follower shape R: of 66 logged bad launches, 66 touch a follower block (0 only follower, 0 only leader); p_f >= 66/2347; (1 - p_f)^n <= 8.67e-30
+
+== cal_E-4096-133  rc=0  soak 60.1 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 4c75657620159713 (96304 B) embedded as @kernels_binary (96496 -> 96424 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_E cubin b783843366a2830d (96440 B) embedded as @kernels_binary (96496 -> 96560 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 4c75657620159713db88de7ab35a9313b528d58b1b93d27281c7e589e0a6d32b ptxas 13.3 spin 0; test-L cal_E b783843366a2830d21b94e981e2aba6f0b9a8030c8bc664f90f0c232988af861 ptxas 13.3 spin 4096
+  kernel ref  edit none  shape L: launches    2450 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches    2450 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches    2450 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape L: launches    2451 bad_launches    2451 bad_elements 25468231848
+  kernel test edit cal_E shape K: launches    2451 bad_launches    2451 bad_elements 150296375224
+  kernel test edit cal_E shape R: launches    2451 bad_launches    2451 bad_elements 24663155543
+  T118 variant 1: launches 11 trials 3334144 old 3330141 new 4003 writer_timeouts 0 load_left_mean 198
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 2211 load_left_mean 14582
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_E.sass.audit: verdict cal_E: PASS; opcode multiset, edited minus unedited: {'CS2R': 4, 'ISETP.GE.U32.AND': 2, 'IMAD.X': 2, 'IADD3': 2, 'ISETP.GE.U32.AND.EX': 2, 'BRA': 2, 'NOP': -6}
+  calibration shape L: p = 2451/2451 = 1; unedited 0/2450 bad; (1 - p)^n = 0 (p = 1)
+  follower shape L: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/2451; (1 - p_f)^n <= 3.23e-30
+  calibration shape K: p = 2451/2451 = 1; unedited 0/2450 bad; (1 - p)^n = 0 (p = 1)
+  follower shape K: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/2451; (1 - p_f)^n <= 3.23e-30
+  calibration shape R: p = 2451/2451 = 1; unedited 0/2450 bad; (1 - p)^n = 0 (p = 1)
+  follower shape R: of 66 logged bad launches, 66 touch a follower block (0 only follower, 0 only leader); p_f >= 66/2451; (1 - p_f)^n <= 9.02e-30
+
+== cal_E-0-129  rc=0  soak 60.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 0af8c48f505e3263 (100512 B) embedded as @kernels_binary (96496 -> 100624 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_E cubin 841bb01ced1de847 (100512 B) embedded as @kernels_binary (96496 -> 100624 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 0af8c48f505e3263f24c2071910f7a20129f160cc480a6f096d50c9234cb9f3f ptxas 12.9 spin 0; test-L cal_E 841bb01ced1de847f70b4e24214efb8c3e133b6ee093f5774ce62707b650fc12 ptxas 12.9 spin 0
+  kernel ref  edit none  shape L: launches   24280 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   24280 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   24280 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape L: launches   24281 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape K: launches   24281 bad_launches       0 bad_elements 0
+  kernel test edit cal_E shape R: launches   24281 bad_launches       0 bad_elements 0
+  T118 variant 1: launches 11 trials 3334144 old 3330286 new 3858 writer_timeouts 1 load_left_mean 114
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 298 load_left_mean 7760
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_E.sass.audit: verdict cal_E: PASS; opcode multiset, edited minus unedited: identical
+  calibration shape L: p = 0/24281 = 0; unedited 0/24280 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape K: p = 0/24281 = 0; unedited 0/24280 bad; (1 - p)^n = uncalibrated (p = 0)
+  calibration shape R: p = 0/24281 = 0; unedited 0/24280 bad; (1 - p)^n = uncalibrated (p = 0)
+
+== cal_P-0-129  rc=0  soak 60.0 s
+  ref vs fp32 SDPA, shape L: max abs err 7.032e-04
+  ref vs fp32 SDPA, shape K: max abs err 5.607e-03
+  ref vs fp32 SDPA, shape R: max abs err 2.929e-02
+  hook: ref-L none cubin 0af8c48f505e3263 (100512 B) embedded as @kernels_binary (96496 -> 100624 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  hook: test-L cal_P cubin bc63d7dcac2ee7f3 (100512 B) embedded as @kernels_binary (96496 -> 100624 B fatbinary; DSL's own cubin 48fa61a8a908024b)
+  marker: ref-L none 0af8c48f505e3263f24c2071910f7a20129f160cc480a6f096d50c9234cb9f3f ptxas 12.9 spin 0; test-L cal_P bc63d7dcac2ee7f375776f6ddbd2c7fe72d5901e281be778444dc6d18346141e ptxas 12.9 spin 0
+  kernel ref  edit none  shape L: launches   22152 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape K: launches   22152 bad_launches       0 bad_elements 0
+  kernel ref  edit none  shape R: launches   22152 bad_launches       0 bad_elements 0
+  kernel test edit cal_P shape L: launches   22153 bad_launches   22153 bad_elements 176593485987
+  kernel test edit cal_P shape K: launches   22153 bad_launches   22153 bad_elements 728071825645
+  kernel test edit cal_P shape R: launches   22153 bad_launches   22153 bad_elements 162111513530
+  T118 variant 1: launches 11 trials 3334144 old 3329362 new 4782 writer_timeouts 0 load_left_mean 97
+  T118 variant 2: launches 11 trials 3334144 old 3334144 new 0 writer_timeouts 52 load_left_mean 7581
+  audit ref-L-none.sass.audit: verdict none: PASS
+  audit test-L-cal_P.sass.audit: verdict cal_P: PASS; opcode multiset, edited minus unedited: {'NOP': 6, 'MOV': 2}
+  calibration shape L: p = 22153/22153 = 1; unedited 0/22152 bad; (1 - p)^n = 0 (p = 1)
+  follower shape L: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/22153; (1 - p_f)^n <= 7.24e-30
+  calibration shape K: p = 22153/22153 = 1; unedited 0/22152 bad; (1 - p)^n = 0 (p = 1)
+  follower shape K: of 67 logged bad launches, 67 touch a follower block (0 only follower, 0 only leader); p_f >= 67/22153; (1 - p_f)^n <= 7.24e-30
+  calibration shape R: p = 22153/22153 = 1; unedited 0/22152 bad; (1 - p)^n = 0 (p = 1)
+  follower shape R: of 66 logged bad launches, 66 touch a follower block (0 only follower, 0 only leader); p_f >= 66/22153; (1 - p_f)^n <= 1.97e-29
+

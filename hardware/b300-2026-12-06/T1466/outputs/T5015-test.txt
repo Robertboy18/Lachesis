@@ -1,0 +1,19 @@
+Sun Dec  6 10:09:24 PM EST 2026
+TRIEDIT1 edited harness T5015/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 29035 MiB, 0 %, 615.71.10
+== T5015/test
+SANITY OK
+T5015 cross-cta-storage-attribution-war device=NVIDIA B300 SXM6 AC sm_103 SMs=148
+F2_WAR_PROXYFENCE          lnch=24 tail_w=  25165824 psn_w=         0 bad_tr=     0/ 24576 to=0 -> CTRL PASS (0 bad)
+Active 4-CTA clusters=32 cross_TPC(rank0,rank3)=32/32 sample_SMs=[0,1,16,17]
+D0_BEFORE_STORE_DET        lnch=24 tail_w=  25165824 psn_w=  25165824 bad_tr= 24576/ 24576 to=0 -> CAL PASS (weak outcome observed)
+C2A_WAR_1GRP_CAL           lnch=24 tail_w=  25165824 psn_w=  25165824 bad_tr= 24576/ 24576 to=0 -> CAL PASS (weak outcome observed)
+Q2_1GRP_RLX_NOFENCE        lnch=24 tail_w=  25165824 psn_w=         0 bad_tr=     0/ 24576 to=0 -> ORDER HELD (0 bad, calibrated)
+Q2C_1GRP_RELACQ_NOF        lnch=24 tail_w=  25165824 psn_w=         0 bad_tr=     0/ 24576 to=0 -> ORDER HELD (0 bad, calibrated)
+C2B_WAR_2GRP_CAL           lnch=24 tail_w=  25165824 psn_w=  25165824 bad_tr= 24576/ 24576 to=0 -> CAL PASS (weak outcome observed)
+Q2_2GRP_RLX_NOFENCE        lnch=24 tail_w=  25165824 psn_w=         0 bad_tr=     0/ 24576 to=0 -> ORDER HELD (0 bad, calibrated)
+Q2C_2GRP_RELACQ_NOF        lnch=24 tail_w=  25165824 psn_w=         0 bad_tr=     0/ 24576 to=0 -> ORDER HELD (0 bad, calibrated)
+rc=0
+SANITY OK
+Sun Dec  6 10:09:35 PM EST 2026
+6, 25462 MiB, 0 %

@@ -1,0 +1,82 @@
+# T1554 per-construction results: T1552's check.cpp on the kernel's words (run/<dir>/check.out), selected lines, and its worst elements (worst.txt, first three O and LSE)
+
+== abs-q128-k2-h1-b1-s0
+family=file:$SCRATCH/fa4adv/inputs/abs nh=1 sk=2 kappa_min=0 kappa_max=0 epsO_floor=0.0014801 o_checked=16384 o_unwritten=0 o_violations=0 o_undecided=0 o_max_err=2.98023e-08 o_max_err_over_M=0.5 o_rounded_fraction=1 o_ratio_p50=0.723659 o_ratio_max=0.997049 o_worst=b0,h0,i0,e0,err=2.98023e-08,ref=2.98023223877e-08,got=0,kappa=0,M=0.000000 lse_checked=128 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_max_err=1.90465e-09 lse_ratio_max=1.53424e-05 lse_worst=b0,h0,i0,err=1.90465e-09,ref=0.69314718056,got=0.693147182465,kappa=0 
+O ratio=0.997048531873 b=0 h=0 i=124 e=0 err=2.98023223877e-08 ref=2.98023223877e-08 got=0 kappa=0 M=5.96046447754e-08
+O ratio=0.997048531873 b=0 h=0 i=115 e=0 err=2.98023223877e-08 ref=2.98023223877e-08 got=0 kappa=0 M=5.96046447754e-08
+O ratio=0.997048531873 b=0 h=0 i=114 e=0 err=2.98023223877e-08 ref=2.98023223877e-08 got=0 kappa=0 M=5.96046447754e-08
+LSE ratio=1.5342432082e-05 b=0 h=0 i=98 e=0 err=1.90465432315e-09 ref=0.69314718056 got=0.693147182465 kappa=0 M=0
+LSE ratio=1.5342432082e-05 b=0 h=0 i=127 e=0 err=1.90465432315e-09 ref=0.69314718056 got=0.693147182465 kappa=0 M=0
+LSE ratio=1.5342432082e-05 b=0 h=0 i=126 e=0 err=1.90465432315e-09 ref=0.69314718056 got=0.693147182465 kappa=0 M=0
+
+== floor-q128-k129-h2-b1-s0
+family=file:$SCRATCH/fa4adv/inputs3/floor nh=2 sk=129 kappa_min=0.500604 kappa_max=0.500604 epsO_floor=0.00149536 o_checked=32768 o_unwritten=0 o_violations=0 o_undecided=0 o_max_err=0.000976563 o_max_err_over_M=0.000969932 o_rounded_fraction=0.046875 o_ratio_p50=0.609149 o_ratio_max=0.646962 o_worst=b0,h1,i0,e6,err=0.000976563,ref=1.0068359375,got=1.005859375,kappa=0.500604,M=1.006836 lse_checked=256 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_max_err=2.305e-07 lse_ratio_max=0.00178634 lse_worst=b0,h1,i0,err=2.305e-07,ref=5.2029135148,got=5.2029132843,kappa=0.500604 
+O ratio=0.646962036311 b=0 h=1 i=127 e=6 err=0.0009765625 ref=1.0068359375 got=1.005859375 kappa=0.500603840952 M=1.0068359375
+O ratio=0.646962036311 b=0 h=1 i=124 e=6 err=0.0009765625 ref=1.0068359375 got=1.005859375 kappa=0.500603840952 M=1.0068359375
+O ratio=0.646962036311 b=0 h=1 i=126 e=6 err=0.0009765625 ref=1.0068359375 got=1.005859375 kappa=0.500603840952 M=1.0068359375
+LSE ratio=0.00178633758924 b=0 h=1 i=113 e=0 err=2.30500308618e-07 ref=5.2029135148 got=5.2029132843 kappa=0.500603840952 M=0
+LSE ratio=0.00178633758924 b=0 h=1 i=95 e=0 err=2.30500308618e-07 ref=5.2029135148 got=5.2029132843 kappa=0.500603840952 M=0
+LSE ratio=0.00178633758924 b=0 h=1 i=100 e=0 err=2.30500308618e-07 ref=5.2029135148 got=5.2029132843 kappa=0.500603840952 M=0
+
+== lfloor-q128-k129-h2-b1-s0
+family=file:$SCRATCH/fa4adv/inputs2/lfloor nh=2 sk=129 kappa_min=5.06028 kappa_max=5.06028 epsO_floor=0.00149536 o_checked=32768 o_unwritten=0 o_violations=0 o_undecided=0 o_max_err=0 o_max_err_over_M=0 o_rounded_fraction=1 o_ratio_p50=0 o_ratio_max=0 o_worst=b0,h0,i8,e0,err=0,ref=0,got=0,kappa=5.06028,M=0.000000 lse_checked=256 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_max_err=8.59806e-05 lse_ratio_max=0.586143 lse_worst=b0,h0,i8,err=8.59806e-05,ref=6.29287990833,got=6.29296588898,kappa=5.06028 
+O ratio=0 b=0 h=1 i=127 e=95 err=0 ref=0 got=0 kappa=5.06027797334 M=0
+O ratio=0 b=0 h=1 i=127 e=101 err=0 ref=0 got=0 kappa=5.06027797334 M=0
+O ratio=0 b=0 h=1 i=127 e=100 err=0 ref=0 got=0 kappa=5.06027797334 M=0
+LSE ratio=0.586143297243 b=0 h=1 i=113 e=0 err=8.59806438882e-05 ref=6.29287990833 got=6.29296588898 kappa=5.06027797334 M=0
+LSE ratio=0.586143297243 b=0 h=1 i=99 e=0 err=8.59806438882e-05 ref=6.29287990833 got=6.29296588898 kappa=5.06027797334 M=0
+LSE ratio=0.586143297243 b=0 h=1 i=100 e=0 err=8.59806438882e-05 ref=6.29287990833 got=6.29296588898 kappa=5.06027797334 M=0
+
+== okappa-q128-k2-h2-b1-s0
+family=file:$SCRATCH/fa4adv/inputs/okappa nh=2 sk=2 kappa_min=522.314 kappa_max=522.314 epsO_floor=0.0014801 o_checked=32768 o_unwritten=0 o_violations=0 o_undecided=0 o_max_err=0.0118048 o_max_err_over_M=0.00149902 o_rounded_fraction=0 o_ratio_p50=0.274292 o_ratio_max=0.274292 o_worst=b0,h0,i0,e127,err=0.0118048,ref=0.0118047828672,got=0,kappa=522.314,M=7.875000 lse_checked=256 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_max_err=0.000141425 lse_ratio_max=0.0641984 lse_worst=b0,h0,i0,err=0.000141425,ref=362.731952948,got=362.731811523,kappa=522.314 
+O ratio=0.274292402321 b=0 h=1 i=126 e=127 err=0.0118047828672 ref=0.0118047828672 got=0 kappa=522.3137507 M=7.875
+O ratio=0.274292402321 b=0 h=1 i=127 e=127 err=0.0118047828672 ref=0.0118047828672 got=0 kappa=522.3137507 M=7.875
+O ratio=0.274292402321 b=0 h=1 i=110 e=127 err=0.0118047828672 ref=0.0118047828672 got=0 kappa=522.3137507 M=7.875
+LSE ratio=0.0641984210913 b=0 h=1 i=113 e=0 err=0.000141424533695 ref=362.731952948 got=362.731811523 kappa=522.3137507 M=0
+LSE ratio=0.0641984210913 b=0 h=1 i=103 e=0 err=0.000141424533695 ref=362.731952948 got=362.731811523 kappa=522.3137507 M=0
+LSE ratio=0.0641984210913 b=0 h=1 i=104 e=0 err=0.000141424533695 ref=362.731952948 got=362.731811523 kappa=522.3137507 M=0
+
+== lkappa-q128-k1-h2-b1-s0
+family=file:$SCRATCH/fa4adv/inputs/lkappa nh=2 sk=1 kappa_min=522.314 kappa_max=522.314 epsO_floor=0.0014801 o_checked=32768 o_unwritten=0 o_violations=0 o_undecided=0 o_max_err=0 o_max_err_over_M=0 o_rounded_fraction=1 o_ratio_p50=0 o_ratio_max=0 o_worst=b0,h0,i0,e0,err=0,ref=0,got=0,kappa=522.314,M=0.000000 lse_checked=256 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_max_err=0.00163789 lse_ratio_max=0.743563 lse_worst=b0,h0,i0,err=0.00163789,ref=362.040303665,got=362.038665771,kappa=522.314 
+O ratio=0 b=0 h=1 i=127 e=95 err=0 ref=0 got=0 kappa=522.3137507 M=0
+O ratio=0 b=0 h=1 i=127 e=101 err=0 ref=0 got=0 kappa=522.3137507 M=0
+O ratio=0 b=0 h=1 i=127 e=100 err=0 ref=0 got=0 kappa=522.3137507 M=0
+LSE ratio=0.743563013459 b=0 h=1 i=113 e=0 err=0.00163789356452 ref=-362.040303665 got=-362.038665771 kappa=522.3137507 M=0
+LSE ratio=0.743563013459 b=0 h=1 i=99 e=0 err=0.00163789356452 ref=-362.040303665 got=-362.038665771 kappa=522.3137507 M=0
+LSE ratio=0.743563013459 b=0 h=1 i=100 e=0 err=0.00163789356452 ref=-362.040303665 got=-362.038665771 kappa=522.3137507 M=0
+
+== len-k8192-p7-q128-k8192-h4-b1-s0
+family=file:$SCRATCH/fa4adv/inputs2/len-k8192-p7 nh=4 sk=8192 kappa_min=12.97 kappa_max=16.8895 epsO_floor=0.00244141 o_checked=65536 o_unwritten=0 o_violations=0 o_undecided=0 o_max_err=0.00106404 o_max_err_over_M=0.000831936 o_rounded_fraction=0.5 o_ratio_p50=0.00589095 o_ratio_max=0.327484 o_worst=b0,h3,i56,e72,err=0.000891244,ref=1.00089124393,got=1,kappa=12.97,M=1.071289 lse_checked=512 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_max_err=0.000156518 lse_ratio_max=0.512287 lse_worst=b0,h2,i12,err=0.000156518,ref=13.2871931833,got=13.2873497009,kappa=15.2617 
+O ratio=0.32748393965 b=0 h=3 i=63 e=72 err=0.000891243928787 ref=1.00089124393 got=1 kappa=12.9699781155 M=1.0712890625
+O ratio=0.32748393965 b=0 h=3 i=115 e=72 err=0.000891243928787 ref=1.00089124393 got=1 kappa=12.9699781155 M=1.0712890625
+O ratio=0.32748393965 b=0 h=3 i=112 e=72 err=0.000891243928787 ref=1.00089124393 got=1 kappa=12.9699781155 M=1.0712890625
+LSE ratio=0.512286949034 b=0 h=2 i=124 e=0 err=0.000156517596722 ref=13.2871931833 got=13.2873497009 kappa=15.2616725313 M=0
+LSE ratio=0.512286949034 b=0 h=2 i=75 e=0 err=0.000156517596722 ref=13.2871931833 got=13.2873497009 kappa=15.2616725313 M=0
+LSE ratio=0.512286949034 b=0 h=2 i=98 e=0 err=0.000156517596722 ref=13.2871931833 got=13.2873497009 kappa=15.2616725313 M=0
+
+== len-k32768-p7-q128-k32768-h4-b1-s0
+family=file:$SCRATCH/fa4adv/inputs2/len-k32768-p7 nh=4 sk=32768 kappa_min=12.97 kappa_max=16.8895 epsO_floor=0.00537109 o_checked=65536 o_unwritten=0 o_violations=0 o_undecided=0 o_max_err=0.00308368 o_max_err_over_M=0.00250159 o_rounded_fraction=0.25 o_ratio_p50=0.18865 o_ratio_max=0.457323 o_worst=b0,h3,i40,e9,err=0.00267993,ref=1.06127367798,got=1.05859375,kappa=12.97,M=1.071289 lse_checked=512 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_max_err=0.000374262 lse_ratio_max=0.557154 lse_worst=b0,h2,i92,err=0.000374262,ref=13.2874093609,got=13.2877836227,kappa=15.2617 
+O ratio=0.457323163691 b=0 h=3 i=110 e=9 err=0.00267992798154 ref=1.06127367798 got=1.05859375 kappa=12.9699781155 M=1.0712890625
+O ratio=0.457323163691 b=0 h=3 i=102 e=9 err=0.00267992798154 ref=1.06127367798 got=1.05859375 kappa=12.9699781155 M=1.0712890625
+O ratio=0.457323163691 b=0 h=3 i=27 e=9 err=0.00267992798154 ref=1.06127367798 got=1.05859375 kappa=12.9699781155 M=1.0712890625
+LSE ratio=0.557154359368 b=0 h=2 i=100 e=0 err=0.000374261859928 ref=13.2874093609 got=13.2877836227 kappa=15.2616725313 M=0
+LSE ratio=0.557154359368 b=0 h=2 i=55 e=0 err=0.000374261859928 ref=13.2874093609 got=13.2877836227 kappa=15.2616725313 M=0
+LSE ratio=0.557154359368 b=0 h=2 i=114 e=0 err=0.000374261859928 ref=13.2874093609 got=13.2877836227 kappa=15.2616725313 M=0
+
+== len-k131072-p7-q128-k131072-h4-b1-s0
+family=file:$SCRATCH/fa4adv/inputs2/len-k131072-p7 nh=4 sk=131072 kappa_min=12.97 kappa_max=16.8895 epsO_floor=0.0170898 o_checked=65536 o_unwritten=0 o_violations=0 o_undecided=0 o_max_err=0.0108294 o_max_err_over_M=0.00832226 o_rounded_fraction=0.25 o_ratio_p50=0.21262 o_ratio_max=0.484167 o_worst=b0,h3,i72,e8,err=0.00891554,ref=1.05872023058,got=1.0498046875,kappa=12.97,M=1.071289 lse_checked=512 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_max_err=0.00123617 lse_ratio_max=0.578573 lse_worst=b0,h2,i112,err=0.00123617,ref=13.2882736041,got=13.2895097733,kappa=15.2617 
+O ratio=0.48416673853 b=0 h=3 i=35 e=8 err=0.00891554308109 ref=1.05872023058 got=1.0498046875 kappa=12.9699781155 M=1.0712890625
+O ratio=0.48416673853 b=0 h=3 i=26 e=8 err=0.00891554308109 ref=1.05872023058 got=1.0498046875 kappa=12.9699781155 M=1.0712890625
+O ratio=0.48416673853 b=0 h=3 i=43 e=8 err=0.00891554308109 ref=1.05872023058 got=1.0498046875 kappa=12.9699781155 M=1.0712890625
+LSE ratio=0.578573212069 b=0 h=2 i=76 e=0 err=0.00123616919407 ref=13.2882736041 got=13.2895097733 kappa=15.2616725313 M=0
+LSE ratio=0.578573212069 b=0 h=2 i=11 e=0 err=0.00123616919407 ref=13.2882736041 got=13.2895097733 kappa=15.2616725313 M=0
+LSE ratio=0.578573212069 b=0 h=2 i=106 e=0 err=0.00123616919407 ref=13.2882736041 got=13.2895097733 kappa=15.2616725313 M=0
+
+== len-k1048576-p1-q128-k1048576-h4-b1-s0
+family=file:$SCRATCH/fa4adv/inputs2/len-k1048576-p1 nh=4 sk=1048576 kappa_min=15.2617 kappa_max=16.8895 epsO_floor=0.126465 o_checked=65536 o_unwritten=0 o_violations=0 o_undecided=0 o_max_err=0.0813084 o_max_err_over_M=0.0542409 o_rounded_fraction=0.25 o_ratio_p50=0.213763 o_ratio_max=0.428506 o_worst=b0,h3,i96,e0,err=0.0813084,ref=1.49634747666,got=1.4150390625,kappa=15.2866,M=1.499023 lse_checked=512 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_max_err=0.00918167 lse_ratio_max=0.580807 lse_worst=b0,h2,i32,err=0.00918167,ref=13.2963040585,got=13.3054857254,kappa=15.2617 
+O ratio=0.42850595445 b=0 h=3 i=36 e=0 err=0.0813084141593 ref=1.49634747666 got=1.4150390625 kappa=15.2865590653 M=1.4990234375
+O ratio=0.42850595445 b=0 h=3 i=20 e=0 err=0.0813084141593 ref=1.49634747666 got=1.4150390625 kappa=15.2865590653 M=1.4990234375
+O ratio=0.42850595445 b=0 h=3 i=7 e=0 err=0.0813084141593 ref=1.49634747666 got=1.4150390625 kappa=15.2865590653 M=1.4990234375
+LSE ratio=0.580807201504 b=0 h=2 i=80 e=0 err=0.00918166686608 ref=13.2963040585 got=13.3054857254 kappa=15.2616725313 M=0
+LSE ratio=0.580807201504 b=0 h=2 i=75 e=0 err=0.00918166686608 ref=13.2963040585 got=13.3054857254 kappa=15.2616725313 M=0
+LSE ratio=0.580807201504 b=0 h=2 i=26 e=0 err=0.00918166686608 ref=13.2963040585 got=13.3054857254 kappa=15.2616725313 M=0

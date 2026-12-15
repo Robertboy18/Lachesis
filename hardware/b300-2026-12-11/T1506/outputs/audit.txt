@@ -1,0 +1,415 @@
+test-12.9.sass onesite_w2_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass onesite_w2_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass onesite_w8_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass onesite_w8_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass popc_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-12.9.sass popc_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-12.9.sass popc_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-12.9.sass popc_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-12.9.sass popc_w8_one_g lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-12.9.sass popc_w8_one_s lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-12.9.sass cal_popcneg_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P3 
+test-12.9.sass cal_popcneg_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P1 
+test-12.9.sass cal_popcneg_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P3 
+test-12.9.sass cal_popcneg_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P1 
+test-12.9.sass cal_nobar_w2_g lines=0 sass=0 two :: 
+test-12.9.sass cal_nobar_w2_s lines=0 sass=0 two :: 
+test-12.9.sass cal_nobar_w8_g lines=0 sass=0 two :: 
+test-12.9.sass cal_nobar_w8_s lines=0 sass=0 two :: 
+test-12.9.sass cal_nobar_w8_one_g lines=0 sass=0 two :: 
+test-12.9.sass cal_nobar_w8_one_s lines=0 sass=0 two :: 
+test-12.9.sass cal_late_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass cal_late_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass cal_late_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass cal_late_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass diamond_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass diamond_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass diamond_w2_lanes_s lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass diamond_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass diamond_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass diamond_w8_one_g lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass diamond_w8_one_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass far_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass far_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass far_w2_lanes_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass far_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass far_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass call_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass call_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass call_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass call_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guarded_w2_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guarded_w2_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guarded_w2_lanes_s lines=2 sass=2 two :: @!P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guarded_w8_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guarded_w8_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guarded_w8_one_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guarded_w8_one_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guardedx_w2_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guardedx_w2_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guardedx_w8_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass guardedx_w8_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass spell_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass spell_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass spell_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass spell_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass spellna_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass spellna_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass spellna_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass spellna_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-12.9.sass arrive_w2_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | BAR.ARV 0x1, 0x40 
+test-12.9.sass arrive_w2_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | @P0 BAR.ARV 0x1, 0x40 
+test-12.9.sass arrive_w8_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-12.9.sass arrive_w8_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-12.9.sass arrive_w8_one_g lines=8 sass=8 two :: @!P3 BAR.ARV 0x2, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P3 BAR.ARV 0x0, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-12.9.sass arrive_w8_one_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-12.9.sass counted_w4_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-12.9.sass counted_w4_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-12.9.sass counted_w8_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-12.9.sass counted_w8_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-13.0.sass onesite_w2_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass onesite_w2_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass onesite_w8_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass onesite_w8_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass popc_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-13.0.sass popc_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2 
+test-13.0.sass popc_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-13.0.sass popc_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2 
+test-13.0.sass popc_w8_one_g lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-13.0.sass popc_w8_one_s lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2 
+test-13.0.sass cal_popcneg_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P3 
+test-13.0.sass cal_popcneg_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P2 
+test-13.0.sass cal_popcneg_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P3 
+test-13.0.sass cal_popcneg_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P2 
+test-13.0.sass cal_nobar_w2_g lines=0 sass=0 two :: 
+test-13.0.sass cal_nobar_w2_s lines=0 sass=0 two :: 
+test-13.0.sass cal_nobar_w8_g lines=0 sass=0 two :: 
+test-13.0.sass cal_nobar_w8_s lines=0 sass=0 two :: 
+test-13.0.sass cal_nobar_w8_one_g lines=0 sass=0 two :: 
+test-13.0.sass cal_nobar_w8_one_s lines=0 sass=0 two :: 
+test-13.0.sass cal_late_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass cal_late_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass cal_late_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass cal_late_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass diamond_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass diamond_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass diamond_w2_lanes_s lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass diamond_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass diamond_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass diamond_w8_one_g lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass diamond_w8_one_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass far_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass far_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass far_w2_lanes_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass far_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass far_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass call_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass call_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass call_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass call_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guarded_w2_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guarded_w2_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guarded_w2_lanes_s lines=2 sass=2 two :: @!P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guarded_w8_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guarded_w8_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guarded_w8_one_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guarded_w8_one_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guardedx_w2_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guardedx_w2_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guardedx_w8_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass guardedx_w8_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass spell_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass spell_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass spell_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass spell_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass spellna_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass spellna_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass spellna_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass spellna_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.0.sass arrive_w2_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | BAR.ARV 0x1, 0x40 
+test-13.0.sass arrive_w2_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | @P0 BAR.ARV 0x1, 0x40 
+test-13.0.sass arrive_w8_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-13.0.sass arrive_w8_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-13.0.sass arrive_w8_one_g lines=8 sass=8 two :: @!P3 BAR.ARV 0x2, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P3 BAR.ARV 0x0, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-13.0.sass arrive_w8_one_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-13.0.sass counted_w4_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-13.0.sass counted_w4_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-13.0.sass counted_w8_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-13.0.sass counted_w8_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-13.1.sass onesite_w2_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass onesite_w2_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass onesite_w8_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass onesite_w8_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass popc_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-13.1.sass popc_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-13.1.sass popc_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2 
+test-13.1.sass popc_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-13.1.sass popc_w8_one_g lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-13.1.sass popc_w8_one_s lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-13.1.sass cal_popcneg_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P3 
+test-13.1.sass cal_popcneg_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P1 
+test-13.1.sass cal_popcneg_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P2 
+test-13.1.sass cal_popcneg_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P1 
+test-13.1.sass cal_nobar_w2_g lines=0 sass=0 two :: 
+test-13.1.sass cal_nobar_w2_s lines=0 sass=0 two :: 
+test-13.1.sass cal_nobar_w8_g lines=0 sass=0 two :: 
+test-13.1.sass cal_nobar_w8_s lines=0 sass=0 two :: 
+test-13.1.sass cal_nobar_w8_one_g lines=0 sass=0 two :: 
+test-13.1.sass cal_nobar_w8_one_s lines=0 sass=0 two :: 
+test-13.1.sass cal_late_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass cal_late_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass cal_late_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass cal_late_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass diamond_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass diamond_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass diamond_w2_lanes_s lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass diamond_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass diamond_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass diamond_w8_one_g lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass diamond_w8_one_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass far_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass far_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass far_w2_lanes_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass far_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass far_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass call_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass call_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass call_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass call_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guarded_w2_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guarded_w2_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guarded_w2_lanes_s lines=2 sass=2 two :: @!P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guarded_w8_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guarded_w8_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guarded_w8_one_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guarded_w8_one_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guardedx_w2_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guardedx_w2_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guardedx_w8_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass guardedx_w8_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass spell_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass spell_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass spell_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass spell_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass spellna_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass spellna_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass spellna_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass spellna_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.1.sass arrive_w2_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | BAR.ARV 0x1, 0x40 
+test-13.1.sass arrive_w2_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | @P0 BAR.ARV 0x1, 0x40 
+test-13.1.sass arrive_w8_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-13.1.sass arrive_w8_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-13.1.sass arrive_w8_one_g lines=8 sass=8 two :: @!P3 BAR.ARV 0x2, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P3 BAR.ARV 0x0, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-13.1.sass arrive_w8_one_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-13.1.sass counted_w4_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-13.1.sass counted_w4_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-13.1.sass counted_w8_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-13.1.sass counted_w8_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-13.2.sass onesite_w2_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass onesite_w2_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass onesite_w8_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass onesite_w8_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass popc_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-13.2.sass popc_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-13.2.sass popc_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2 
+test-13.2.sass popc_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-13.2.sass popc_w8_one_g lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-13.2.sass popc_w8_one_s lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-13.2.sass cal_popcneg_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P3 
+test-13.2.sass cal_popcneg_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P1 
+test-13.2.sass cal_popcneg_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P2 
+test-13.2.sass cal_popcneg_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P1 
+test-13.2.sass cal_nobar_w2_g lines=0 sass=0 two :: 
+test-13.2.sass cal_nobar_w2_s lines=0 sass=0 two :: 
+test-13.2.sass cal_nobar_w8_g lines=0 sass=0 two :: 
+test-13.2.sass cal_nobar_w8_s lines=0 sass=0 two :: 
+test-13.2.sass cal_nobar_w8_one_g lines=0 sass=0 two :: 
+test-13.2.sass cal_nobar_w8_one_s lines=0 sass=0 two :: 
+test-13.2.sass cal_late_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass cal_late_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass cal_late_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass cal_late_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass diamond_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass diamond_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass diamond_w2_lanes_s lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass diamond_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass diamond_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass diamond_w8_one_g lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass diamond_w8_one_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass far_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass far_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass far_w2_lanes_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass far_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass far_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass call_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass call_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass call_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass call_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guarded_w2_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guarded_w2_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guarded_w2_lanes_s lines=2 sass=2 two :: @!P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guarded_w8_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guarded_w8_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guarded_w8_one_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guarded_w8_one_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guardedx_w2_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guardedx_w2_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guardedx_w8_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass guardedx_w8_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass spell_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass spell_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass spell_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass spell_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass spellna_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass spellna_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass spellna_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass spellna_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.2.sass arrive_w2_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | BAR.ARV 0x1, 0x40 
+test-13.2.sass arrive_w2_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | @P0 BAR.ARV 0x1, 0x40 
+test-13.2.sass arrive_w8_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-13.2.sass arrive_w8_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-13.2.sass arrive_w8_one_g lines=8 sass=8 two :: @!P3 BAR.ARV 0x2, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P3 BAR.ARV 0x0, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-13.2.sass arrive_w8_one_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-13.2.sass counted_w4_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-13.2.sass counted_w4_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-13.2.sass counted_w8_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-13.2.sass counted_w8_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-13.3.sass onesite_w2_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass onesite_w2_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass onesite_w8_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass onesite_w8_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass popc_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-13.3.sass popc_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-13.3.sass popc_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2 
+test-13.3.sass popc_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-13.3.sass popc_w8_one_g lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-13.3.sass popc_w8_one_s lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-13.3.sass cal_popcneg_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P3 
+test-13.3.sass cal_popcneg_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P1 
+test-13.3.sass cal_popcneg_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P2 
+test-13.3.sass cal_popcneg_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P1 
+test-13.3.sass cal_nobar_w2_g lines=0 sass=0 two :: 
+test-13.3.sass cal_nobar_w2_s lines=0 sass=0 two :: 
+test-13.3.sass cal_nobar_w8_g lines=0 sass=0 two :: 
+test-13.3.sass cal_nobar_w8_s lines=0 sass=0 two :: 
+test-13.3.sass cal_nobar_w8_one_g lines=0 sass=0 two :: 
+test-13.3.sass cal_nobar_w8_one_s lines=0 sass=0 two :: 
+test-13.3.sass cal_late_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass cal_late_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass cal_late_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass cal_late_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass diamond_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass diamond_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass diamond_w2_lanes_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass diamond_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass diamond_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass diamond_w8_one_g lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass diamond_w8_one_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass far_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass far_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass far_w2_lanes_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass far_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass far_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass call_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass call_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass call_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass call_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guarded_w2_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guarded_w2_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guarded_w2_lanes_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guarded_w8_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guarded_w8_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guarded_w8_one_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guarded_w8_one_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guardedx_w2_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guardedx_w2_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guardedx_w8_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass guardedx_w8_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass spell_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass spell_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass spell_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass spell_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass spellna_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass spellna_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass spellna_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass spellna_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-13.3.sass arrive_w2_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | BAR.ARV 0x1, 0x40 
+test-13.3.sass arrive_w2_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | @P0 BAR.ARV 0x1, 0x40 
+test-13.3.sass arrive_w8_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-13.3.sass arrive_w8_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-13.3.sass arrive_w8_one_g lines=8 sass=8 two :: @!P3 BAR.ARV 0x2, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P3 BAR.ARV 0x0, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-13.3.sass arrive_w8_one_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-13.3.sass counted_w4_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-13.3.sass counted_w4_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-13.3.sass counted_w8_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-13.3.sass counted_w8_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-jit.sass onesite_w2_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass onesite_w2_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass onesite_w8_g lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass onesite_w8_s lines=1 sass=1 two :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass popc_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-jit.sass popc_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-jit.sass popc_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2 
+test-jit.sass popc_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-jit.sass popc_w8_one_g lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3 
+test-jit.sass popc_w8_one_s lines=2 sass=2 two :: @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1 
+test-jit.sass cal_popcneg_w2_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P3  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P3 
+test-jit.sass cal_popcneg_w2_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P1 
+test-jit.sass cal_popcneg_w8_g lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P2  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P2 
+test-jit.sass cal_popcneg_w8_s lines=2 sass=2 two :: @!P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, P1  | @P0 BAR.RED.POPC.DEFER_BLOCKING 0x0, !P1 
+test-jit.sass cal_nobar_w2_g lines=0 sass=0 two :: 
+test-jit.sass cal_nobar_w2_s lines=0 sass=0 two :: 
+test-jit.sass cal_nobar_w8_g lines=0 sass=0 two :: 
+test-jit.sass cal_nobar_w8_s lines=0 sass=0 two :: 
+test-jit.sass cal_nobar_w8_one_g lines=0 sass=0 two :: 
+test-jit.sass cal_nobar_w8_one_s lines=0 sass=0 two :: 
+test-jit.sass cal_late_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass cal_late_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass cal_late_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass cal_late_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass diamond_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass diamond_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass diamond_w2_lanes_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass diamond_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass diamond_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass diamond_w8_one_g lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass diamond_w8_one_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass far_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass far_w2_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass far_w2_lanes_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass far_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass far_w8_s lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass call_w2_g lines=2 sass=1 MERGED :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass call_w2_s lines=2 sass=1 MERGED :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass call_w8_g lines=2 sass=1 MERGED :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass call_w8_s lines=2 sass=1 MERGED :: BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guarded_w2_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guarded_w2_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guarded_w2_lanes_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guarded_w8_g lines=2 sass=2 two :: @P1 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P1 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guarded_w8_s lines=2 sass=2 two :: @P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guarded_w8_one_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guarded_w8_one_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guardedx_w2_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guardedx_w2_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guardedx_w8_g lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass guardedx_w8_s lines=2 sass=2 two :: @P2 BAR.SYNC.DEFER_BLOCKING 0x0  | @!P2 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass spell_w2_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass spell_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass spell_w8_g lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass spell_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass spellna_w2_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass spellna_w2_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass spellna_w8_g lines=2 sass=2 two :: BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass spellna_w8_s lines=2 sass=2 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x0  | BAR.SYNC.DEFER_BLOCKING 0x0 
+test-jit.sass arrive_w2_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | BAR.ARV 0x1, 0x40 
+test-jit.sass arrive_w2_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x40  | @P0 BAR.ARV 0x1, 0x40 
+test-jit.sass arrive_w8_g lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-jit.sass arrive_w8_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-jit.sass arrive_w8_one_g lines=8 sass=8 two :: @!P3 BAR.ARV 0x2, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P3 BAR.ARV 0x0, 0x100  | @!P3 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | BAR.ARV 0x1, 0x100 
+test-jit.sass arrive_w8_one_s lines=8 sass=8 two :: @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x100  | @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100 
+test-jit.sass counted_w4_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-jit.sass counted_w4_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 
+test-jit.sass counted_w8_g lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+test-jit.sass counted_w8_s lines=4 sass=4 two :: @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40  | @!P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0  | @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0xc0 
+kernels not keeping their lines: 4

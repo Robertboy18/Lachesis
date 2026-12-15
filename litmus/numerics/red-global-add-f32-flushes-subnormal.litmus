@@ -1,0 +1,15 @@
+name Plain red.relaxed.gpu.global.add.f32 flushes subnormal 2^-149 + 2^-149 on global memory to +0.0 (0x00000000)
+records T905 (<hw-outputs>/b300-2026-11-03/T905/test.cu:32; out-test-134.txt:10 "control red.global.add.f32 bits: 00000000 00000001 00000001 00000001"); hardware/index/numerics.md:14; PTX S:27913-27914
+status HW+ · B A H (ptxas 12.9-13.4 on B300, CUDA 12.6 and 13.4 on H200 and A100)
+note Companion to red-atom-bulk-add-noftz-f32-keeps-subnormal.litmus isolating T905's row 3 control without .noftz: global f32 addition without .noftz flushes subnormal inputs and results to +0.0.
+note Simplification: the record initialized g[0..3] = 1 on the host and added 2^-149 to g[0] from thread 0; here thread 0 stores 0x00000001 to g and executes red.relaxed.gpu.global.add.f32.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 g;
+thread 0 0
+  mov.b32 %r1, 0x00000001;
+  mov.b32 %f1, 0x00000001;
+  st.global.u32 [g], %r1;
+  red.relaxed.gpu.global.add.f32 [g], %f1;
+final g = 0x00000000

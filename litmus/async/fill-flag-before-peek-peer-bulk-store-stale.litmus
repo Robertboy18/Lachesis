@@ -1,0 +1,44 @@
+name With the release flag published before the peek, the other warp's bulk store copies the old bytes even when the peek answers true
+records T689 (test-b.cu, R79), T698 (R81); hardware/index/async-relays-fills.md:16
+status HW+ · B H (every true peek, T689; 99.98%, T698)
+note T689: warp 0 issues a bulk fill of a shared tile (0s before, 1s after) on its barrier and peeks once with an unbranched relaxed test_wait; the answer is published to warp 1 by an st.release.cta flag; warp 1 polls with ld.acquire.cta and bulk-stores the tile to global, then waits its group and reads the stored word. 16 bytes stand for the 64 KiB fill's tail (T698: a 16-byte tile); the peek-delay sweep is dropped. Outcome: the peek answered true and the stored word is the old 0.
+note Calibration: the flag before the peek.
+expect allowed
+block 64
+decl .global .align 16 .b8 src[16];
+decl .global .align 16 .b8 out[16];
+decl .global .u32 ans;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+local .shared .align 4 .b32 flag;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  st.shared.u32 [flag], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  barrier.sync 0;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  st.release.cta.shared::cta.u32 [flag], 1;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r2, 1, 0, %p1;
+  st.global.u32 [ans], %r2;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+thread 0 32
+  barrier.sync 0;
+  LF:
+  ld.acquire.cta.shared::cta.u32 %r1, [flag];
+  setp.eq.u32 %p3, %r1, 0;
+  @%p3 bra LF;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  ld.global.u32 %r3, [out];
+reads 1 1 0
+final ans = 1

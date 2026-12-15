@@ -1,0 +1,59 @@
+.version 8.8
+.target sm_100a
+.address_size 64
+.extern .shared .align 16 .b8 smem[];
+.visible .entry st_arrive(.param .u64 out, .param .u32 n)
+{
+  .reg .b32 %r<40>; .reg .pred %p<4>; .reg .b64 %rd<4>;
+  mov.u32 %r1, %tid.x;
+  ld.param.u32 %r2, [n];
+  mov.u32 %r3, smem;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [%r3], 32;
+  ld.shared.u32 %r4, [%r3];
+  add.u32 %r5, %r1, %r2;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r4], {%r5};
+  tcgen05.wait::st.sync.aligned;
+  bar.arrive 1, 64;
+  st.shared.u32 [%r3+64], %r5;
+  ret;
+}
+.visible .entry ld_arrive(.param .u64 out, .param .u32 n)
+{
+  .reg .b32 %r<40>; .reg .pred %p<4>; .reg .b64 %rd<4>;
+  mov.u32 %r1, %tid.x;
+  mov.u32 %r3, smem;
+  ld.shared.u32 %r4, [%r3];
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r5}, [%r4];
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r6}, [%r4+1];
+  tcgen05.wait::ld.sync.aligned;
+  bar.arrive 1, 64;
+  add.u32 %r7, %r5, %r6;
+  st.shared.u32 [%r3+64], %r7;
+  ret;
+}
+.visible .entry read_arrive(.param .u64 out, .param .u32 n)
+{
+  .reg .b32 %r<40>; .reg .pred %p<4>; .reg .b64 %rd<4>;
+  ld.param.u64 %rd1, [out];
+  mov.u32 %r3, smem;
+  cp.async.bulk.global.shared::cta.bulk_group [%rd1], [%r3], 64;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+  bar.arrive 1, 64;
+  st.shared.u32 [%r3], %r3;
+  ret;
+}
+.visible .entry st_sync(.param .u64 out, .param .u32 n)
+{
+  .reg .b32 %r<40>; .reg .pred %p<4>; .reg .b64 %rd<4>;
+  mov.u32 %r1, %tid.x;
+  ld.param.u32 %r2, [n];
+  mov.u32 %r3, smem;
+  ld.shared.u32 %r4, [%r3];
+  add.u32 %r5, %r1, %r2;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r4], {%r5};
+  tcgen05.wait::st.sync.aligned;
+  bar.sync 1, 64;
+  st.shared.u32 [%r3+64], %r5;
+  ret;
+}

@@ -1,0 +1,29 @@
+name Release fence before an empty incrementing cp.async.mbarrier.arrive does not publish a prior plain store in PTX
+records PTX S:7116-7119, S:7237-7240, S:29751-29769; twin of mbarrier/empty-cp-async-mbarrier-arrive-after-release-fence-hides-race-bad.litmus (the .noinc spelling) and of mbarrier/mbarrier-arrive-release-publishes-store-clean.litmus; empty-cp-async-mbarrier-arrive-inc
+status PTX
+note S:7237-7240 orders the arrive-on of every cp.async.mbarrier.arrive with the thread's prior cp.async operations alone, not with any other instruction; without .noinc the instruction first increments the pending count (S:29758-29764), which changes nothing of that order. The model reads this spelling as a transaction whose complete-tx stands for the arrive-on (D-CPTX), so warp 1's relaxed arrive completes the phase. Thread 0's fence.acq_rel.cta and the signal are no release pattern, so thread 0's store to x and thread 64's load race.
+expect bad
+block 96
+local .shared .align 4 .u32 x;
+local .shared .align 8 .b64 bar;
+decl .global .u32 out;
+thread 0 0
+  st.shared.u32 [x], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  bar.sync 0, 96;
+  st.shared.u32 [x], 1;
+  fence.acq_rel.cta;
+  cp.async.mbarrier.arrive.shared::cta.b64 [bar];
+  bar.sync 1, 64;
+thread 0 32
+  bar.sync 0, 96;
+  bar.sync 1, 64;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+thread 0 64
+  bar.sync 0, 96;
+  WAIT:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra WAIT;
+  ld.shared.u32 %r0, [x];
+  st.global.u32 [out], %r0;
+final out = 1

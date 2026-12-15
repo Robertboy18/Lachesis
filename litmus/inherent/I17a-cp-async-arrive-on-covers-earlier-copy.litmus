@@ -1,0 +1,27 @@
+name a check I17a (which operations a completion tracks): a cp.async then the thread's cp.async.mbarrier.arrive.noinc: the waiter that acquires the phase sees the copied word
+records T991; hardware/index/async-chains.md:6; PTX S:29955-29956 with S:29963-29965 (cp.async operations before cp.async.mbarrier.arrive are performed and visible to the waiter), S:7236-7239; ledger px7 (PTX); T991's direct reader of phase 2e (0 stale of 14.8M epochs, twice)
+status PTX; HW0 cal. B A H
+note Census I17. Pair: the signal after the cp.async only (an arrive-on that tracks the thread's earlier cp.async, or a plain release arrive that tracks nothing pending). Two warps of one CTA (the record has a third, idle). The destination word holds 0 before the copy; the copy brings 1. Kernel: K:c92-moe-grouped-gemm:1723 (a 12-stage cp.async ring), kernels/cp-async-mbarrier-ring.ptx.
+note Reductions from T991's direct row: one 4-byte cp.async.ca where the record issues several 16-byte ones per epoch; one epoch, without the record's per-epoch bar.sync 1, 96 and trailing cp.async.wait_all.
+expect forbidden
+program clean
+note Program clean (PTX): the cp.async follows the thread's earlier stores (S:7229-7230); cp.async.mbarrier.arrive.noinc completes the phase only after the copy, so its write is made visible to the default-.acquire test_wait loop before thread 32's load (S:7236-7239, S:29963-29965, S:29944-29946); the init and the zero store reach thread 32 through barrier.sync (S:7273-7274).
+block 64
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 F;
+local .shared .align 4 .b32 tile;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.u32 [src], %r0;
+  mbarrier.init.shared.b64 [F], 1;
+  st.shared.u32 [tile], 0;
+  barrier.sync 0, 64;
+  cp.async.ca.shared.global [tile], [src], 4;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [F];
+thread 0 32
+  barrier.sync 0, 64;
+  LC:
+  mbarrier.test_wait.parity.shared.b64 %p2, [F], 0;
+  @!%p2 bra LC;
+  ld.shared.u32 %r1, [tile];
+reads 1 0

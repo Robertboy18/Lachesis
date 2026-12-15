@@ -1,0 +1,19 @@
+name The requester's store over its slot issued after the request but before the wait is overwritten by the response
+records T1091 T1142; hardware/index/proxies-clc-writes.md:5 (calibration: lost in every sample)
+status HW+ (calibration) · B
+note Placement kept: one lane, one-CTA cluster (grid 2: CTA 1 may be cancelled). The requester stores 7s over its 16-byte slot (st.shared.v4.u32 for the record's st.shared.b128) and reads word 0 back. Outcome: the read-back is the response's word 0 (1: CTA 1's x), i.e. the response landed over the store: the only writes to the slot are the marker store and the response, so any read-back but the marker 7 shows the loss, a failed response's open word included (the record's measure: the marker lost; T1142's multicast row in one-CTA clusters, as here).
+expect allowed
+grid 2
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  mov.u32 %r2, 7;
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [full];
+  st.shared.v4.u32 [resp], {%r2, %r2, %r2, %r2};
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  ld.shared.u32 %r1, [resp];
+reads 0 1

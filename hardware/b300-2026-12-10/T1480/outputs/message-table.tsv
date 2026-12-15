@@ -1,0 +1,81 @@
+place	pair	flag	stale_12.9	stale_13.3	stale_jit	checked_each
+global_xcta	narrow_first	relaxed	413230177	413322579	424755272	545587200
+global_xcta	narrow_first	release_acquire	0	0	0	545587200
+global_xcta	narrow_first	relaxed_acquire	1316659	1328933	2077233	545587200
+global_xcta	narrow_first	release_relaxed	343698346	343993993	359178045	545587200
+global_xcta_nodep	narrow_first	relaxed	491164882	491307769	491687784	545587200
+global_xcta_nodep	narrow_first	release_acquire	0	0	0	545587200
+global_xcta_nodep	narrow_first	relaxed_acquire	254181	255774	224729	545587200
+global_xcta_nodep	narrow_first	release_relaxed	396417626	396616295	411228846	545587200
+global_xcta	wide_first	relaxed	412480481	412566069	424559542	545587200
+global_xcta	wide_first	release_acquire	0	0	0	545587200
+global_xcta	wide_first	relaxed_acquire	1349338	1347722	2138508	545587200
+global_xcta	wide_first	release_relaxed	343303889	343672591	359099889	545587200
+global_xcta_nodep	wide_first	relaxed	490891667	490936226	490818327	545587200
+global_xcta_nodep	wide_first	release_acquire	0	0	0	545587200
+global_xcta_nodep	wide_first	relaxed_acquire	259607	259877	230817	545587200
+global_xcta_nodep	wide_first	release_relaxed	398234982	398275221	411234226	545587200
+global_xcta	same_start	relaxed	178348190	178358199	181569283	181862400
+global_xcta	same_start	release_acquire	0	0	0	181862400
+global_xcta	same_start	relaxed_acquire	444573	441565	745847	181862400
+global_xcta	same_start	release_relaxed	160780125	160406513	173103919	181862400
+global_xcta_nodep	same_start	relaxed	181471722	181472451	181831262	181862400
+global_xcta_nodep	same_start	release_acquire	0	0	0	181862400
+global_xcta_nodep	same_start	relaxed_acquire	120488	121695	109400	181862400
+global_xcta_nodep	same_start	release_relaxed	169808085	169625596	178721850	181862400
+global_xcta + flood on the reader's line	narrow_first	relaxed	0	0	0	60620800
+global_xcta + flood on the reader's line	narrow_first	release_acquire	0	0	0	60620800
+global_xcta + flood on the reader's line	narrow_first	relaxed_acquire	0	0	0	60620800
+global_xcta + flood on the reader's line	narrow_first	release_relaxed	0	0	0	60620800
+global_xcta + flood on the reader's line	wide_first	relaxed	0	0	0	60620800
+global_xcta + flood on the reader's line	wide_first	release_acquire	0	0	0	60620800
+global_xcta + flood on the reader's line	wide_first	relaxed_acquire	0	0	0	60620800
+global_xcta + flood on the reader's line	wide_first	release_relaxed	0	0	0	60620800
+shared_cta_globalflag_nodep	narrow_first	relaxed	343257	343726	346410	1939865600
+shared_cta_globalflag_nodep	narrow_first	release_acquire	0	0	0	1939865600
+shared_cta_globalflag_nodep	narrow_first	relaxed_acquire	0	0	0	1939865600
+shared_cta_globalflag_nodep	narrow_first	release_relaxed	0	0	0	1939865600
+shared_cta_globalflag_nodep	wide_first	relaxed	420865	424209	409091	1939865600
+shared_cta_globalflag_nodep	wide_first	release_acquire	0	0	0	1939865600
+shared_cta_globalflag_nodep	wide_first	relaxed_acquire	0	0	0	1939865600
+shared_cta_globalflag_nodep	wide_first	release_relaxed	0	0	0	1939865600
+shared_cta_globalflag_nodep	same_start	relaxed	429107	435936	378511	1939865600
+shared_cta_globalflag_nodep	same_start	release_acquire	0	0	0	1939865600
+shared_cta_globalflag_nodep	same_start	relaxed_acquire	0	0	0	1939865600
+shared_cta_globalflag_nodep	same_start	release_relaxed	0	0	0	1939865600
+global_cta	narrow_first	relaxed	0	0	0	290979840
+global_cta	narrow_first	release_acquire	0	0	0	290979840
+global_cta	wide_first	relaxed	0	0	0	290979840
+global_cta	wide_first	release_acquire	0	0	0	290979840
+global_cta_nodep	narrow_first	relaxed	0	0	0	290979840
+global_cta_nodep	narrow_first	release_acquire	0	0	0	290979840
+global_cta_nodep	wide_first	relaxed	0	0	0	290979840
+global_cta_nodep	wide_first	release_acquire	0	0	0	290979840
+global_cta_gpuscope_nodep	narrow_first	relaxed	0	0	0	290979840
+global_cta_gpuscope_nodep	narrow_first	release_acquire	0	0	0	290979840
+global_cta_gpuscope_nodep	wide_first	relaxed	0	0	0	290979840
+global_cta_gpuscope_nodep	wide_first	release_acquire	0	0	0	290979840
+global_cta_sharedflag	narrow_first	relaxed	0	0	0	290979840
+global_cta_sharedflag	narrow_first	release_acquire	0	0	0	290979840
+global_cta_sharedflag	wide_first	relaxed	0	0	0	290979840
+global_cta_sharedflag	wide_first	release_acquire	0	0	0	290979840
+global_cta_sharedflag_nodep	narrow_first	relaxed	0	0	0	290979840
+global_cta_sharedflag_nodep	narrow_first	release_acquire	0	0	0	290979840
+global_cta_sharedflag_nodep	wide_first	relaxed	0	0	0	290979840
+global_cta_sharedflag_nodep	wide_first	release_acquire	0	0	0	290979840
+shared_cta	narrow_first	relaxed	0	0	0	290979840
+shared_cta	narrow_first	release_acquire	0	0	0	290979840
+shared_cta	wide_first	relaxed	0	0	0	290979840
+shared_cta	wide_first	release_acquire	0	0	0	290979840
+shared_cta_nodep	narrow_first	relaxed	0	0	0	290979840
+shared_cta_nodep	narrow_first	release_acquire	0	0	0	290979840
+shared_cta_nodep	wide_first	relaxed	0	0	0	290979840
+shared_cta_nodep	wide_first	release_acquire	0	0	0	290979840
+shared_cta_globalflag	narrow_first	relaxed	0	0	0	290979840
+shared_cta_globalflag	narrow_first	release_acquire	0	0	0	290979840
+shared_cta_globalflag	wide_first	relaxed	0	0	0	290979840
+shared_cta_globalflag	wide_first	release_acquire	0	0	0	290979840
+shared_cta_globalflag_gpuscope_nodep	narrow_first	relaxed	0	0	32	290979840
+shared_cta_globalflag_gpuscope_nodep	narrow_first	release_acquire	0	0	0	290979840
+shared_cta_globalflag_gpuscope_nodep	wide_first	relaxed	0	32	32	290979840
+shared_cta_globalflag_gpuscope_nodep	wide_first	release_acquire	0	0	0	290979840

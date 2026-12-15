@@ -1,0 +1,22 @@
+name tcgen05.commit's barrier at a register plus an offset, as nine central sites spell it, completes like the barrier named
+records PTX S:5588-5590 (an address is a register plus a constant offset), S:45110-45116 (tcgen05.commit [mbar], .shared::cluster); K:fa4-1cta:935, K:fa4-clc-causal:1583; commit-offset.ptx (ptxas 13.3 accepts it; the base did not decode it: "a register+offset address")
+status PTX
+note Wrong reading it separates: a front end taking only a variable or a register as the barrier's address. with the barrier's address computed into a register 8 below it (mapa to the CTA's own rank gives its .shared::cluster address) and named [%r3+8]. The commit tracks no operation, so it arrives at once; both TensorCore fences as in that probe (with the after-fence alone the init does not reach the commit).
+expect allowed
+program clean
+block 1
+local .shared .align 8 .b64 mb;
+decl .global .u32 out;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mb], 1;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.fence::before_thread_sync;
+  mov.u32 %r1, mb;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  sub.u32 %r3, %r2, 8;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [%r3+8];
+  WAIT:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [mb], 0;
+  @!%p0 bra WAIT;
+  st.global.u32 [out], 1;
+final out = 1

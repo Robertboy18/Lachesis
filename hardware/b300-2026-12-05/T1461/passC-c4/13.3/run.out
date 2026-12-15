@@ -1,0 +1,23 @@
+Sat Dec  5 07:19:25 PM EST 2026
+0, NVIDIA B300 SXM6 AC, 615.71.10, 72982 MiB, 100 %
+1, NVIDIA B300 SXM6 AC, 615.71.10, 4549 MiB, 100 %
+2, NVIDIA B300 SXM6 AC, 615.71.10, 17484 MiB, 20 %
+3, NVIDIA B300 SXM6 AC, 615.71.10, 226489 MiB, 100 %
+4, NVIDIA B300 SXM6 AC, 615.71.10, 863 MiB, 0 %
+5, NVIDIA B300 SXM6 AC, 615.71.10, 1950 MiB, 0 %
+6, NVIDIA B300 SXM6 AC, 615.71.10, 172847 MiB, 100 %
+7, NVIDIA B300 SXM6 AC, 615.71.10, 5 MiB, 0 %
+device=NVIDIA B300 SXM6 AC sm_count=148 cc=10.3 driver=13040 iters=50000 launches=4 cluster=4 r_rank=3
+ROW x_k_commit_d_f0 ctas 132 trials 6600000 words 108134400000 stale 1374117832 other 0 fired 1389064 long 0 gap_unit ns gap_mean 332 gap_min -1152 gap_max 1760 fired/trials_by_gap <-1024 331/331 [-1024,0) 1388733/2159231 [0,1024) 0/3351909 >=1024 0/1088529 same_tpc 0
+ROW x_k_commit_d_f1 ctas 132 trials 6600000 words 108134400000 stale 1574921256 other 0 fired 1553670 long 0 gap_unit ns gap_mean 283 gap_min -5984 gap_max 300384 fired/trials_by_gap <-1024 2007/2010 [-1024,0) 1551663/2316490 [0,1024) 0/3350183 >=1024 0/931317 same_tpc 0
+ROW x_k_commit_d_f2 ctas 132 trials 6600000 words 108134400000 stale 222049616 other 0 fired 420067 long 0 gap_unit ns gap_mean 348 gap_min -1152 gap_max 1792 fired/trials_by_gap <-1024 142/169 [-1024,0) 419925/2107539 [0,1024) 0/3354415 >=1024 0/1137877 same_tpc 0
+exit=0
+Sat Dec  5 07:19:33 PM EST 2026
+0, 73262 MiB, 100 %
+1, 5407 MiB, 100 %
+2, 17484 MiB, 23 %
+3, 226489 MiB, 100 %
+4, 75703 MiB, 99 %
+5, 1950 MiB, 0 %
+6, 172847 MiB, 100 %
+7, 5 MiB, 0 %

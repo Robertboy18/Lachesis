@@ -1,0 +1,32 @@
+before timing: launching B
+reference B: 10 rows, max |O - ref| 0.00407735, max |LSE - ref| 4.69625e-06, 0 values outside tolerance, 0 NaN words left in O and LSE
+before timing: launching E
+before timing E: identical to B
+before timing: launching R
+before timing R: identical to B
+before timing: launching H
+before timing H: identical to B
+before timing: launching W
+before timing W: identical to B
+before timing: launching T
+before timing T: identical to B
+before timing: launching X
+before timing X: identical to B
+before timing: launching XF
+before timing XF: identical to B
+after timing: launching B
+after timing B: identical to B
+after timing: launching E
+after timing E: identical to B
+after timing: launching R
+after timing R: identical to B
+after timing: launching H
+after timing H: identical to B
+after timing: launching W
+after timing W: identical to B
+after timing: launching T
+after timing T: identical to B
+after timing: launching X
+after timing X: identical to B
+after timing: launching XF
+after timing XF: identical to B

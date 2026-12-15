@@ -1,0 +1,35 @@
+name One default (.acquire.cta) test_wait whose true answer branches past a spin on another word (@q bra.uni), then a load of the word another warp stored before its arrive completing the phase: the answer true and the load reading the old value (T502 ARM 2, the spin gate)
+records T502 ARM 2 (<hw-outputs>/b4/T502/test-c.cu, out-test-c-129.txt, test-c-129.sass; test.cu, test-b.cu); hardware/index/query-gates.md:13, :16; hardware/index/compiler.md:36; ledger ra4 (orders.md:64)
+status HW+ · B only (T502 test-c under ptxas 12.9: 1 stale of 224,791 true answers, 0 of 224,821 in its repeat; 0 in about 1.35 million other true answers under 13.3 and 12.9; ptxas hoists the load above the branch to right after the query in every sm_90/sm_103 build)
+note T502's consumer (lane 0 of warp 1, one trial per CTA after a log-spread delay): mbarrier.test_wait.parity.shared.b64 q; @q bra.uni to the load; else spin with ld.relaxed.gpu on a global flag until nonzero; then ld.shared x and selp of q, in one asm block; the producer (lane 0 of warp 0) stores x = 1, then mbarrier.arrive.shared.b64 (default .release.cta), the count-one barrier's only arrival, and 4,096 cycles later st.relaxed.gpu flag = 1, ending the spin. Outcome: the query true and the load 0 (out = 1, val = 0).
+note Simplifications: one CTA (the record's 1,184 per launch); the delays dropped; the answer and the load stored to global words; test-c's per-thread addresses (its ARM 5 calibration) not used in ARM 2; guarded bra.uni spelled bra under single-lane dispatch (bra-uni cut, S:26346-26347, decided.md:11).
+note Expectation allowed: a machine showed the stale load after a true answer (as compiled: the load hoisted above the branch); a single query outside a retry loop orders nothing (Sound, December 7) and ra4 is refuted as compiled.
+expect allowed
+block 64
+decl .global .u32 flag;
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared.b64 [bar], 1;
+  st.shared.u32 [x], 0;
+  barrier.sync 0;
+  st.shared.u32 [x], 1;
+  mbarrier.arrive.shared.b64 %rd1, [bar];
+  st.relaxed.gpu.global.u32 [flag], 1;
+thread 0 32
+  barrier.sync 0;
+  mbarrier.test_wait.parity.shared.b64 %p1, [bar], 0;
+  @%p1 bra LD;
+  SP:
+  ld.relaxed.gpu.global.u32 %r3, [flag];
+  setp.eq.u32 %p2, %r3, 0;
+  @%p2 bra SP;
+  LD:
+  ld.shared.u32 %r1, [x];
+  selp.u32 %r2, 1, 0, %p1;
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+final out = 1
+final val = 0

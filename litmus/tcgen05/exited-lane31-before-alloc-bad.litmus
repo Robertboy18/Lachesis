@@ -1,0 +1,18 @@
+name .sync.aligned active-warp rule: a peer lane exiting before tcgen05.alloc makes the warp's allocation undefined
+records PTX S:41563-41569 (tcgen05.alloc .aligned: all threads in the warp must execute the same instruction; behavior is undefined if all threads in the warp do not use the same values of nCols, or if any thread in the warp has exited)
+status PTX
+note Wrong reading it separates: treat exited lanes as satisfying .sync.aligned as non-aligned bar.sync does. Found (X1).
+note Simplification: in block 32 only thread 0 0 and thread 0 31 are listed (unlisted lanes 1-30 run no thread, Tools/Runner.lean's format doc), cutting the 32-thread search to 2 threads while keeping lane 31's placement in warp 0. Lane 31 exits at entry, listed with its exit; the model judges the warp's tcgen05.alloc a hang (D-EX, bad [hang]), where PTX's behavior is undefined. Because only lane 0 runs the allocation body (needing no partial-mask shfl.sync, which D-WARP refuses), tcgen05.dealloc's taddr is uniform (clean without thread 0 31) and the exited lane is the only fault.
+expect bad
+block 32
+decl .global .u32 out;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  ld.shared.u32 %r0, [taddr];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  mov.u32 %r2, 1;
+  st.global.u32 [out], %r2;
+thread 0 31
+  exit;
+final out = 1

@@ -1,0 +1,12 @@
+name Giving up the allocation permit before any tcgen05.alloc makes even the first 32-column tcgen05.alloc illegal
+records PTX S:41509-41512 ("it is illegal for a CTA to perform tcgen05.alloc after any of its constituent threads execute tcgen05.relinquish_alloc_permit")
+status PTX undefined
+note Separates a wrong reading where relinquish_alloc_permit is a no-op when no allocation has yet been made, instead of setting TmemState.cap := 0 so any nCols in [32, 512] (k >= 1) fails Upd.eval (.alloc b k).
+expect bad
+block 1
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  ld.shared.u32 %r0, [taddr];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;

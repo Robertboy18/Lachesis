@@ -1,0 +1,14 @@
+name A one-shot relaxed query of a fresh count-1 barrier never answered true from its own thread's later native arrive on that barrier
+records T429; hardware/index/queries.md:8
+status HW0 cal., provisional · B only (0 early true of 29.1M trials across relaxed, default and cluster-window arrives; empty tcgen05.commit calibration 100% early in 9.7M trials)
+note Single thread initializes count-1 bar, issues one relaxed mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 on phase 0, and immediately makes the barrier's sole native mbarrier.arrive.relaxed.cta.shared::cta.b64 before materializing the predicate (1 true, 2 false). Outcome: out = 1 (the query saw its own thread's later native arrive). Simplified: one trial; the record's acquire try_wait loop after the arrive and its flood are dropped.
+expect unseen
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+final out = 1

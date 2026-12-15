@@ -1,0 +1,18 @@
+Sun Dec  6 10:09:03 PM EST 2026
+TRIEDIT1 edited harness T5007/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 29035 MiB, 0 %, 615.71.10
+== T5007/test-b
+SANITY OK
+T5007 cross-cta-storage-attribution-pp: clusters=33 (4 CTAs, 160 KiB dsmem) occ=no error
+F1_RAW_PROXYFENCE (proxy fence)      trials=   33792 bad_tr=       0 bad_words=         0 /   138412032 to=0 -> CTRL PASS (0 bad)
+SM placement: cross_tpc_03=33/33
+C1_RAW_UNWAITED_CAL (no wait [F])    trials=   33792 bad_tr=   33792 bad_words= 138412032 /   138412032 to=0 -> CAL PASS (weak outcome observed)
+Q1_RAW_ACQ_NOFENCE (ctaOf=3,acq)     trials=   33792 bad_tr=       0 bad_words=         0 /   138412032 to=0 -> ORDER HELD (0 bad, calibrated)
+Q1R_RAW_RLX_NOFENCE (ctaOf=3,rlx)    trials=   33792 bad_tr=       0 bad_words=         0 /   138412032 to=0 -> ORDER HELD (0 bad, calibrated)
+C2_WAR_READ1_CAL (wait_group.r 1)    trials=   33792 bad_tr=       0 bad_words=         0 /   138412032 to=0 -> CAL FAIL (window closed: 0 bad)
+Q2_WAR_RLX_NOFENCE (comp_mem,rlx)    trials=   33792 bad_tr=       0 bad_words=         0 /   138412032 to=0 -> INCONCLUSIVE (uncalibrated)
+Q2C_WAR_RELACQ_NOF (cause,cluster)   trials=   33792 bad_tr=       0 bad_words=         0 /   138412032 to=0 -> INCONCLUSIVE (uncalibrated)
+rc=0
+SANITY OK
+Sun Dec  6 10:09:12 PM EST 2026
+6, 29035 MiB, 31 %

@@ -1,0 +1,33 @@
+name A tcgen05.commit arrival on a cluster peer's barrier does not carry its issuer's earlier outstanding global load
+records T236 T186; hardware/index/tcgen05.md:8 (ledger tc4: "not of TMA copies or the issuer's loads", loads HW B; L1042 L1049); PTX S:45128-45150 states no order between the arrive-on and the issuer's earlier instructions
+status HW+ · B
+note T236's arm 3: rank 0 loads x (ld.relaxed.gpu) and then commits (empty, tracking no tcgen05 operation) onto rank 1's count-one barrier, addressed through mapa; rank 1 waits (try_wait.parity.acquire.cluster) and stores 1 to x. The record's 8 loads and .cg flood are one load here.
+note Outcome: rank 0's load returns rank 1's later store (1).
+note Both threads end with the record's closing cluster_sync (barrier.cluster.arrive; barrier.cluster.wait;, non-aligned), so no CTA exits while the commit's arrive into rank 1's barrier is pending or a peer still uses its shared memory (PTX S:1666-1669). Block 1: no thread of a CTA exits without arriving (written for the old model's D53; an exit now arrives nowhere, D-EX).
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 x;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  mov.u32 %r2, 1;
+  st.relaxed.gpu.global.u32 [x], %r2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 1

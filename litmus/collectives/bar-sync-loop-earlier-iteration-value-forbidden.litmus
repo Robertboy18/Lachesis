@@ -1,0 +1,25 @@
+name A CTA barrier in a loop publishes each iteration's store: warp 0 stores the iteration's value between a head bar.sync 0 and a publishing bar.sync 0, warp 1 loads it after the publishing one; the second iteration's load returning the first iteration's value is forbidden
+records T1472 (hardware/b300-2026-12-09/T1472, row bar_q); hardware/index/collectives.md:12 (main, December 9); shape K:d06-triton-ln-bwd-lock:322-339
+status PTX S:26709-26716 (a completed barrier performs the prior accesses of its participants relative to all of them), S:7273-7274; T1472 HW0 cal. (B only: 0 stale in 155,189,248 iterations per row, while the store moved after the publishing barrier was missed in 19-26% of iterations)
+note Simplification: the record's 8,192 iterations, read from a global word, are two counted in a register; of its four warps, warp 0's lane 0 (the storing lane k = 0) and warp 1's lane 0 (the reader); the value stored is the iteration number (from 1), with no epoch; the record zeroes the shared word at launch, here warp 0's store of 0 before the loop, which the first head barrier publishes.
+expect forbidden
+program clean
+block 64
+local .shared .u32 s;
+thread 0 0
+  ENTRY:
+  mov.u32 %r31, %tid.x;
+  setp.lt.u32 %p15, %r31, 32;
+  @%p15 st.shared.u32 [s], 0;
+  mov.u32 %r0, 0;
+  L0:
+  bar.sync 0;
+  add.u32 %r0, %r0, 1;
+  @%p15 st.shared.u32 [s], %r0;
+  bar.sync 0;
+  @!%p15 ld.shared.u32 %r1, [s];
+  setp.lt.u32 %p0, %r0, 2;
+  @%p0 bra L0;
+thread 0 32
+  bra ENTRY;
+reads 1 1 1

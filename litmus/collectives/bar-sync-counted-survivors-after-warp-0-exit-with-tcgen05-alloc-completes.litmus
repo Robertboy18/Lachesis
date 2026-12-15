@@ -1,0 +1,161 @@
+name Even after whole warp 0 exits in a kernel containing tcgen05 allocation text, a barrier counted to the surviving warps (bar.sync 0, 32) completes on B300
+records T1065 (arm 1, Q4); hardware/index/collectives-exit.md:7 (DSS3363, DSS3377, DSS3397, U-credit); context: T1043 T1056 T1064 (counted bar.sync 1, 224 completes), T1060 (cta_group::2 text)
+status HW+ · B (driver 615.71.10; T1065 arm 1: COMPLETED, 8 of 8 CTAs passed, in each informative run under ptxas 13.3 and 12.9, while arm 0's omitted-count bar.sync 0 was held)
+note Block 64: warp 1 holds unused tcgen05.alloc / dealloc / relinquish_alloc_permit behind a zero flag; both warps meet at bar.sync 0, then whole warp 0 exits while warp 1 executes counted bar.sync 0, 32 and stores y = 1. Unlike omitted-count bar.sync 0 (NVIDIA bug 7083258), the counted barrier completes cleanly.
+note Simplifications of T1065 test.cu:35-58: the record runs eight warps per CTA in two-CTA clusters (count 224 = seven surviving warps) and passes doalloc as a kernel parameter; here one CTA of two warps (count 32 = the surviving warp) and doalloc read by lane 32 and broadcast with shfl.sync; the record's unexecuted alloc path also holds tcgen05.fence::before_thread_sync and after_thread_sync, dropped.
+expect allowed
+block 64
+decl .global .u32 doalloc;
+decl .global .u32 y;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  bra FIRST;
+  AFTER0:
+  exit;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 32
+  WARP1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p2, %r31, 32;
+  mov.u32 %r1, 0;
+  @%p2 ld.global.u32 %r1, [doalloc];
+  shfl.sync.idx.b32 %r1, %r1, 0, 31, 0xffffffff;
+  setp.ne.u32 %p1, %r1, 0;
+  @!%p1 bra FIRST;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 32;
+  ld.shared.u32 %r2, [slot];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r2, 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  FIRST:
+  bar.sync 0;
+  setp.lt.u32 %p14, %r31, 32;
+  @%p14 bra AFTER0;
+  bar.sync 0, 32;
+  @%p2 st.global.u32 [y], 1;
+thread 0 33
+  bra WARP1;
+thread 0 34
+  bra WARP1;
+thread 0 35
+  bra WARP1;
+thread 0 36
+  bra WARP1;
+thread 0 37
+  bra WARP1;
+thread 0 38
+  bra WARP1;
+thread 0 39
+  bra WARP1;
+thread 0 40
+  bra WARP1;
+thread 0 41
+  bra WARP1;
+thread 0 42
+  bra WARP1;
+thread 0 43
+  bra WARP1;
+thread 0 44
+  bra WARP1;
+thread 0 45
+  bra WARP1;
+thread 0 46
+  bra WARP1;
+thread 0 47
+  bra WARP1;
+thread 0 48
+  bra WARP1;
+thread 0 49
+  bra WARP1;
+thread 0 50
+  bra WARP1;
+thread 0 51
+  bra WARP1;
+thread 0 52
+  bra WARP1;
+thread 0 53
+  bra WARP1;
+thread 0 54
+  bra WARP1;
+thread 0 55
+  bra WARP1;
+thread 0 56
+  bra WARP1;
+thread 0 57
+  bra WARP1;
+thread 0 58
+  bra WARP1;
+thread 0 59
+  bra WARP1;
+thread 0 60
+  bra WARP1;
+thread 0 61
+  bra WARP1;
+thread 0 62
+  bra WARP1;
+thread 0 63
+  bra WARP1;
+reads 32 0
+final y = 1

@@ -1,0 +1,9 @@
+format=f16 enable_input_d=0 case=calibration cells=4096 samples_per_element=16384 multiple=64 invalid=0
+format=f16 enable_input_d=0 case=fixed cells=4096 samples_per_element=16384 multiple=0 invalid=0 open_cells=3840 open_multiple=0 same_cta=0 same_launch=0
+format=f16 enable_input_d=1 case=calibration cells=4096 samples_per_element=16384 multiple=64 invalid=0
+format=f16 enable_input_d=1 case=fixed cells=4096 samples_per_element=16384 multiple=0 invalid=0 open_cells=3920 open_multiple=0 same_cta=0 same_launch=0
+format=bf16 enable_input_d=0 case=calibration cells=4096 samples_per_element=16384 multiple=64 invalid=0
+format=bf16 enable_input_d=0 case=fixed cells=4096 samples_per_element=16384 multiple=0 invalid=0 open_cells=3840 open_multiple=0 same_cta=0 same_launch=0
+format=bf16 enable_input_d=1 case=calibration cells=4096 samples_per_element=16384 multiple=64 invalid=0
+format=bf16 enable_input_d=1 case=fixed cells=4096 samples_per_element=16384 multiple=0 invalid=0 open_cells=3920 open_multiple=0 same_cta=0 same_launch=0
+result=SUPPORTS one word per element in this backend

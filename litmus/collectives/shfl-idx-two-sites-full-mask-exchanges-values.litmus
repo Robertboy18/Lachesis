@@ -1,0 +1,26 @@
+name Lanes 0 and 1 run shfl.sync.idx.b32 with full membermask 0xffffffff at two distinct sites: the round completes and exchanges values with p = 1
+records T101; hardware/index/collectives.md:6; L058 L508; PTX S:17324-17326, S:17363-17388
+status HW+ · B (T101 variant 1: 151,552 split encounters across two non-inlined sites, 0 of 4,849,664 lane results wrong)
+note T101 variant 1 splits one warp across two shfl.sync.idx.b32 instruction sites with membermask 0xffffffff. Here two launched lanes (block 2; lanes 2-31 absent) execute two distinct sites, each sourcing the other lane; each stores its received value and predicate.
+expect allowed
+block 2
+decl .global .u32 d0;
+decl .global .u32 p0;
+decl .global .u32 d1;
+decl .global .u32 p1;
+thread 0 0
+  mov.u32 %r1, 0x10;
+  shfl.sync.idx.b32 %r2|%p1, %r1, 1, 0x1f, 0xffffffff;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [d0], %r2;
+  st.global.u32 [p0], %r3;
+thread 0 1
+  mov.u32 %r1, 0x20;
+  shfl.sync.idx.b32 %r2|%p1, %r1, 0, 0x1f, 0xffffffff;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [d1], %r2;
+  st.global.u32 [p1], %r3;
+final d0 = 0x20
+final p0 = 1
+final d1 = 0x10
+final p1 = 1

@@ -1,0 +1,251 @@
+// TRIHWX8 (T1473): a two-stage mbarrier pipeline over a runtime-bounded loop, the shape of K:c70-blackwell-gemm:715-791
+// (producer: wait EMPTY[s] by parity, arrive.expect_tx on FULL[s], the stage's bulk copies) and :1455-1646 (consumer:
+// wait FULL[s] by parity, use the stage, tcgen05.commit to EMPTY[s]). 64 threads: before the loop every thread writes
+// part of this launch's source table (16 bytes per iteration, every word v_k = epoch * T + k + 1), fences it for the
+// async proxy, and meets bar.sync 0; then warp 0's lane 0 produces, warp 1's lane 0 consumes, and the other lanes
+// exit. Iteration k uses stage s = k & 1 in phase ph = (k >> 1) & 1 of its FULL[s] and EMPTY[s] (count 1 each):
+// the producer waits EMPTY[s] with parity ph ^ 1 (a fresh barrier's parity-1 wait passes), fills DATA[s] with v_k
+// and signals FULL[s]; the consumer waits FULL[s] with parity ph, loads DATA[s] (counting it stale: below v_k, the
+// stage's previous use or the launch's 0; fresh; or newer: above v_k, the stage's next use), and arrives on EMPTY[s].
+// ARM=0: the producer's st.shared then mbarrier.arrive.release.cta on FULL[s]. ARM=1: mbarrier.arrive.expect_tx of 16
+// bytes on FULL[s] then cp.async.bulk of the table's entry into DATA[s] completing on FULL[s]; the consumer orders its
+// generic load before the refill with fence.proxy.async.shared::cta before its EMPTY arrive (S:7051-7053, S:20837-20839:
+// a generic access and an async-proxy access to one location need a proxy fence). MODE=0 is the question. Calibrations, each keeping one arrival per phase:
+// MODE=1 (ARM=0): the producer arrives on FULL[s] first, spins D cycles, then stores; MODE=1 (ARM=1): the copy completes
+// on a separate SINK[s] (the producer waits it before reusing the stage and before exit) while FULL[s] gets a plain
+// arrive; MODE=2: the consumer arrives on EMPTY[s] first (ARM=1: behind its proxy fence, the block moved whole), spins D cycles,
+// then loads (newer values); MODE=3: the
+// consumer loads before its FULL wait (a read-after-write calibration only when the producer lags: with PD > 0);
+// MODE=4, MODE=2's twin with the EMPTY arrive in place (not matched in delay: the spin precedes the load): the consumer spins D cycles after its FULL wait, then loads, then arrives on EMPTY[s]
+// (ARM=1: behind its proxy fence).
+// PD > 0: after its EMPTY wait the producer spins PD cycles before filling the stage. Result per CTA:
+// [stale, fresh, newer, ARM].
+.version 8.8
+.target TARGET
+.address_size 64
+
+.global .align 4 .b32 gepoch[512];
+.global .align 4 .u32 gtrips = TRIALS;
+.global .align 16 .b32 gsrc[4194304];
+
+.visible .entry probe(.param .u64 out, .param .u64 payload)
+.reqntid 64
+{
+    .reg .pred prod, cons, again, cmp, ok;
+    .reg .b32 tid, lane, warp, cta, k, n, v, base, epoch, r, f, nstale, nfresh, nnewer, next, zero, s, ph, php;
+    .reg .b32 sdat, sfull, sempty, ssink, data, full, empty, sink, i;
+    .reg .b64 a, ge, res, start, now, d, gt, gs, src, tok;
+    .shared .align 4 .b32 sbase;
+    .shared .align 128 .b32 sd[64];
+    .shared .align 8 .b64 sbar[6];
+
+    mov.u32 tid, %tid.x;
+    and.b32 lane, tid, 31;
+    shr.u32 warp, tid, 5;
+    mov.u32 cta, %ctaid.x;
+    setp.eq.u32 prod, tid, 0;
+    setp.eq.u32 cons, tid, 32;
+    mov.u64 ge, gepoch;
+    mul.wide.u32 a, cta, 4;
+    add.u64 ge, ge, a;
+    mov.u64 gt, gtrips;
+    ld.volatile.global.u32 n, [gt];
+    mov.u32 sdat, sd;
+    mov.u32 sfull, sbar;
+    add.u32 sempty, sfull, 16;
+    add.u32 ssink, sfull, 32;
+    mov.u32 zero, 0;
+    @prod ld.global.u32 epoch, [ge];
+    @prod st.shared.u32 [sbase], epoch;
+    @prod st.shared.u32 [sd], zero;
+    @prod st.shared.u32 [sd+128], zero;
+    @prod mbarrier.init.shared::cta.b64 [sbar], 1;
+    @prod mbarrier.init.shared::cta.b64 [sbar+8], 1;
+    @prod mbarrier.init.shared::cta.b64 [sbar+16], 1;
+    @prod mbarrier.init.shared::cta.b64 [sbar+24], 1;
+    @prod mbarrier.init.shared::cta.b64 [sbar+32], 1;
+    @prod mbarrier.init.shared::cta.b64 [sbar+40], 1;
+    @prod fence.mbarrier_init.release.cluster;
+    @prod fence.proxy.async.shared::cta;
+    bar.sync 0;
+    ld.shared.u32 epoch, [sbase];
+    mul.lo.u32 base, epoch, n;
+    // this launch's source table: entry k of this CTA holds v_k in all four words
+    mov.u64 gs, gsrc;
+    mul.wide.u32 a, cta, n;
+    shl.b64 a, a, 4;
+    add.u64 gs, gs, a;
+    mov.u32 i, tid;
+fill:
+    add.u32 v, base, i;
+    add.u32 v, v, 1;
+    mul.wide.u32 a, i, 16;
+    add.u64 src, gs, a;
+    st.global.v4.u32 [src], {v, v, v, v};
+    add.u32 i, i, 64;
+    setp.lt.u32 again, i, n;
+    @again bra fill;
+    fence.proxy.async.global;
+    bar.sync 0;
+    setp.ne.u32 cmp, lane, 0;
+    @cmp bra done;
+    mov.u32 k, 0;
+    mov.u32 nstale, 0;
+    mov.u32 nfresh, 0;
+    mov.u32 nnewer, 0;
+    mov.u32 r, 0;
+    @cons bra consumer;
+    fence.proxy.async.global;
+producer:
+    .pragma "nounroll";
+    add.u32 v, base, k;
+    add.u32 v, v, 1;
+    and.b32 s, k, 1;
+    shr.u32 ph, k, 1;
+    and.b32 ph, ph, 1;
+    xor.b32 php, ph, 1;
+    shl.b32 f, s, 7;
+    add.u32 data, sdat, f;
+    shl.b32 f, s, 3;
+    add.u32 full, sfull, f;
+    add.u32 empty, sempty, f;
+    add.u32 sink, ssink, f;
+pwait:
+    mbarrier.try_wait.parity.shared::cta.b64 ok, [empty], php;
+    @!ok bra pwait;
+#if PD > 0
+    mov.u64 start, %clock64;
+pdspin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, PD;
+    @again bra pdspin;
+#endif
+#if ARM == 0
+#if MODE == 1
+    mbarrier.arrive.release.cta.shared::cta.b64 tok, [full];
+    mov.u64 start, %clock64;
+pspin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, D;
+    @again bra pspin;
+    st.shared.u32 [data], v;
+#else
+    st.shared.u32 [data], v;
+    mbarrier.arrive.release.cta.shared::cta.b64 tok, [full];
+#endif
+#else
+    mul.wide.u32 a, k, 16;
+    add.u64 src, gs, a;
+#if MODE == 1
+swait:
+    mbarrier.try_wait.parity.shared::cta.b64 ok, [sink], php;
+    @!ok bra swait;
+    mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 tok, [sink], 16;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [data], [src], 16, [sink];
+    mbarrier.arrive.release.cta.shared::cta.b64 tok, [full];
+#else
+    mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 tok, [full], 16;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [data], [src], 16, [full];
+#endif
+#endif
+    add.u32 k, k, 1;
+    setp.lt.u32 again, k, n;
+    @again bra producer;
+#if ARM == 1 && MODE == 1
+    // the last use of each stage: its copy must complete before the CTA exits
+    and.b32 s, k, 1;
+    shr.u32 ph, k, 1;
+    and.b32 ph, ph, 1;
+    xor.b32 php, ph, 1;
+    shl.b32 f, s, 3;
+    add.u32 sink, ssink, f;
+lwait0:
+    mbarrier.try_wait.parity.shared::cta.b64 ok, [sink], php;
+    @!ok bra lwait0;
+    add.u32 k, k, 1;
+    and.b32 s, k, 1;
+    shr.u32 ph, k, 1;
+    and.b32 ph, ph, 1;
+    xor.b32 php, ph, 1;
+    shl.b32 f, s, 3;
+    add.u32 sink, ssink, f;
+lwait1:
+    mbarrier.try_wait.parity.shared::cta.b64 ok, [sink], php;
+    @!ok bra lwait1;
+#endif
+    bra done;
+consumer:
+    .pragma "nounroll";
+    add.u32 v, base, k;
+    add.u32 v, v, 1;
+    and.b32 s, k, 1;
+    shr.u32 ph, k, 1;
+    and.b32 ph, ph, 1;
+    shl.b32 f, s, 7;
+    add.u32 data, sdat, f;
+    shl.b32 f, s, 3;
+    add.u32 full, sfull, f;
+    add.u32 empty, sempty, f;
+#if MODE == 3
+    ld.shared.u32 r, [data];
+#endif
+cwait:
+    mbarrier.try_wait.parity.shared::cta.b64 ok, [full], ph;
+    @!ok bra cwait;
+#if MODE == 2
+#if ARM == 1
+    fence.proxy.async.shared::cta;
+#endif
+    mbarrier.arrive.release.cta.shared::cta.b64 tok, [empty];
+    mov.u64 start, %clock64;
+cspin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, D;
+    @again bra cspin;
+    ld.shared.u32 r, [data];
+#elif MODE == 4
+    mov.u64 start, %clock64;
+cqspin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, D;
+    @again bra cqspin;
+    ld.shared.u32 r, [data];
+#elif MODE != 3
+    ld.shared.u32 r, [data];
+#endif
+    setp.lt.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nstale, nstale, f;
+    setp.eq.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nfresh, nfresh, f;
+    setp.gt.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nnewer, nnewer, f;
+#if MODE != 2
+#if ARM == 1
+    fence.proxy.async.shared::cta;
+#endif
+    mbarrier.arrive.release.cta.shared::cta.b64 tok, [empty];
+#endif
+    add.u32 k, k, 1;
+    setp.lt.u32 again, k, n;
+    @again bra consumer;
+    ld.param.u64 res, [out];
+    cvta.to.global.u64 res, res;
+    mul.wide.u32 a, cta, 16;
+    add.u64 res, res, a;
+    add.u32 next, epoch, 1;
+    st.global.u32 [ge], next;
+    st.global.u32 [res+4], nfresh;
+    st.global.u32 [res+8], nnewer;
+    mov.u32 f, ARM;
+    st.global.u32 [res+12], f;
+    st.global.u32 [res], nstale;
+done:
+    ret;
+}

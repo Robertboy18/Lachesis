@@ -1,0 +1,80 @@
+name A single CTA allocating all 512 columns, relinquishing the permit, with no Tensor Memory access and no dealloc, faults at its exit
+records T431; hardware/index/tcgen05-dealloc.md:7 (D335's silent retirement cleanup refuted); PTX S:41464-41465, S:41509-41512 (relinquishing the permit does not free the allocation)
+status HW+ · B (CUDA error 721 at the first exit-holding launch, every ptxas 12.9, 13.0-13.3)
+note One uniform warp (lane 0 here) allocates 512 columns, relinquishes the allocation permit and exits; the record's 16 clean deallocating launches before it are dropped.
+note Expectation bad. Outcome: the base read (0).
+note PTX basis of bad: the dealloc-before-exit rule (S:41464-41465); relinquish_alloc_permit only gives up the right to allocate (S:41509-41512), it frees nothing.
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+expect bad
+block 32
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 512;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  @%p15 ld.shared.u32 %r0, [taddr];
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+reads 0 0

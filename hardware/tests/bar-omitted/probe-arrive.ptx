@@ -1,0 +1,16 @@
+// T1509 compile-only: barrier.arrive and bar.arrive with the count omitted, which PTX says needs one ("Note that a
+// non-zero thread count is required for barrier{.cta}.arrive", S:26694-26695).
+.version 8.8
+.target sm_103a
+.address_size 64
+
+.visible .entry arrive_omit() .reqntid 64
+{
+    barrier.arrive 1;
+    ret;
+}
+.visible .entry arrive_omit_bar() .reqntid 64
+{
+    bar.arrive 1;
+    ret;
+}

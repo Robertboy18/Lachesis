@@ -1,0 +1,27 @@
+20c20
+< UISETP.NE.U32.AND
+---
+> ISETP.NE.U32.AND
+28c28
+< BRA.U
+---
+> @P2 BRA
+108c108
+< BRA.U
+---
+> @P2 BRA
+143a144
+> NOP
+157a159
+> @!P2 NOP
+160c162
+< BRA.U
+---
+> @P2 BRA
+496a499,504
+> NOP
+> NOP
+> NOP
+> NOP
+> NOP
+> NOP

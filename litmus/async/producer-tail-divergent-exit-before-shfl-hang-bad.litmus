@@ -1,0 +1,27 @@
+name Producer tail exit bad neighbour: one producer lane exits early before a full-mask warp shuffle/elect at the tail (D-EX)
+records PTX S:17324-17330, S:28691-28692; D-EX (approved: an exit releases nothing at any barrier or shuffle; cf. K:c77-bwd-sum-odo.tail-exit)
+status D-EX (bad neighbour of async/producer-tail-exit-without-empty-drain-clean)
+note Kernel-edits-drop proving pair (family 1b, bad neighbour): two producer warp lanes (thread 0 0 and thread 0 1) run the producer tail, except lane 1 (%tid.x == 1) exits early before full-mask elect.sync %r5|%p5, 0xffffffff and shfl.sync. Under D-EX an exited lane never arrives at a warp collective, so producer lane 0 hangs.
+expect bad
+block 32
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 full0;
+local .shared .align 8 .b64 full1;
+local .shared .align 16 .u32 stage0[4];
+thread 0 0
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [full0], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [full1], 1;
+  bar.sync 0;
+  @%p15 mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full0], 16;
+  @%p15 cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage0], [src], 16, [full0];
+  @!%p15 exit;
+  shfl.sync.idx.b32 %r6, %r31, 0, 31, 0xffffffff;
+  elect.sync %r5|%p5, 0xffffffff;
+  @%p5 mbarrier.arrive.expect_tx.shared::cta.b64 %rd1, [full1], 16;
+  exit;
+thread 0 1
+  bra START;
+values 0 1

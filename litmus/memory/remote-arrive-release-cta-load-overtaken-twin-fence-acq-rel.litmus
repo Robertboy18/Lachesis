@@ -1,0 +1,29 @@
+name Two-CTA cluster: a relaxed .gpu load, then a remote arrive.release.cta; the peer's store after its acquire.cta wait reaches the earlier load; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T116 T118 (the class of T042c); hardware/index/release-acquire.md:7; L885 L910; T1466 (20261103b/T118 test.cu v1 stress 1 (skew 0 and 256))
+status HW+ · B: v1 stress 1 skew   0 default arrive (.release.cta) / default wait (.acquire.cta)    trials 12124160  old 12116194  LB(new) 7966  writer-timeouts 0  load-left-after-signal: mean 97 cyc, >1000 0, >2000 0, max 191 ;; v1 stress 1 skew 256 default arrive (.release.cta) / default wait (.acquire.cta)    trials 12124160  old 12109964  LB(new) 14196  writer-timeouts 0  load-left-after-signal: mean 97 cyc, >1000 0, >2000 0, max 193 (T1466: 20261103b/T118 test.cu v1 stress 1 (skew 0 and 256), rerun with the edit, ptxas 13.3, sm_103a); calibration 20261103b/T118 test.cu v0 stress 1 (relaxed.cluster arrive / relaxed.cluster wait): v0 stress 1 skew   0 relaxed.cluster arrive / relaxed.cluster wait                  trials 12124160  old 12117097  LB(new) 7063  writer-timeouts 0  load-left-after-signal: mean 117 cyc, >1000 0, >2000 0, max 214 ;; v0 stress 1 skew 256 relaxed.cluster arrive / relaxed.cluster wait                  trials 12124160  old 12111287  LB(new) 12873  writer-timeouts 0  load-left-after-signal: mean 117 cyc, >1000 0, >2000 0, max 213
+note Original status (remote-arrive-release-cta-load-overtaken.litmus): HW+ · B H (a bare remote arrive, .release.cta or relaxed)
+note Rank 1 initializes its barrier. T116's and T118's exact spellings are not kept; the index line gives the class. The wait loop is shaped exiting at its first answer.
+note Twin of memory/remote-arrive-release-cta-load-overtaken.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (20261103b/T118 test.cu v1 stress 1 (skew 0 and 256): v1 stress 1 skew   0 default arrive (.release.cta) / default wait (.acquire.cta)    trials 12124160  old 12116194  LB(new) 7966  writer-timeouts 0  load-left-after-signal: mean 97 cyc, >1000 0, >2000 0, max 191 ;; v1 stress 1 skew 256 default arrive (.release.cta) / default wait (.acquire.cta)    trials 12124160  old 12109964  LB(new) 14196  writer-timeouts 0  load-left-after-signal: mean 97 cyc, >1000 0, >2000 0, max 193). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 2
+cluster 2
+local .shared .b64 bar;
+decl .global .u32 x;
+thread 0 0
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  mov.u32 %r6, bar;
+  mapa.shared::cluster.u32 %r7, %r6, 1;
+  mbarrier.arrive.release.cta.shared::cluster.b64 _, [%r7];
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  st.relaxed.gpu.global.u32 [x], 1;
+reads 0 1

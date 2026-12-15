@@ -1,0 +1,13 @@
+name One thread allocates 64 columns three times and frees none: the third grant lies at a base the program names nowhere, and the program leaks
+records PTX S:41464-41465 (all allocated Tensor Memory must be deallocated before the kernel exits)
+status PTX
+note Moved from Tests/Tmem.lean (alloc_three_leak): its search takes about 18 s since a grant covers its cells (Env.span), past the 2 s a Lean test may take. Wrong reading separated: the search's bases limited to the addresses the program names (the third grant at column 128 or above would then have no run).
+expect bad
+block 1
+local .shared .align 4 .b32 a;
+local .shared .align 4 .b32 b;
+local .shared .align 4 .b32 c;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 64;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [b], 64;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [c], 64;

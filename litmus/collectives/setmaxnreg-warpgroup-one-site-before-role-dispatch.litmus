@@ -1,0 +1,31 @@
+name Two warps of one warpgroup lower their registers with one setmaxnreg.dec 48 before the role dispatch, then synchronize through bar.sync
+records PTX S:46453-46457, S:46477-46484; Dao-AILab/flash-attention#3216 (its fix), NVIDIA/cutlass#3798 (its fix), triton-lang/triton#12169
+status PTX clean: every warp of the warpgroup executes the same setmaxnreg instruction under a condition each evaluates identically (none), and the store reaches the load through bar.sync 0 (S:26702-26706)
+note Twin of collectives/setmaxnreg-warpgroup-role-local-sites-same-count (Dao-AILab/flash-attention#3216): the same program with the two role-local setmaxnreg.dec 48 replaced by one before the dispatch on the warp index, as the reports' fixes place it (registers lowered once per warpgroup, counts unchanged). Twin of collectives/setmaxnreg-warpgroup-role-local-sites-different-counts (NVIDIA/cutlass#3798, MLA schedule) too: there warp 12's setmaxnreg.dec 48 moves before the dispatch and warp 13's setmaxnreg.dec 24 goes, the report's fix raising the Empty role to the warpgroup's one count.
+expect allowed
+program clean
+block 512
+directive .maxnreg 128
+decl .global .u32 out;
+local .shared .align 4 .u32 x;
+thread 0 384
+  START:
+  mov.u32 %r31, %tid.x;
+  shr.u32 %r30, %r31, 5;
+  setp.eq.u32 %p15, %r30, 12;
+  setmaxnreg.dec.sync.aligned.u32 48;
+  @!%p15 bra EPILOGUE;
+  mov.u32 %r1, 42;
+  st.shared.u32 [x], %r1;
+  bra JOIN;
+  EPILOGUE:
+  JOIN:
+  bar.sync 0;
+  @%p15 exit;
+  ld.shared.u32 %r2, [x];
+  st.global.u32 [out], %r2;
+  exit;
+thread 0 416
+  bra START;
+final out = 42
+values 0 42

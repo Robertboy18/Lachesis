@@ -1,0 +1,25 @@
+name A CTA's Tensor Memory across its own tcgen05.dealloc and a re-alloc of the same 512 columns keeps with the GPU otherwise idle, one lane: the re-allocated cell reads the earlier 7
+records T1152 T1154 T1195; hardware/index/tcgen05-dealloc.md:12 (L2185 DSS3555 DSS3621); PTX S:41445-41456, S:38648-38659 (nothing about a new allocation's contents)
+status HW0 cal. (tenant idle) · B (0 of 39.7G cells differed with the other tenant idle, T1152, T1154: the value was kept)
+note One-lane reduction of dealloc-realloc-same-columns-kept (its 32 lanes exceed the checker's search), the twin of dealloc-realloc-same-columns-lost-one-lane: lane 0 alone allocates 512 columns, stores 7 to column 0, waits ::st, deallocates, allocates 512 columns again, loads column 0 and frees the allocation.
+note Outcome: the read-back, stored to out, is the earlier 7.
+expect allowed
+block 1
+decl .global .u32 out = 2;
+local .shared .align 4 .b32 s0;
+local .shared .align 4 .b32 s1;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [s0], 512;
+  mov.u32 %r0, 0;
+  mov.u32 %r3, 7;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [s1], 512;
+  mov.u32 %r1, 0;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r1];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r1, 512;
+values 0 2 7
+final out = 7

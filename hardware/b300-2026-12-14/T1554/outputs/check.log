@@ -1,0 +1,18 @@
+== check abs-q128-k2-h1-b1-s0
+g0_guard_lse=0 g0_guard_o=0 g0_inputs_kept=1 g1_diff_lse=0 g1_diff_o=0 g1_guard_lse=0 g1_guard_o=0 g1_inputs_kept=1 run_status=0 o_unwritten=0 o_violations=0 o_undecided=0 o_ratio_max=0.997049 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_ratio_max=1.53424e-05 
+== check floor-q128-k129-h2-b1-s0
+g0_guard_lse=0 g0_guard_o=0 g0_inputs_kept=1 g1_diff_lse=0 g1_diff_o=0 g1_guard_lse=0 g1_guard_o=0 g1_inputs_kept=1 run_status=0 o_unwritten=0 o_violations=0 o_undecided=0 o_ratio_max=0.646962 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_ratio_max=0.00178634 
+== check lfloor-q128-k129-h2-b1-s0
+g0_guard_lse=0 g0_guard_o=0 g0_inputs_kept=1 g1_diff_lse=0 g1_diff_o=0 g1_guard_lse=0 g1_guard_o=0 g1_inputs_kept=1 run_status=0 o_unwritten=0 o_violations=0 o_undecided=0 o_ratio_max=0 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_ratio_max=0.586143 
+== check okappa-q128-k2-h2-b1-s0
+g0_guard_lse=0 g0_guard_o=0 g0_inputs_kept=1 g1_diff_lse=0 g1_diff_o=0 g1_guard_lse=0 g1_guard_o=0 g1_inputs_kept=1 run_status=0 o_unwritten=0 o_violations=0 o_undecided=0 o_ratio_max=0.274292 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_ratio_max=0.0641984 
+== check lkappa-q128-k1-h2-b1-s0
+g0_guard_lse=0 g0_guard_o=0 g0_inputs_kept=1 g1_diff_lse=0 g1_diff_o=0 g1_guard_lse=0 g1_guard_o=0 g1_inputs_kept=1 run_status=0 o_unwritten=0 o_violations=0 o_undecided=0 o_ratio_max=0 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_ratio_max=0.743563 
+== check len-k8192-p7-q128-k8192-h4-b1-s0
+g0_guard_lse=0 g0_guard_o=0 g0_inputs_kept=1 g1_diff_lse=0 g1_diff_o=0 g1_guard_lse=0 g1_guard_o=0 g1_inputs_kept=1 run_status=0 o_unwritten=0 o_violations=0 o_undecided=0 o_ratio_max=0.327484 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_ratio_max=0.512287 
+== check len-k32768-p7-q128-k32768-h4-b1-s0
+g0_guard_lse=0 g0_guard_o=0 g0_inputs_kept=1 g1_diff_lse=0 g1_diff_o=0 g1_guard_lse=0 g1_guard_o=0 g1_inputs_kept=1 run_status=0 o_unwritten=0 o_violations=0 o_undecided=0 o_ratio_max=0.457323 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_ratio_max=0.557154 
+== check len-k131072-p7-q128-k131072-h4-b1-s0
+g0_guard_lse=0 g0_guard_o=0 g0_inputs_kept=1 g1_diff_lse=0 g1_diff_o=0 g1_guard_lse=0 g1_guard_o=0 g1_inputs_kept=1 run_status=0 o_unwritten=0 o_violations=0 o_undecided=0 o_ratio_max=0.484167 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_ratio_max=0.578573 
+== check len-k1048576-p1-q128-k1048576-h4-b1-s0
+g0_guard_lse=0 g0_guard_o=0 g0_inputs_kept=1 g1_diff_lse=0 g1_diff_o=0 g1_guard_lse=0 g1_guard_o=0 g1_inputs_kept=1 run_status=0 o_unwritten=0 o_violations=0 o_undecided=0 o_ratio_max=0.428506 lse_unwritten=0 lse_violations=0 lse_undecided=0 lse_ratio_max=0.580807 

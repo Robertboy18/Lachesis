@@ -1,0 +1,13 @@
+Sun Dec  6 10:08:51 PM EST 2026
+TRIEDIT1 edited harness T276/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T276/test
+SANITY OK
+arm, (0,0), (0,1), (1,0), (1,1)  [(rank0 saw peer, rank1 saw peer)]
+relaxed, 48418852, 71, 98, 732979
+release-acquire, 32847798, 30619, 110634, 16162949
+fence.sc control, 0, 55, 0, 49151945
+rc=0
+SANITY OK
+Sun Dec  6 10:09:03 PM EST 2026
+3, 2 MiB, 0 %

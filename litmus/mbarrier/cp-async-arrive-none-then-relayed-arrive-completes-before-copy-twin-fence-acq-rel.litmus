@@ -1,0 +1,57 @@
+name Rank 0's producer stores a global source, copies it into shared memory with cp.async.cg (16 bytes), makes no cp.async arrive, then arrives relaxed remotely on rank 1's relay barrier; rank 1 waits on it (relaxed loop) and arrives relaxed remotely on rank 0's count-1 FULL barrier; rank 0's consumer waits on FULL (acquire.cta loop) and reads the copied word: it reads the old value (FULL completed before the copy landed); twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T986 (row CAL); hardware/index/mbarrier-arrives.md:9; ledger mb2; DSC3217, Lachesis; T1466 (T986 test.cu row CAL (and its repeat CAL-2))
+status HW+ · B: CAL trials=60620800 stale=29880860 timeouts=0 launches=400 cuda=no error ;; CAL-2 trials=60620800 stale=29879424 timeouts=0 launches=400 cuda=no error (T1466: T986 test.cu row CAL (and its repeat CAL-2), rerun with the edit, ptxas 13.3, sm_103a)
+note Original status (cp-async-arrive-none-then-relayed-arrive-completes-before-copy.litmus): HW+ (9–58% of trials, the calibration) · B
+note With no cp.async arrive nothing ties FULL to the copy, so the relayed arrive alone completes it. The record's 32 chunks are one, its ack barrier and trial loop are dropped (in the ack's place the producer drains its copy with cp.async.wait_all and every thread joins a closing cluster round, so no copy or remote arrive is in flight at exit), and the consumer's volatile read is a plain ld.shared; the producer and consumer are lane 0 of warps 0 and 1 of rank 0, here two lanes of one warp.
+note Twin of mbarrier/cp-async-arrive-none-then-relayed-arrive-completes-before-copy.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T986 test.cu row CAL (and its repeat CAL-2): CAL trials=60620800 stale=29880860 timeouts=0 launches=400 cuda=no error ;; CAL-2 trials=60620800 stale=29879424 timeouts=0 launches=400 cuda=no error). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 2
+cluster 2
+block 2
+decl .global .align 16 .u32 src[4];
+decl .global .u32 out;
+local .shared .align 16 .u32 d[4];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 relay;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [relay], 1;
+  fence.acq_rel.cluster;
+  st.shared.u32 [d], 0;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, relay;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  st.global.u32 [src], 1;
+  cp.async.cg.shared.global [d], [src], 16;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  cp.async.wait_all;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 0 1
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  W2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra W2;
+  ld.shared.u32 %r3, [d];
+  st.global.u32 [out], %r3;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [relay], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, full;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  W1:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [relay], 0;
+  @!%p1 bra W1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 1 0
+final out = 0

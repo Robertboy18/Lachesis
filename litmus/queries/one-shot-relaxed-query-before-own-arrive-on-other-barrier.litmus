@@ -1,0 +1,33 @@
+name A relaxed query of mbarrier A was never performed after its thread's later native arrive on another barrier B of its CTA
+records T1007, R32 (row 3); hardware/index/queries.md:10; ledger qy8
+status HW0 cal. (reorders of about 256 cycles or more) · B only (0 of 5.92M per row and build in R32, 0 of 2,960,000 per row, mode and repetition under driver 615.71.10 in T1007; the arrive on B issued 256, 1,024 and 4,096 cycles before the query gave 2.5-3.1%, 15% and 65%)
+note R32's row 3, one CTA, three warps: T (warp 0) makes one relaxed test_wait of count-1 A and then a relaxed arrive on count-1 B, its answer ANDed with the arrive's state token so it is consumed only after the arrive (as the record); O (warp 1) waits for B's phase with a default try_wait loop, then makes one default test_wait of A; R (warp 2) makes A's only arrival (default spelling). If T's query is performed before its arrive, q true implies o true; the outcome q true with o false needs T's arrive on B to take effect before T's query reads A. Answers are stored as 1 true, 2 false. Simplified: one trial, no delays or flood.
+expect unseen
+block 96
+decl .global .u32 q;
+decl .global .u32 o;
+local .shared .align 8 .b64 A;
+local .shared .align 8 .b64 B;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [A], 1;
+  mbarrier.init.shared::cta.b64 [B], 1;
+  barrier.sync 1, 96;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [A], 0;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd1, [B];
+  setp.ne.u64 %p3, %rd1, 0xdeadbeefdeadbeef;
+  and.pred %p1, %p1, %p3;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [q], %r1;
+thread 0 32
+  barrier.sync 1, 96;
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [B], 0;
+  @!%p2 bra LB;
+  mbarrier.test_wait.parity.shared::cta.b64 %p4, [A], 0;
+  selp.u32 %r2, 1, 2, %p4;
+  st.global.u32 [o], %r2;
+thread 0 64
+  barrier.sync 1, 96;
+  mbarrier.arrive.shared::cta.b64 _, [A];
+final q = 1
+final o = 2

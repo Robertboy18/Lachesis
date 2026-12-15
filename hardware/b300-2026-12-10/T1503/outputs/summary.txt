@@ -1,0 +1,370 @@
+broken/13.0	lit-ring-kernel-relaxed-full-arrive	5000	5000	0	out+4=1  count 5000
+broken/13.0	lit-ring-kernel-three-rounds-reader-arrives-before-load	5000	5000	0	out+4=3  count 5000
+broken/13.0	lit-ring-kernel-three-rounds-relaxed-empty-arrive	5000	5000	0	out+4=3  count 5000
+broken/13.0	lit-ring-kernel-three-rounds	5000	5000	0	out+4=3  count 5000
+broken/13.0	lit-ring-kernel-two-rounds	5000	5000	0	out+4=1  count 5000
+broken/13.0	twin-ring-relaxed-full-arrive-b1024-n64	20000	20480000	0
+broken/13.0	twin-ring-relaxed-full-arrive-b2-n3	20000	40000	0
+broken/13.0	twin-ring-relaxed-full-arrive-b2-n64	20000	40000	0
+broken/13.0	twin-ring-relaxed-full-arrive-b257-n1000	2000	514000	0
+broken/13.0	twin-ring-relaxed-full-arrive-b33-n64	20000	660000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-b1024-n64	20000	20480000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-b2-n3	20000	40000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-b2-n64	20000	40000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-b257-n1000	2000	514000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-b33-n64	20000	660000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-delay200-b1024-n64	20000	20480000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-delay200-b2-n3	20000	40000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-delay200-b2-n64	20000	40000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-delay200-b257-n1000	2000	514000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-delay200-b33-n64	20000	660000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-delay2000-b1024-n64	20000	20480000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-delay2000-b2-n3	20000	40000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-delay2000-b2-n64	20000	40000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-delay2000-b257-n1000	2000	514000	0
+broken/13.0	twin-ring-three-rounds-reader-arrives-before-load-delay2000-b33-n64	20000	660000	0
+broken/13.0	twin-ring-three-rounds-relaxed-empty-arrive-b1024-n64	20000	20480000	0
+broken/13.0	twin-ring-three-rounds-relaxed-empty-arrive-b2-n3	20000	40000	0
+broken/13.0	twin-ring-three-rounds-relaxed-empty-arrive-b2-n64	20000	40000	0
+broken/13.0	twin-ring-three-rounds-relaxed-empty-arrive-b257-n1000	2000	514000	0
+broken/13.0	twin-ring-three-rounds-relaxed-empty-arrive-b33-n64	20000	660000	0
+broken/13.3	lit-ring-kernel-reader-parity-flipped	-	-	-	HANG after 0 launches (batch of 1 not done in 10.0 s)
+broken/13.3	lit-ring-kernel-relaxed-full-arrive	5000	5000	0	out+4=1  count 5000
+broken/13.3	lit-ring-kernel-three-rounds-reader-arrives-before-load	5000	5000	0	out+4=3  count 5000
+broken/13.3	lit-ring-kernel-three-rounds-relaxed-empty-arrive	5000	5000	0	out+4=3  count 5000
+broken/13.3	lit-ring-kernel-three-rounds	5000	5000	0	out+4=3  count 5000
+broken/13.3	lit-ring-kernel-two-rounds	5000	5000	0	out+4=1  count 5000
+broken/13.3	twin-ring-relaxed-full-arrive-b1024-n64	20000	20480000	0
+broken/13.3	twin-ring-relaxed-full-arrive-b2-n3	20000	40000	0
+broken/13.3	twin-ring-relaxed-full-arrive-b2-n64	20000	40000	0
+broken/13.3	twin-ring-relaxed-full-arrive-b257-n1000	2000	514000	0
+broken/13.3	twin-ring-relaxed-full-arrive-b33-n64	20000	660000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-b1024-n64	20000	20480000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-b2-n3	20000	40000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-b2-n64	20000	40000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-b257-n1000	2000	514000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-b33-n64	20000	660000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay200-b1024-n64	20000	20480000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay200-b2-n3	20000	40000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay200-b2-n64	20000	40000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay200-b257-n1000	2000	514000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay200-b33-n64	20000	660000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay2000-b1024-n64	20000	20480000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay2000-b2-n3	20000	40000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay2000-b2-n64	20000	40000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay2000-b257-n1000	2000	514000	0
+broken/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay2000-b33-n64	20000	660000	0
+broken/13.3	twin-ring-three-rounds-relaxed-empty-arrive-b1024-n64	20000	20480000	0
+broken/13.3	twin-ring-three-rounds-relaxed-empty-arrive-b2-n3	20000	40000	0
+broken/13.3	twin-ring-three-rounds-relaxed-empty-arrive-b2-n64	20000	40000	0
+broken/13.3	twin-ring-three-rounds-relaxed-empty-arrive-b257-n1000	2000	514000	0
+broken/13.3	twin-ring-three-rounds-relaxed-empty-arrive-b33-n64	20000	660000	0
+delayed/13.3	ring-warpdelay2000-b1024-n64	2000	2048000	0
+delayed/13.3	ring-warpdelay2000-b33-n3	2000	66000	0
+delayed/13.3	ring-warpdelay2000-b64-n3	2000	128000	0
+delayed/13.3	ring-warpdelay2000-b64-n64	2000	128000	0
+delayed/13.3	ring-warpdelay20000-b1024-n64	200	204800	0
+delayed/13.3	ring-warpdelay20000-b33-n3	2000	66000	0
+delayed/13.3	ring-warpdelay20000-b64-n3	2000	128000	0
+delayed/13.3	ring-warpdelay20000-b64-n64	2000	128000	0
+delayed/13.3	twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay2000-b1024-n64	2000	2048000	1984000	out=000007e2 count 960512; out=000007e4 count 317664; out=000007e6 count 195872; out=000007e8 count 73632; out=000007ea count 62400; out=000007ec count 60192; out=000007ee count 61952; out=000007f0 count 5312; out=000007f2 count 1280; out=000007f4 count 56032; out=000007f6 count 2080; out=000007f8 count 4768; out=000007fa count 1920; out=000007fc count 128; out=000007fe count 53024; out=00000800 count 2848; out=00000802 count 512; out=00000804 count 928; out=00000806 count 3232; out=00000808 count 2464; out=0000080a count 544; out=0000080c count 32; out=0000080e count 832; out=00000810 count 2368; out=00000812 count 512; out=00000816 count 832; out=00000818 count 2400; out=0000081a count 480; out=0000081e count 37216; out=00000820 count 480; out=00000822 count 32; out=00000824 count 896; out=00000826 count 2400; out=00000828 count 480; out=0000082a count 32; out=0000082c count 896; out=0000082e count 2304; out=00000830 count 288; out=00000832 count 32; out=00000834 count 96; out=00000836 count 32; out=0000083e count 32; out=00000846 count 32; out=0000085c count 64000
+delayed/13.3	twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay2000-b33-n3	2000	66000	2000	out=00000005 count 2000
+delayed/13.3	twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay2000-b64-n3	2000	128000	63968	out=00000005 count 63968
+delayed/13.3	twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay2000-b64-n64	2000	128000	64000	out=0000085a count 96; out=0000085c count 63904
+delayed/13.3	twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay20000-b1024-n64	200	204800	198400	out=000007e2 count 102912; out=000007e4 count 33760; out=000007e6 count 18656; out=000007e8 count 8160; out=000007ea count 6432; out=000007ec count 7200; out=000007ee count 5504; out=000007f0 count 3072; out=000007f2 count 2400; out=000007f4 count 1664; out=000007f6 count 832; out=000007f8 count 864; out=000007fa count 544; out=0000085c count 6400
+delayed/13.3	twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay20000-b33-n3	2000	66000	2000	out=00000005 count 2000
+delayed/13.3	twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay20000-b64-n3	2000	128000	64000	out=00000005 count 64000
+delayed/13.3	twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay20000-b64-n64	2000	128000	64000	out=0000085a count 128; out=0000085c count 63872
+delayed/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay20000-b2-n3	2000	4000	0
+delayed/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay20000-b2-n64	2000	4000	0
+delayed/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay20000-b33-n64	2000	66000	0
+delayed/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay200000-b2-n3	200	400	0
+delayed/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay200000-b2-n64	200	400	0
+delayed/13.3	twin-ring-three-rounds-reader-arrives-before-load-delay200000-b33-n64	200	6600	0
+hang/13.3	lit-ring-kernel-no-barrier-after-init	2000	2000	0	out+4=1  count 2000
+right/13.0	ring-b1024-n0-t0	20000	20480000	0
+right/13.0	ring-b1024-n0-t1	500	512000	0
+right/13.0	ring-b1024-n1-t0	20000	20480000	0
+right/13.0	ring-b1024-n1-t1	500	512000	0
+right/13.0	ring-b1024-n1000-t0	2000	2048000	0
+right/13.0	ring-b1024-n1000-t1	50	51200	0
+right/13.0	ring-b1024-n100000-t0	5	5120	0
+right/13.0	ring-b1024-n2-t0	20000	20480000	0
+right/13.0	ring-b1024-n2-t1	500	512000	0
+right/13.0	ring-b1024-n3-t0	20000	20480000	0
+right/13.0	ring-b1024-n3-t1	500	512000	0
+right/13.0	ring-b1024-n64-t0	20000	20480000	0
+right/13.0	ring-b1024-n64-t1	500	512000	0
+right/13.0	ring-b1024-n7-t0	20000	20480000	0
+right/13.0	ring-b1024-n7-t1	500	512000	0
+right/13.0	ring-b128-n0-t0	20000	2560000	0
+right/13.0	ring-b128-n0-t1	500	64000	0
+right/13.0	ring-b128-n1-t0	20000	2560000	0
+right/13.0	ring-b128-n1-t1	500	64000	0
+right/13.0	ring-b128-n1000-t0	2000	256000	0
+right/13.0	ring-b128-n1000-t1	50	6400	0
+right/13.0	ring-b128-n2-t0	20000	2560000	0
+right/13.0	ring-b128-n2-t1	500	64000	0
+right/13.0	ring-b128-n3-t0	20000	2560000	0
+right/13.0	ring-b128-n3-t1	500	64000	0
+right/13.0	ring-b128-n64-t0	20000	2560000	0
+right/13.0	ring-b128-n64-t1	500	64000	0
+right/13.0	ring-b128-n7-t0	20000	2560000	0
+right/13.0	ring-b128-n7-t1	500	64000	0
+right/13.0	ring-b2-n0-t0	20000	40000	0
+right/13.0	ring-b2-n0-t1	500	1000	0
+right/13.0	ring-b2-n1-t0	20000	40000	0
+right/13.0	ring-b2-n1-t1	500	1000	0
+right/13.0	ring-b2-n1000-t0	2000	4000	0
+right/13.0	ring-b2-n1000-t1	50	100	0
+right/13.0	ring-b2-n100000-t0	5	10	0
+right/13.0	ring-b2-n2-t0	20000	40000	0
+right/13.0	ring-b2-n2-t1	500	1000	0
+right/13.0	ring-b2-n3-t0	20000	40000	0
+right/13.0	ring-b2-n3-t1	500	1000	0
+right/13.0	ring-b2-n64-t0	20000	40000	0
+right/13.0	ring-b2-n64-t1	500	1000	0
+right/13.0	ring-b2-n7-t0	20000	40000	0
+right/13.0	ring-b2-n7-t1	500	1000	0
+right/13.0	ring-b257-n0-t0	20000	5140000	0
+right/13.0	ring-b257-n0-t1	500	128500	0
+right/13.0	ring-b257-n1-t0	20000	5140000	0
+right/13.0	ring-b257-n1-t1	500	128500	0
+right/13.0	ring-b257-n1000-t0	2000	514000	0
+right/13.0	ring-b257-n1000-t1	50	12850	0
+right/13.0	ring-b257-n100000-t0	5	1285	0
+right/13.0	ring-b257-n2-t0	20000	5140000	0
+right/13.0	ring-b257-n2-t1	500	128500	0
+right/13.0	ring-b257-n3-t0	20000	5140000	0
+right/13.0	ring-b257-n3-t1	500	128500	0
+right/13.0	ring-b257-n64-t0	20000	5140000	0
+right/13.0	ring-b257-n64-t1	500	128500	0
+right/13.0	ring-b257-n7-t0	20000	5140000	0
+right/13.0	ring-b257-n7-t1	500	128500	0
+right/13.0	ring-b3-n0-t0	20000	60000	0
+right/13.0	ring-b3-n0-t1	500	1500	0
+right/13.0	ring-b3-n1-t0	20000	60000	0
+right/13.0	ring-b3-n1-t1	500	1500	0
+right/13.0	ring-b3-n1000-t0	2000	6000	0
+right/13.0	ring-b3-n1000-t1	50	150	0
+right/13.0	ring-b3-n2-t0	20000	60000	0
+right/13.0	ring-b3-n2-t1	500	1500	0
+right/13.0	ring-b3-n3-t0	20000	60000	0
+right/13.0	ring-b3-n3-t1	500	1500	0
+right/13.0	ring-b3-n64-t0	20000	60000	0
+right/13.0	ring-b3-n64-t1	500	1500	0
+right/13.0	ring-b3-n7-t0	20000	60000	0
+right/13.0	ring-b3-n7-t1	500	1500	0
+right/13.0	ring-b33-n0-t0	20000	660000	0
+right/13.0	ring-b33-n0-t1	500	16500	0
+right/13.0	ring-b33-n1-t0	20000	660000	0
+right/13.0	ring-b33-n1-t1	500	16500	0
+right/13.0	ring-b33-n1000-t0	2000	66000	0
+right/13.0	ring-b33-n1000-t1	50	1650	0
+right/13.0	ring-b33-n2-t0	20000	660000	0
+right/13.0	ring-b33-n2-t1	500	16500	0
+right/13.0	ring-b33-n3-t0	20000	660000	0
+right/13.0	ring-b33-n3-t1	500	16500	0
+right/13.0	ring-b33-n64-t0	20000	660000	0
+right/13.0	ring-b33-n64-t1	500	16500	0
+right/13.0	ring-b33-n7-t0	20000	660000	0
+right/13.0	ring-b33-n7-t1	500	16500	0
+right/13.2	ring-b1024-n0-t0	20000	20480000	0
+right/13.2	ring-b1024-n0-t1	500	512000	0
+right/13.2	ring-b1024-n1-t0	20000	20480000	0
+right/13.2	ring-b1024-n1-t1	500	512000	0
+right/13.2	ring-b1024-n1000-t0	2000	2048000	0
+right/13.2	ring-b1024-n1000-t1	50	51200	0
+right/13.2	ring-b1024-n100000-t0	5	5120	0
+right/13.2	ring-b1024-n2-t0	20000	20480000	0
+right/13.2	ring-b1024-n2-t1	500	512000	0
+right/13.2	ring-b1024-n3-t0	20000	20480000	0
+right/13.2	ring-b1024-n3-t1	500	512000	0
+right/13.2	ring-b1024-n64-t0	20000	20480000	0
+right/13.2	ring-b1024-n64-t1	500	512000	0
+right/13.2	ring-b1024-n7-t0	20000	20480000	0
+right/13.2	ring-b1024-n7-t1	500	512000	0
+right/13.2	ring-b128-n0-t0	20000	2560000	0
+right/13.2	ring-b128-n0-t1	500	64000	0
+right/13.2	ring-b128-n1-t0	20000	2560000	0
+right/13.2	ring-b128-n1-t1	500	64000	0
+right/13.2	ring-b128-n1000-t0	2000	256000	0
+right/13.2	ring-b128-n1000-t1	50	6400	0
+right/13.2	ring-b128-n2-t0	20000	2560000	0
+right/13.2	ring-b128-n2-t1	500	64000	0
+right/13.2	ring-b128-n3-t0	20000	2560000	0
+right/13.2	ring-b128-n3-t1	500	64000	0
+right/13.2	ring-b128-n64-t0	20000	2560000	0
+right/13.2	ring-b128-n64-t1	500	64000	0
+right/13.2	ring-b128-n7-t0	20000	2560000	0
+right/13.2	ring-b128-n7-t1	500	64000	0
+right/13.2	ring-b2-n0-t0	20000	40000	0
+right/13.2	ring-b2-n0-t1	500	1000	0
+right/13.2	ring-b2-n1-t0	20000	40000	0
+right/13.2	ring-b2-n1-t1	500	1000	0
+right/13.2	ring-b2-n1000-t0	2000	4000	0
+right/13.2	ring-b2-n1000-t1	50	100	0
+right/13.2	ring-b2-n100000-t0	5	10	0
+right/13.2	ring-b2-n2-t0	20000	40000	0
+right/13.2	ring-b2-n2-t1	500	1000	0
+right/13.2	ring-b2-n3-t0	20000	40000	0
+right/13.2	ring-b2-n3-t1	500	1000	0
+right/13.2	ring-b2-n64-t0	20000	40000	0
+right/13.2	ring-b2-n64-t1	500	1000	0
+right/13.2	ring-b2-n7-t0	20000	40000	0
+right/13.2	ring-b2-n7-t1	500	1000	0
+right/13.2	ring-b257-n0-t0	20000	5140000	0
+right/13.2	ring-b257-n0-t1	500	128500	0
+right/13.2	ring-b257-n1-t0	20000	5140000	0
+right/13.2	ring-b257-n1-t1	500	128500	0
+right/13.2	ring-b257-n1000-t0	2000	514000	0
+right/13.2	ring-b257-n1000-t1	50	12850	0
+right/13.2	ring-b257-n100000-t0	5	1285	0
+right/13.2	ring-b257-n2-t0	20000	5140000	0
+right/13.2	ring-b257-n2-t1	500	128500	0
+right/13.2	ring-b257-n3-t0	20000	5140000	0
+right/13.2	ring-b257-n3-t1	500	128500	0
+right/13.2	ring-b257-n64-t0	20000	5140000	0
+right/13.2	ring-b257-n64-t1	500	128500	0
+right/13.2	ring-b257-n7-t0	20000	5140000	0
+right/13.2	ring-b257-n7-t1	500	128500	0
+right/13.2	ring-b3-n0-t0	20000	60000	0
+right/13.2	ring-b3-n0-t1	500	1500	0
+right/13.2	ring-b3-n1-t0	20000	60000	0
+right/13.2	ring-b3-n1-t1	500	1500	0
+right/13.2	ring-b3-n1000-t0	2000	6000	0
+right/13.2	ring-b3-n1000-t1	50	150	0
+right/13.2	ring-b3-n2-t0	20000	60000	0
+right/13.2	ring-b3-n2-t1	500	1500	0
+right/13.2	ring-b3-n3-t0	20000	60000	0
+right/13.2	ring-b3-n3-t1	500	1500	0
+right/13.2	ring-b3-n64-t0	20000	60000	0
+right/13.2	ring-b3-n64-t1	500	1500	0
+right/13.2	ring-b3-n7-t0	20000	60000	0
+right/13.2	ring-b3-n7-t1	500	1500	0
+right/13.2	ring-b33-n0-t0	20000	660000	0
+right/13.2	ring-b33-n0-t1	500	16500	0
+right/13.2	ring-b33-n1-t0	20000	660000	0
+right/13.2	ring-b33-n1-t1	500	16500	0
+right/13.2	ring-b33-n1000-t0	2000	66000	0
+right/13.2	ring-b33-n1000-t1	50	1650	0
+right/13.2	ring-b33-n2-t0	20000	660000	0
+right/13.2	ring-b33-n2-t1	500	16500	0
+right/13.2	ring-b33-n3-t0	20000	660000	0
+right/13.2	ring-b33-n3-t1	500	16500	0
+right/13.2	ring-b33-n64-t0	20000	660000	0
+right/13.2	ring-b33-n64-t1	500	16500	0
+right/13.2	ring-b33-n7-t0	20000	660000	0
+right/13.2	ring-b33-n7-t1	500	16500	0
+right/13.3	ring-b1024-n0-t0	20000	20480000	0
+right/13.3	ring-b1024-n0-t1	500	512000	0
+right/13.3	ring-b1024-n1-t0	20000	20480000	0
+right/13.3	ring-b1024-n1-t1	500	512000	0
+right/13.3	ring-b1024-n1000-t0	2000	2048000	0
+right/13.3	ring-b1024-n1000-t1	50	51200	0
+right/13.3	ring-b1024-n100000-t0	5	5120	0
+right/13.3	ring-b1024-n2-t0	20000	20480000	0
+right/13.3	ring-b1024-n2-t1	500	512000	0
+right/13.3	ring-b1024-n3-t0	20000	20480000	0
+right/13.3	ring-b1024-n3-t1	500	512000	0
+right/13.3	ring-b1024-n64-t0	20000	20480000	0
+right/13.3	ring-b1024-n64-t1	500	512000	0
+right/13.3	ring-b1024-n7-t0	20000	20480000	0
+right/13.3	ring-b1024-n7-t1	500	512000	0
+right/13.3	ring-b128-n0-t0	20000	2560000	0
+right/13.3	ring-b128-n0-t1	500	64000	0
+right/13.3	ring-b128-n1-t0	20000	2560000	0
+right/13.3	ring-b128-n1-t1	500	64000	0
+right/13.3	ring-b128-n1000-t0	2000	256000	0
+right/13.3	ring-b128-n1000-t1	50	6400	0
+right/13.3	ring-b128-n2-t0	20000	2560000	0
+right/13.3	ring-b128-n2-t1	500	64000	0
+right/13.3	ring-b128-n3-t0	20000	2560000	0
+right/13.3	ring-b128-n3-t1	500	64000	0
+right/13.3	ring-b128-n64-t0	20000	2560000	0
+right/13.3	ring-b128-n64-t1	500	64000	0
+right/13.3	ring-b128-n7-t0	20000	2560000	0
+right/13.3	ring-b128-n7-t1	500	64000	0
+right/13.3	ring-b2-n0-t0	20000	40000	0
+right/13.3	ring-b2-n0-t1	500	1000	0
+right/13.3	ring-b2-n1-t0	20000	40000	0
+right/13.3	ring-b2-n1-t1	500	1000	0
+right/13.3	ring-b2-n1000-t0	2000	4000	0
+right/13.3	ring-b2-n1000-t1	50	100	0
+right/13.3	ring-b2-n100000-t0	5	10	0
+right/13.3	ring-b2-n2-t0	20000	40000	0
+right/13.3	ring-b2-n2-t1	500	1000	0
+right/13.3	ring-b2-n3-t0	20000	40000	0
+right/13.3	ring-b2-n3-t1	500	1000	0
+right/13.3	ring-b2-n64-t0	20000	40000	0
+right/13.3	ring-b2-n64-t1	500	1000	0
+right/13.3	ring-b2-n7-t0	20000	40000	0
+right/13.3	ring-b2-n7-t1	500	1000	0
+right/13.3	ring-b257-n0-t0	20000	5140000	0
+right/13.3	ring-b257-n0-t1	500	128500	0
+right/13.3	ring-b257-n1-t0	20000	5140000	0
+right/13.3	ring-b257-n1-t1	500	128500	0
+right/13.3	ring-b257-n1000-t0	2000	514000	0
+right/13.3	ring-b257-n1000-t1	50	12850	0
+right/13.3	ring-b257-n100000-t0	5	1285	0
+right/13.3	ring-b257-n2-t0	20000	5140000	0
+right/13.3	ring-b257-n2-t1	500	128500	0
+right/13.3	ring-b257-n3-t0	20000	5140000	0
+right/13.3	ring-b257-n3-t1	500	128500	0
+right/13.3	ring-b257-n64-t0	20000	5140000	0
+right/13.3	ring-b257-n64-t1	500	128500	0
+right/13.3	ring-b257-n7-t0	20000	5140000	0
+right/13.3	ring-b257-n7-t1	500	128500	0
+right/13.3	ring-b3-n0-t0	20000	60000	0
+right/13.3	ring-b3-n0-t1	500	1500	0
+right/13.3	ring-b3-n1-t0	20000	60000	0
+right/13.3	ring-b3-n1-t1	500	1500	0
+right/13.3	ring-b3-n1000-t0	2000	6000	0
+right/13.3	ring-b3-n1000-t1	50	150	0
+right/13.3	ring-b3-n2-t0	20000	60000	0
+right/13.3	ring-b3-n2-t1	500	1500	0
+right/13.3	ring-b3-n3-t0	20000	60000	0
+right/13.3	ring-b3-n3-t1	500	1500	0
+right/13.3	ring-b3-n64-t0	20000	60000	0
+right/13.3	ring-b3-n64-t1	500	1500	0
+right/13.3	ring-b3-n7-t0	20000	60000	0
+right/13.3	ring-b3-n7-t1	500	1500	0
+right/13.3	ring-b33-n0-t0	20000	660000	0
+right/13.3	ring-b33-n0-t1	500	16500	0
+right/13.3	ring-b33-n1-t0	20000	660000	0
+right/13.3	ring-b33-n1-t1	500	16500	0
+right/13.3	ring-b33-n1000-t0	2000	66000	0
+right/13.3	ring-b33-n1000-t1	50	1650	0
+right/13.3	ring-b33-n2-t0	20000	660000	0
+right/13.3	ring-b33-n2-t1	500	16500	0
+right/13.3	ring-b33-n3-t0	20000	660000	0
+right/13.3	ring-b33-n3-t1	500	16500	0
+right/13.3	ring-b33-n64-t0	20000	660000	0
+right/13.3	ring-b33-n64-t1	500	16500	0
+right/13.3	ring-b33-n7-t0	20000	660000	0
+right/13.3	ring-b33-n7-t1	500	16500	0
+soak/13.3	ring-b1000-n7-soak-t0	200000	200000000	0
+soak/13.3	ring-b1000-n7-soak-t1	5000	5000000	0
+soak/13.3	ring-b2-n100000-soak-t0	100	200	0
+soak/13.3	ring-b33-n64-soak-t0	1000000	33000000	0
+soak/13.3	ring-b33-n64-soak-t1	25000	825000	0
+
+TOTAL lit-ring-kernel-no-barrier-after-init: rows 1, versions hang/13.3, launches 2,000, checked 2,000, failures 0
+TOTAL lit-ring-kernel-reader-parity-flipped: rows 1, versions broken/13.3, launches 0, checked 0, failures 0, 1 rows ended ['HANG']
+TOTAL lit-ring-kernel-relaxed-full-arrive: rows 2, versions broken/13.0,broken/13.3, launches 10,000, checked 10,000, failures 0
+TOTAL lit-ring-kernel-three-rounds: rows 2, versions broken/13.0,broken/13.3, launches 10,000, checked 10,000, failures 0
+TOTAL lit-ring-kernel-three-rounds-reader-arrives-before-load: rows 2, versions broken/13.0,broken/13.3, launches 10,000, checked 10,000, failures 0
+TOTAL lit-ring-kernel-three-rounds-relaxed-empty-arrive: rows 2, versions broken/13.0,broken/13.3, launches 10,000, checked 10,000, failures 0
+TOTAL lit-ring-kernel-two-rounds: rows 2, versions broken/13.0,broken/13.3, launches 10,000, checked 10,000, failures 0
+TOTAL ring: rows 266, versions right/13.0,right/13.2,right/13.3,soak/13.3, launches 3,481,045, checked 781,686,495, failures 0
+TOTAL ring-warpdelay2000: rows 4, versions delayed/13.3, launches 8,000, checked 2,370,000, failures 0
+TOTAL ring-warpdelay20000: rows 4, versions delayed/13.3, launches 6,200, checked 526,800, failures 0
+TOTAL twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay2000: rows 4, versions delayed/13.3, launches 8,000, checked 2,370,000, failures 2,113,968
+TOTAL twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay20000: rows 4, versions delayed/13.3, launches 6,200, checked 526,800, failures 328,400
+TOTAL twin-ring-relaxed-full-arrive: rows 10, versions broken/13.0,broken/13.3, launches 164,000, checked 43,468,000, failures 0
+TOTAL twin-ring-three-rounds-reader-arrives-before-load: rows 10, versions broken/13.0,broken/13.3, launches 164,000, checked 43,468,000, failures 0
+TOTAL twin-ring-three-rounds-reader-arrives-before-load-delay200: rows 10, versions broken/13.0,broken/13.3, launches 164,000, checked 43,468,000, failures 0
+TOTAL twin-ring-three-rounds-reader-arrives-before-load-delay2000: rows 10, versions broken/13.0,broken/13.3, launches 164,000, checked 43,468,000, failures 0
+TOTAL twin-ring-three-rounds-reader-arrives-before-load-delay20000: rows 3, versions delayed/13.3, launches 6,000, checked 74,000, failures 0
+TOTAL twin-ring-three-rounds-reader-arrives-before-load-delay200000: rows 3, versions delayed/13.3, launches 600, checked 7,400, failures 0
+TOTAL twin-ring-three-rounds-relaxed-empty-arrive: rows 10, versions broken/13.0,broken/13.3, launches 164,000, checked 43,468,000, failures 0

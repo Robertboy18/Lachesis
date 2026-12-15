@@ -1,0 +1,51 @@
+name a check I14a (a multicast completes per destination): after its own destination's completion of a multicast bulk copy, the issuing CTA reads its own chunk fresh; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records PTX S:21290-21297 (the data and the mbarrier signal are multicast to the same offsets in each destination CTA), S:20688-20691 (a completed phase makes its tracked copies' results accessible), S:20841-20844 (the completion's implicit generic-async proxy fence); ledger ac5 (PTX; HW0 B)
+status PTX (the original's forbidden, kept: the full fence only adds order); not run on hardware
+note Original status (I14a-multicast-own-completion-own-chunk-fresh.litmus): PTX
+note Census I14. Pair: the reader's address only (its own buf in I14a, the peer's through mapa in I14b). Mask 3: both CTAs of the two-CTA cluster. Kernel: K:m1-cluster-multicast:254 (tensor multicast completing on each destination's barrier).
+note Twin of inherent/I14a-multicast-own-completion-own-chunk-fresh.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation forbidden as the original's: every order the original's fence gives the twin's fence gives too, and the outcome PTX forbids for the original it forbids here. The full fence also orders the fencing thread's earlier accesses (mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [M], 16; st.global.v4.u32 [src], {%r0, %r0, %r0, %r0}; st.shared.u32 [buf], %r0; st.shared.u32 [buf], %r9) before its later operations.
+expect forbidden
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 M;
+local .shared .align 16 .b8 buf[16];
+local .reg .b16 %rs<4>;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r9, 0;
+  st.shared.u32 [buf], %r9;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [M], 16;
+  fence.acq_rel.cluster;
+  mov.u32 %r7, buf;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u16 %rs0, 3;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [buf], [src], 16, [M], %rs0;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [M], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [buf];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 0;
+  st.shared.u32 [buf], %r0;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [M], 16;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW1:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [M], 0;
+  @!%p1 bra LW1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0

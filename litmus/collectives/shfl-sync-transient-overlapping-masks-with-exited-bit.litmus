@@ -1,0 +1,108 @@
+name Repeated shfl.sync calls on exact subgroup masks naming an exited lane complete with exact values through a transient chain of different pending masks (T1170 mode 2, round 0)
+records T1170 (mode 2, test.cu:20-48); hardware/index/collectives-warp.md:7 (L2212, L2213, DSS3587); PTX S:17324-17326, S:17363-17388
+status HW+ · B A H (mode 2: mismatches=0, untouched slots intact, RESULT PASS on the B300 under ptxas 12.9 and 13.0-13.3, on the A100 and on the H200)
+note T1170's mode 2, round 0 (extra bit 3), one warp: lanes 3-31 exit at once; lane 0 calls shfl.sync.idx with mask 0x0b (source lane 1), then 0x0d (source lane 2), then 0x0f (source lane 1); lane 1 calls 0x0b (source 0), then 0x0f (source 2); lane 2 calls 0x0d (source 0), then 0x0f (source 0), each lane at its own call sites. Mask 0x0b can close, then 0x0d, then 0x0f, so a lane waits at a mask the others have not reached. Each call sends its own value (the record's injective tags): lane 0 sends 1, 2, 3; lane 1 sends 11, 13; lane 2 sends 22, 23. Simplification: one round, not 256 with the extra bit cycling; lane 0's answers and lane 2's last are stored. Outcome: lane 0 receives 11, 22, 13; lane 2's last call receives 3.
+expect allowed
+block 32
+decl .global .u32 out0a;
+decl .global .u32 out0b;
+decl .global .u32 out0c;
+decl .global .u32 out2c;
+thread 0 0
+  W:
+  mov.u32 %r31, %tid.x;
+  setp.ge.u32 %p0, %r31, 3;
+  @%p0 exit;
+  setp.eq.u32 %p1, %r31, 1;
+  @%p1 bra L1;
+  setp.eq.u32 %p2, %r31, 2;
+  @%p2 bra L2;
+  mov.u32 %r1, 1;
+  shfl.sync.idx.b32 %r2, %r1, 1, 31, 0x0b;
+  st.global.u32 [out0a], %r2;
+  mov.u32 %r1, 2;
+  shfl.sync.idx.b32 %r3, %r1, 2, 31, 0x0d;
+  st.global.u32 [out0b], %r3;
+  mov.u32 %r1, 3;
+  shfl.sync.idx.b32 %r4, %r1, 1, 31, 0x0f;
+  st.global.u32 [out0c], %r4;
+  bra END;
+  L1:
+  mov.u32 %r1, 11;
+  shfl.sync.idx.b32 %r2, %r1, 0, 31, 0x0b;
+  mov.u32 %r1, 13;
+  shfl.sync.idx.b32 %r4, %r1, 2, 31, 0x0f;
+  bra END;
+  L2:
+  mov.u32 %r1, 22;
+  shfl.sync.idx.b32 %r3, %r1, 0, 31, 0x0d;
+  mov.u32 %r1, 23;
+  shfl.sync.idx.b32 %r4, %r1, 0, 31, 0x0f;
+  st.global.u32 [out2c], %r4;
+  END:
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+thread 0 8
+  bra W;
+thread 0 9
+  bra W;
+thread 0 10
+  bra W;
+thread 0 11
+  bra W;
+thread 0 12
+  bra W;
+thread 0 13
+  bra W;
+thread 0 14
+  bra W;
+thread 0 15
+  bra W;
+thread 0 16
+  bra W;
+thread 0 17
+  bra W;
+thread 0 18
+  bra W;
+thread 0 19
+  bra W;
+thread 0 20
+  bra W;
+thread 0 21
+  bra W;
+thread 0 22
+  bra W;
+thread 0 23
+  bra W;
+thread 0 24
+  bra W;
+thread 0 25
+  bra W;
+thread 0 26
+  bra W;
+thread 0 27
+  bra W;
+thread 0 28
+  bra W;
+thread 0 29
+  bra W;
+thread 0 30
+  bra W;
+thread 0 31
+  bra W;
+final out0a = 11
+final out0b = 22
+final out0c = 13
+final out2c = 3

@@ -1,0 +1,137 @@
+// TRIHWX8 (T1472): a CTA barrier inside a loop, the shape of K:d06-triton-ln-bwd-lock:322-339 (each iteration:
+// bar.sync 0, one thread's st.shared, bar.sync 0, every thread's ld.shared of that word, a back edge). 128 threads
+// (four warps). The loop's trip count is read from memory (gtrips) and marked nounroll, so ptxas keeps one site per
+// barrier and every iteration runs the same BAR.SYNC instructions. Per iteration t, with v = epoch * T + t + 1:
+// HEAD=1: the head barrier (all threads); warp 0 spins PRE cycles (PRE > 0); warp 0's lane k (0, 17, 31 by CTA index
+// mod 3) stores v to the shared word DATA; the publishing barrier (all threads); warp 1's lane 0 loads DATA and counts
+// it stale (below v: an earlier iteration's value or the launch's 0), fresh (v) or newer (above v: a later iteration's).
+// FORM=0: bar.sync 0; FORM=1: barrier.sync 0 (both barriers). MODE=0 is the question. Calibrations: MODE=1 moves lane
+// k's store after the publishing barrier; MODE=2 removes the publishing barrier; HEAD=0 removes the head barrier (the
+// next iteration's store may then overtake the read: newer). Delays, each a %clock64 spin started after a volatile
+// shared gate load read after the preceding barrier and branched on (T987: an instruction after BAR.SYNC that touches
+// no memory may run before the barrier completes): PRE > 0, warp 0 spins PRE cycles after the head barrier, before
+// its store (so it arrives last at the publishing barrier); LD > 0 (MODE=1), warp 0 spins LD cycles after the
+// publishing barrier before its late store; RD > 0, the reader spins RD cycles after the publishing barrier before its
+// load. Result per CTA: [stale, fresh, newer, k].
+.version 8.8
+.target TARGET
+.address_size 64
+
+#if FORM == 0
+#define BAR bar.sync 0
+#else
+#define BAR barrier.sync 0
+#endif
+#define GATE(L) ld.volatile.shared.u32 z, [sg]; setp.ne.u32 gp, z, 0; @gp trap;
+#define SPIN(N, L) mov.u64 start, %clock64; L: mov.u64 now, %clock64; sub.u64 d, now, start; setp.lt.u64 again, d, N; @again bra L;
+
+.global .align 4 .b32 gepoch[512];
+.global .align 4 .u32 gtrips = TRIALS;
+
+.visible .entry probe(.param .u64 out, .param .u64 payload)
+.reqntid 128
+{
+    .reg .pred w0, rd, pk, again, cmp, gp;
+    .reg .b32 tid, lane, warp, cta, c3, k, t, n, v, base, epoch, r, f, nstale, nfresh, nnewer, next, zero, sa, sg, z;
+    .reg .b64 a, ge, res, start, now, d, gt;
+    .shared .align 4 .b32 sbase;
+    .shared .align 128 .b32 sdata;
+    .shared .align 128 .b32 sgate;
+
+    mov.u32 tid, %tid.x;
+    and.b32 lane, tid, 31;
+    shr.u32 warp, tid, 5;
+    mov.u32 cta, %ctaid.x;
+    setp.eq.u32 w0, warp, 0;
+    setp.eq.u32 rd, tid, 32;
+    rem.u32 c3, cta, 3;
+    setp.eq.u32 cmp, c3, 1;
+    selp.u32 k, 17, 0, cmp;
+    setp.eq.u32 cmp, c3, 2;
+    selp.u32 k, 31, k, cmp;
+    setp.eq.u32 pk, lane, k;
+    and.pred pk, pk, w0;
+    mov.u64 ge, gepoch;
+    mul.wide.u32 a, cta, 4;
+    add.u64 ge, ge, a;
+    mov.u32 sa, sdata;
+    mov.u32 sg, sgate;
+    mov.u32 zero, 0;
+    mov.u64 gt, gtrips;
+    ld.volatile.global.u32 n, [gt];
+    setp.eq.u32 cmp, tid, 0;
+    @cmp ld.global.u32 epoch, [ge];
+    @cmp st.shared.u32 [sbase], epoch;
+    @cmp st.shared.u32 [sa], zero;
+    @cmp st.shared.u32 [sg], zero;
+    BAR;
+    ld.shared.u32 epoch, [sbase];
+    mul.lo.u32 base, epoch, n;
+    mov.u32 t, 0;
+    mov.u32 nstale, 0;
+    mov.u32 nfresh, 0;
+    mov.u32 nnewer, 0;
+    mov.u32 r, 0;
+iter:
+    .pragma "nounroll";
+    add.u32 v, base, t;
+    add.u32 v, v, 1;
+#if HEAD
+    BAR;
+#endif
+#if PRE > 0
+    @!w0 bra pre_done;
+    GATE(g0)
+    SPIN(PRE, spin0)
+pre_done:
+#endif
+#if MODE != 1
+    @pk st.shared.u32 [sa], v;
+#endif
+#if MODE != 2
+    BAR;
+#endif
+#if MODE == 1
+#if LD > 0
+    @!w0 bra late_done;
+    GATE(g1)
+    SPIN(LD, spin1)
+late_done:
+#endif
+    @pk st.shared.u32 [sa], v;
+#endif
+#if RD > 0
+    @!rd bra rd_done;
+    GATE(g2)
+    SPIN(RD, spin2)
+rd_done:
+#endif
+    @rd ld.shared.u32 r, [sa];
+    setp.lt.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nstale, nstale, f;
+    setp.eq.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nfresh, nfresh, f;
+    setp.gt.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nnewer, nnewer, f;
+    add.u32 t, t, 1;
+    setp.lt.u32 again, t, n;
+    @again bra iter;
+    BAR;
+    setp.eq.u32 cmp, tid, 0;
+    @cmp add.u32 next, epoch, 1;
+    @cmp st.global.u32 [ge], next;
+    @!rd bra done;
+    ld.param.u64 res, [out];
+    cvta.to.global.u64 res, res;
+    mul.wide.u32 a, cta, 16;
+    add.u64 res, res, a;
+    st.global.u32 [res+4], nfresh;
+    st.global.u32 [res+8], nnewer;
+    st.global.u32 [res+12], k;
+    st.global.u32 [res], nstale;
+done:
+    ret;
+}

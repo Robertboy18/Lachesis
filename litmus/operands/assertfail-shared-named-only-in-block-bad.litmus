@@ -1,0 +1,31 @@
+# `.shared` variables `a, s, b` where `s` is named only inside a branched-around block
+# (`mov.u64 %rd1, s`, S:17008): ptxas 13.3 places `a` at +0, `s` at +4, and `b` at +8, so storing 7 to `[b]`
+# and loading `[a+4]` reads unwritten `s` (`bad [leftover]`, D-LO; S:4177-4179). Separates line-by-line
+# decode from folding the block before layout, which omitted `s` and placed `b` at +4.
+# Adapted from the assertfail block witness by keeping just the instruction naming `s`.
+name shared-named-only-in-block-bad
+records S:4177-4179 S:17008 T1011
+status CO
+grid 1
+block 1
+decl .shared .u32 a;
+decl .shared .u32 s;
+decl .shared .u32 b;
+decl .global .u32 flag = 1;
+decl .global .u32 out = 0;
+
+thread 0 0
+  ld.global.u32 %r0, [flag];
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra OK;
+  {
+    mov.u64 %rd1, s;
+  }
+  OK:
+  st.shared.u32 [b], 7;
+  ld.shared.u32 %r1, [a+4];
+  st.global.u32 [out], %r1;
+
+final out = 7
+expect bad
+program bad

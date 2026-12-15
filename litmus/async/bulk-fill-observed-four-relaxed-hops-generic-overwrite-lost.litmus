@@ -1,0 +1,106 @@
+name A peer's bulk fill of a CTA's tile, observed complete by that CTA, relayed through four quiet relaxed .cluster hops to the overwriting CTA: the fill lands over the generic DSMEM overwrite (never seen)
+records T1200 (MODE 1, HOPS 4: the completion question; MODE 0, the relay at issue, the calibration; T1090's harness); hardware/ledger/orders-async.md:27 (ac10, four and eight hops HW0 B H cal., delay?); <hw-outputs>/b4/T1200/test.cu, out-test.txt, out-test-130.txt to out-test-132.txt; H200: hardware/h200-2026-11-04/out210/T1200.txt at git 076870b6a^
+status HW0 cal., delay? · B H (B300 out-test.txt, flood on: MODE 1 HOPS 4 and 8: 0 old words of 19,398,656 (1,184 tiles); MODE 0, the relay at issue: 1,743,016 old (HOPS 4) and 94,520 (HOPS 8); H200: MODE 1 0 of 17,301,504 (1,056 tiles) vs MODE 0 HOPS 4 630,472–1,235,360; MODE 2 head-delay spin with no observation at HOPS 4 flood on: 0 in ptxas 13.3 and on H200, 32–416 in ptxas 13.0–13.2; MODE 3: 0)
+note T1200, four-CTA cluster (__cluster_dims__(4,1,1)), lane 0 of warp 0 unless noted: rank 0 bulk-copies a cold 64 KiB source (1s) into rank 2's tile counted on rank 2's FULL (armed by rank 2 for the tile's bytes) and arrives .relaxed.cluster on rank 2's ANCHOR; rank 2 waits relaxed on ANCHOR, waits on FULL with an .acquire.cta test_wait loop (MODE 1: the fill observed complete), then arrives .relaxed.cluster on rank 1's H1; hop h waits relaxed (.relaxed.cta test_wait loop) on its own Hh and arrives .relaxed.cluster on the next (ranks 1, 3, 1, 3); the last hop (rank 3) stores 2s over rank 2's tile with st.shared::cluster and arrives .release.cluster on rank 2's DONE; rank 2 waits .acquire.cluster on DONE, waits FULL again and reads the tile. Outcome: rank 2 reads the fill's 1 (the overwrite lost).
+note Simplifications: 16 bytes for 64 KiB and one read word; one overwriting lane for 32 (DONE count 1 for 32); the record's second reread after a 16,384-cycle spin, the cold-load flood of warps 1 and up, the pad and smid bookkeeping dropped; the final cluster barrier is the record's csync (aligned, every thread); FULL, ANCHOR, DONE and H1-H4 are the record's bars, all count 1.
+note Expectation unseen: never seen in the question rows while the at-issue relay lost words, and separated from delay only at HOPS 4 with the flood on under ptxas 13.0-13.2, where MODE 2's spin lost 32-416 words, not under 13.3 or on the H200 (ac10); PTX's text gives no carriage through relaxed hops (the old word is admitted by its scoped synchronization alone, async-relays.md:14).
+expect unseen
+grid 4
+cluster 4
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 16 .u32 tile[4];
+local .shared .align 8 .b64 FULL;
+local .shared .align 8 .b64 ANCHOR;
+local .shared .align 8 .b64 DONE;
+local .shared .align 8 .b64 H1;
+local .shared .align 8 .b64 H2;
+local .shared .align 8 .b64 H3;
+local .shared .align 8 .b64 H4;
+thread 0 0
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r1, tile;
+  mapa.shared::cluster.u32 %r2, %r1, 2;
+  mov.u32 %r3, FULL;
+  mapa.shared::cluster.u32 %r4, %r3, 2;
+  mov.u32 %r5, ANCHOR;
+  mapa.shared::cluster.u32 %r6, %r5, 2;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r2], [src], 16, [%r4];
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [H1], 1;
+  mbarrier.init.shared::cta.b64 [H3], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r1, H2;
+  mapa.shared::cluster.u32 %r2, %r1, 3;
+  mov.u32 %r3, H4;
+  mapa.shared::cluster.u32 %r4, %r3, 3;
+  W1:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [H1], 0;
+  @!%p1 bra W1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  W3:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [H3], 0;
+  @!%p1 bra W3;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r4];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 2 0
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  mbarrier.init.shared::cta.b64 [FULL], 1;
+  mbarrier.init.shared::cta.b64 [ANCHOR], 1;
+  mbarrier.init.shared::cta.b64 [DONE], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [FULL], 16;
+  fence.proxy.async.shared::cta;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r1, H1;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  WA:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [ANCHOR], 0;
+  @!%p1 bra WA;
+  WF:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [FULL], 0;
+  @!%p2 bra WF;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  WD:
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p3, [DONE], 0;
+  @!%p3 bra WD;
+  WF2:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [FULL], 0;
+  @!%p2 bra WF2;
+  ld.volatile.shared.u32 %r3, [tile];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 3 0
+  mbarrier.init.shared::cta.b64 [H2], 1;
+  mbarrier.init.shared::cta.b64 [H4], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r1, H3;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mov.u32 %r3, tile;
+  mapa.shared::cluster.u32 %r4, %r3, 2;
+  mov.u32 %r5, DONE;
+  mapa.shared::cluster.u32 %r6, %r5, 2;
+  W2:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [H2], 0;
+  @!%p1 bra W2;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  W4:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [H4], 0;
+  @!%p1 bra W4;
+  mov.u32 %r7, 2;
+  st.shared::cluster.u32 [%r4], %r7;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+reads 2 1
+values 0 1 2

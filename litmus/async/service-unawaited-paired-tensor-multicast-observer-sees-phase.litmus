@@ -1,0 +1,71 @@
+name An unawaited cta_group::2 multicast tensor copy is serviced: its issuer polls only an observer's flag while another warp of the even CTA sees the barrier count both destinations' bytes
+records T824 (QUESTION row, ROLE 0: the issuer polls only the observer's flag); hardware/index/async-service.md:5; <hw-outputs>/b4/T824/test.cu, out-test.txt, out-test-129.txt to out-test-132.txt
+status HW+ · B only (QUESTION: completed=4736 stalls=0 of 74 two-CTA clusters x 64 launches, in each of the five out-test files; calibration with a missing arrival: completed=0 stalls=74)
+note The record's kernel (__cluster_dims__(2,1,1), 256 threads, 64 KiB per destination): thread 0 of each rank initializes its count-1 barrier and zeroes its flag done (st.relaxed.cluster.shared::cluster); rank 0 arms its barrier for 2 * BYTES; fence.mbarrier_init.release.cluster; cluster barrier. Lane 0 of rank 0's warp 0 issues cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster, mask 3, onto rank 0's barrier, then polls only rank 0's done (mapa, ld.relaxed.cluster.shared::cluster), never querying the barrier; lane 0 of rank 0's warp 1 waits on the barrier (mbarrier.test_wait.parity.shared::cta loop), counts a completion and sets done (st.relaxed.cluster.shared::cluster). Outcome: out = 1 (the phase completes with both destinations' bytes while the issuer only polls the flag).
+note Simplifications: the tensor map is built in global memory by tensormap.replace and tensormap::generic fences, as litmus/async/paired-tensor-multicast-even-barrier-counts-both-ctas.litmus (T614) does, for the record's host CUtensorMap; a 16x8 f16 tile (256 bytes per destination, so expect_tx 512) stands for the record's 64 KiB; out = 1 stands for the completed counter; dropped are the flood warps (2-7), the timeouts and stall diagnostics, the submitted marker (st.volatile.shared, read only by diagnostics), rank 1's unused barrier, and the issuer's drain wait after its flag loop (outside the measurement); __syncthreads plus cluster.sync are one barrier.cluster round. .cta_group::2 is refused by name (D131).
+expect allowed
+grid 2
+cluster 2
+block 64
+decl .global .align 128 .b8 gmap[128];
+decl .global .align 128 .u32 src[64];
+decl .global .u32 out;
+local .reg .b16 %rs0;
+local .shared .align 128 .b8 opA[256];
+local .shared .align 8 .b64 filled;
+local .shared .align 4 .u32 done;
+thread 0 0
+  mov.u64 %rd1, src;
+  cvta.global.u64 %rd2, %rd1;
+  mov.u64 %rd3, 32;
+  tensormap.replace.tile.global_address.global.b1024.b64 [gmap], %rd2;
+  tensormap.replace.tile.rank.global.b1024.b32 [gmap], 1;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [gmap], 0, 16;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [gmap], 1, 8;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [gmap], 0, 16;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [gmap], 1, 8;
+  tensormap.replace.tile.global_stride.global.b1024.b64 [gmap], 0, %rd3;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [gmap], 0, 1;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [gmap], 1, 1;
+  tensormap.replace.tile.elemtype.global.b1024.b32 [gmap], 6;
+  tensormap.replace.tile.interleave_layout.global.b1024.b32 [gmap], 0;
+  tensormap.replace.tile.swizzle_mode.global.b1024.b32 [gmap], 0;
+  tensormap.replace.tile.fill_mode.global.b1024.b32 [gmap], 0;
+  fence.proxy.tensormap::generic.release.gpu;
+  mov.u64 %rd4, gmap;
+  cvta.global.u64 %rd5, %rd4;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd5], 128;
+  mbarrier.init.shared::cta.b64 [filled], 1;
+  mov.u32 %r7, done;
+  st.relaxed.cluster.shared::cluster.u32 [%r7], 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [filled], 512;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.b16 %rs0, 3;
+  cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [opA], [%rd5, {0, 0}], [filled], %rs0;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  LD:
+  ld.relaxed.cluster.shared::cluster.u32 %r9, [%r8];
+  setp.eq.u32 %p3, %r9, 0;
+  @%p3 bra LD;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 0 32
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LW:
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [filled], 0;
+  @!%p1 bra LW;
+  st.global.u32 [out], 1;
+  mov.u32 %r10, done;
+  mapa.shared::cluster.u32 %r11, %r10, 0;
+  st.relaxed.cluster.shared::cluster.u32 [%r11], 1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 1

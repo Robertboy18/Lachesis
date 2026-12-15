@@ -1,0 +1,48 @@
+name At one common setmaxnreg.dec 64 site per warpgroup, warp 4 donating ahead of warps 5-7 serves warp 0's setmaxnreg.inc 192 before warps 5-7 reach the decrease site (T355b mode 1)
+records T355 (test-b.cu mode 1, TARGET=0; mode 2, TARGET=1 off-bank, gave 0 early); hardware/index/registers.md:9, :15; PTX S:46442-46484
+status HW+ · B (T355b mode 1 TARGET=0: 3,552 of 3,552 early; mode 2 TARGET=1: 0 of 3,552; registers.md:9)
+note Two warpgroups (block 256, .maxnreg 128), reduced to warps 0 and 1 (threads 0, 32) in WG0 and warps 4 and 5 (threads 128, 160) in WG1. Thread 0 proceeds straight to WG0's one common setmaxnreg.inc 192 site and sets done0 = 1 while thread 32 waits on go; thread 128 proceeds straight to WG1's one common setmaxnreg.dec 64 site while thread 160 waits for done0 == 1, records early = 1, sets go = 1, and then reaches WG1's same common setmaxnreg.dec 64 site.
+note Program clean (PTX): every launched warp of WG0 executes WG0's single setmaxnreg.inc 192 instruction once and every launched warp of WG1 executes WG1's single setmaxnreg.dec 64 instruction once (S:46453-46484); shared synchronization uses .release.cta/.acquire.cta and bar.sync 0 (S:7116-7119).
+note Simplifications of T355 (test-b.cu:21-46): two warps per warpgroup (threads 0, 32, 128, 160), 0.5 ms clock timeout dropped.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect allowed
+program clean
+block 256
+directive .maxnreg 128
+decl .global .u32 early;
+local .shared .align 4 .u32 done0;
+local .shared .align 4 .u32 go;
+thread 0 0
+  WG0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 st.shared.u32 [done0], 0;
+  @%p15 st.shared.u32 [go], 0;
+  bar.sync 0;
+  @%p15 bra INC;
+  WAIT_GO0:
+  ld.acquire.cta.shared.u32 %r1, [go];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra WAIT_GO0;
+  INC:
+  setmaxnreg.inc.sync.aligned.u32 192;
+  @%p15 st.release.cta.shared.u32 [done0], 1;
+thread 0 32
+  bra WG0;
+thread 0 128
+  WG1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p14, %r31, 128;
+  bar.sync 0;
+  @%p14 bra DEC;
+  WAIT_D0:
+  ld.acquire.cta.shared.u32 %r2, [done0];
+  setp.eq.u32 %p2, %r2, 0;
+  @%p2 bra WAIT_D0;
+  st.global.u32 [early], %r2;
+  st.release.cta.shared.u32 [go], 1;
+  DEC:
+  setmaxnreg.dec.sync.aligned.u32 64;
+thread 0 160
+  bra WG1;
+final early = 1

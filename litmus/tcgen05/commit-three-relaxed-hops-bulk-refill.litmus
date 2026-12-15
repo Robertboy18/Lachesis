@@ -1,0 +1,144 @@
+name Three relaxed .cta mbarrier hops by distinct warps keep a cta_group::1 commit's MMA operand reads before a bulk refill
+records T1014; hardware/index/tcgen05-commits.md:13 (ac10, Lachesis)
+status HW0 cal. (depth 3: the issue-time calibration C3_L0 fired under ptxas 13.3, 13.0 and 12.9, 134-90,734 bad warp-trials, and read 0 under 13.2 and 13.1; T1014 README:1, 71, 83) · B (Q3 0 bad warp-trials in every build, ptxas 12.9 and 13.0-13.3, with and without the flood, README:74, 86)
+note Block 128 (T1014 test-f.cu depth-3 question row Q3, test-f.cu:138, 151: warp 0 MMA issuer + reader, thread 32 hop 1, thread 64 hop 2, thread 96 the last observer and bulk refiller): warp 0 initializes matrix to f16 1.0 (0x3C003C00) and fences it to the async proxy (test-f.cu:259-260), lane 0 issues the overwriting tcgen05.mma (D = 16.0) and commits to B0 (test-f.cu:282-289); B0 -> B1 -> B2 are relayed by relaxed test_wait poll loops and relaxed arrives by warps 1 and 2 (hop<K>, test-f.cu:113, 125, 166-172); thread 96 polls B2 relaxed, then arrives with expect_tx on rbar and bulk-copies f16 2.0 (0x40004000) into matrix on rbar (test-f.cu:302-313), and waits rbar with an acquiring test_wait poll loop (test-f.cu:341-342). Warp 0 polls B0 with an acquiring test_wait itself before reading D, as the record's readers poll E0 (test-f.cu:90, 320-331). A and B share matrix, so an MMA reading the refill gives 2.0 x 2.0 x 16. Outcome: MMA read the refill (64.0 = 0x42800000).
+note Simplifications: one MMA for the record's 256-MMA queue (255 pad MMAs then the target, test-f.cu:271-284); no flood (the NF rows, test-f.cu:226-245); one trial for 96 per launch (test-f.cu:46); M128 N8 (instruction descriptor 0x08020010) for the record's M128 N256 (test-f.cu:190), with one 128-byte matrix serving as A and B under LBO = SBO = 0, so every operand byte is one the init or the refill writes, where the record reads a 4 KiB A_target and a separate 8 KiB B of ones under LBO 128, SBO 256 (test-f.cu:55-56, 78-81, 193-194) and refills 4,096 bytes (test-f.cu:310-311), so the record's refilled outcome is 32.0, this one 64.0; the polls loop unbounded where the record's time out and batch 32 polls per clock read (test-f.cu:100-120); every lane of warp 0 polls B0 where the record's lane 0 polls and the warp __syncwarp()s (test-f.cu:321-322); fence.mbarrier_init and the trial loop's barriers and their tcgen05 thread-sync fences are dropped (test-f.cu:211, 261-263, 345-346); warp 0 reads the allocation's base after tcgen05.fence::before_thread_sync, the CTA barrier and tcgen05.fence::after_thread_sync, as the record does (test-f.cu:215-224).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+expect unseen
+block 128
+decl .global .align 128 .u32 src2[32] = {0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000};
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 B0;
+local .shared .align 8 .b64 B1;
+local .shared .align 8 .b64 B2;
+local .shared .align 8 .b64 rbar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @!%p15 bra ALLOC0;
+  mbarrier.init.shared::cta.b64 [B0], 1;
+  mbarrier.init.shared::cta.b64 [B1], 1;
+  mbarrier.init.shared::cta.b64 [B2], 1;
+  mbarrier.init.shared::cta.b64 [rbar], 1;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  ALLOC0:
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 128;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  @!%p15 bra WAIT0;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [B0];
+  WAIT0:
+  LE:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [B0], 0;
+  @!%p2 bra LE;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 32
+  barrier.sync 0, 128;
+  L0:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [B0], 0;
+  @!%p1 bra L0;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [B1];
+thread 0 64
+  barrier.sync 0, 128;
+  L1:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [B1], 0;
+  @!%p1 bra L1;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [B2];
+thread 0 96
+  barrier.sync 0, 128;
+  L2:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [B2], 0;
+  @!%p1 bra L2;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [rbar], 128;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [matrix], [src2], 128, [rbar];
+  LR:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [rbar], 0;
+  @!%p2 bra LR;
+final out = 0x42800000

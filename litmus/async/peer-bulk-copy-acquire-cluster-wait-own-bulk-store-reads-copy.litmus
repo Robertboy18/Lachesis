@@ -1,0 +1,44 @@
+name A peer CTA's bulk copy into this CTA's stage, observed complete by this CTA's .acquire.cluster wait loop, is read by this CTA's own later bulk store with no proxy fence: the stored global word is never the stage's word from before the copy
+records T5007 (Q1_RAW_ACQ_NOFENCE, test-b.cu rows 2 and 1; <hw-outputs>/b4/T5007/out-test-b-132.txt); hardware/index/async.md:11; PTX S:7345-7351 (proxy-preserved base causality: the same proxy and the same thread block), S:20688-20691 (a completed phase lets every participating thread access the tracked results), S:45132-45134 (a completion's signal is triggered by the system on the mbarrier object)
+status HW0 cal. · B (out-test-b.txt and out-test-b-129 to -132.txt, five builds): 0 bad of 138,412,032 words; the calibration (C1: rank 0 arrives on the owner's other barrier before its 128 KiB + 16 KiB copy lands, then the owner's bulk store) read 138,412,032 of 138,412,032 bad. The calibration catches unlanded bytes, not a lag in the async proxy's view (the index's caveat)
+note T5007 (test-b.cu), 33 four-CTA clusters, rank 0's DSMEM cp.async.bulk.shared::cluster.shared::cta into rank 3's stage completing on rank 3's barrier F; rank 3 armed F with mbarrier.arrive.expect_tx.release.cluster, waits with try_wait.parity.acquire.cluster, then stores the stage to global with cp.async.bulk.global.shared::cta.bulk_group, commit_group and wait_group 0, no fence.proxy.async between. Here two CTAs (rank 1 for rank 3), a 16-byte stage for the 4 KiB one, one copy, and the exit cluster barrier test-b.cu adds.
+note Outcome: the owner's load of the stored word returns 0, the stage's word from before the copy. The copy's write and the owner's bulk read are both asynchronous; they are performed by the same thread block only when the copy's write is placed at the CTA whose shared memory it lands in (Exec.ctaOf, Lachesis/Model/Model.lean), not at its issuer's, so program clean is omitted (S:7350) while expect forbidden is backed by T5007 (HW0 cal.). Kernels: a TMA consumer reading a peer-filled operand with its own asynchronous proxy (an MMA after a paired or multicast fill, K:m1-cluster-multicast:254-285).
+expect forbidden
+grid 2
+cluster 2
+decl .global .align 16 .u32 out[4];
+local .shared .align 8 .b64 F;
+local .shared .align 16 .b8 src[16];
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mov.u32 %r1, F;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mov.u32 %r3, stage;
+  mapa.shared::cluster.u32 %r4, %r3, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [%r4], [src], 16, [%r2];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0};
+  mbarrier.init.shared::cta.b64 [F], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.release.cluster.shared::cta.b64 _, [F], 16;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [F], 0;
+  @!%p1 bra LW;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  ld.global.u32 %r5, [out];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

@@ -1,0 +1,17 @@
+name Two non-exclusive 32-column allocations (non-increasing nCols: 32 then 32) succeed simultaneously and deallocate cleanly
+records PTX S:41467-41473 (nCols power of 2 in [32, 512]; "The number of columns allocated should not increase between any two allocations in the execution order within the CTA"), S:41520-41522 ("Multiple non-exclusive allocations may exist simultaneously"), S:41464-41465 (deallocate all before exit)
+status PTX clean
+note Cut from 256 then 128 with ld.shared readback (undecided at 300 s on 428f20e68; #1252) to two 32-column allocations (bases 0 and 32 in either grant order over dom {0, 32, 1}) freed by immediate base addresses. Separates a wrong reading of S:41469-41470 requiring strictly decreasing nCols (k < cap rather than k <= cap) across consecutive allocations in the CTA's execution order.
+expect allowed
+program clean
+block 1
+decl .global .u32 out = 0;
+local .shared .align 4 .b32 s0;
+local .shared .align 4 .b32 s1;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [s0], 32;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [s1], 32;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 32, 32;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 0, 32;
+  st.global.u32 [out], 1;
+final out = 1

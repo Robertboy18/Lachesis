@@ -1,0 +1,21 @@
+### ptxas 12.9.86 subset: O and LSE compared byte for byte with the ptxas 13.3.73 run of the same configuration (same inputs)
+dominant-q1000-k1000-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+dominant-q1000-k131072-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+dominant-q256-k128-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+dominant-q4096-k8192-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+gauss-q1000-k1000-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+gauss-q1000-k1000-h3-b2-s2 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+gauss-q1000-k131072-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+gauss-q1300-k2000-h2-b2-s2 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+gauss-q256-k128-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+gauss-q4096-k8192-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+large-q1000-k1000-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+large-q1000-k131072-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+large-q256-k128-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+large-q4096-k8192-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+mistral-L4096-q4096-k4096-h4-b4-s0 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+mistral-q1000-L32768-q1000-k32768-h4-b4-s0 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+outlier-q1000-k1000-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+outlier-q1000-k131072-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+outlier-q256-k128-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 
+outlier-q4096-k8192-h2-b2-s1 inputs=identical O=identical LSE=identical g0_guard_o=0 g0_guard_lse=0 g0_inputs_kept=1 g1_guard_o=0 g1_guard_lse=0 g1_inputs_kept=1 g1_diff_o=0 g1_diff_lse=0 run_status=0 

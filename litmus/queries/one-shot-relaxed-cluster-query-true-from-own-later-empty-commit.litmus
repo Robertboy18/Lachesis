@@ -1,0 +1,18 @@
+name A one-shot relaxed.cluster test_wait, then its own thread's empty tcgen05.commit, the queried phase's only arrival: the query answers true (T427 mode 0)
+records T427 mode 0 (<hw-outputs>/b4/T427/test.cu, out.txt); hardware/index/query-holds.md:11; hardware/index/queries.md:6 (the empty-commit form); the .cta-scoped query's file: queries/one-shot-relaxed-query-true-from-own-later-empty-commit
+status HW+ · B only, ptxas 13.3 (T427 mode 0: 22,022 of 151,552 first queries true, 14.5%, over four repetitions)
+note PTX is silent on whether a query can see its own thread's later empty commit (queries.md:6: the empty-commit form keeps its HW+ class until it is settled whether reading (Y) of S:7227-7244 covers tcgen05.commit); the machine showed it: allowed.
+note Simplifications of T427 (test.cu): one thread, the record's thread 0 of a CTA whose warp leaders from 64 up query private barriers to keep the barrier unit busy; one trial with a fresh count-one barrier (the record re-inits it per trial, with fence.mbarrier_init.release.cluster and a CTA barrier, then a 512-cycle spin); the record's bounded wait is an unbounded default try_wait loop, and a store reports the answer (1 true, 0 false). The commit names .shared::cluster as in the record.
+expect allowed
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+final out = 1

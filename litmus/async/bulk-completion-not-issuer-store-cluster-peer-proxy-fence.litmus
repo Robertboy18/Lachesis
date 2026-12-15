@@ -1,0 +1,37 @@
+name A proxy fence on the waiting side does not make a bulk copy's completion carry its issuer's earlier store (two-CTA cluster)
+records T1500 (W_PROXY); T300; PTX S:7240-7244
+status HW+ · B: 46,003-198,228 words missed in each of ten runs of 7.3-8.3 million, ptxas 12.9 and 13.0-13.3 (T1500)
+note The peer waits for the copy's completion, runs fence.proxy.async and loads the word the issuer stored before the copy. The completion is ordered only with the copy's own accesses (S:7240-7244), and a proxy fence does not change what the wait observed. With fence.acq_rel.cluster by the issuer before the copy the miss is gone (T1500 W_FENCE_CL_PROXY 0, delay?; S:7162-7165).
+note One word in place of eight; the store flood and the random delays are dropped, and each thread ends with barrier.cluster.arrive/wait so that no CTA exits while its peer may still touch its shared memory (S:1666-1669).
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+decl .global .u32 d;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.relaxed.gpu.global.u32 [d], 1;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [bar], 16;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  fence.proxy.async;
+  ld.relaxed.gpu.global.u32 %r1, [d];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

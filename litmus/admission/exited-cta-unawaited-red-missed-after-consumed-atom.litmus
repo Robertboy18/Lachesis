@@ -1,0 +1,22 @@
+name CTA 0 bumps B with a consumed relaxed atom.add then exits after a fire-and-forget red.add on A; CTA 1's start RMWs see B = 1 and A = 0 while both bumps complete
+records T396 (test-c.cu, RD=1), T115; hardware/index/admission-exit.md:5
+status HW+ · B A (T396c: 169,795 and 164,595 of 663,040 relaxed-RMW starts on B300, and 156,901 and 156,792 of 483,840 on A100, read B at or above the C-CTA retirement window while A fell below it; T115 saw the ld.acquire.gpu counterpart on A100)
+note T396c (test-c.cu:22, 28-41): each CTA's thread 0 reads A then B with atom.relaxed.gpu.global.add.u32 0, holds, runs fence.acq_rel.gpu, increments B with atom.relaxed.gpu.global.add.u32 1 and stores its returned value so B's increment finishes before exit, then issues a fire-and-forget red.relaxed.gpu.global.add.u32 1 on A and exits with no trailing fence. Simplifications: 2 CTAs of 1 thread stand for 8*C CTAs of 64 threads (only thread 0 acts in the record); CTA 0's start reads and 20,000-cycle clock64 spin and CTA 1's diagnostic stores and exit increments are dropped. As in admission/unwritten-shared-read-returns-leftover, a litmus launch treats all started CTAs as co-resident (D-FAIR) and cannot place CTA 1 after CTA 0's SM-slot retirement (i >= C); the test verifies that CTA 0's unawaited red.relaxed.gpu.global.add.u32 before exit completes to global memory (final A = 1) and is not ordered before CTA 1's RMWs reading A = 0 then B = 1.
+note Source branch, commit bf96c0ed611271268eb6da0297dcd12c77de46cc.
+expect allowed
+grid 2
+decl .global .u32 A;
+decl .global .u32 B;
+decl .global .u32 after0;
+thread 0 0
+  fence.acq_rel.gpu;
+  atom.relaxed.gpu.global.add.u32 %r0, [B], 1;
+  st.global.u32 [after0], %r0;
+  red.relaxed.gpu.global.add.u32 [A], 1;
+  exit;
+thread 1 0
+  atom.relaxed.gpu.global.add.u32 %r1, [A], 0;
+  atom.relaxed.gpu.global.add.u32 %r2, [B], 0;
+reads 1 0 1
+final A = 1
+final B = 1

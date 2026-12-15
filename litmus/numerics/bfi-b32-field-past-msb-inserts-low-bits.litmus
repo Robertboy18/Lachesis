@@ -1,0 +1,19 @@
+name bfi.b32 with an immediate length of 32 past a start of 1 or 31 replaces b's bits from the start to the msb by a's low bits: (a << 1) | (b & 1) = 1 for a = 0, b = 0x10001, and 0xffffffff for start 31, a = 0x80000001, b = 0x7fffffff (not b, not a's bits masked by (1 << len) - 1 taken modulo 32)
+records T1478 (<hw-outputs>/t1478/run-r2.tar.zst: r2/<toolchain>/res/bfi.b32.i1.32.out row 0, bfi.b32.i31.32.out row 0; hardware/b300-2026-12-09/T1478/README.md, finding 3); T1110 (run-time positions and lengths, 0 mismatches); hardware/index/numerics-integers.md
+status HW+ · B (driver JIT 620.70.10); ptxas 12.9.86, 13.0.88, 13.1.115, 13.2.78 and 13.3.73 miscompile it (below)
+note PTX: f = b, then f[pos + i] = a[i] for i < len and pos + i <= msb (S:10574-10588), so a field past the msb is cut at the msb. The driver JIT's code gave 1 and 0xffffffff on these rows.
+note Compiler bug (T1478): ptxas 12.9.86 and 13.0-13.3 lower bfi.b32 with an immediate start of 1 or 31 to a shift and one LOP3.LUT whose mask takes the length modulo 32 instead of cutting the field at the msb: an empty mask at lengths 32 and 64, so b (0x10001 and 0x7fffffff here), a one-bit mask (0x2) at (1, 33); the starts and lengths tried that disagree are (1, 32), (1, 33), (1, 64), (31, 32), (31, 64). (1, 255), (31, 33) and (31, 255) agree, their reduced length reaching the msb anyway, and start 8 is lowered with PRMT and agrees. The JIT and every register form agree with PTX.
+note Simplification: the record loaded a and b from global memory and stored f to a global word, one thread per row; here one thread moves them into registers.
+expect allowed
+decl .global .u32 f[2];
+thread 0 0
+  mov.u32 %r1, 0;
+  mov.u32 %r2, 0x10001;
+  bfi.b32 %r5, %r1, %r2, 1, 32;
+  st.global.u32 [f], %r5;
+  mov.u32 %r1, 0x80000001;
+  mov.u32 %r2, 0x7fffffff;
+  bfi.b32 %r5, %r1, %r2, 31, 32;
+  st.global.u32 [f+4], %r5;
+final f = 1
+final f+4 = 0xffffffff

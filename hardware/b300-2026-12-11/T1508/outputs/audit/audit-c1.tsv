@@ -1,0 +1,200 @@
+12.9	ld	st.release.cta	0	1	C1 == Q (but NOPs)
+12.9	ld	st.release.cta	0	16	C1 == Q (but NOPs)
+12.9	ld	st.release.cta	0	64	C1 == Q (but NOPs)
+12.9	ld	st.release.cta	0	128	C1 == Q (but NOPs)
+12.9	ld	st.release.cta	4	1	C1 == Q (but NOPs)
+12.9	ld	st.release.cta	4	16	C1 == Q (but NOPs)
+12.9	ld	fence.acq_rel+st.relaxed	0	1	C1 == Q (but NOPs)
+12.9	ld	fence.acq_rel+st.relaxed	0	16	C1 == Q (but NOPs)
+12.9	ld	fence.acq_rel+st.relaxed	4	1	C1 == Q (but NOPs)
+12.9	ld	fence.acq_rel+st.relaxed	4	16	C1 == Q (but NOPs)
+12.9	ld	atom.release.cta	0	1	C1 == Q (but NOPs)
+12.9	ld	atom.release.cta	0	16	C1 == Q (but NOPs)
+12.9	ld	atom.release.cta	4	1	C1 == Q (but NOPs)
+12.9	ld	atom.release.cta	4	16	C1 == Q (but NOPs)
+12.9	ld	st.release.cluster	0	1	C1 == Q (but NOPs)
+12.9	ld	st.release.cluster	0	16	C1 == Q (but NOPs)
+12.9	ld	st.release.cluster	4	1	C1 == Q (but NOPs)
+12.9	ld	st.release.cluster	4	16	C1 == Q (but NOPs)
+12.9	ld	st.release.gpu.global	0	1	C1 differs
+12.9	ld	st.release.gpu.global	4	1	C1 differs
+12.9	st	st.release.cta	0	1	C1 differs
+12.9	st	st.release.cta	0	16	C1 differs
+12.9	st	st.release.cta	0	64	C1 differs
+12.9	st	st.release.cta	0	128	C1 differs
+12.9	st	st.release.cta	4	1	C1 differs
+12.9	st	st.release.cta	4	16	C1 differs
+12.9	st	fence.acq_rel+st.relaxed	0	1	C1 differs
+12.9	st	fence.acq_rel+st.relaxed	0	16	C1 differs
+12.9	st	fence.acq_rel+st.relaxed	4	1	C1 differs
+12.9	st	fence.acq_rel+st.relaxed	4	16	C1 differs
+12.9	st	atom.release.cta	0	1	C1 differs
+12.9	st	atom.release.cta	0	16	C1 differs
+12.9	st	atom.release.cta	4	1	C1 differs
+12.9	st	atom.release.cta	4	16	C1 differs
+12.9	st	st.release.cluster	0	1	C1 differs
+12.9	st	st.release.cluster	0	16	C1 differs
+12.9	st	st.release.cluster	4	1	C1 differs
+12.9	st	st.release.cluster	4	16	C1 differs
+12.9	st	st.release.gpu.global	0	1	C1 differs
+12.9	st	st.release.gpu.global	4	1	C1 differs
+13.0	ld	st.release.cta	0	1	C1 == Q (but NOPs)
+13.0	ld	st.release.cta	0	16	C1 == Q (but NOPs)
+13.0	ld	st.release.cta	0	64	C1 == Q (but NOPs)
+13.0	ld	st.release.cta	0	128	C1 == Q (but NOPs)
+13.0	ld	st.release.cta	4	1	C1 == Q (but NOPs)
+13.0	ld	st.release.cta	4	16	C1 == Q (but NOPs)
+13.0	ld	fence.acq_rel+st.relaxed	0	1	C1 == Q (but NOPs)
+13.0	ld	fence.acq_rel+st.relaxed	0	16	C1 == Q (but NOPs)
+13.0	ld	fence.acq_rel+st.relaxed	4	1	C1 differs
+13.0	ld	fence.acq_rel+st.relaxed	4	16	C1 differs
+13.0	ld	atom.release.cta	0	1	C1 == Q (but NOPs)
+13.0	ld	atom.release.cta	0	16	C1 == Q (but NOPs)
+13.0	ld	atom.release.cta	4	1	C1 == Q (but NOPs)
+13.0	ld	atom.release.cta	4	16	C1 == Q (but NOPs)
+13.0	ld	st.release.cluster	0	1	C1 == Q (but NOPs)
+13.0	ld	st.release.cluster	0	16	C1 == Q (but NOPs)
+13.0	ld	st.release.cluster	4	1	C1 == Q (but NOPs)
+13.0	ld	st.release.cluster	4	16	C1 == Q (but NOPs)
+13.0	ld	st.release.gpu.global	0	1	C1 differs
+13.0	ld	st.release.gpu.global	4	1	C1 differs
+13.0	st	st.release.cta	0	1	C1 differs
+13.0	st	st.release.cta	0	16	C1 differs
+13.0	st	st.release.cta	0	64	C1 differs
+13.0	st	st.release.cta	0	128	C1 differs
+13.0	st	st.release.cta	4	1	C1 differs
+13.0	st	st.release.cta	4	16	C1 differs
+13.0	st	fence.acq_rel+st.relaxed	0	1	C1 differs
+13.0	st	fence.acq_rel+st.relaxed	0	16	C1 differs
+13.0	st	fence.acq_rel+st.relaxed	4	1	C1 differs
+13.0	st	fence.acq_rel+st.relaxed	4	16	C1 differs
+13.0	st	atom.release.cta	0	1	C1 differs
+13.0	st	atom.release.cta	0	16	C1 differs
+13.0	st	atom.release.cta	4	1	C1 differs
+13.0	st	atom.release.cta	4	16	C1 differs
+13.0	st	st.release.cluster	0	1	C1 differs
+13.0	st	st.release.cluster	0	16	C1 differs
+13.0	st	st.release.cluster	4	1	C1 differs
+13.0	st	st.release.cluster	4	16	C1 differs
+13.0	st	st.release.gpu.global	0	1	C1 differs
+13.0	st	st.release.gpu.global	4	1	C1 differs
+13.1	ld	st.release.cta	0	1	C1 == Q (but NOPs)
+13.1	ld	st.release.cta	0	16	C1 == Q (but NOPs)
+13.1	ld	st.release.cta	0	64	C1 == Q (but NOPs)
+13.1	ld	st.release.cta	0	128	C1 == Q (but NOPs)
+13.1	ld	st.release.cta	4	1	C1 == Q (but NOPs)
+13.1	ld	st.release.cta	4	16	C1 == Q (but NOPs)
+13.1	ld	fence.acq_rel+st.relaxed	0	1	C1 == Q (but NOPs)
+13.1	ld	fence.acq_rel+st.relaxed	0	16	C1 == Q (but NOPs)
+13.1	ld	fence.acq_rel+st.relaxed	4	1	C1 differs
+13.1	ld	fence.acq_rel+st.relaxed	4	16	C1 differs
+13.1	ld	atom.release.cta	0	1	C1 == Q (but NOPs)
+13.1	ld	atom.release.cta	0	16	C1 == Q (but NOPs)
+13.1	ld	atom.release.cta	4	1	C1 == Q (but NOPs)
+13.1	ld	atom.release.cta	4	16	C1 == Q (but NOPs)
+13.1	ld	st.release.cluster	0	1	C1 == Q (but NOPs)
+13.1	ld	st.release.cluster	0	16	C1 == Q (but NOPs)
+13.1	ld	st.release.cluster	4	1	C1 == Q (but NOPs)
+13.1	ld	st.release.cluster	4	16	C1 == Q (but NOPs)
+13.1	ld	st.release.gpu.global	0	1	C1 differs
+13.1	ld	st.release.gpu.global	4	1	C1 differs
+13.1	st	st.release.cta	0	1	C1 differs
+13.1	st	st.release.cta	0	16	C1 differs
+13.1	st	st.release.cta	0	64	C1 differs
+13.1	st	st.release.cta	0	128	C1 differs
+13.1	st	st.release.cta	4	1	C1 differs
+13.1	st	st.release.cta	4	16	C1 differs
+13.1	st	fence.acq_rel+st.relaxed	0	1	C1 differs
+13.1	st	fence.acq_rel+st.relaxed	0	16	C1 differs
+13.1	st	fence.acq_rel+st.relaxed	4	1	C1 differs
+13.1	st	fence.acq_rel+st.relaxed	4	16	C1 differs
+13.1	st	atom.release.cta	0	1	C1 differs
+13.1	st	atom.release.cta	0	16	C1 differs
+13.1	st	atom.release.cta	4	1	C1 differs
+13.1	st	atom.release.cta	4	16	C1 differs
+13.1	st	st.release.cluster	0	1	C1 differs
+13.1	st	st.release.cluster	0	16	C1 differs
+13.1	st	st.release.cluster	4	1	C1 differs
+13.1	st	st.release.cluster	4	16	C1 differs
+13.1	st	st.release.gpu.global	0	1	C1 differs
+13.1	st	st.release.gpu.global	4	1	C1 differs
+13.2	ld	st.release.cta	0	1	C1 == Q (but NOPs)
+13.2	ld	st.release.cta	0	16	C1 == Q (but NOPs)
+13.2	ld	st.release.cta	0	64	C1 == Q (but NOPs)
+13.2	ld	st.release.cta	0	128	C1 == Q (but NOPs)
+13.2	ld	st.release.cta	4	1	C1 == Q (but NOPs)
+13.2	ld	st.release.cta	4	16	C1 == Q (but NOPs)
+13.2	ld	fence.acq_rel+st.relaxed	0	1	C1 differs
+13.2	ld	fence.acq_rel+st.relaxed	0	16	C1 differs
+13.2	ld	fence.acq_rel+st.relaxed	4	1	C1 differs
+13.2	ld	fence.acq_rel+st.relaxed	4	16	C1 differs
+13.2	ld	atom.release.cta	0	1	C1 == Q (but NOPs)
+13.2	ld	atom.release.cta	0	16	C1 == Q (but NOPs)
+13.2	ld	atom.release.cta	4	1	C1 == Q (but NOPs)
+13.2	ld	atom.release.cta	4	16	C1 == Q (but NOPs)
+13.2	ld	st.release.cluster	0	1	C1 == Q (but NOPs)
+13.2	ld	st.release.cluster	0	16	C1 == Q (but NOPs)
+13.2	ld	st.release.cluster	4	1	C1 == Q (but NOPs)
+13.2	ld	st.release.cluster	4	16	C1 == Q (but NOPs)
+13.2	ld	st.release.gpu.global	0	1	C1 differs
+13.2	ld	st.release.gpu.global	4	1	C1 differs
+13.2	st	st.release.cta	0	1	C1 differs
+13.2	st	st.release.cta	0	16	C1 differs
+13.2	st	st.release.cta	0	64	C1 differs
+13.2	st	st.release.cta	0	128	C1 differs
+13.2	st	st.release.cta	4	1	C1 differs
+13.2	st	st.release.cta	4	16	C1 differs
+13.2	st	fence.acq_rel+st.relaxed	0	1	C1 differs
+13.2	st	fence.acq_rel+st.relaxed	0	16	C1 differs
+13.2	st	fence.acq_rel+st.relaxed	4	1	C1 differs
+13.2	st	fence.acq_rel+st.relaxed	4	16	C1 differs
+13.2	st	atom.release.cta	0	1	C1 differs
+13.2	st	atom.release.cta	0	16	C1 differs
+13.2	st	atom.release.cta	4	1	C1 differs
+13.2	st	atom.release.cta	4	16	C1 differs
+13.2	st	st.release.cluster	0	1	C1 differs
+13.2	st	st.release.cluster	0	16	C1 differs
+13.2	st	st.release.cluster	4	1	C1 differs
+13.2	st	st.release.cluster	4	16	C1 differs
+13.2	st	st.release.gpu.global	0	1	C1 differs
+13.2	st	st.release.gpu.global	4	1	C1 differs
+13.3	ld	st.release.cta	0	1	C1 == Q (but NOPs)
+13.3	ld	st.release.cta	0	16	C1 == Q (but NOPs)
+13.3	ld	st.release.cta	0	64	C1 == Q (but NOPs)
+13.3	ld	st.release.cta	0	128	C1 == Q (but NOPs)
+13.3	ld	st.release.cta	4	1	C1 == Q (but NOPs)
+13.3	ld	st.release.cta	4	16	C1 == Q (but NOPs)
+13.3	ld	fence.acq_rel+st.relaxed	0	1	C1 == Q (but NOPs)
+13.3	ld	fence.acq_rel+st.relaxed	0	16	C1 == Q (but NOPs)
+13.3	ld	fence.acq_rel+st.relaxed	4	1	C1 differs
+13.3	ld	fence.acq_rel+st.relaxed	4	16	C1 differs
+13.3	ld	atom.release.cta	0	1	C1 == Q (but NOPs)
+13.3	ld	atom.release.cta	0	16	C1 == Q (but NOPs)
+13.3	ld	atom.release.cta	4	1	C1 == Q (but NOPs)
+13.3	ld	atom.release.cta	4	16	C1 == Q (but NOPs)
+13.3	ld	st.release.cluster	0	1	C1 == Q (but NOPs)
+13.3	ld	st.release.cluster	0	16	C1 == Q (but NOPs)
+13.3	ld	st.release.cluster	4	1	C1 == Q (but NOPs)
+13.3	ld	st.release.cluster	4	16	C1 == Q (but NOPs)
+13.3	ld	st.release.gpu.global	0	1	C1 differs
+13.3	ld	st.release.gpu.global	4	1	C1 differs
+13.3	st	st.release.cta	0	1	C1 differs
+13.3	st	st.release.cta	0	16	C1 differs
+13.3	st	st.release.cta	0	64	C1 differs
+13.3	st	st.release.cta	0	128	C1 differs
+13.3	st	st.release.cta	4	1	C1 differs
+13.3	st	st.release.cta	4	16	C1 differs
+13.3	st	fence.acq_rel+st.relaxed	0	1	C1 differs
+13.3	st	fence.acq_rel+st.relaxed	0	16	C1 differs
+13.3	st	fence.acq_rel+st.relaxed	4	1	C1 differs
+13.3	st	fence.acq_rel+st.relaxed	4	16	C1 differs
+13.3	st	atom.release.cta	0	1	C1 differs
+13.3	st	atom.release.cta	0	16	C1 differs
+13.3	st	atom.release.cta	4	1	C1 differs
+13.3	st	atom.release.cta	4	16	C1 differs
+13.3	st	st.release.cluster	0	1	C1 differs
+13.3	st	st.release.cluster	0	16	C1 differs
+13.3	st	st.release.cluster	4	1	C1 differs
+13.3	st	st.release.cluster	4	16	C1 differs
+13.3	st	st.release.gpu.global	0	1	C1 differs
+13.3	st	st.release.gpu.global	4	1	C1 differs

@@ -1,0 +1,161 @@
+name A 4×2 grid in 2×2 clusters: each CTA stores its %cluster_ctarank, %clusterid.x and %clusterid.y at index %ctaid.x + %nctaid.x·%ctaid.y, the ranks x fastest within each 2×2 rectangle
+records T397; hardware/index/admission.md:6; T941 (hardware/index/async-transfers.md:20)
+status HW+ · B only (T397 out.txt: the eight CTAs' records as below; "RESULT flat_rank_mismatches=4 x0_nonzero_rank=1")
+note T397 (test.cu) launched `identities` on a 4×2×1 grid of 32-thread CTAs with the runtime cluster dimension 2×2×1 (cudaLaunchAttributeClusterDimension, no cluster directive); thread 0 of each CTA read %cluster_ctarank, %cluster_ctaid.{x,y,z} and %clusterid.{x,y} by mov.u32 and stored them with blockIdx in out[blockIdx.x + gridDim.x·blockIdx.y]. CTA (0,1) read rank 2, CTA (1,1) rank 3, CTAs (2,0) and (3,0) cluster (1,0): each cluster is a 2×2 rectangle of the grid, its ranks x fastest, and the ranks of consecutive CTAs (blockIdx.x + 4·blockIdx.y modulo 4, the record's flat_rank) differ at four CTAs. PTX gives no formula for the rank (S:47207–47218); T941 saw rank = x + y·nx + z·nx·ny in 14 shapes, 2×2 among them.
+note Simplifications: one thread per CTA stands for the record's 32 (its threads 1–31 return at once and meet no one); the record's nine fields per CTA are three here, rank and %clusterid.{x,y}, at index·12, its %cluster_ctaid and blockIdx stores dropped (the rank is their index, which T941 records); the launch's cluster is the header's, as the record's was the host's.
+expect allowed
+grid 4 2 1
+cluster 2 2 1
+decl .global .u32 out[24];
+thread 0 0
+  mov.u32 %r1, %cluster_ctarank;
+  mov.u32 %r2, %clusterid.x;
+  mov.u32 %r3, %clusterid.y;
+  mov.u32 %r4, %ctaid.x;
+  mov.u32 %r5, %ctaid.y;
+  mov.u32 %r6, %nctaid.x;
+  mul.lo.u32 %r7, %r6, %r5;
+  add.u32 %r7, %r7, %r4;
+  mul.lo.u32 %r8, %r7, 12;
+  cvt.u64.u32 %rd1, %r8;
+  mov.u64 %rd2, out;
+  add.u64 %rd3, %rd2, %rd1;
+  st.global.u32 [%rd3], %r1;
+  st.global.u32 [%rd3+4], %r2;
+  st.global.u32 [%rd3+8], %r3;
+thread 1 0
+  mov.u32 %r1, %cluster_ctarank;
+  mov.u32 %r2, %clusterid.x;
+  mov.u32 %r3, %clusterid.y;
+  mov.u32 %r4, %ctaid.x;
+  mov.u32 %r5, %ctaid.y;
+  mov.u32 %r6, %nctaid.x;
+  mul.lo.u32 %r7, %r6, %r5;
+  add.u32 %r7, %r7, %r4;
+  mul.lo.u32 %r8, %r7, 12;
+  cvt.u64.u32 %rd1, %r8;
+  mov.u64 %rd2, out;
+  add.u64 %rd3, %rd2, %rd1;
+  st.global.u32 [%rd3], %r1;
+  st.global.u32 [%rd3+4], %r2;
+  st.global.u32 [%rd3+8], %r3;
+thread 2 0
+  mov.u32 %r1, %cluster_ctarank;
+  mov.u32 %r2, %clusterid.x;
+  mov.u32 %r3, %clusterid.y;
+  mov.u32 %r4, %ctaid.x;
+  mov.u32 %r5, %ctaid.y;
+  mov.u32 %r6, %nctaid.x;
+  mul.lo.u32 %r7, %r6, %r5;
+  add.u32 %r7, %r7, %r4;
+  mul.lo.u32 %r8, %r7, 12;
+  cvt.u64.u32 %rd1, %r8;
+  mov.u64 %rd2, out;
+  add.u64 %rd3, %rd2, %rd1;
+  st.global.u32 [%rd3], %r1;
+  st.global.u32 [%rd3+4], %r2;
+  st.global.u32 [%rd3+8], %r3;
+thread 3 0
+  mov.u32 %r1, %cluster_ctarank;
+  mov.u32 %r2, %clusterid.x;
+  mov.u32 %r3, %clusterid.y;
+  mov.u32 %r4, %ctaid.x;
+  mov.u32 %r5, %ctaid.y;
+  mov.u32 %r6, %nctaid.x;
+  mul.lo.u32 %r7, %r6, %r5;
+  add.u32 %r7, %r7, %r4;
+  mul.lo.u32 %r8, %r7, 12;
+  cvt.u64.u32 %rd1, %r8;
+  mov.u64 %rd2, out;
+  add.u64 %rd3, %rd2, %rd1;
+  st.global.u32 [%rd3], %r1;
+  st.global.u32 [%rd3+4], %r2;
+  st.global.u32 [%rd3+8], %r3;
+thread 4 0
+  mov.u32 %r1, %cluster_ctarank;
+  mov.u32 %r2, %clusterid.x;
+  mov.u32 %r3, %clusterid.y;
+  mov.u32 %r4, %ctaid.x;
+  mov.u32 %r5, %ctaid.y;
+  mov.u32 %r6, %nctaid.x;
+  mul.lo.u32 %r7, %r6, %r5;
+  add.u32 %r7, %r7, %r4;
+  mul.lo.u32 %r8, %r7, 12;
+  cvt.u64.u32 %rd1, %r8;
+  mov.u64 %rd2, out;
+  add.u64 %rd3, %rd2, %rd1;
+  st.global.u32 [%rd3], %r1;
+  st.global.u32 [%rd3+4], %r2;
+  st.global.u32 [%rd3+8], %r3;
+thread 5 0
+  mov.u32 %r1, %cluster_ctarank;
+  mov.u32 %r2, %clusterid.x;
+  mov.u32 %r3, %clusterid.y;
+  mov.u32 %r4, %ctaid.x;
+  mov.u32 %r5, %ctaid.y;
+  mov.u32 %r6, %nctaid.x;
+  mul.lo.u32 %r7, %r6, %r5;
+  add.u32 %r7, %r7, %r4;
+  mul.lo.u32 %r8, %r7, 12;
+  cvt.u64.u32 %rd1, %r8;
+  mov.u64 %rd2, out;
+  add.u64 %rd3, %rd2, %rd1;
+  st.global.u32 [%rd3], %r1;
+  st.global.u32 [%rd3+4], %r2;
+  st.global.u32 [%rd3+8], %r3;
+thread 6 0
+  mov.u32 %r1, %cluster_ctarank;
+  mov.u32 %r2, %clusterid.x;
+  mov.u32 %r3, %clusterid.y;
+  mov.u32 %r4, %ctaid.x;
+  mov.u32 %r5, %ctaid.y;
+  mov.u32 %r6, %nctaid.x;
+  mul.lo.u32 %r7, %r6, %r5;
+  add.u32 %r7, %r7, %r4;
+  mul.lo.u32 %r8, %r7, 12;
+  cvt.u64.u32 %rd1, %r8;
+  mov.u64 %rd2, out;
+  add.u64 %rd3, %rd2, %rd1;
+  st.global.u32 [%rd3], %r1;
+  st.global.u32 [%rd3+4], %r2;
+  st.global.u32 [%rd3+8], %r3;
+thread 7 0
+  mov.u32 %r1, %cluster_ctarank;
+  mov.u32 %r2, %clusterid.x;
+  mov.u32 %r3, %clusterid.y;
+  mov.u32 %r4, %ctaid.x;
+  mov.u32 %r5, %ctaid.y;
+  mov.u32 %r6, %nctaid.x;
+  mul.lo.u32 %r7, %r6, %r5;
+  add.u32 %r7, %r7, %r4;
+  mul.lo.u32 %r8, %r7, 12;
+  cvt.u64.u32 %rd1, %r8;
+  mov.u64 %rd2, out;
+  add.u64 %rd3, %rd2, %rd1;
+  st.global.u32 [%rd3], %r1;
+  st.global.u32 [%rd3+4], %r2;
+  st.global.u32 [%rd3+8], %r3;
+final out+0 = 0
+final out+4 = 0
+final out+8 = 0
+final out+12 = 1
+final out+16 = 0
+final out+20 = 0
+final out+24 = 0
+final out+28 = 1
+final out+32 = 0
+final out+36 = 1
+final out+40 = 1
+final out+44 = 0
+final out+48 = 2
+final out+52 = 0
+final out+56 = 0
+final out+60 = 3
+final out+64 = 0
+final out+68 = 0
+final out+72 = 2
+final out+76 = 1
+final out+80 = 0
+final out+84 = 3
+final out+88 = 1
+final out+92 = 0

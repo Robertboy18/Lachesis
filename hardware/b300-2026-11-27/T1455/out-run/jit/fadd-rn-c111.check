@@ -1,0 +1,30 @@
+fadd /*03f0*/ FADD R4, R4, R11
+fadd /*0410*/ FADD R5, R4, R5
+fadd /*0420*/ FADD R6, R5, R6
+fadd /*0430*/ FADD R7, R6, R7
+fadd /*0490*/ FADD R8, R7, R8
+fadd /*04b0*/ FADD R9, R8, R9
+fadd /*04c0*/ FADD R10, R9, R10
+fadd /*04d0*/ FADD R11, R10, R11
+fadd /*0530*/ FADD R4, R11, R4
+fadd /*0550*/ FADD R5, R4, R5
+fadd /*0560*/ FADD R6, R5, R6
+fadd /*0570*/ FADD R7, R6, R7
+fadd /*0600*/ FADD R8, R7, R8
+fadd /*0620*/ FADD R9, R8, R9
+fadd /*0630*/ FADD R10, R9, R10
+fadd /*0640*/ FADD R11, R10, R11
+fadd /*0700*/ FADD R4, R4, R11
+fadd /*0720*/ FADD R5, R4, R5
+fadd /*0730*/ FADD R6, R5, R6
+fadd /*0740*/ FADD R7, R6, R7
+fadd /*07c0*/ FADD R4, R7, R4
+fadd /*07e0*/ FADD R5, R4, R5
+fadd /*07f0*/ FADD R6, R5, R6
+fadd /*0800*/ FADD R7, R6, R7
+fadd /*0870*/ FADD R4, R7, R4
+fadd /*0890*/ FADD R5, R4, R5
+fadd /*08a0*/ FADD R6, R5, R6
+fadd /*08b0*/ FADD R7, R6, R7
+const /*0300*/ HFMA2 R11, -RZ, RZ, 0, 0
+sass_ok=1 function=_ZN7cutlass13device_kernelINS_3ssd6kernel12CumsumKernelINS_10bfloat16_tEfN4cute5tupleIJNS5_1CILi128EEENS7_ILi64EEES8_EEEEEEEvNT_6ParamsE fadd=28 const=1 not_plain=0 ldg64=7 expected_fadd=>=28

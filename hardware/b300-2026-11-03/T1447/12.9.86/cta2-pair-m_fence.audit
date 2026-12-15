@@ -1,0 +1,97 @@
+sass_check=PASS
+  ok   every path the publishing cluster barrier or a commit -> MMA passes a wait
+  ok   every path MMA 6 -> MMA 7 passes a wait (P2)
+  ok   some path leader's wait -> MMA passes no CCTL.IVALL and no MEMBAR
+  ok   every path STTM -> arrive passes FENCE.VIEW.ASYNC.T (wait::st)
+  ok   no arrive precedes more than one store before a wait or wait::st (most: 1)
+instructions (ordering and the ops checked):
+  01d0 FENCE.VIEW.ASYNC.S
+  02d0 FENCE.VIEW.ASYNC.S
+  0610 MEMBAR.ALL.CTA
+  0620 FENCE.VIEW.ASYNC.S
+  0d10 MEMBAR.ALL.CTA
+  0d20 MEMBAR.ALL.GPU
+  0da0 CCTL.IVALL
+  1100 STTM.x16 tmem[UR7], R4
+  11e0 STTM.x16 tmem[UR7+0x10], R32
+  1390 STTM.x16 tmem[UR7+0x20], R20
+  13d0 STTM.x16 tmem[UR7+0x30], R4
+  13e0 FENCE.VIEW.ASYNC.T
+  1520 STTM.x16 tmem[UR7+0x80], R20
+  1630 STTM.x16 tmem[UR7+0x90], R4
+  1740 STTM.x16 tmem[UR7+0xa0], R44
+  1760 STTM.x16 tmem[UR7+0xb0], R4
+  17c0 STTM.x16 tmem[UR7+0xc0], R32
+  17d0 STTM.x16 tmem[UR7+0xd0], R4
+  17e0 STTM.x16 tmem[UR7+0xe0], R20
+  17f0 STTM.x16 tmem[UR7+0xf0], R4
+  1800 FENCE.VIEW.ASYNC.T
+  1830 MEMBAR.ALL.CTA
+  1840 MEMBAR.ALL.GPU
+  18c0 CCTL.IVALL
+  1af0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x8000], R4
+  1bf0 UTCHMMA.2CTA tmem[UR7], gdesc[UR8], tmem[UR12], tmem[UR34], idesc[UR35], UPT
+  1c00 UTCHMMA.2CTA tmem[UR4], gdesc[UR14], tmem[UR12], tmem[UR36], idesc[UR37], UPT
+  1c10 UTCHMMA.2CTA tmem[UR28], gdesc[UR16], tmem[UR12], tmem[UR38], idesc[UR39], UPT
+  1c20 UTCHMMA.2CTA tmem[UR29], gdesc[UR18], tmem[UR12], tmem[UR40], idesc[UR41], UPT
+  1c30 UTCHMMA.2CTA tmem[UR30], gdesc[UR20], tmem[UR12], tmem[UR42], idesc[UR43], UPT
+  1c40 UTCHMMA.2CTA tmem[UR31], gdesc[UR22], tmem[UR12], tmem[UR44], idesc[UR45], UPT
+  1c50 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x8008], R4
+  1d10 UTCHMMA.2CTA tmem[UR4], gdesc[UR24], tmem[UR12], tmem[UR30], idesc[UR31], UPT
+  1d20 UTCHMMA.2CTA tmem[UR28], gdesc[UR26], tmem[UR12], tmem[UR34], idesc[UR35], UPT
+  1d30 UTCBAR.2CTA.MULTICAST [UR32], URZ, UR29
+  1ea0 STTM.x16 tmem[UR7+0x80], R20
+  1fb0 STTM.x16 tmem[UR7+0x90], R4
+  20c0 STTM.x16 tmem[UR7+0xa0], R44
+  20e0 STTM.x16 tmem[UR7+0xb0], R4
+  2140 STTM.x16 tmem[UR7+0xc0], R32
+  2150 STTM.x16 tmem[UR7+0xd0], R4
+  2160 STTM.x16 tmem[UR7+0xe0], R20
+  2170 STTM.x16 tmem[UR7+0xf0], R4
+  2180 FENCE.VIEW.ASYNC.T
+  21a0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR9], R36
+  2220 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x8010], R4
+  2260 LDTM.x32 R24, tmem[UR7+0x80]
+  3620 LDTM.x32 R16, tmem[UR7+0xa0]
+  4c10 LDTM.x32 R8, tmem[UR7+0xc0]
+  6220 LDTM.x32 R4, tmem[UR7+0xe0]
+  79a0 STTM.x16 tmem[UR7+0x80], R20
+  7ab0 STTM.x16 tmem[UR7+0x90], R4
+  7bc0 STTM.x16 tmem[UR7+0xa0], R44
+  7be0 STTM.x16 tmem[UR7+0xb0], R4
+  7c40 STTM.x16 tmem[UR7+0xc0], R32
+  7c50 STTM.x16 tmem[UR7+0xd0], R4
+  7c60 STTM.x16 tmem[UR7+0xe0], R20
+  7c70 STTM.x16 tmem[UR7+0xf0], R4
+  7c80 FENCE.VIEW.ASYNC.T
+  7ca0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR9], R36
+  7cf0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x8010], R4
+  7d30 LDTM.x32 R24, tmem[UR7+0x80]
+  90f0 LDTM.x32 R16, tmem[UR7+0xa0]
+  a690 LDTM.x32 R8, tmem[UR7+0xc0]
+  bc80 LDTM.x32 R4, tmem[UR7+0xe0]
+  d6a0 STTM.x16 tmem[UR7], R20
+  d770 STTM.x16 tmem[UR7+0x10], R4
+  d8d0 STTM.x16 tmem[UR7+0x20], R20
+  d8f0 FENCE.VIEW.ASYNC.T
+  d910 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR9], R37
+  d9c0 STTM.x16 tmem[UR7+0x30], R4
+  d9d0 FENCE.VIEW.ASYNC.T
+  d9f0 @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR4], R37   [guarded]
+  da50 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x8010], R4
+  dac0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x8010], R4
+  db40 MEMBAR.ALL.CTA
+  db50 MEMBAR.ALL.GPU
+  dbd0 CCTL.IVALL
+  e040 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R7+URZ+0x8000], R5
+  e060 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R7+URZ+0x8000], R5   [guarded]
+  e0b0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R7+URZ+0x8008], R5
+  e0d0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R7+URZ+0x8008], R5   [guarded]
+  e130 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R7+URZ+0x8010], R5
+  e150 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R7+URZ+0x8010], R5   [guarded]
+  e1b0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R7+URZ+0x8010], R5
+  e1d0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R7+URZ+0x8010], R5   [guarded]
+  e220 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R7+URZ+0x8010], R5
+  e240 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R7+URZ+0x8010], R5   [guarded]
+  e290 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ+0x8010], R5
+  e2b0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R3+URZ+0x8010], R5   [guarded]

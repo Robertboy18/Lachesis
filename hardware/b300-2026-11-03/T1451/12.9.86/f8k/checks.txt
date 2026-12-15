@@ -1,0 +1,21 @@
+tensor_maps: hw64_match=0 used=driver differing_words: Q.w1:captured=0x10000246532,driver=0x10000246530 Q.w8:captured=0x0,driver=0x4000 Q.w9:captured=0x0,driver=0x400 K.w1:captured=0x10000246532,driver=0x10000246530 K.w8:captured=0x0,driver=0x2000 K.w9:captured=0x0,driver=0x400 V.w1:captured=0x10000246532,driver=0x10000246530 V.w8:captured=0x0,driver=0x4000 V.w9:captured=0x0,driver=0x400 O.w1:captured=0x10000246532,driver=0x10000246530 O.w8:captured=0x0,driver=0x4000 O.w9:captured=0x0,driver=0x400
+B before timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 ok=1
+R before timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+E before timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+A before timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+G1 before timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+G7 before timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+F before timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+G8 before timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+G9 before timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+CAL before timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+B after timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 ok=1
+R after timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+E after timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+A after timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+G1 after timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+G7 after timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+F after timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+G8 after timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+G9 after timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1
+CAL after timing: reference_rows=51 max_err_o=0.00428821 max_err_lse=4.26015e-06 ref_failed=0 unwritten=0 diff_O=0 diff_LSE=0 beyond_tolerance=0 match=bitwise ok=1

@@ -1,0 +1,37 @@
+name Own-CTA shared stores before a default .release.cta remote arrive are read stale by the peer's ld.shared::cluster after its wait and fence.acquire.cluster; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T557 T045b; hardware/index/proxies-writes.md:11; T1466 (T557 test.cu arm 6 reader fence.acquire.cluster only (control), P1 conflicted burst (summary line))
+status HW+ · B: arm 6 reader fence.acquire.cluster only (control)                  P1 conflicted burst              stale 17879243656 of 40919040000 words (T1466: T557 test.cu arm 6 reader fence.acquire.cluster only (control), P1 conflicted burst (summary line), rerun with the edit, ptxas 13.3, sm_103a); calibration T557 test.cu arm 0 rel.cta/acq.cta, no fences (calibration), P1: arm 0 rel.cta/acq.cta, no fences (calibration)                     P1 conflicted burst              stale 17902078546 of 40919040000 words
+note Original status (writes-own-cta-stores-release-cta-remote-arrive-unfenced-stale.litmus): HW+ (28-44% stale) · B H
+note Placement kept: two-CTA clusters on two SMs, one lane each: rank 0 stores 1 into its own shared word, optionally fences, and arrives on rank 1's FULL (default .release.cta remote arrive); rank 1 waits, runs fence.acquire.cluster and loads rank 0's word by ld.shared::cluster. 32 conflicted words per lane and pressures dropped. Both lanes then meet at an exit cluster barrier (the record's cluster_sync, non-aligned), so rank 0 does not exit while rank 1 still reads its shared memory. Outcome: the load is stale (0). No asynchronous unit: decidable.
+note Twin of proxies/writes-own-cta-stores-release-cta-remote-arrive-unfenced-stale.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T557 test.cu arm 6 reader fence.acquire.cluster only (control), P1 conflicted burst (summary line): arm 6 reader fence.acquire.cluster only (control)                  P1 conflicted burst              stale 17879243656 of 40919040000 words). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 2
+cluster 2
+local .shared .align 8 .b64 full;
+local .shared .align 4 .u32 buf;
+thread 0 0
+  st.shared.u32 [buf], 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r7, full;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  st.shared.u32 [buf], 1;
+  mbarrier.arrive.shared::cluster.b64 _, [%r8];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, buf;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  fence.acquire.cluster;
+  ld.shared::cluster.u32 %r1, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

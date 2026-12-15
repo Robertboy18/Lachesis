@@ -1,0 +1,53 @@
+name Cross-phase observation: the relaxed phase-1 arrival has .cta scope and misses the phase-0 releaser
+records T1460 (x_qc_s_f1, x_qccal_s_f1); hardware/index/release-acquire.md:6; hardware/b300-2026-12-05/T1460/README.md; PTX S:29956-29961, S:7099-7108, S:7247-7257
+status HW0 cal., CO · B (sm_103a, ptxas 13.3 and 12.9): 0 stale of 74M per build in two-CTA clusters and 33M in four-CTA clusters; the relaxed-first-link calibration fired in both placements. The first release drains A's stores before the arrive issues.
+note The qc row differs from cross-phase-relaxed-relay-dsmem.litmus (qb) in B's relaxed arrival on F: .cta scope misses A. B also waits for phase 0 at .cta scope, missing A, then uses a .release.cluster arrival on SC to ensure C's parity-1 wait observes a real phase-1 completion.
+note C is rank 0 lane 0, B rank 0 lane 32, A rank 1 lane 0. As in the qb litmus, one trial is kept and the start signals, repetition and store flood are dropped. The closing cluster barrier preserves shared storage lifetime.
+note The phase rule covers the releasing contributors of the phase C observes. Even if arrivals are read as atomic RMWs, B's phase-1 arrival lacks mutual scope with A's phase-0 release. The calibrated, compiler-ordered zero supplies no cross-phase order through that scope miss. Outcome: C reads the initial 0.
+expect unseen
+grid 2
+cluster 2
+block 64
+local .shared .align 8 .b64 F;
+local .shared .align 8 .b64 SC;
+local .shared .align 4 .b32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [F], 1;
+  mbarrier.init.shared::cta.b64 [SC], 1;
+  st.shared.u32 [x], 0;
+  fence.mbarrier_init.release.cluster;
+  barrier.sync 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LS:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [SC], 0;
+  @!%p1 bra LS;
+  LF:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [F], 1;
+  @!%p1 bra LF;
+  ld.shared.u32 %r1, [x];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  barrier.sync 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LB:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [F], 0;
+  @!%p2 bra LB;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd1, [F];
+  mbarrier.arrive.release.cluster.shared::cta.b64 %rd2, [SC];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r5, F;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  mov.u32 %r7, x;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.shared::cluster.u32 [%r8], 1;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0

@@ -1,0 +1,22 @@
+T1547 SASS excerpt — the paired MMA with the disable-output-lane vector. ptxas 13.3.73, sm_103a,
+cuobjdump 13.3.73. Full dmask.sass (1,099 lines) kept on the node, hashed in sha256.txt.
+
+The eight mask words (the kernel's m[0..7], in R4..R11) are broadcast to the uniform registers
+UR8..UR15, and the paired MMA takes UR8 as the base of its disable-output-lane vector:
+
+    /*1680*/  @P1 R2UR.BROADCAST UR12, R8 ;
+    /*1690*/  @P1 R2UR.BROADCAST UR11, R7 ;
+    /*16a0*/  @P1 R2UR.BROADCAST UR10, R6 ;
+    /*16b0*/  @P1 R2UR.BROADCAST UR9,  R5 ;
+    /*16c0*/  @P1 R2UR.BROADCAST UR8,  R4 ;
+    ...
+    /*16f0*/  UTCHMMA.2CTA gdesc[UR6], gdesc[UR16], tmem[UR20], tmem[UR24], idesc[UR25], UR8, !UPT ;
+
+`UTCHMMA.2CTA` is the paired `tcgen05.mma.cta_group::2` (one MMA, mode 0); `idesc[UR25]` holds the
+well-formed M=256 N=128 kind::f16 descriptor `0x10200010` (D f32 bit 4, N>>3 at 17, M>>4 at 24; no
+transpose); `UR8` is the first of the eight uniform-register words of the disable-output-lane mask;
+`!UPT` is the enable-input-d predicate (false here: D = A*B). So ptxas lowers the `{disable-output-lane}`
+operand to the eight consecutive uniform registers UR8..UR15, matching PTX's vector size 8 for `.cta_group::2`.
+
+The idesc the MMA reads is `idesc[UR25]`, fed by `/*1610*/ UMOV UR25, 0x10200010` (the descriptor is also
+materialized in a vector register, `IMAD.MOV.U32 R13, RZ, RZ, 0x10200010`, but it is UR25 that the MMA consumes).

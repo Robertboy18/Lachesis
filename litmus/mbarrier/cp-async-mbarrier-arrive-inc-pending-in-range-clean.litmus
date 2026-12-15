@@ -1,0 +1,15 @@
+name Repaired twin: two concurrent cp.async.mbarrier.arrive without .noinc on pending count 1 stay within 2^20 - 1
+records PTX S:28834-28838, S:29758-29764; twin of mbarrier/cp-async-mbarrier-arrive-inc-pending-overflow-bad.litmus; open-fault list item 26 (origin/, notes/open-faults.md)
+status PTX
+note The one change: the barrier is initialized with count 1, not 2^20 - 1. Each cp.async.mbarrier.arrive without .noinc raises the pending count by 1 and its arrive-on lowers it by 1 (S:29758-29764), so the count stays at most 3, within 2^20 - 1 (S:28832-28838); nothing waits on the barrier.
+expect allowed
+program clean
+block 64
+local .shared .align 8 .b64 mb;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mb], 1;
+  bar.sync 0, 64;
+  cp.async.mbarrier.arrive.shared::cta.b64 [mb];
+thread 0 32
+  bar.sync 0, 64;
+  cp.async.mbarrier.arrive.shared::cta.b64 [mb];

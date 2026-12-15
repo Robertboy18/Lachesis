@@ -1,0 +1,28 @@
+name A parameter's value doubled seeds a load-buffering cycle at 14 or 15, where two weak stores would race; PTX forbids the cycle (search witness)
+records PTX S:7116-7120 (a data race), S:7472-7504 (No Thin Air, LB+deps); the cycle at 14 is a run the model admits (D-NTA)
+status PTX
+note Thread 0 stores 2p to x; threads 1 and 2 copy x to y and y to x, and each stores weakly to z where its value shifted right by 1 is 7. A run of the cycle at 14 (which the model admits, D-NTA) races on z. 14 and 15 are no file values; 7 is. Open corner (Tools/Search.lean, its untried list): the search does not speculate a parameter's read (it reads its initial value in every run) and reaches a computed value only through a realization, so this run is not found and the program is judged clean; the search before a check found it.
+note Program clean (PTX; p is 0, the file's launch, so x and y start 0 and thread 0 stores 0): a z store runs only where a copy reads 14 or 15, which x and y hold only in the cycle of copies A1->B1->A2->B2->A1 through the threads' data dependencies, PTX's LB+deps, where "Only the values x == 0 and y == 0 are allowed to satisfy this cycle" (S:7499-7501; No Thin Air, S:7474-7477), so no run has a data race (S:7116-7119). The label was the model's verdict (D-NTA); the file stays as the checker's witness of its thin-air cut: the model admits the cycle and the search does not reach it.
+expect unseen
+program clean
+grid 3
+decl .param .u32 p;
+decl .global .u32 x;
+decl .global .u32 y;
+decl .global .u32 z;
+thread 0 0
+  ld.param.u32 %r1, [p];
+  add.u32 %r2, %r1, %r1;
+  st.relaxed.gpu.global.u32 [x], %r2;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  st.relaxed.gpu.global.u32 [y], %r1;
+  shr.u32 %r3, %r1, 1;
+  setp.eq.u32 %p0, %r3, 7;
+  @%p0 st.global.u32 [z], 1;
+thread 2 0
+  ld.relaxed.gpu.global.u32 %r1, [y];
+  st.relaxed.gpu.global.u32 [x], %r1;
+  shr.u32 %r3, %r1, 1;
+  setp.eq.u32 %p0, %r3, 7;
+  @%p0 st.global.u32 [z], 1;

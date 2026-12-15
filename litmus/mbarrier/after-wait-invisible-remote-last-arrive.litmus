@@ -1,0 +1,47 @@
+name Accesses after an acquiring wait stay invisible to a releasing contributor's earlier load when a remote relaxed arrive completes the phase
+records PTX S:29971-29974 (accesses after the wait not visible before the participants' releasing arrive); adapted from litmus/mbarrier/same-phase-release-before-relaxed-remote-arrive.litmus
+status PTX
+note Rank 0 lane 0 loads x (relaxed.cta), then contributes a release.cta arrival; rank 1 supplies the last arrival remotely (relaxed.cta) after a flag. Rank 0's other warp acquires phase 0 and stores 1 to x (relaxed.cta). S:29971-29974: the store is not visible to the load before the releasing arrive, so out = 1 is forbidden. x's two accesses are morally strong (one CTA, .cta), so no race.
+note Kept from its fresh check's probe. The model at head: MISS: faults not searched, outcome admitted (execs 217, programs 6). Open corner (SURFACE.md, the mbarrier publication chain; Model/Model.lean, Hop): each hop of observation order is morally strong, so rank 1's .cta arrival completing the phase ends the chain from rank 0's releasing arrive to the wait. Calibration: litmus/mbarrier/after-wait-invisible-cluster-scope-calibration (every arrive and the wait at .cluster) is forbidden by the model.
+expect forbidden
+grid 2
+cluster 2
+block 33
+decl .global .u32 flag;
+decl .global .u32 out;
+local .shared .align 8 .b64 F;
+local .shared .align 4 .b32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [F], 2;
+  st.shared.u32 [x], 0;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.relaxed.cta.shared.u32 %r1, [x];
+  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [F];
+  st.release.gpu.global.u32 [flag], 1;
+  st.global.u32 [out], %r1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [F], 0;
+  @!%p1 bra LW;
+  st.relaxed.cta.shared.u32 [x], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r2, F;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LP:
+  ld.acquire.gpu.global.u32 %r4, [flag];
+  setp.eq.u32 %p2, %r4, 0;
+  @%p2 bra LP;
+  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r3];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final out = 1

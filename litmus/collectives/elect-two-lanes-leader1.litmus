@@ -1,0 +1,13 @@
+name Two lanes meeting at elect.sync 3 may elect lane 1 in the model
+records PTX S:28680-28689 (elect.sync chooses one leader from membermask)
+status PTX S:28680-28689
+note The leader is the offer of the lowest lane present (Instr.elect, Inst.leader); either lane may be chosen (S:28680-28689). The grown search formed each meeting with every lane's first offer only, so it never elected lane 1 and printed clean, outcome forbidden; it now forms one instance for each offer of the lowest lane.
+expect allowed
+block 2
+decl .global .u8 out;
+thread 0 0
+  elect.sync %r0|%p0, 3;
+  st.global.u8 [out], %r0;
+thread 0 1
+  elect.sync %r0|%p0, 3;
+final out:1 = 1

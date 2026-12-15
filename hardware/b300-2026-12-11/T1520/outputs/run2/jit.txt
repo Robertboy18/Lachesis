@@ -1,0 +1,7 @@
+== jit jit-in.ptx
+driver 13050
+jit CUDA_SUCCESS
+error log: 
+info log: 
+cubin 716746 bytes
+exit 0

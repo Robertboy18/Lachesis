@@ -1,0 +1,22 @@
+Sun Dec  6 10:12:53 PM EST 2026
+TRIEDIT1 edited harness T5010/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T5010/test-b
+SANITY OK
+T5010 mbar-comp-query-vs-modifying-oo: clusters=33 (4 CTAs, 160 KiB dsmem) occ=no error
+D1_SAMEWARP_DET (T922 early=1 det)             weak=   135168 /    135168 (100.00000%) cyc=   0 to=0 -> CAL PASS (weak outcome observed)
+SM placement: cross_tpc_03=33/33 same_tpc_23=33/33 (cluster0 SMs 0 1 16 17)
+Q1A_SAMEWARP_QWAIT (T922 early=0 CO ref)       weak=        0 /    135168 (0.00000%) cyc=   0 to=0 -> CO HELD (0 weak, same-warp branch wait)
+C1_XWARP_3SM_CAL (3-SM flag + bar.sync cal)    weak=   135163 /    135168 (99.99630%) cyc=   0 to=0 -> CAL PASS (weak outcome observed)
+Q1B_XWARP_COMP_QUERY (comp->query, non-CO)     weak=        0 /    135168 (0.00000%) cyc=   0 to=0 -> ORDER HELD (0 weak, calibrated)
+D2_MOD_DET (arrive before expect_tx det)       weak=   135168 /    135168 (100.00000%) cyc=   0 to=0 -> CAL PASS (weak outcome observed)
+C2_3SM_MOD_CAL (3-SM flag expect_tx/arrive)    weak=      633 /    135168 (0.46831%) cyc=2395 to=0 -> CAL PASS (weak outcome observed)
+Q2_3SM_MOD_COMP (comp->modifying oo)           weak=        0 /    135168 (0.00000%) cyc= 304 to=0 -> ORDER HELD (0 weak, calibrated)
+C3_DSM_MOD_CAL (relaxed .cluster dflag)        weak=    64218 /    135168 (47.50977%) cyc=2388 to=0 -> CAL PASS (weak outcome observed)
+Q3_DSM_MOD_CAUSE (rel/acq.cluster->mod oo)     weak=        0 /    135168 (0.00000%) cyc=5298 to=0 -> ORDER HELD (0 weak, calibrated)
+S3_DSM_MOD_SPIN (C3 + matched clock64 spin)    weak=        0 /    135168 (0.00000%) cyc=4851 to=0 -> CAL FAIL (window closed: 0 weak)
+SUMMARY T5010: d1=1 c1=1 d2=1 c2=1 c3=1 s3=0
+rc=0
+SANITY OK
+Sun Dec  6 10:13:04 PM EST 2026
+3, 2 MiB, 0 %

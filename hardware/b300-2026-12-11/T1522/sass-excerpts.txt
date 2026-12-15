@@ -1,0 +1,819 @@
+== 13.3 ld,cta,L,Q (_Z2kcILi0ELi0ELi0ELi0EEv7CParams): 1b20 .. 1c00
+  1b20  LDS R10, [R36+0x80]                                        wr=SB0
+  1b30  NOP                                                        wait=SB0
+  1b40  ISETP.GE.U32.AND P0, PT, R8.reuse, 0xffff, PT              
+  1b50  VIADD R12, R8, 0x1                                         
+  1b60  YIELD                                                      
+  1b70  IMAD.MOV.U32 R8, RZ, RZ, R12                               
+  1b80  ISETP.NE.U32.AND P1, PT, R10, R21, PT                      
+  1b90  @!P0 BRA P1, 0x1b20                                        
+  1ba0  BSYNC B2                                                   
+  1bb0  ISETP.NE.U32.AND P0, PT, R10, R21, PT                      
+  1bc0  IMAD.IADD R29, R29, 0x1, R12                               
+  1bd0  ISETP.NE.U32.AND P1, PT, R2, RZ, PT                        
+  1be0  CS2R.32 R30, SR_CLOCKLO                                    
+  1bf0  WARPSYNC.ALL                                               
+  1c00  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,cta,U,Q (_Z2kcILi0ELi0ELi1ELi0EEv7CParams): 1b20 .. 1d80
+  1b20  LDS R7, [R8+0x80]                                          wr=SB0
+  1b30  NOP                                                        wait=SB0
+  1b40  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1b50  @!P0 BRA 0x1d10                                            
+  1b60  LDS R7, [R8+0x80]                                          wr=SB0
+  1b70  NOP                                                        wait=SB0
+  1b80  YIELD                                                      
+  1b90  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1ba0  @!P0 BRA 0x1ce0                                            
+  1bb0  LDS R7, [R8+0x80]                                          wr=SB0
+  1bc0  NOP                                                        wait=SB0
+  1bd0  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1be0  @!P0 BRA 0x1cb0                                            
+  1bf0  LDS R7, [R8+0x80]                                          wr=SB0
+  1c00  NOP                                                        wait=SB0
+  1c10  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1c20  ISETP.GT.U32.OR P1, PT, R6.reuse, 0xfffb, !P0              
+  1c30  VIADD R6, R6, 0x4                                          
+  1c40  PLOP3.LUT P0, PT, P0, PT, PT, 0x8, 0x80                    
+  1c50  @P1 BRA 0x1d30                                             
+  1c60  LDS R7, [R8+0x80]                                          wr=SB0
+  1c70  NOP                                                        wait=SB0
+  1c80  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1c90  @P0 BRA 0x1b60                                             
+  1ca0  BRA 0x1d10                                                 
+  1cb0  PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                    
+  1cc0  VIADD R6, R6, 0x3                                          
+  1cd0  BRA 0x1d30                                                 
+  1ce0  PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                    
+  1cf0  VIADD R6, R6, 0x2                                          
+  1d00  BRA 0x1d30                                                 
+  1d10  PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                    
+  1d20  VIADD R6, R6, 0x1                                          
+  1d30  BSYNC B2                                                   
+  1d40  ISETP.NE.U32.AND P1, PT, R2, RZ, PT                        
+  1d50  IMAD.IADD R26, R26, 0x1, R6                                
+  1d60  CS2R.32 R6, SR_CLOCKLO                                     
+  1d70  WARPSYNC.ALL                                               
+  1d80  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,cta,O,Q (_Z2kcILi0ELi0ELi2ELi0EEv7CParams): 20e0 .. 21f0
+  20e0  LDS R8, [R36+0x80]                                         wr=SB0
+  20f0  NOP                                                        wait=SB0
+  2100  ISETP.NE.U32.AND P3, PT, R8, R21, PT                       
+  2110  @!P3 BRA 0x21b0                                            
+  2120  IMAD.MOV.U32 R9, RZ, RZ, 0x1                               
+  2130  LDS R8, [R36+0x80]                                         wr=SB0
+  2140  NOP                                                        wait=SB0
+  2150  ISETP.GE.U32.AND P3, PT, R9.reuse, 0xffff, PT              
+  2160  YIELD                                                      
+  2170  VIADD R9, R9, 0x1                                          
+  2180  ISETP.NE.U32.AND P4, PT, R8, R21, PT                       
+  2190  ISETP.EQ.U32.AND P0, PT, R8, R21, PT                       
+  21a0  @!P3 BRA P4, 0x2130                                        
+  21b0  BSYNC B1                                                   
+  21c0  IMAD.IADD R26, R26, 0x1, R9                                
+  21d0  CS2R.32 R32, SR_CLOCKLO                                    
+  21e0  WARPSYNC.ALL                                               
+  21f0  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,cta,N,Q (_Z2kcILi0ELi0ELi3ELi0EEv7CParams): 20c0 .. 2100
+  20c0  LDS R38, [R36+0x80]                                        wr=SB0
+  20d0  NOP                                                        wait=SB0
+  20e0  CS2R.32 R6, SR_CLOCKLO                                     
+  20f0  WARPSYNC.ALL                                               
+  2100  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,cta,N,F (_Z2kcILi0ELi0ELi3ELi1EEv7CParams): 20c0 .. 2110
+  20c0  LDS R38, [R36+0x80]                                        wr=SB0
+  20d0  NOP                                                        wait=SB0
+  20e0  NOP                                                        
+  20f0  CS2R.32 R6, SR_CLOCKLO                                     
+  2100  WARPSYNC.ALL                                               
+  2110  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,cta,P,Q (_Z2kcILi0ELi0ELi4ELi0EEv7CParams): 1f20 .. 2020
+  1f20  LDS R8, [R9+0x80]                                          wr=SB0
+  1f30  NOP                                                        wait=SB0
+  1f40  YIELD                                                      
+  1f50  VIADD R7, R7, 0x1                                          
+  1f60  IMAD.MOV.U32 R6, RZ, RZ, R27                               
+  1f70  ISETP.NE.U32.AND P0, PT, R8, R27, PT                       
+  1f80  @!P0 BRA 0x1fd0                                            
+  1f90  ISETP.NE.U32.AND P0, PT, R7, 0x10000, PT                   
+  1fa0  @P0 BRA 0x1f20                                             
+  1fb0  IMAD.MOV.U32 R6, RZ, RZ, R8                                
+  1fc0  IMAD.MOV.U32 R7, RZ, RZ, 0x10000                           
+  1fd0  BSYNC B2                                                   
+  1fe0  WARPSYNC.ALL                                               
+  1ff0  ISETP.NE.U32.AND P0, PT, R2, RZ, PT                        
+  2000  IMAD.IADD R26, R26, 0x1, R7                                
+  2010  CS2R.32 R7, SR_CLOCKLO                                     
+  2020  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,cta,PN,Q (_Z2kcILi0ELi0ELi5ELi0EEv7CParams): 20e0 .. 2130
+  20e0  @!P0 LDS R6, [R7+0x80]                                     wr=SB0
+  20f0  @!P0 NOP                                                   wait=SB0
+  2100  IMAD.IADD R29, R29, 0x1, R8                                
+  2110  CS2R.32 R7, SR_CLOCKLO                                     
+  2120  WARPSYNC.ALL                                               
+  2130  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,cluster,N,Q (_Z2kcILi0ELi1ELi3ELi0EEv7CParams): 20f0 .. 2130
+  20f0  LDS R38, [R36+0x80]                                        wr=SB0
+  2100  CCTL.IVALL                                                 wait=SB0
+  2110  CS2R.32 R6, SR_CLOCKLO                                     
+  2120  WARPSYNC.ALL                                               
+  2130  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,cluster,PN,Q (_Z2kcILi0ELi1ELi5ELi0EEv7CParams): 2110 .. 2160
+  2110  @!P0 LDS R6, [R7+0x80]                                     wr=SB0
+  2120  @!P0 CCTL.IVALL                                            wait=SB0
+  2130  IMAD.IADD R29, R29, 0x1, R8                                
+  2140  CS2R.32 R7, SR_CLOCKLO                                     
+  2150  WARPSYNC.ALL                                               
+  2160  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,gpu,N,Q (_Z2kcILi0ELi2ELi3ELi0EEv7CParams): 2080 .. 20e0
+  2080  LDG.E.STRONG.GPU R36, desc[UR10][R24.64]                   wr=SB2
+  2090  CCTL.IVALL                                                 wait=SB2
+  20a0  ISETP.NE.U32.AND P2, PT, R2, RZ, PT                        
+  20b0  VIADD R28, R28, 0x1                                        
+  20c0  CS2R.32 R6, SR_CLOCKLO                                     
+  20d0  WARPSYNC.ALL                                               
+  20e0  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,rfence,N,Q (_Z2kcILi0ELi3ELi3ELi0EEv7CParams): 20c0 .. 2100
+  20c0  LDS R38, [R36+0x80]                                        wr=SB0
+  20d0  NOP                                                        wait=SB0,SB1,SB2,SB3,SB4,SB5
+  20e0  CS2R.32 R6, SR_CLOCKLO                                     
+  20f0  WARPSYNC.ALL                                               
+  2100  LDTM.x16 R8, tmem[UR8]                                     wr=SB1
+== 13.3 ld,relaxed,L,Q (_Z2kcILi0ELi4ELi0ELi0EEv7CParams): 1b20 .. 1bf0
+  1b20  LDS R10, [R36+0x80]                                        wr=SB0
+  1b30  ISETP.GE.U32.AND P0, PT, R8.reuse, 0xffff, PT              
+  1b40  VIADD R12, R8, 0x1                                         
+  1b50  YIELD                                                      
+  1b60  IMAD.MOV.U32 R8, RZ, RZ, R12                               
+  1b70  ISETP.NE.U32.AND P1, PT, R10, R21, PT                      wait=SB0
+  1b80  @!P0 BRA P1, 0x1b20                                        
+  1b90  BSYNC B2                                                   
+  1ba0  ISETP.NE.U32.AND P0, PT, R10, R21, PT                      
+  1bb0  IMAD.IADD R29, R29, 0x1, R12                               
+  1bc0  ISETP.NE.U32.AND P1, PT, R2, RZ, PT                        
+  1bd0  CS2R.32 R30, SR_CLOCKLO                                    
+  1be0  WARPSYNC.ALL                                               
+  1bf0  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 13.3 ld,relaxed,N,Q (_Z2kcILi0ELi4ELi3ELi0EEv7CParams): 20c0 .. 20f0
+  20c0  LDS R38, [R36+0x80]                                        wr=SB0
+  20d0  CS2R.32 R6, SR_CLOCKLO                                     
+  20e0  WARPSYNC.ALL                                               
+  20f0  LDTM.x16 R8, tmem[UR8]                                     wr=SB1
+== 13.3 st,relaxed,N,Q (_Z2kcILi1ELi4ELi3ELi0EEv7CParams): 2500 .. 2680
+  2500  LDS R6, [R0+0x80]                                          wr=SB0
+  2510  CS2R.32 R21, SR_CLOCKLO                                    
+  2520  ISETP.NE.U32.AND P0, PT, R6, R5, PT                        wait=SB0
+  2530  @!P2 VIADD R7, R7, 0x400                                   
+  2540  WARPSYNC.ALL                                               
+  2550  @!P2 LEA R23, R8, R7, 0x18                                 
+  2560  IMAD.MOV.U32 R5, RZ, RZ, R4.reuse                          
+  2570  IMAD.MOV.U32 R6, RZ, RZ, R4.reuse                          
+  2580  IMAD.MOV.U32 R7, RZ, RZ, R4.reuse                          
+  2590  VOTE.ALL P0, !P0                                           
+  25a0  IMAD.MOV.U32 R8, RZ, RZ, R4                                
+  25b0  IMAD.MOV.U32 R9, RZ, RZ, R4.reuse                          
+  25c0  @!P2 SEL R20, RZ, 0x1, !P0                                 
+  25d0  IMAD.MOV.U32 R10, RZ, RZ, R4.reuse                         
+  25e0  IMAD.MOV.U32 R11, RZ, RZ, R4.reuse                         
+  25f0  IMAD.MOV.U32 R12, RZ, RZ, R4.reuse                         
+  2600  IMAD.MOV.U32 R13, RZ, RZ, R4.reuse                         
+  2610  IMAD.MOV.U32 R14, RZ, RZ, R4                               
+  2620  IMAD.MOV.U32 R15, RZ, RZ, R4.reuse                         
+  2630  IMAD.MOV.U32 R16, RZ, RZ, R4.reuse                         
+  2640  IMAD.MOV.U32 R17, RZ, RZ, R4.reuse                         
+  2650  IMAD.MOV.U32 R18, RZ, RZ, R4.reuse                         
+  2660  IMAD.MOV.U32 R19, RZ, RZ, R4                               
+  2670  @!P2 IMAD R23, R26, 0x4, R23                               
+  2680  STTM.x16 tmem[UR8], R4                                     rd=SB0
+== 13.3 st,relaxed,PN,Q (_Z2kcILi1ELi4ELi5ELi0EEv7CParams): 2520 .. 2660
+  2520  @!P0 LDS R20, [R6+0x80]                                    wr=SB0
+  2530  IMAD.IADD R26, R26, 0x1, R5                                
+  2540  CS2R.32 R21, SR_CLOCKLO                                    
+  2550  WARPSYNC.ALL                                               
+  2560  IMAD.MOV.U32 R5, RZ, RZ, R4.reuse                          
+  2570  SHFL.IDX PT, R23, R20, RZ, 0x1f                            wr=SB2 rd=SB1 wait=SB0
+  2580  IMAD.MOV.U32 R6, RZ, RZ, R4                                
+  2590  IMAD.MOV.U32 R7, RZ, RZ, R4.reuse                          
+  25a0  IMAD.MOV.U32 R8, RZ, RZ, R4.reuse                          
+  25b0  IMAD.MOV.U32 R9, RZ, RZ, R4.reuse                          
+  25c0  IMAD.MOV.U32 R10, RZ, RZ, R4.reuse                         
+  25d0  IMAD.MOV.U32 R11, RZ, RZ, R4.reuse                         
+  25e0  IMAD.MOV.U32 R12, RZ, RZ, R4                               
+  25f0  IMAD.MOV.U32 R13, RZ, RZ, R4.reuse                         
+  2600  IMAD.MOV.U32 R14, RZ, RZ, R4.reuse                         
+  2610  IMAD.MOV.U32 R15, RZ, RZ, R4.reuse                         
+  2620  IMAD.MOV.U32 R16, RZ, RZ, R4.reuse                         
+  2630  IMAD.MOV.U32 R17, RZ, RZ, R4.reuse                         
+  2640  IMAD.MOV.U32 R18, RZ, RZ, R4                               
+  2650  IMAD.MOV.U32 R19, RZ, RZ, R4                               
+  2660  STTM.x16 tmem[UR8], R4                                     rd=SB1
+== 13.3 mma,cta,N,Q (_Z2kcILi2ELi0ELi3ELi0EEv7CParams): 22b0 .. 23b0
+  22b0  LDS R36, [UR13+0x80]                                       wr=SB0
+  22c0  NOP                                                        wait=SB0
+  22d0  ISETP.NE.U32.AND P2, PT, R2, RZ, PT                        
+  22e0  MOV R34, 0x400                                             
+  22f0  CS2R.32 R33, SR_CLOCKLO                                    
+  2300  R2UR UR4, R25                                              
+  2310  VOTEU.ALL UP0, P2                                          
+  2320  R2UR UR6, R24                                              
+  2330  VOTEU.ALL UP1, P2                                          
+  2340  PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x80                    
+  2350  PLOP3.LUT P3, PT, P2, PT, PT, 0x8, 0x80                    
+  2360  @!UP0 UMOV UR14, 0x0                                       
+  2370  @!UP0 UMOV UR15, 0x8040010                                 
+  2380  @!UP0 UMOV UR5, 0x40004040                                 
+  2390  @!UP0 UMOV UR7, 0x40004040                                 
+  23a0  @P3 ELECT P0, URZ, PT                                      
+  23b0  @!UP1 UTCHMMA gdesc[UR4], gdesc[UR6], tmem[UR9], tmem[UR14 rd=SB0 wait=SB0
+== 13.3 mma,relaxed,N,Q (_Z2kcILi2ELi4ELi3ELi0EEv7CParams): 22b0 .. 23a0
+  22b0  LDS R36, [UR13+0x80]                                       wr=SB0
+  22c0  ISETP.NE.U32.AND P2, PT, R2, RZ, PT                        
+  22d0  MOV R34, 0x400                                             
+  22e0  CS2R.32 R33, SR_CLOCKLO                                    
+  22f0  R2UR UR4, R25                                              
+  2300  VOTEU.ALL UP0, P2                                          
+  2310  R2UR UR6, R24                                              
+  2320  VOTEU.ALL UP1, P2                                          
+  2330  PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x80                    
+  2340  PLOP3.LUT P3, PT, P2, PT, PT, 0x8, 0x80                    
+  2350  @!UP0 UMOV UR14, 0x0                                       
+  2360  @!UP0 UMOV UR15, 0x8040010                                 
+  2370  @!UP0 UMOV UR5, 0x40004040                                 
+  2380  @!UP0 UMOV UR7, 0x40004040                                 
+  2390  @P3 ELECT P0, URZ, PT                                      
+  23a0  @!UP1 UTCHMMA gdesc[UR4], gdesc[UR6], tmem[UR9], tmem[UR14 rd=SB1 wait=SB1
+== 13.3 mma,relaxed,PN,Q (_Z2kcILi2ELi4ELi5ELi0EEv7CParams): 22e0 .. 23b0
+  22e0  @!P2 LDS R32, [UR14+0x80]                                  wr=SB0
+  22f0  @!P2 IMAD.MOV.U32 R4, RZ, RZ, 0x1                          
+  2300  IMAD.IADD R31, R31, 0x1, R4                                
+  2310  CS2R.32 R35, SR_CLOCKLO                                    
+  2320  @P2 BRA 0x2490                                             
+  2330  R2UR UR6, R25                                              
+  2340  UMOV UR16, 0x0                                             
+  2350  R2UR UR12, R24                                             
+  2360  UMOV UR17, 0x8040010                                       
+  2370  PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                    
+  2380  UMOV UR7, 0x40004040                                       
+  2390  UMOV UR13, 0x40004040                                      
+  23a0  @P0 ELECT P3, URZ, PT                                      
+  23b0  UTCHMMA gdesc[UR6], gdesc[UR12], tmem[UR9], tmem[UR16], id rd=SB1 wait=SB1
+== 13.3 ld,cta,L,E (_Z2kcILi0ELi0ELi0ELi2EEv7CParams): 1f00 .. 1f00
+  1f00  LDTM.x16 R8, tmem[UR8]                                     wr=SB1
+== 12.9 ld,cta,L,Q (_Z2kcILi0ELi0ELi0ELi0EEv7CParams): 1cf0 .. 1e20
+  1cf0  LDS R7, [R8+0x80]                                          wr=SB0
+  1d00  NOP                                                        wait=SB0
+  1d10  YIELD                                                      
+  1d20  VIADD R6, R5, 0x1                                          
+  1d30  IMAD.MOV.U32 R5, RZ, RZ, R26                               
+  1d40  ISETP.NE.AND P1, PT, R7, R26, PT                           
+  1d50  @!P1 BRA 0x1db0                                            
+  1d60  ISETP.NE.AND P1, PT, R6, 0x10000, PT                       
+  1d70  IMAD.MOV.U32 R5, RZ, RZ, R6                                
+  1d80  @P1 BRA 0x1cf0                                             
+  1d90  IMAD.MOV.U32 R5, RZ, RZ, R7                                
+  1da0  IMAD.MOV.U32 R6, RZ, RZ, 0x10000                           
+  1db0  BSYNC B2                                                   
+  1dc0  ISETP.NE.AND P2, PT, R2, RZ, PT                            
+  1dd0  IMAD.IADD R25, R25, 0x1, R6                                
+  1de0  VIADD R30, R30, 0x1                                        
+  1df0  CS2R R6, SR_CLOCKLO                                        
+  1e00  WARPSYNC.ALL                                               
+  1e10  NOP                                                        
+  1e20  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,cta,U,Q (_Z2kcILi0ELi0ELi1ELi0EEv7CParams): 1cf0 .. 2000
+  1cf0  LDS R5, [R10+0x80]                                         wr=SB0
+  1d00  NOP                                                        wait=SB0
+  1d10  ISETP.NE.AND P1, PT, R5, R26, PT                           
+  1d20  VIADD R5, R6, 0x80                                         
+  1d30  IMAD.MOV.U32 R6, RZ, RZ, RZ                                
+  1d40  LEA R9, R9, R5, 0x18                                       
+  1d50  @!P1 BRA 0x1f70                                            
+  1d60  IMAD.MOV.U32 R7, RZ, RZ, R9                                
+  1d70  LDS R5, [R7]                                               wr=SB0
+  1d80  NOP                                                        wait=SB0
+  1d90  YIELD                                                      
+  1da0  ISETP.NE.AND P1, PT, R5, R26, PT                           
+  1db0  @!P1 BRA 0x1f40                                            
+  1dc0  LDS R5, [R7]                                               wr=SB0
+  1dd0  NOP                                                        wait=SB0
+  1de0  ISETP.NE.AND P1, PT, R5, R26, PT                           
+  1df0  @!P1 BRA 0x1f10                                            
+  1e00  LDS R7, [R7]                                               wr=SB0
+  1e10  NOP                                                        wait=SB0
+  1e20  VIADD R8, R6, 0x4                                          
+  1e30  IMAD.MOV.U32 R5, RZ, RZ, R26                               
+  1e40  ISETP.NE.AND P1, PT, R7, R26, PT                           
+  1e50  @!P1 BRA 0x1f90                                            
+  1e60  ISETP.NE.AND P1, PT, R8, 0x10000, PT                       
+  1e70  IMAD.MOV.U32 R6, RZ, RZ, R8                                
+  1e80  IMAD.MOV.U32 R5, RZ, RZ, R7                                
+  1e90  IMAD.MOV.U32 R8, RZ, RZ, 0x10000                           
+  1ea0  @!P1 BRA 0x1f90                                            
+  1eb0  LDS R5, [R10+0x80]                                         wr=SB0
+  1ec0  NOP                                                        wait=SB0
+  1ed0  IMAD.MOV.U32 R7, RZ, RZ, R9                                
+  1ee0  ISETP.NE.AND P1, PT, R5, R26, PT                           
+  1ef0  @P1 BRA 0x1d70                                             
+  1f00  BRA 0x1f70                                                 
+  1f10  VIADD R8, R6, 0x3                                          
+  1f20  IMAD.MOV.U32 R5, RZ, RZ, R26                               
+  1f30  BRA 0x1f90                                                 
+  1f40  VIADD R8, R6, 0x2                                          
+  1f50  IMAD.MOV.U32 R5, RZ, RZ, R26                               
+  1f60  BRA 0x1f90                                                 
+  1f70  VIADD R8, R6, 0x1                                          
+  1f80  IMAD.MOV.U32 R5, RZ, RZ, R26                               
+  1f90  BSYNC B2                                                   
+  1fa0  ISETP.NE.AND P2, PT, R2, RZ, PT                            
+  1fb0  IMAD.IADD R25, R25, 0x1, R8                                
+  1fc0  VIADD R30, R30, 0x1                                        
+  1fd0  CS2R R6, SR_CLOCKLO                                        
+  1fe0  WARPSYNC.ALL                                               
+  1ff0  NOP                                                        
+  2000  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,cta,O,Q (_Z2kcILi0ELi0ELi2ELi0EEv7CParams): 2270 .. 23f0
+  2270  LDS R6, [R7+0x80]                                          wr=SB0
+  2280  NOP                                                        wait=SB0
+  2290  ISETP.NE.AND P1, PT, R6, R25, PT                           
+  22a0  IMAD.MOV.U32 R6, RZ, RZ, 0x1                               
+  22b0  @!P1 BRA 0x2380                                            
+  22c0  IMAD.MOV.U32 R6, RZ, RZ, 0x1                               
+  22d0  LDS R8, [R7+0x80]                                          wr=SB0
+  22e0  NOP                                                        wait=SB0
+  22f0  YIELD                                                      
+  2300  VIADD R6, R6, 0x1                                          
+  2310  IMAD.MOV.U32 R32, RZ, RZ, R25                              
+  2320  ISETP.NE.AND P1, PT, R8, R25, PT                           
+  2330  @!P1 BRA 0x2380                                            
+  2340  ISETP.NE.AND P1, PT, R6, 0x10000, PT                       
+  2350  @P1 BRA 0x22d0                                             
+  2360  IMAD.MOV.U32 R32, RZ, RZ, R8                               
+  2370  IMAD.MOV.U32 R6, RZ, RZ, 0x10000                           
+  2380  BSYNC B1                                                   
+  2390  ISETP.NE.AND P2, PT, R2, RZ, PT                            
+  23a0  IMAD.IADD R31, R31, 0x1, R6                                
+  23b0  VIADD R33, R33, 0x1                                        
+  23c0  CS2R R6, SR_CLOCKLO                                        
+  23d0  WARPSYNC.ALL                                               
+  23e0  NOP                                                        
+  23f0  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,cta,N,Q (_Z2kcILi0ELi0ELi3ELi0EEv7CParams): 2260 .. 22b0
+  2260  LDS R33, [R3+0x80]                                         wr=SB0
+  2270  NOP                                                        wait=SB0
+  2280  CS2R R6, SR_CLOCKLO                                        
+  2290  WARPSYNC.ALL                                               
+  22a0  NOP                                                        
+  22b0  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,cta,N,F (_Z2kcILi0ELi0ELi3ELi1EEv7CParams): 2260 .. 22c0
+  2260  LDS R33, [R3+0x80]                                         wr=SB0
+  2270  NOP                                                        wait=SB0
+  2280  NOP                                                        
+  2290  CS2R R6, SR_CLOCKLO                                        
+  22a0  WARPSYNC.ALL                                               
+  22b0  NOP                                                        
+  22c0  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,cta,P,Q (_Z2kcILi0ELi0ELi4ELi0EEv7CParams): 20f0 .. 2210
+  20f0  LDS R7, [R8+0x80]                                          wr=SB0
+  2100  NOP                                                        wait=SB0
+  2110  YIELD                                                      
+  2120  VIADD R6, R6, 0x1                                          
+  2130  IMAD.MOV.U32 R5, RZ, RZ, R26                               
+  2140  ISETP.NE.AND P1, PT, R7, R26, PT                           
+  2150  @!P1 BRA 0x21a0                                            
+  2160  ISETP.NE.AND P1, PT, R6, 0x10000, PT                       
+  2170  @P1 BRA 0x20f0                                             
+  2180  IMAD.MOV.U32 R5, RZ, RZ, R7                                
+  2190  IMAD.MOV.U32 R6, RZ, RZ, 0x10000                           
+  21a0  BSYNC B2                                                   
+  21b0  WARPSYNC.ALL                                               
+  21c0  NOP                                                        
+  21d0  ISETP.NE.AND P1, PT, R2, RZ, PT                            
+  21e0  VIADD R30, R30, 0x1                                        
+  21f0  IMAD.IADD R25, R25, 0x1, R6                                
+  2200  CS2R R6, SR_CLOCKLO                                        
+  2210  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,cta,PN,Q (_Z2kcILi0ELi0ELi5ELi0EEv7CParams): 22c0 .. 2310
+  22c0  @!P1 LDS R5, [R7+0x80]                                     wr=SB0
+  22d0  @!P1 NOP                                                   wait=SB0
+  22e0  CS2R R32, SR_CLOCKLO                                       
+  22f0  WARPSYNC.ALL                                               
+  2300  NOP                                                        
+  2310  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,cluster,N,Q (_Z2kcILi0ELi1ELi3ELi0EEv7CParams): 2290 .. 22e0
+  2290  LDS R33, [R3+0x80]                                         wr=SB0
+  22a0  CCTL.IVALL                                                 wait=SB0
+  22b0  CS2R R6, SR_CLOCKLO                                        
+  22c0  WARPSYNC.ALL                                               
+  22d0  NOP                                                        
+  22e0  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,cluster,PN,Q (_Z2kcILi0ELi1ELi5ELi0EEv7CParams): 22f0 .. 2340
+  22f0  @!P1 LDS R5, [R7+0x80]                                     wr=SB0
+  2300  @!P1 CCTL.IVALL                                            wait=SB0
+  2310  CS2R R32, SR_CLOCKLO                                       
+  2320  WARPSYNC.ALL                                               
+  2330  NOP                                                        
+  2340  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,gpu,N,Q (_Z2kcILi0ELi2ELi3ELi0EEv7CParams): 2240 .. 22c0
+  2240  LDG.E.STRONG.GPU R34, desc[UR10][R24.64]                   wr=SB2
+  2250  CCTL.IVALL                                                 wait=SB2
+  2260  ISETP.NE.AND P2, PT, R2, RZ, PT                            
+  2270  VIADD R5, R10, 0x1                                         
+  2280  VIADD R30, R30, 0x1                                        
+  2290  CS2R R6, SR_CLOCKLO                                        
+  22a0  WARPSYNC.ALL                                               
+  22b0  NOP                                                        
+  22c0  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,rfence,N,Q (_Z2kcILi0ELi3ELi3ELi0EEv7CParams): 2260 .. 22b0
+  2260  LDS R33, [R3+0x80]                                         wr=SB0
+  2270  NOP                                                        wait=SB0,SB1,SB2,SB3,SB4,SB5
+  2280  CS2R R6, SR_CLOCKLO                                        
+  2290  WARPSYNC.ALL                                               
+  22a0  NOP                                                        
+  22b0  LDTM.x16 R8, tmem[UR8]                                     wr=SB1
+== 12.9 ld,relaxed,L,Q (_Z2kcILi0ELi4ELi0ELi0EEv7CParams): 1cf0 .. 1e10
+  1cf0  LDS R7, [R8+0x80]                                          wr=SB0
+  1d00  YIELD                                                      
+  1d10  VIADD R6, R5, 0x1                                          
+  1d20  IMAD.MOV.U32 R5, RZ, RZ, R26                               
+  1d30  ISETP.NE.AND P1, PT, R7, R26, PT                           wait=SB0
+  1d40  @!P1 BRA 0x1da0                                            
+  1d50  ISETP.NE.AND P1, PT, R6, 0x10000, PT                       
+  1d60  IMAD.MOV.U32 R5, RZ, RZ, R6                                
+  1d70  @P1 BRA 0x1cf0                                             
+  1d80  IMAD.MOV.U32 R5, RZ, RZ, R7                                
+  1d90  IMAD.MOV.U32 R6, RZ, RZ, 0x10000                           
+  1da0  BSYNC B2                                                   
+  1db0  ISETP.NE.AND P2, PT, R2, RZ, PT                            
+  1dc0  IMAD.IADD R25, R25, 0x1, R6                                
+  1dd0  VIADD R30, R30, 0x1                                        
+  1de0  CS2R R6, SR_CLOCKLO                                        
+  1df0  WARPSYNC.ALL                                               
+  1e00  NOP                                                        
+  1e10  LDTM.x16 R8, tmem[UR8]                                     wr=SB0
+== 12.9 ld,relaxed,N,Q (_Z2kcILi0ELi4ELi3ELi0EEv7CParams): 2260 .. 22a0
+  2260  LDS R33, [R3+0x80]                                         wr=SB0
+  2270  CS2R R6, SR_CLOCKLO                                        
+  2280  WARPSYNC.ALL                                               
+  2290  NOP                                                        
+  22a0  LDTM.x16 R8, tmem[UR8]                                     wr=SB1
+== 12.9 st,relaxed,N,Q (_Z2kcILi1ELi4ELi3ELi0EEv7CParams): 26a0 .. 2830
+  26a0  LDS R5, [R3+0x80]                                          wr=SB0
+  26b0  CS2R R20, SR_CLOCKLO                                       
+  26c0  ISETP.NE.AND P1, PT, R5, R34, PT                           wait=SB0
+  26d0  @!P2 VIADD R6, R6, 0x400                                   
+  26e0  WARPSYNC.ALL                                               
+  26f0  NOP                                                        
+  2700  @!P2 LEA R21, R7, R6, 0x18                                 
+  2710  IMAD.MOV.U32 R5, RZ, RZ, R4.reuse                          
+  2720  IMAD.MOV.U32 R6, RZ, RZ, R4                                
+  2730  IMAD.MOV.U32 R7, RZ, RZ, R4.reuse                          
+  2740  VOTE.ALL P1, !P1                                           
+  2750  IMAD.MOV.U32 R8, RZ, RZ, R4.reuse                          
+  2760  IMAD.MOV.U32 R9, RZ, RZ, R4.reuse                          
+  2770  IMAD.MOV.U32 R10, RZ, RZ, R4.reuse                         
+  2780  IMAD.MOV.U32 R11, RZ, RZ, R4.reuse                         
+  2790  IMAD.MOV.U32 R12, RZ, RZ, R4                               
+  27a0  IMAD.MOV.U32 R13, RZ, RZ, R4.reuse                         
+  27b0  IMAD.MOV.U32 R14, RZ, RZ, R4.reuse                         
+  27c0  IMAD.MOV.U32 R15, RZ, RZ, R4.reuse                         
+  27d0  IMAD.MOV.U32 R16, RZ, RZ, R4.reuse                         
+  27e0  IMAD.MOV.U32 R17, RZ, RZ, R4.reuse                         
+  27f0  IMAD.MOV.U32 R18, RZ, RZ, R4                               
+  2800  IMAD.MOV.U32 R19, RZ, RZ, R4                               
+  2810  @!P2 IMAD R22, R30, 0x4, R21                               
+  2820  @!P2 SEL R21, RZ, 0x1, !P1                                 
+  2830  STTM.x16 tmem[UR8], R4                                     rd=SB1
+== 12.9 st,relaxed,PN,Q (_Z2kcILi1ELi4ELi5ELi0EEv7CParams): 26d0 .. 2830
+  26d0  @!P1 LDS R20, [R5+0x80]                                    wr=SB1 rd=SB0
+  26e0  IMAD.IADD R25, R25, 0x1, R6                                
+  26f0  CS2R R6, SR_CLOCKLO                                        
+  2700  WARPSYNC.ALL                                               
+  2710  NOP                                                        
+  2720  IMAD.MOV.U32 R22, RZ, RZ, R6                               
+  2730  IMAD.MOV.U32 R5, RZ, RZ, R4.reuse                          wait=SB0
+  2740  SHFL.IDX PT, R20, R20, RZ, 0x1f                            wr=SB1 wait=SB1
+  2750  IMAD.MOV.U32 R6, RZ, RZ, R4.reuse                          
+  2760  IMAD.MOV.U32 R7, RZ, RZ, R4.reuse                          
+  2770  IMAD.MOV.U32 R8, RZ, RZ, R4.reuse                          
+  2780  IMAD.MOV.U32 R9, RZ, RZ, R4.reuse                          
+  2790  IMAD.MOV.U32 R10, RZ, RZ, R4                               
+  27a0  IMAD.MOV.U32 R11, RZ, RZ, R4.reuse                         
+  27b0  IMAD.MOV.U32 R12, RZ, RZ, R4.reuse                         
+  27c0  IMAD.MOV.U32 R13, RZ, RZ, R4.reuse                         
+  27d0  IMAD.MOV.U32 R14, RZ, RZ, R4.reuse                         
+  27e0  IMAD.MOV.U32 R15, RZ, RZ, R4.reuse                         
+  27f0  IMAD.MOV.U32 R16, RZ, RZ, R4                               
+  2800  IMAD.MOV.U32 R17, RZ, RZ, R4.reuse                         
+  2810  IMAD.MOV.U32 R18, RZ, RZ, R4.reuse                         
+  2820  IMAD.MOV.U32 R19, RZ, RZ, R4                               
+  2830  STTM.x16 tmem[UR8], R4                                     rd=SB2
+== 12.9 mma,cta,N,Q (_Z2kcILi2ELi0ELi3ELi0EEv7CParams): 24b0 .. 25a0
+  24b0  LDS R33, [R3+0x80]                                         wr=SB1
+  24c0  NOP                                                        wait=SB1
+  24d0  CS2R R4, SR_CLOCKLO                                        
+  24e0  R2UR UR6, R29                                              
+  24f0  VOTEU.ALL UP0, P2                                          
+  2500  R2UR UR12, R27                                             
+  2510  IMAD.MOV.U32 R32, RZ, RZ, R4                               
+  2520  PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x80                    
+  2530  VOTEU.ALL UP1, P2                                          
+  2540  PLOP3.LUT P3, PT, P2, PT, PT, 0x8, 0x80                    
+  2550  @!UP0 UMOV UR14, 0x0                                       
+  2560  @!UP0 UMOV UR15, 0x8040010                                 
+  2570  @!UP0 UMOV UR7, 0x40004040                                 
+  2580  @!UP0 UMOV UR13, 0x40004040                                
+  2590  @P3 ELECT P1, URZ, PT                                      
+  25a0  @!UP1 UTCHMMA gdesc[UR6], gdesc[UR12], tmem[UR9], tmem[UR1 rd=SB1
+== 12.9 mma,relaxed,N,Q (_Z2kcILi2ELi4ELi3ELi0EEv7CParams): 24b0 .. 2590
+  24b0  LDS R33, [R3+0x80]                                         wr=SB2 rd=SB1
+  24c0  CS2R R4, SR_CLOCKLO                                        
+  24d0  R2UR UR6, R29                                              
+  24e0  VOTEU.ALL UP0, P2                                          
+  24f0  R2UR UR12, R27                                             
+  2500  IMAD.MOV.U32 R32, RZ, RZ, R4                               
+  2510  PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x80                    
+  2520  VOTEU.ALL UP1, P2                                          
+  2530  PLOP3.LUT P3, PT, P2, PT, PT, 0x8, 0x80                    
+  2540  @!UP0 UMOV UR14, 0x0                                       
+  2550  @!UP0 UMOV UR15, 0x8040010                                 
+  2560  @!UP0 UMOV UR7, 0x40004040                                 
+  2570  @!UP0 UMOV UR13, 0x40004040                                wait=SB1
+  2580  @P3 ELECT P1, URZ, PT                                      
+  2590  @!UP1 UTCHMMA gdesc[UR6], gdesc[UR12], tmem[UR9], tmem[UR1 rd=SB1
+== 12.9 mma,relaxed,PN,Q (_Z2kcILi2ELi4ELi5ELi0EEv7CParams): 2520 .. 25e0
+  2520  @!P2 LDS R33, [R4+0x80]                                    wr=SB2 rd=SB1
+  2530  IMAD.IADD R32, R32, 0x1, R5                                
+  2540  CS2R R34, SR_CLOCKLO                                       
+  2550  @P2 BRA 0x26c0                                             
+  2560  R2UR UR6, R26                                              
+  2570  UMOV UR14, 0x0                                             
+  2580  R2UR UR12, R25                                             
+  2590  UMOV UR15, 0x8040010                                       
+  25a0  PLOP3.LUT P1, PT, PT, PT, PT, 0x80, 0x8                    
+  25b0  UMOV UR7, 0x40004040                                       
+  25c0  UMOV UR13, 0x40004040                                      
+  25d0  @P1 ELECT P3, URZ, PT                                      
+  25e0  UTCHMMA gdesc[UR6], gdesc[UR12], tmem[UR9], tmem[UR14], id rd=SB3
+== 12.9 ld,cta,L,E (_Z2kcILi0ELi0ELi0ELi2EEv7CParams): 20c0 .. 20c0
+  20c0  LDTM.x16 R8, tmem[UR8]                                     wr=SB1
+== jit ld,cta,L,Q (_Z2kcILi0ELi0ELi0ELi0EEv7CParams): 1db0 .. 1e90
+  1db0  LDS R7, [R9]                                               wr=SB0
+  1dc0  NOP                                                        wait=SB0
+  1dd0  ISETP.GE.U32.AND P0, PT, R6.reuse, 0xffff, PT              
+  1de0  VIADD R8, R6, 0x1                                          
+  1df0  YIELD                                                      
+  1e00  IMAD.MOV.U32 R6, RZ, RZ, R8                                
+  1e10  ISETP.NE.U32.AND P1, PT, R7, R20, PT                       
+  1e20  @!P0 BRA P1, 0x1db0                                        
+  1e30  BSYNC B2                                                   
+  1e40  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1e50  IMAD.IADD R27, R27, 0x1, R8                                
+  1e60  ISETP.NE.U32.AND P1, PT, R43, RZ, PT                       
+  1e70  CS2R.32 R6, SR_CLOCKLO                                     
+  1e80  WARPSYNC.ALL                                               
+  1e90  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,cta,U,Q (_Z2kcILi0ELi0ELi1ELi0EEv7CParams): 1d80 .. 2040
+  1d80  LDS R7, [R8]                                               wr=SB0
+  1d90  NOP                                                        wait=SB0
+  1da0  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1db0  @!P0 BRA 0x1fd0                                            
+  1dc0  LDS R7, [R8]                                               wr=SB0
+  1dd0  NOP                                                        wait=SB0
+  1de0  YIELD                                                      
+  1df0  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1e00  @!P0 BRA 0x1fa0                                            
+  1e10  S2UR UR6, SR_CgaCtaId                                      wr=SB0
+  1e20  UMOV UR4, 0x0                                              
+  1e30  UMOV UR5, 0x400                                            
+  1e40  UIADD3 UR4, UPT, UPT, UR4, UR5, URZ                        
+  1e50  ULEA UR4, UR6, UR4, 0x18                                   wait=SB0
+  1e60  MOV R8, UR4                                                
+  1e70  LDS R7, [R8]                                               wr=SB0
+  1e80  NOP                                                        wait=SB0
+  1e90  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1ea0  @!P0 BRA 0x1f70                                            
+  1eb0  LDS R7, [R8]                                               wr=SB0
+  1ec0  NOP                                                        wait=SB0
+  1ed0  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1ee0  ISETP.GT.U32.OR P1, PT, R6.reuse, 0xfffb, !P0              
+  1ef0  VIADD R6, R6, 0x4                                          
+  1f00  PLOP3.LUT P0, PT, P0, PT, PT, 0x8, 0x80                    
+  1f10  @P1 BRA 0x1ff0                                             
+  1f20  LDS R7, [R8]                                               wr=SB0
+  1f30  NOP                                                        wait=SB0
+  1f40  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1f50  @P0 BRA 0x1dc0                                             
+  1f60  BRA 0x1fd0                                                 
+  1f70  PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                    
+  1f80  IADD3 R6, PT, PT, R6, 0x3, RZ                              
+  1f90  BRA 0x1ff0                                                 
+  1fa0  PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                    
+  1fb0  IADD3 R6, PT, PT, R6, 0x2, RZ                              
+  1fc0  BRA 0x1ff0                                                 
+  1fd0  PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                    
+  1fe0  IADD3 R6, PT, PT, R6, 0x1, RZ                              
+  1ff0  BSYNC B2                                                   
+  2000  ISETP.NE.U32.AND P1, PT, R43, RZ, PT                       
+  2010  IADD3 R2, PT, PT, R2, R6, RZ                               
+  2020  CS2R.32 R6, SR_CLOCKLO                                     
+  2030  WARPSYNC.ALL                                               
+  2040  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,cta,O,Q (_Z2kcILi0ELi0ELi2ELi0EEv7CParams): 23f0 .. 2500
+  23f0  LDS R7, [R8]                                               wr=SB0
+  2400  NOP                                                        wait=SB0
+  2410  ISETP.NE.U32.AND P3, PT, R7, R20, PT                       
+  2420  @!P3 BRA 0x24c0                                            
+  2430  HFMA2 R6, -RZ, RZ, 0, 5.9604644775390625e-08               
+  2440  LDS R7, [R8]                                               wr=SB0
+  2450  NOP                                                        wait=SB0
+  2460  ISETP.GE.U32.AND P3, PT, R6.reuse, 0xffff, PT              
+  2470  YIELD                                                      
+  2480  VIADD R6, R6, 0x1                                          
+  2490  ISETP.NE.U32.AND P4, PT, R7, R20, PT                       
+  24a0  ISETP.EQ.U32.AND P0, PT, R7, R20, PT                       
+  24b0  @!P3 BRA P4, 0x2440                                        
+  24c0  BSYNC B1                                                   
+  24d0  IADD3 R29, PT, PT, R29, R6, RZ                             
+  24e0  CS2R.32 R6, SR_CLOCKLO                                     
+  24f0  WARPSYNC.ALL                                               
+  2500  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,cta,N,Q (_Z2kcILi0ELi0ELi3ELi0EEv7CParams): 23c0 .. 2400
+  23c0  LDS R7, [R7]                                               wr=SB0
+  23d0  NOP                                                        wait=SB0
+  23e0  CS2R.32 R6, SR_CLOCKLO                                     
+  23f0  WARPSYNC.ALL                                               
+  2400  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,cta,N,F (_Z2kcILi0ELi0ELi3ELi1EEv7CParams): 23c0 .. 2410
+  23c0  LDS R7, [R7]                                               wr=SB0
+  23d0  NOP                                                        wait=SB0
+  23e0  NOP                                                        
+  23f0  CS2R.32 R6, SR_CLOCKLO                                     
+  2400  WARPSYNC.ALL                                               
+  2410  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,cta,P,Q (_Z2kcILi0ELi0ELi4ELi0EEv7CParams): 2200 .. 2330
+  2200  LDS R7, [R9]                                               wr=SB0
+  2210  NOP                                                        wait=SB0
+  2220  YIELD                                                      
+  2230  VIADD R8, R8, 0x1                                          
+  2240  MOV R6, R2.reuse                                           
+  2250  ISETP.NE.U32.AND P0, PT, R7, R2, PT                        
+  2260  @!P0 BRA 0x22b0                                            
+  2270  ISETP.NE.U32.AND P0, PT, R8, 0x10000, PT                   
+  2280  @P0 BRA 0x2200                                             
+  2290  HFMA2 R8, -RZ, RZ, 5.9604644775390625e-08, 0               
+  22a0  MOV R6, R7                                                 
+  22b0  BSYNC B2                                                   
+  22c0  UMOV UR4, 0xffffffff                                       
+  22d0  ISETP.NE.U32.AND P0, PT, R43, RZ, PT                       
+  22e0  BRA.DIV UR4, 0x4d40                                        
+  22f0  NOP                                                        
+  2300  IADD3 R27, PT, PT, R27, R8, RZ                             
+  2310  CS2R.32 R7, SR_CLOCKLO                                     
+  2320  WARPSYNC.ALL                                               
+  2330  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,cta,PN,Q (_Z2kcILi0ELi0ELi5ELi0EEv7CParams): 2390 .. 23e0
+  2390  @!P0 LDS R6, [R8]                                          wr=SB0
+  23a0  @!P0 NOP                                                   wait=SB0
+  23b0  IADD3 R26, PT, PT, R26, R7, RZ                             
+  23c0  CS2R.32 R7, SR_CLOCKLO                                     
+  23d0  WARPSYNC.ALL                                               
+  23e0  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,cluster,N,Q (_Z2kcILi0ELi1ELi3ELi0EEv7CParams): 23f0 .. 2430
+  23f0  LDS R7, [R7]                                               wr=SB0
+  2400  CCTL.IVALL                                                 wait=SB0
+  2410  CS2R.32 R6, SR_CLOCKLO                                     
+  2420  WARPSYNC.ALL                                               
+  2430  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,cluster,PN,Q (_Z2kcILi0ELi1ELi5ELi0EEv7CParams): 23c0 .. 2410
+  23c0  @!P0 LDS R6, [R8]                                          wr=SB0
+  23d0  @!P0 CCTL.IVALL                                            wait=SB0
+  23e0  IADD3 R26, PT, PT, R26, R7, RZ                             
+  23f0  CS2R.32 R7, SR_CLOCKLO                                     
+  2400  WARPSYNC.ALL                                               
+  2410  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,gpu,N,Q (_Z2kcILi0ELi2ELi3ELi0EEv7CParams): 22c0 .. 2320
+  22c0  LDG.E.STRONG.GPU R32, desc[UR36][R2.64]                    wr=SB2
+  22d0  CCTL.IVALL                                                 wait=SB2
+  22e0  ISETP.NE.U32.AND P2, PT, R43, RZ, PT                       
+  22f0  IADD3 R25, PT, PT, R25, 0x1, RZ                            
+  2300  CS2R.32 R6, SR_CLOCKLO                                     
+  2310  WARPSYNC.ALL                                               
+  2320  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,rfence,N,Q (_Z2kcILi0ELi3ELi3ELi0EEv7CParams): 23c0 .. 2400
+  23c0  LDS R7, [R7]                                               wr=SB0
+  23d0  NOP                                                        wait=SB0,SB1,SB2,SB3,SB4,SB5
+  23e0  CS2R.32 R6, SR_CLOCKLO                                     
+  23f0  WARPSYNC.ALL                                               
+  2400  LDTM.x16 R8, tmem[UR38]                                    wr=SB1
+== jit ld,relaxed,L,Q (_Z2kcILi0ELi4ELi0ELi0EEv7CParams): 1db0 .. 1e80
+  1db0  LDS R7, [R9]                                               wr=SB0
+  1dc0  ISETP.GE.U32.AND P0, PT, R6.reuse, 0xffff, PT              
+  1dd0  VIADD R8, R6, 0x1                                          
+  1de0  YIELD                                                      
+  1df0  IMAD.MOV.U32 R6, RZ, RZ, R8                                
+  1e00  ISETP.NE.U32.AND P1, PT, R7, R20, PT                       wait=SB0
+  1e10  @!P0 BRA P1, 0x1db0                                        
+  1e20  BSYNC B2                                                   
+  1e30  ISETP.NE.U32.AND P0, PT, R7, R20, PT                       
+  1e40  IMAD.IADD R27, R27, 0x1, R8                                
+  1e50  ISETP.NE.U32.AND P1, PT, R43, RZ, PT                       
+  1e60  CS2R.32 R6, SR_CLOCKLO                                     
+  1e70  WARPSYNC.ALL                                               
+  1e80  LDTM.x16 R8, tmem[UR38]                                    wr=SB0
+== jit ld,relaxed,N,Q (_Z2kcILi0ELi4ELi3ELi0EEv7CParams): 23c0 .. 23f0
+  23c0  LDS R7, [R7]                                               wr=SB0
+  23d0  CS2R.32 R6, SR_CLOCKLO                                     
+  23e0  WARPSYNC.ALL                                               
+  23f0  LDTM.x16 R8, tmem[UR38]                                    wr=SB1
+== jit st,relaxed,N,Q (_Z2kcILi1ELi4ELi3ELi0EEv7CParams): 2800 .. 2950
+  2800  LDS R6, [R6]                                               wr=SB0
+  2810  CS2R.32 R21, SR_CLOCKLO                                    
+  2820  ISETP.NE.U32.AND P0, PT, R6, R5, PT                        wait=SB0
+  2830  IMAD.MOV.U32 R5, RZ, RZ, R4.reuse                          
+  2840  MOV R7, R4.reuse                                           
+  2850  IMAD.MOV.U32 R6, RZ, RZ, R4.reuse                          
+  2860  MOV R10, R4.reuse                                          
+  2870  IMAD.MOV.U32 R8, RZ, RZ, R4.reuse                          
+  2880  MOV R13, R4.reuse                                          
+  2890  IMAD.MOV.U32 R9, RZ, RZ, R4.reuse                          
+  28a0  MOV R15, R4.reuse                                          
+  28b0  IMAD.MOV.U32 R11, RZ, RZ, R4.reuse                         
+  28c0  MOV R17, R4.reuse                                          
+  28d0  IMAD.MOV.U32 R12, RZ, RZ, R4.reuse                         
+  28e0  MOV R19, R4                                                
+  28f0  IMAD.MOV.U32 R14, RZ, RZ, R4.reuse                         
+  2900  WARPSYNC.ALL                                               
+  2910  IMAD.MOV.U32 R16, RZ, RZ, R4.reuse                         
+  2920  VOTE.ALL P0, !P0                                           
+  2930  IMAD.MOV.U32 R18, RZ, RZ, R4                               
+  2940  @!P2 SEL R20, RZ, 0x1, !P0                                 
+  2950  STTM.x16 tmem[UR38], R4                                    rd=SB0
+== jit st,relaxed,PN,Q (_Z2kcILi1ELi4ELi5ELi0EEv7CParams): 27f0 .. 2930
+  27f0  @!P0 LDS R20, [R8]                                         wr=SB1 rd=SB0
+  2800  IADD3 R2, PT, PT, R2, R5, RZ                               
+  2810  CS2R.32 R21, SR_CLOCKLO                                    
+  2820  WARPSYNC.ALL                                               
+  2830  MOV R5, R4.reuse                                           
+  2840  IMAD.MOV.U32 R7, RZ, RZ, R4.reuse                          
+  2850  MOV R6, R4.reuse                                           
+  2860  IMAD.MOV.U32 R9, RZ, RZ, R4.reuse                          
+  2870  MOV R8, R4.reuse                                           wait=SB0
+  2880  IMAD.MOV.U32 R11, RZ, RZ, R4.reuse                         
+  2890  MOV R10, R4.reuse                                          
+  28a0  IMAD.MOV.U32 R13, RZ, RZ, R4.reuse                         
+  28b0  MOV R12, R4.reuse                                          
+  28c0  IMAD.MOV.U32 R15, RZ, RZ, R4.reuse                         
+  28d0  MOV R14, R4.reuse                                          
+  28e0  IMAD.MOV.U32 R17, RZ, RZ, R4.reuse                         
+  28f0  MOV R16, R4.reuse                                          
+  2900  IMAD.MOV.U32 R19, RZ, RZ, R4                               
+  2910  MOV R18, R4                                                
+  2920  SHFL.IDX PT, R20, R20, RZ, 0x1f                            wr=SB1 wait=SB1
+  2930  STTM.x16 tmem[UR38], R4                                    rd=SB2
+== jit mma,cta,N,Q (_Z2kcILi2ELi0ELi3ELi0EEv7CParams): 2570 .. 2650
+  2570  LDS R28, [R5]                                              wr=SB0
+  2580  NOP                                                        wait=SB0
+  2590  CS2R.32 R27, SR_CLOCKLO                                    
+  25a0  R2UR UR4, R23                                              
+  25b0  VOTEU.ALL UP0, P2                                          
+  25c0  R2UR UR6, R24                                              
+  25d0  VOTEU.ALL UP1, P2                                          
+  25e0  PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x80                    
+  25f0  PLOP3.LUT P3, PT, P2, PT, PT, 0x8, 0x80                    
+  2600  @!UP0 UMOV UR8, 0x0                                        
+  2610  @!UP0 UMOV UR9, 0x8040010                                  
+  2620  @!UP0 UMOV UR5, 0x40004040                                 
+  2630  @!UP0 UMOV UR7, 0x40004040                                 
+  2640  @P3 ELECT P0, URZ, PT                                      
+  2650  @!UP1 UTCHMMA gdesc[UR4], gdesc[UR6], tmem[UR38], tmem[UR8 rd=SB0 wait=SB0
+== jit mma,relaxed,N,Q (_Z2kcILi2ELi4ELi3ELi0EEv7CParams): 2570 .. 2640
+  2570  LDS R28, [R5]                                              wr=SB1 rd=SB0
+  2580  CS2R.32 R27, SR_CLOCKLO                                    
+  2590  R2UR UR4, R23                                              
+  25a0  VOTEU.ALL UP0, P2                                          
+  25b0  R2UR UR6, R24                                              
+  25c0  VOTEU.ALL UP1, P2                                          
+  25d0  PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x80                    
+  25e0  PLOP3.LUT P3, PT, P2, PT, PT, 0x8, 0x80                    
+  25f0  @!UP0 UMOV UR8, 0x0                                        
+  2600  @!UP0 UMOV UR9, 0x8040010                                  
+  2610  @!UP0 UMOV UR5, 0x40004040                                 
+  2620  @!UP0 UMOV UR7, 0x40004040                                 wait=SB0
+  2630  @P3 ELECT P0, URZ, PT                                      
+  2640  @!UP1 UTCHMMA gdesc[UR4], gdesc[UR6], tmem[UR38], tmem[UR8 rd=SB0 wait=SB0
+== jit mma,relaxed,PN,Q (_Z2kcILi2ELi4ELi5ELi0EEv7CParams): 2590 .. 2660
+  2590  @!P2 LDS R27, [R7]                                         wr=SB1 rd=SB0
+  25a0  IADD3 R3, PT, PT, R3, R4, RZ                               
+  25b0  BSSY.RECONVERGENT B2, 0x2770                               
+  25c0  CS2R.32 R28, SR_CLOCKLO                                    
+  25d0  @P2 BRA 0x2750                                             
+  25e0  R2UR UR4, R22                                              
+  25f0  UMOV UR8, 0x0                                              
+  2600  R2UR UR6, R24                                              
+  2610  UMOV UR9, 0x8040010                                        
+  2620  PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                    
+  2630  UMOV UR5, 0x40004040                                       
+  2640  UMOV UR7, 0x40004040                                       wait=SB0
+  2650  @P0 ELECT P3, URZ, PT                                      
+  2660  UTCHMMA gdesc[UR4], gdesc[UR6], tmem[UR38], tmem[UR8], ide rd=SB0 wait=SB0
+== jit ld,cta,L,E (_Z2kcILi0ELi0ELi0ELi2EEv7CParams): 21c0 .. 21c0
+  21c0  LDTM.x16 R8, tmem[UR38]                                    wr=SB1

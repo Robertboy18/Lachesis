@@ -1,0 +1,18 @@
+name fence.sc.cluster and fence.sc.gpu held a pending relaxed query before the thread's own later empty tcgen05.commit beyond delay
+records T486, T491; hardware/index/query-holds.md:7; ledger qy3
+status HW0 cal., beyond delay · B only (T486, T491 under ptxas 12.9: 0 early true of 606,208 per run behind fence.sc.gpu, against a 100% unfenced calibration and 27,030-27,969 early through a 2,048-cycle spin longer than the fence; 13.3 the same zeros)
+note Single thread initializes count-1 bar, runs one-shot mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0, executes fence.sc.gpu, and issues the sole empty tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar]. PTX is silent on fence.sc.gpu ordering a relaxed query before tcgen05.commit; hardware never showed %p1 true (out = 1).
+expect unseen
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  fence.sc.gpu;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+final out = 1

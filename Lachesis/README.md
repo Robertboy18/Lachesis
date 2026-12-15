@@ -1,0 +1,54 @@
+# The Lachesis package
+
+This Lean package holds a formal model of PTX, a front end that reads PTX text into programs of the model, a checker that decides litmus tests against the model, and theorems about small programs and real kernels. Every claim is a statement about the model: what it admits, what it calls a fault or a hang, and which programs it judges safe.
+
+## What the model judges
+
+A program is a set of threads, each placed in a warp, a CTA and a cluster, with its code and the launch around it. Each thread runs by the thread step (`Valid`, [Model/Step.lean](Model/Step.lean)). The memory model ([Model/Model.lean](Model/Model.lean)) judges the executions of the threads' runs: their events, with reads-from and coherence over them. The judgments:
+
+- **Admitted** (`Exec.Admitted`): the execution is well formed, every blocking access is answered, and it satisfies PTX's memory-model axioms (S:7401–7662) as the model states them, with two axioms of the model's own: no value justifies itself (`NoThinAir`, D-NTA) and execution precedence, the order in which events wait for one another, has no cycle (`Time`, D-TIME).
+- **Faulty** (`Exec.Faulty`): something went wrong (`Exec.Wrong`: a data race, a read of uninitialized contents, an access PTX leaves undefined such as a plain store over an `mbarrier` object, an `mbarrier` update in a phase whose predecessor no query has seen complete, an `ld.global.nc` of data the program writes, or a `try_cancel` not ordered before its CTA's observation of a failed response), a remote access falls outside the lifetime of the CTA it reaches, or an object is still held at the end, such as unfreed Tensor Memory.
+- **Hang** (`Exec.HangAt`, `Prog.Hangs`): the runs reach a state where they can stop for good while some thread waits forever. A barrier or warp collective waiting for an exited thread hangs, where PTX releases a barrier that waits only on exited threads (S:26588; D-EX, stricter). The judgment assumes fairness: the launch fits the GPU, so every CTA is resident at once, and a waiting read eventually sees the last write to its location (D-FAIR).
+- **Undefined** (`Prog.Undefined`): an admitted execution leaves a thread where no step is valid, for example at a `trap`, after reading a register never written, or at a warp collective its lanes reach on different lines.
+- **Safe** (`Prog.Safe`): the program is not undefined and does not hang; in every admitted execution, even of runs stopped part-way, nothing goes wrong and one bound limits every thread's steps; and no admitted execution of complete runs is faulty. The bound rules out livelock: a loop that never waits and never ends is never safe.
+
+For a kernel, the front end decodes the text once (`decodeKernelText`) and `KLaunch.prog` gives the program of any launch. A kernel's claim is that this program is `Prog.Safe` for every launch the kernel's contract admits, together with `realizable`: some complete run has an admitted execution, so safety does not hold vacuously. The claim for FlashAttention-4's non-causal kernel (`fa4-1cta`) adds, for inputs meeting its stated premises, a bound on the error of every output element (`host_attention`, [Proofs/FA4/Theorem.lean](Proofs/FA4/Theorem.lean)). TransformerEngine's FusedAdam, SealKV's merge and FlashInfer's DeepSeek-V3 router add what they compute ([Proofs/AdamW/Output.lean](Proofs/AdamW/Output.lean), [Proofs/SealKV/Theorem.lean](Proofs/SealKV/Theorem.lean), [Proofs/Router/Theorem.lean](Proofs/Router/Theorem.lean)).
+
+## Folders
+
+- [Model/](Model/README.md): the model: floating-point values, instructions, events, the memory model and the thread step.
+- [Front/](Front/README.md): the front end, from PTX text to a program.
+- [Tools/](Tools/README.md): the checker `evtchk`, the proved check of the runs it finds, and `frontcorpus`.
+- `Proofs/`: the kernel theorems, one folder per proved kernel with its headline in `Theorem.lean`: `FA4/`, `FA4Clc/`, `AdamW/`, `SealKV/`, `Router/`, and one per small kernel under `Small/`, beside the broken copies proved bad; `Kit/` holds the lemmas they share.
+- `Tests/`: programs decided in Lean (small programs, and the toy kernels' broken copies as litmus files).
+- [SURFACE.md](SURFACE.md): every departure from PTX, premise and refusal by name in the trusted modules.
+- [trusted.txt](trusted.txt): the trusted modules.
+
+## What is trusted
+
+The modules [trusted.txt](trusted.txt) lists, the model and the front end, are the only modules of this package a reader must trust, beside the statement of any theorem they rely on: every theorem and every checked verdict is a statement about the relations the model defines, over the program the front end reads or one built in Lean. A theorem's proof and the other modules need not be trusted. Proofs are checked by Lean's kernel, except steps decided by `native_decide` (running the decoder or the check), which also trust Lean's compiler. The checker's search is unproved, but each run it reports is re-run through the model's own definitions by a check proved sound ([Tools/Cert.lean](Tools/Cert.lean)); a verdict printed `checked` rests on that check, run compiled. A trusted module imports only trusted modules and outside packages (Lean, Mathlib, Batteries, FloatLib).
+
+## Building and running
+
+With [elan](https://github.com/leanprover/elan) installed, from this folder:
+
+```
+lake exe cache get         # Mathlib's prebuilt files
+lake build Lachesis evtchk # the model, the front end and the checker
+lake exe evtchk ../litmus/fences/2plus2w-first-store-release-gpu.litmus
+lake build Sources         # the decided programs and kernel theorems (long)
+```
+
+elan installs the Lean version `lean-toolchain` names, and Lake fetches Mathlib and FloatLib. `evtchk` prints one line per file: its mark against the file's expectation, the model's verdict, and whether the run behind the verdict was checked ([Tools/README.md](Tools/README.md)).
+
+## Reading path for an auditor
+
+1. [Model/Model.lean](Model/Model.lean)'s `Exec.Admitted`, `Exec.Faulty` and `Exec.HangAt`, and [Model/Step.lean](Model/Step.lean)'s `Prog.Undefined`, `Prog.Hangs` and `Prog.Safe`: what is judged.
+2. [SURFACE.md](SURFACE.md): each departure and refusal, with the PTX lines it reads.
+3. [Front/Prog.lean](Front/Prog.lean): how a file's text becomes a program.
+4. A kernel's theorem, such as [Proofs/FA4/Theorem.lean](Proofs/FA4/Theorem.lean) or [Proofs/AdamW/Theorem.lean](Proofs/AdamW/Theorem.lean), and its `#print axioms`.
+5. The [litmus tests](../litmus/README.md): what the model admits and forbids on small programs, most of them run on our GPUs.
+
+## Reading SURFACE.md
+
+Each departure is marked in the Lean where it applies (`Departure from PTX (premise, looser): D-LE.`, then the rule, the PTX lines and the evidence), and [SURFACE.md](SURFACE.md) lists every marker with its direction, its place and its status, along with every premise, refusal by name and open corner. A direction is relative to PTX's text: **stricter** means the model certifies less (it admits more executions, or refuses or faults more), **looser** that it certifies more (it admits fewer executions, or grants an order PTX does not), and **both** that parts go each way; a premise (a fact about the machine or compiler that PTX does not state) or a choice (one reading where PTX is open) names its kind first, as in the marker above. Its section on PTX's rules maps each rule of PTX's memory model to the definition that states it or the departure that replaces it.

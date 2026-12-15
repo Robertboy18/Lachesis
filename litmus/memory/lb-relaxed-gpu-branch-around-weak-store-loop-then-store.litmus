@@ -1,0 +1,38 @@
+name LB relaxed .gpu past a branch on the load around a 4-iteration loop of weak private stores, rejoining before the store of 1: both loads read nonzero
+records T297; hardware/index/dependencies.md:12; L1202 L1215
+status HW+ · B: 98,150 of 5,920,000 (T297 arm V_LOOP4), the calibration (no loop) 99,230 of 5,920,000 in the same run. PTX: the store after the join runs on both paths and does not depend on the load (S:7527-7531)
+note Two CTAs on different SMs (T273's harness: a rendezvous and a random delay before each instance, not kept); role 0 reads x and writes y, role 1 reads y and writes x, each word on its own 128-byte line, and [wr+64] is a private word of the writer's line that nobody reads. The arm is the record's inline PTX.
+expect allowed
+grid 2
+decl .global .align 128 .u32 x[32];
+decl .global .align 128 .u32 y[32];
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  setp.ne.u32 %p1, %r1, 0;
+  @%p1 bra J0;
+  mov.b32 %r2, 0;
+  mov.u64 %rd1, y;
+  TOP0:
+  st.global.u32 [%rd1+64], 1;
+  add.s32 %r2, %r2, 1;
+  add.s64 %rd1, %rd1, 4;
+  setp.lt.s32 %p2, %r2, 4;
+  @%p2 bra TOP0;
+  J0:
+  st.relaxed.gpu.global.u32 [y], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [y];
+  setp.ne.u32 %p1, %r1, 0;
+  @%p1 bra J1;
+  mov.b32 %r2, 0;
+  mov.u64 %rd1, x;
+  TOP1:
+  st.global.u32 [%rd1+64], 1;
+  add.s32 %r2, %r2, 1;
+  add.s64 %rd1, %rd1, 4;
+  setp.lt.s32 %p2, %r2, 4;
+  @%p2 bra TOP1;
+  J1:
+  st.relaxed.gpu.global.u32 [x], 1;
+reads 0 1
+reads 1 1

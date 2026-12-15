@@ -1,0 +1,35 @@
+name Lane 0 stmatrix.sync.aligned weak store overtakes its own warp rendezvous wait before lane 1 arrives
+records PTX S:35111-35115 S:35197 S:7116-7119 S:7219-7223
+status PTX: stmatrix.sync.aligned waits until all threads in the warp execute the same stmatrix instruction before resuming execution (S:35111-35115); not run
+note Test of a warp instance's wait holding a later plain store. Warp 0 lanes 0 and 1 form a supplier-closed 2-lane warp on supplier lane 0 for non-.trans stmatrix.m8n8.x1: lane 1 spins on [go] == 0 before reaching stmatrix, while warp 1 thread 32 spins on [tileA] != 1 before writing [go] = 1 and [done] = 1. Program bad (PTX): warp 1's ld.relaxed.cta.shared of [tileA] and lane 0's weak stmatrix store (S:35197) have no synchronization between them (go is relaxed), so a run hangs at the warp rendezvous or races on tileA (S:7116-7119).
+note Because syncEvs (Model/Step.lean) emits the warp instance's wait as Op.read .weak (.wait (.reached 2)) (Op.reads = true, Op.acq = false) and stmatrix emits weak plain writes, Exec.Enables's relaxed-poll plain-store exemption (Model/Model.lean, stated for relaxed poll loops only) does not hold the stmatrix writes behind the warp instance's wait; tileA also starts as uninitialized shared memory (Val.leftover, D-LO), so the model judges the program bad [race, leftover] with outcome admitted (MISS on forbidden).
+expect forbidden
+program bad
+block 64
+decl .global .u32 go = 0;
+decl .global .u32 done = 0;
+local .shared .align 16 .b8 tileA[16];
+thread 0 0
+  ENTRY:
+  mov.u32 %r10, %laneid;
+  setp.eq.u32 %p0, %r10, 0;
+  @%p0 bra DO_STMATRIX;
+  L1:
+  ld.relaxed.gpu.global.u32 %r0, [go];
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 bra L1;
+  DO_STMATRIX:
+  mov.u32 %r3, tileA;
+  mov.u32 %r4, 1;
+  stmatrix.sync.aligned.m8n8.x1.shared.b16 [%r3], {%r4};
+thread 0 1
+  bra ENTRY;
+thread 0 32
+  .reg .u16 %rh<4>;
+  L2:
+  ld.relaxed.cta.shared.u16 %rh1, [tileA];
+  setp.ne.u16 %p2, %rh1, 1;
+  @%p2 bra L2;
+  st.relaxed.gpu.global.u32 [go], 1;
+  st.global.u32 [done], 1;
+final done = 1

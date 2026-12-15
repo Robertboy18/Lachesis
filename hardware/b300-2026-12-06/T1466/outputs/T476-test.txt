@@ -1,0 +1,16 @@
+Sun Dec  6 10:11:44 PM EST 2026
+TRIEDIT1 edited harness T476/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T476/test
+SANITY OK
+device=NVIDIA B300 SXM6 AC cc=10.3 trials_per_launch=512 padding=116736
+overlap-cta-nofence-ca launches=3593 checked=1839616 stale=1839616 other=0 bad_prime=0 bad_copy=0 timeouts=0 sm=142,143
+overlap-cta-acquire.cta-ca launches=3590 checked=1838080 stale=1838080 other=0 bad_prime=0 bad_copy=0 timeouts=0 sm=142,143
+overlap-cta-acq_rel.cta-ca launches=3600 checked=1843200 stale=1843200 other=0 bad_prime=0 bad_copy=0 timeouts=0 sm=142,143
+disjoint-cta-acquire.cta-ca launches=3616 checked=1851392 stale=1851392 other=0 bad_prime=0 bad_copy=0 timeouts=0 sm=142,143
+overlap-cta-acquire.cluster-ca launches=3354 checked=1717248 stale=0 other=0 bad_prime=0 bad_copy=0 timeouts=0 sm=142,143
+overlap-cta-acquire.cta-cg launches=3376 checked=1728512 stale=0 other=0 bad_prime=0 bad_copy=0 timeouts=0 sm=142,143
+rc=0
+SANITY OK
+Sun Dec  6 10:12:13 PM EST 2026
+3, 2 MiB, 0 %

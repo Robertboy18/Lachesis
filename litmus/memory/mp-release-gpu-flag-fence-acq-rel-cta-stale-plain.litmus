@@ -1,0 +1,21 @@
+name MP across CTAs at .gpu: reader primes x in L1, polls the release.gpu flag relaxed, fence.acq_rel.cta, reloads x stale; plain ld.global for the record's ld.global.ca
+records T469; hardware/index/release-acquire.md:13; D370
+status HW+ · B A H
+note A pair of one-thread CTAs as in T469 (test.cu:40-65), data and flag each on its own 128-byte line as there (stride 32); the record's many pairs and trials, its writer's random 256-2303-cycle delay and its poll bound are dropped. The reader's poll is shaped exiting at its first read (flag 1). The prime reads 0.
+note The record's `ld.global.ca` loads are plain `ld.global` here (a cache operator does not change memory consistency behavior, S:16856-16858).
+expect allowed
+grid 2
+decl .global .align 128 .u32 d[32];
+decl .global .align 128 .u32 f[32];
+thread 0 0
+  st.global.u32 [d], 1;
+  st.release.gpu.global.u32 [f], 1;
+thread 1 0
+  ld.global.u32 %r0, [d];
+  LP:
+  ld.relaxed.gpu.global.u32 %r1, [f];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LP;
+  fence.acq_rel.cta;
+  ld.global.u32 %r2, [d];
+reads 1 0 1 0

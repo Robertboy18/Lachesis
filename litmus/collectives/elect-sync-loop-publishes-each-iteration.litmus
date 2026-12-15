@@ -1,0 +1,31 @@
+name elect.sync in a loop elects and publishes once per iteration: after a head bar.sync 0, warp 0's lanes run a full-mask elect.sync and the elected lane stores the iteration's value; after a second bar.sync 0, warp 1 loads it; two iterations, each load fresh
+records T1474 (hardware/b300-2026-12-09/T1474, row cta_q); hardware/index/collectives-warp.md:11 (main, December 9); the elected-producer shape of K:c70-blackwell-gemm's K-loop
+status HW+ · B only (T1474 cta_q: no load returned an earlier or later iteration's value in 2,483,027,968 per row; ptxas 13.3, 12.9 and the JIT)
+note Simplification: the record's 4,096 iterations, read from a global word, are two counted in a register; warp 0 is lanes 0 and 1 (the record's 32), both running the full-mask elect.sync from one body (lane 1 branches to lane 0's lines, so the `.aligned` bar.sync sits at one site for the warp; a lane not launched is absent from its instance); warp 1 is its lane 0 (the record's 32 loading lanes); the value is the iteration number (from 1), with no epoch; the record zeroes the shared word at launch, here dropped: every load follows an elected store.
+expect allowed
+program clean
+block 64
+local .shared .u32 s;
+thread 0 0
+  W0:
+  mov.u32 %r0, 0;
+  L0:
+  bar.sync 0;
+  add.u32 %r0, %r0, 1;
+  elect.sync %r2|%p2, 0xffffffff;
+  @%p2 st.shared.u32 [s], %r0;
+  bar.sync 0;
+  setp.lt.u32 %p0, %r0, 2;
+  @%p0 bra L0;
+thread 0 1
+  bra W0;
+thread 0 32
+  mov.u32 %r0, 0;
+  L2:
+  bar.sync 0;
+  bar.sync 0;
+  ld.shared.u32 %r1, [s];
+  add.u32 %r0, %r0, 1;
+  setp.lt.u32 %p1, %r0, 2;
+  @%p1 bra L2;
+reads 2 1 2

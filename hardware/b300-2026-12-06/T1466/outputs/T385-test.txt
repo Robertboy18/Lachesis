@@ -1,0 +1,15 @@
+Sun Dec  6 10:09:44 PM EST 2026
+TRIEDIT1 edited harness T385/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T385/test
+SANITY OK
+mode 0 (question: refill after relayed completion) rep 0: A words after refill 0 of 77594624 words, no error
+mode 0 (question: refill after relayed completion) rep 1: A words after refill 0 of 77594624 words, no error
+mode 0 (question: refill after relayed completion) rep 2: A words after refill 0 of 77594624 words, no error
+mode 1 (calibration: refill unordered) rep 0: A words after refill 18944 of 77594624 words, no error
+mode 1 (calibration: refill unordered) rep 1: A words after refill 18944 of 77594624 words, no error
+mode 1 (calibration: refill unordered) rep 2: A words after refill 18944 of 77594624 words, no error
+rc=0
+SANITY OK
+Sun Dec  6 10:09:58 PM EST 2026
+3, 2 MiB, 0 %

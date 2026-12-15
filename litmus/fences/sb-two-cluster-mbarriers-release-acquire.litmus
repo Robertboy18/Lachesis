@@ -1,0 +1,37 @@
+name Two-CTA cluster, a count-one mbarrier in each CTA: each thread arrives remotely on the peer's barrier (release-acquire), then queries its own (test_wait, phase 0): both queries return false
+records T041 T276 T280 T471; hardware/index/fences.md:13; L1134 L1140 L1033
+status HW+ · B H: store buffering across two mbarriers occurs; they share no single history. PTX gives no order between the arrive on one object and the query of another without a fence (fence.sc.cluster removes it)
+note Each CTA's thread initializes its barrier, then fence.mbarrier_init.release.cluster and a default barrier.cluster round publish both before the arrives. Each thread stores its query's answer (1 true, 2 false; q starts 0, so a run that never stores cannot pass as false) to its own word, then joins a closing cluster round, the record's, so that every remote arrival lands before either CTA exits (S:1667-1669); the record's per-trial rounds and its result transfer through distributed shared memory are omitted.
+expect allowed
+grid 2
+cluster 2
+local .shared .b64 bar;
+decl .global .align 8 .u32 q[2];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r4, bar;
+  mapa.shared::cluster.u32 %r5, %r4, 1;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r5];
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r6, 1, 2, %p1;
+  st.global.u32 [q], %r6;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r4, bar;
+  mapa.shared::cluster.u32 %r5, %r4, 0;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r5];
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r6, 1, 2, %p1;
+  st.global.u32 [q+4], %r6;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final q = 2
+final q+4 = 2

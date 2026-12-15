@@ -1,0 +1,38 @@
+name Two-CTA cluster: the writer stores 1 to its own shared word (weak st.shared), then arrives remotely on the reader's barrier (the default arrive (.release.cta) and wait (.acquire.cta)); the reader's wait, then weak ld.shared::cluster of the writer's word reads stale; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T045b (arm 0); hardware/index/release-acquire.md:7; L875 L876; T1466 (20261104/T045b test.cu arm 0 own data, rel.cta/acq.cta (the question), P1 conflicted burst (first run, summary line))
+status HW+ · B: arm 0 own data, rel.cta/acq.cta (the question)                     P1 conflicted burst              stale 15668488973 of 35814639616 words (T1466: 20261104/T045b test.cu arm 0 own data, rel.cta/acq.cta (the question), P1 conflicted burst (first run, summary line), rerun with the edit, ptxas 13.3, sm_103a); calibration 20261104/T045b test.cu arm 2 own data, relaxed/relaxed (unordered control), P1: arm 2 own data, relaxed/relaxed (unordered control)                P1 conflicted burst              stale 15367101199 of 35125573632 words
+note Original status (remote-arrive-release-cta-acquire-cta-own-shared-store-read-remotely-stale.litmus): HW+ · B: stale in 6,797,924,108 of 15,539,670,016 words with a 32-way bank-conflicted burst (T045b arm 0, P1; its repeat 7,345,203,566 of 16,790,810,624), 0 of 39,987,274,752 contiguous (P0). PTX: .cta-scoped release and acquire in different CTAs are not morally strong, so they do not synchronize, and the weak accesses race (S:7118-7120, S:7272-7280)
+note Rank 0 (the reader) initializes its barrier and publishes it with fence.mbarrier_init.release.cluster and a cluster barrier; rank 1 (the writer) first stores 0 to its word, which the same cluster barrier publishes, so the reader never reads a never-written word. The record's 32 lanes each store 32 words and arrive on a count-32 barrier, the reader's 32 lanes each reading 32 words; here one thread each, one word, a count-one barrier. The wait loop is shaped exiting at its first true answer.
+note Both CTAs end with a cluster barrier round, as the record's closing cluster_sync, so the writer's shared word outlives the reader's remote load (S:1667-1669). The record's stale words came only from its 32-way bank-conflicted burst (P1; 0 contiguous, P0); one word has no bank-conflict geometry.
+note Twin of memory/remote-arrive-release-cta-acquire-cta-own-shared-store-read-remotely-stale.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (20261104/T045b test.cu arm 0 own data, rel.cta/acq.cta (the question), P1 conflicted burst (first run, summary line): arm 0 own data, rel.cta/acq.cta (the question)                     P1 conflicted burst              stale 15668488973 of 35814639616 words). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 2
+cluster 2
+local .shared .b64 bar;
+local .shared .u32 data;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  mov.u32 %r4, data;
+  mapa.shared::cluster.u32 %r5, %r4, 1;
+  ld.shared::cluster.u32 %r1, [%r5];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  st.shared.u32 [data], 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r1, 1;
+  st.shared.u32 [data], %r1;
+  mov.u32 %r6, bar;
+  mapa.shared::cluster.u32 %r7, %r6, 0;
+  mbarrier.arrive.shared::cluster.b64 _, [%r7];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0

@@ -1,0 +1,24 @@
+name A live issuer joining bar.sync 0 before its bulk store's reads complete lets the sibling's overwrite reach the stored copy
+records T1018 (test-b.cu), T1036; hardware/index/async-service.md:8
+status HW+ · B H (every word)
+note T1018: lane 0 of warp 0 queues a flood copy and the measured 16-byte bulk store of its shared stage (1s) to global in one bulk group (cp.async.bulk.global.shared::cta.bulk_group); warp 1, released by bar.sync 0, overwrites the stage with 2s. One flood copy for eight, 16 bytes for 16 KiB. Outcome: the stored copy holds the overwrite's 2.
+note The calibration: the issuer joins the barrier, then waits its group.
+expect allowed
+block 64
+decl .global .align 16 .b8 pad[16];
+decl .global .align 16 .b8 out[16];
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [pad], [stage], 16;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [stage], 16;
+  cp.async.bulk.commit_group;
+  barrier.sync 0;
+  cp.async.bulk.wait_group 0;
+thread 0 32
+  barrier.sync 0;
+  mov.u32 %r0, 2;
+  st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0};
+final out = 2

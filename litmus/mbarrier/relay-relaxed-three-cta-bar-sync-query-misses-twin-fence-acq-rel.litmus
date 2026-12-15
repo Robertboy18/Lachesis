@@ -1,0 +1,53 @@
+name A remote relaxed arrive on rank 3's barrier B, ordered before rank 3's query only by a relaxed relay of other barriers' completions (rank 0 → rank 2 → rank 3), one thread of rank 3 both waiting and querying (the record's bar.sync between rank 3's waiter and querying warps dropped): the query misses the arrive; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T5005 (row 8, Q3_3SM_COMP), T5010 (Q1B), T5000 (ROW6b); hardware/index/mbarrier-relays.md:7; T1466 (T5005 test.cu Q3_3SM_COMP (row 8))
+status HW+ · B: Q3_3SM_COMP (3-SM [M@2] ac10+qy10)         stale=       23 /    270336 (0.00851%) cyc= 7636 to=0 -> WEAK OBSERVED (stale > 0, calibrated) (T1466: T5005 test.cu Q3_3SM_COMP (row 8), rerun with the edit, ptxas 13.3, sm_103a); calibration T5005 test.cu C3_3SM_CAL: C3_3SM_CAL (3-SM relaxed dsmem+[R@3])      stale=     1452 /    270336 (0.53711%) cyc= 8606 to=0 -> CAL PASS (weak outcome observed)
+note Original status (relay-relaxed-three-cta-bar-sync-query-misses.litmus): HW+ · B H
+note PTX gives no causality through relaxed arrives (the record's relay is PTX-defined: per-phase waits observed, counts within pending). Floods, dummy arrives and calibration rows dropped; one thread per CTA, so rank 3's bar.sync between its waiter warp and its querying warp is dropped (one thread both waits and queries). The query's answer is stored 1 true, 2 false (out starts 0).
+note Twin of mbarrier/relay-relaxed-three-cta-bar-sync-query-misses.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T5005 test.cu Q3_3SM_COMP (row 8): Q3_3SM_COMP (3-SM [M@2] ac10+qy10)         stale=       23 /    270336 (0.00851%) cyc= 7636 to=0 -> WEAK OBSERVED (stale > 0, calibrated)). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 4
+cluster 4
+decl .global .u32 out;
+local .shared .align 8 .b64 bb;
+local .shared .align 8 .b64 bm;
+local .shared .align 8 .b64 br;
+thread 0 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bb;
+  mapa.shared::cluster.u32 %r2, %r1, 3;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  mov.u32 %r3, bm;
+  mapa.shared::cluster.u32 %r4, %r3, 2;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r4];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 2 0
+  mbarrier.init.shared::cta.b64 [bm], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LM:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bm], 0;
+  @!%p1 bra LM;
+  mov.u32 %r1, br;
+  mapa.shared::cluster.u32 %r2, %r1, 3;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 3 0
+  mbarrier.init.shared::cta.b64 [bb], 1;
+  mbarrier.init.shared::cta.b64 [br], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LR:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [br], 0;
+  @!%p1 bra LR;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [bb], 0;
+  selp.u32 %r4, 1, 2, %p2;
+  st.global.u32 [out], %r4;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 2

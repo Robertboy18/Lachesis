@@ -1,0 +1,22 @@
+name An unmarked mul.f32 packed and unpacked through mov.b64 {t, 0} into an unmarked sub.f32 returns the fused residual -2^-46 (0xa8800000)
+records T261 (<hw-outputs>/b300-2026-11-03/T261/test.cu:28-35, :62; out.txt:8 "variant=mixed_pack_unpack separate=0 fused=4096 other=0 first=0xa8800000"); hardware/index/numerics.md:5
+status ptxas · B A H (ptxas 13.3 on B300, CUDA 12.6 on H200 and A100; 4,096 of 4,096 trials returned 0xa8800000)
+note With a = 1 + 2^-23 (0x3f800001), b = 1 - 2^-23 (0x3f7ffffe) and c = 1.0 (0x3f800000), separate rounding gives rn(a*b) - 1 = 0x00000000, while FMA contraction across mov.b64 {t, z} pack and mov.b64 {u, discarded} unpack gives fma.rn(a, b, -1) = -2^-46 (0xa8800000). PTX permits contraction of unmarked float mul/sub (S:11663-11667); the front end reads unmarked float mul/add/sub as unfused .rn (D-UNF), each computed alone.
+note Simplification: the record loaded (a, b, c) from global memory across 4,096 threads; here one thread moves the record's exact words into registers.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed departs D-UNF
+block 1
+decl .global .u32 out;
+thread 0 0
+  mov.b32 %f1, 0x3f800001;
+  mov.b32 %f2, 0x3f7ffffe;
+  mov.b32 %f3, 0x3f800000;
+  mul.f32 %f4, %f1, %f2;
+  mov.b32 %r1, %f4;
+  mov.b32 %r2, 0;
+  mov.b64 %rd1, {%r1, %r2};
+  mov.b64 {%r3, %r4}, %rd1;
+  mov.b32 %f5, %r3;
+  sub.f32 %f6, %f5, %f3;
+  st.global.u32 [out], %f6;
+final out = 0xa8800000

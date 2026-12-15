@@ -1,0 +1,42 @@
+name A peer CTA stores a global word and arrives .release.cluster on the waiter's barrier; the waiter, its L1 line loaded first, waits (mbarrier.try_wait.parity.shared::cta.b64) with no fence and reloads the word with ld.global (its default cache operator is .ca): the reload reads the old value
+records T685 (test-b.cu row 6); hardware/index/query-loads.md:9; ledger ra5, DSF2420
+status HW+ · B H
+note PTX permits the stale reload: the default wait is .acquire.cta, not morally strong with the other CTA's .release.cluster arrive, so it does not synchronize with it. The record's consumer arrives on the producer's ready barrier each trial and the producer waits on it with a default loop and a random nanosleep delay; one trial here, the word 0 before and 1 after. The record's cluster barriers are .aligned; here the non-aligned form (one thread per CTA). The record's ld.global.ca is written ld.global, whose default cache operator is .ca (S:16872).
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 d;
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 ready;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [ready], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, ready;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  ld.global.u32 %r3, [d];
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r2];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LW;
+  ld.global.u32 %r4, [d];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [ready], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, full;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  LR:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [ready], 0;
+  @!%p1 bra LR;
+  st.global.u32 [d], 1;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 0 0 0

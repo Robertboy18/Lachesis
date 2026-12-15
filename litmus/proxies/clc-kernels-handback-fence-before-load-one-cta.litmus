@@ -1,0 +1,39 @@
+name T1099 KLATE: the reader's proxy fence and hand-back arrive placed before its load: the next multicast response overtakes it
+records T1099 (test.cu:7, KLATE; out-test-1xx.txt: cta0 new in about 20M of 37.6M loads per run); hardware/index/proxies-clc.md:6
+status HW+ · B
+note The record's two-CTA cluster (__cluster_dims__(2,1,1)) becomes one-CTA clusters: the reader is cta0's, inside the scheduler's CTA (rank 1's copy and readers dropped); the scheduler lane (warp 0) issues try_cancel twice into one 16-byte response slot, a reader lane (warp 1) reads the first response and hands back; the other CTAs of grid 4 are unlisted and not launched. Cut to one reader word (word 0, the cancelled CTA's x: 1 for the first response, 2 for the second, D75's layout), floods, queued loads and rounds dropped. Outcome: the reader's truth reads before its hand-back and after the next response's wait (the record's T_r and T_r+1, test.cu:141) return 1 and 2, and the measured load between them returns 2: the next response, seen distinct from the first, overtook the load.
+note T1099's KLATE calibration (test.cu:7): the reader's fence.proxy.async.shared::cta and its arrive (the record's release.cta arrive through a shared::cluster address, here the default arrive on the local word) both precede its load.
+expect allowed
+grid 3
+block 64
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [full];
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [full];
+  LF2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 1;
+  @!%p2 bra LF2;
+thread 0 32
+  barrier.sync 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  ld.shared.u32 %r2, [resp];
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.shared::cta.b64 %rd1, [empty];
+  ld.shared.u32 %r1, [resp];
+  LG:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 1;
+  @!%p2 bra LG;
+  ld.shared.u32 %r3, [resp];
+reads 1 1 2 2

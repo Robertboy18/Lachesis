@@ -1,0 +1,28 @@
+name Weak st.global stores of widths 16, 4, 1 and 8 bytes from four CTAs on four SMs, all carrying equal bytes into one 16-byte word: the program is bad (a mixed-size data race), though the word ends holding exactly those bytes
+records T1306 (<hw-outputs>/b4/T1306/test-b.cu header, MODE 2 EQ generic; relaxed-test-b-a1-run.txt); hardware/ledger/decided.md:7 (C5 warp twins: different sites, different warps and mixed sizes stay racy)
+status HW+ (outcome) · B: MODE 2 bad 0 and lost 0 of 45,465,600 words (DECISIVE: overlaps in 22,200 of 22,200 boxes, four SMs each, in every run), its DIFF twin MODE 3 mixed in 22,196-22,200 of 22,200 boxes per run and the MODE 6 control passing; builds 12.9 and 13.0-13.4 kept. PTX: a data race (S:7114-7119), mixed-size (S:7122-7129)
+note Each writer is thread 0 of a one-thread CTA (the record: every lane of warp w of each of four CTAs, at its own SM, rewriting an 8 KiB box for a window; widths 16, 4, 1, 8 bytes by warp). Here one 16-byte word holding bytes 0..15 (pattern byte i = i): CTA 0 stores all 16 with st.global.v4.u32, CTA 1 bytes 4..7 with st.global.u32, CTA 2 byte 9 with st.global.u8, CTA 3 bytes 8..15 with st.global.v2.u32.
+note Outcome: the final word holds the pattern (the record's bad 0, lost 0). The verdict that matters is bad: the stores conflict, are weak and unordered (S:7114-7119), with partial overlaps (S:7122-7129); hardware/ledger/decided.md:7's C5 exempts only warp twins (one site, one warp encounter, same footprint and bytes).
+expect bad
+grid 4
+decl .global .align 16 .u32 x[4];
+thread 0 0
+  mov.u32 %r0, 0x03020100;
+  mov.u32 %r1, 0x07060504;
+  mov.u32 %r2, 0x0b0a0908;
+  mov.u32 %r3, 0x0f0e0d0c;
+  st.global.v4.u32 [x], {%r0, %r1, %r2, %r3};
+thread 1 0
+  mov.u32 %r1, 0x07060504;
+  st.global.u32 [x+4], %r1;
+thread 2 0
+  mov.u32 %r4, 9;
+  st.global.u8 [x+9], %r4;
+thread 3 0
+  mov.u32 %r2, 0x0b0a0908;
+  mov.u32 %r3, 0x0f0e0d0c;
+  st.global.v2.u32 [x+8], {%r2, %r3};
+final x = 50462976
+final x+4 = 117835012
+final x+8 = 185207048
+final x+12 = 252579084

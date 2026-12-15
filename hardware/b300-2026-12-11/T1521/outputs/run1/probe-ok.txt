@@ -1,0 +1,50 @@
+== probe-ok 12.9: ptxas -arch=sm_103a probe-ok.ptx
+exit 0
+		Function : c_reg
+        /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+		Function : c96_maxntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+		Function : c96_reqntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+== probe-ok 13.0: ptxas -arch=sm_103a probe-ok.ptx
+exit 0
+		Function : c_reg
+        /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+		Function : c96_maxntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+		Function : c96_reqntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+== probe-ok 13.1: ptxas -arch=sm_103a probe-ok.ptx
+exit 0
+		Function : c_reg
+        /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+		Function : c96_maxntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+		Function : c96_reqntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+== probe-ok 13.2: ptxas -arch=sm_103a probe-ok.ptx
+exit 0
+		Function : c_reg
+        /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+		Function : c96_maxntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+		Function : c96_reqntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+== probe-ok 13.3: ptxas -arch=sm_103a probe-ok.ptx
+exit 0
+		Function : c_reg
+        /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+        /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+		Function : c96_maxntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+		Function : c96_reqntid
+        /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */

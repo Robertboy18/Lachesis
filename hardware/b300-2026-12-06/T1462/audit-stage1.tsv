@@ -1,0 +1,131 @@
+# Stage 1 (no GPU): audit.py at 3bfa54d03 over the cparrive rows' SASS, ptxas 12.9-13.3 for sm_103a and sm_100a (flood-1 programs also list the flood warps' setup inits); columns: build, file, address, lowering, verdict, held by, scan end, first store, branch, fences
+12.9-sm_100a	noinit_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_100a	own_u_cparrive.flood0.sass	03e0	EXCH	held	by=04b0 LDGSTS.E	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+12.9-sm_100a	own_u_cparrive.flood2.sass	10f0	EXCH	held	by=11c0 LDGSTS.E	end=11e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+12.9-sm_100a	own_v_cparrive.flood0.sass	03e0	STS.64	held	by=04b0 LDGSTS.E on IVALL	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_100a	own_v_cparrive.flood2.sass	1110	STS.64	held	by=11e0 LDGSTS.E on IVALL	end=1200 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_100a	race_u_cparrive.flood0.sass	09b0	EXCH	held	by=09e0 BAR.SYNC.DEFER_BLOCKING	end=09e0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+12.9-sm_100a	race_u_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_100a	race_u_cparrive.flood1.sass	0bb0	EXCH	held	by=0be0 BAR.SYNC.DEFER_BLOCKING	end=0be0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+12.9-sm_100a	race_u_cparrive.flood2.sass	16d0	EXCH	held	by=1700 BAR.SYNC.DEFER_BLOCKING	end=1700 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+12.9-sm_100a	race_v_cparrive.flood0.sass	0990	STS.64	held	by=09e0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=09e0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_100a	race_v_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0320 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_100a	race_v_cparrive.flood1.sass	0b80	STS.64	held	by=0bd0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0bd0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_100a	race_v_cparrive.flood2.sass	16a0	STS.64	held	by=16f0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=16f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_103a	noinit_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_103a	own_u_cparrive.flood0.sass	03e0	EXCH	held	by=04b0 LDGSTS.E	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+12.9-sm_103a	own_u_cparrive.flood2.sass	10f0	EXCH	held	by=11c0 LDGSTS.E	end=11e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+12.9-sm_103a	own_v_cparrive.flood0.sass	03e0	STS.64	held	by=04b0 LDGSTS.E on IVALL	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_103a	own_v_cparrive.flood2.sass	1110	STS.64	held	by=11e0 LDGSTS.E on IVALL	end=1200 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_103a	race_u_cparrive.flood0.sass	09b0	EXCH	held	by=09e0 BAR.SYNC.DEFER_BLOCKING	end=09e0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+12.9-sm_103a	race_u_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_103a	race_u_cparrive.flood1.sass	0bb0	EXCH	held	by=0be0 BAR.SYNC.DEFER_BLOCKING	end=0be0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+12.9-sm_103a	race_u_cparrive.flood2.sass	16d0	EXCH	held	by=1700 BAR.SYNC.DEFER_BLOCKING	end=1700 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+12.9-sm_103a	race_v_cparrive.flood0.sass	0990	STS.64	held	by=09e0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=09e0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_103a	race_v_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0320 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_103a	race_v_cparrive.flood1.sass	0b80	STS.64	held	by=0bd0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0bd0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+12.9-sm_103a	race_v_cparrive.flood2.sass	16a0	STS.64	held	by=16f0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=16f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_100a	noinit_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_100a	own_u_cparrive.flood0.sass	03e0	EXCH	held	by=04b0 LDGSTS.E	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.0-sm_100a	own_u_cparrive.flood2.sass	10f0	EXCH	held	by=11c0 LDGSTS.E	end=11e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.0-sm_100a	own_v_cparrive.flood0.sass	03e0	STS.64	held	by=04b0 LDGSTS.E on IVALL	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_100a	own_v_cparrive.flood2.sass	10d0	STS.64	held	by=11a0 LDGSTS.E on IVALL	end=11c0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_100a	race_u_cparrive.flood0.sass	09c0	EXCH	held	by=09f0 BAR.SYNC.DEFER_BLOCKING	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.0-sm_100a	race_u_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_100a	race_u_cparrive.flood1.sass	0bd0	EXCH	held	by=0c00 BAR.SYNC.DEFER_BLOCKING	end=0c00 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.0-sm_100a	race_u_cparrive.flood2.sass	16e0	EXCH	held	by=1710 BAR.SYNC.DEFER_BLOCKING	end=1710 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.0-sm_100a	race_v_cparrive.flood0.sass	09b0	STS.64	held	by=09f0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_100a	race_v_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0320 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_100a	race_v_cparrive.flood1.sass	0bb0	STS.64	held	by=0bf0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0bf0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_100a	race_v_cparrive.flood2.sass	16c0	STS.64	held	by=1700 BAR.SYNC.DEFER_BLOCKING on IVALL	end=1700 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_103a	noinit_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_103a	own_u_cparrive.flood0.sass	03e0	EXCH	held	by=04b0 LDGSTS.E	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.0-sm_103a	own_u_cparrive.flood2.sass	10f0	EXCH	held	by=11c0 LDGSTS.E	end=11e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.0-sm_103a	own_v_cparrive.flood0.sass	03e0	STS.64	held	by=04b0 LDGSTS.E on IVALL	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_103a	own_v_cparrive.flood2.sass	10d0	STS.64	held	by=11a0 LDGSTS.E on IVALL	end=11c0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_103a	race_u_cparrive.flood0.sass	09c0	EXCH	held	by=09f0 BAR.SYNC.DEFER_BLOCKING	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.0-sm_103a	race_u_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_103a	race_u_cparrive.flood1.sass	0bd0	EXCH	held	by=0c00 BAR.SYNC.DEFER_BLOCKING	end=0c00 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.0-sm_103a	race_u_cparrive.flood2.sass	16e0	EXCH	held	by=1710 BAR.SYNC.DEFER_BLOCKING	end=1710 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.0-sm_103a	race_v_cparrive.flood0.sass	09b0	STS.64	held	by=09f0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_103a	race_v_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0320 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_103a	race_v_cparrive.flood1.sass	0bb0	STS.64	held	by=0bf0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0bf0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.0-sm_103a	race_v_cparrive.flood2.sass	16c0	STS.64	held	by=1700 BAR.SYNC.DEFER_BLOCKING on IVALL	end=1700 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_100a	noinit_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_100a	own_u_cparrive.flood0.sass	03e0	EXCH	held	by=04b0 LDGSTS.E	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.1-sm_100a	own_u_cparrive.flood2.sass	10f0	EXCH	held	by=11c0 LDGSTS.E	end=11e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.1-sm_100a	own_v_cparrive.flood0.sass	03e0	STS.64	held	by=04b0 LDGSTS.E on IVALL	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_100a	own_v_cparrive.flood2.sass	10d0	STS.64	held	by=11a0 LDGSTS.E on IVALL	end=11c0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_100a	race_u_cparrive.flood0.sass	09c0	EXCH	held	by=09f0 BAR.SYNC.DEFER_BLOCKING	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.1-sm_100a	race_u_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_100a	race_u_cparrive.flood1.sass	0bd0	EXCH	held	by=0c00 BAR.SYNC.DEFER_BLOCKING	end=0c00 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.1-sm_100a	race_u_cparrive.flood2.sass	16e0	EXCH	held	by=1710 BAR.SYNC.DEFER_BLOCKING	end=1710 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.1-sm_100a	race_v_cparrive.flood0.sass	09b0	STS.64	held	by=09f0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_100a	race_v_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0320 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_100a	race_v_cparrive.flood1.sass	0bb0	STS.64	held	by=0bf0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0bf0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_100a	race_v_cparrive.flood2.sass	16c0	STS.64	held	by=1700 BAR.SYNC.DEFER_BLOCKING on IVALL	end=1700 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_103a	noinit_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_103a	own_u_cparrive.flood0.sass	03e0	EXCH	held	by=04b0 LDGSTS.E	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.1-sm_103a	own_u_cparrive.flood2.sass	10f0	EXCH	held	by=11c0 LDGSTS.E	end=11e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.1-sm_103a	own_v_cparrive.flood0.sass	03e0	STS.64	held	by=04b0 LDGSTS.E on IVALL	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_103a	own_v_cparrive.flood2.sass	10d0	STS.64	held	by=11a0 LDGSTS.E on IVALL	end=11c0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_103a	race_u_cparrive.flood0.sass	09c0	EXCH	held	by=09f0 BAR.SYNC.DEFER_BLOCKING	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.1-sm_103a	race_u_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_103a	race_u_cparrive.flood1.sass	0bd0	EXCH	held	by=0c00 BAR.SYNC.DEFER_BLOCKING	end=0c00 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.1-sm_103a	race_u_cparrive.flood2.sass	16e0	EXCH	held	by=1710 BAR.SYNC.DEFER_BLOCKING	end=1710 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.1-sm_103a	race_v_cparrive.flood0.sass	09b0	STS.64	held	by=09f0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_103a	race_v_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0320 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_103a	race_v_cparrive.flood1.sass	0bb0	STS.64	held	by=0bf0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0bf0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.1-sm_103a	race_v_cparrive.flood2.sass	16c0	STS.64	held	by=1700 BAR.SYNC.DEFER_BLOCKING on IVALL	end=1700 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_100a	noinit_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_100a	own_u_cparrive.flood0.sass	03e0	EXCH	held	by=04b0 LDGSTS.E	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.2-sm_100a	own_u_cparrive.flood2.sass	10f0	EXCH	held	by=11c0 LDGSTS.E	end=11e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.2-sm_100a	own_v_cparrive.flood0.sass	03e0	STS.64	held	by=04b0 LDGSTS.E on IVALL	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_100a	own_v_cparrive.flood2.sass	10d0	STS.64	held	by=11a0 LDGSTS.E on IVALL	end=11c0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_100a	race_u_cparrive.flood0.sass	09c0	EXCH	held	by=09f0 BAR.SYNC.DEFER_BLOCKING	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.2-sm_100a	race_u_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_100a	race_u_cparrive.flood1.sass	0bd0	EXCH	held	by=0c00 BAR.SYNC.DEFER_BLOCKING	end=0c00 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.2-sm_100a	race_u_cparrive.flood2.sass	16e0	EXCH	held	by=1710 BAR.SYNC.DEFER_BLOCKING	end=1710 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.2-sm_100a	race_v_cparrive.flood0.sass	09b0	STS.64	held	by=09f0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_100a	race_v_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0320 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_100a	race_v_cparrive.flood1.sass	0bb0	STS.64	held	by=0bf0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0bf0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_100a	race_v_cparrive.flood2.sass	16c0	STS.64	held	by=1700 BAR.SYNC.DEFER_BLOCKING on IVALL	end=1700 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_103a	noinit_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_103a	own_u_cparrive.flood0.sass	03e0	EXCH	held	by=04b0 LDGSTS.E	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.2-sm_103a	own_u_cparrive.flood2.sass	10f0	EXCH	held	by=11c0 LDGSTS.E	end=11e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.2-sm_103a	own_v_cparrive.flood0.sass	03e0	STS.64	held	by=04b0 LDGSTS.E on IVALL	end=04d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_103a	own_v_cparrive.flood2.sass	10d0	STS.64	held	by=11a0 LDGSTS.E on IVALL	end=11c0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_103a	race_u_cparrive.flood0.sass	09c0	EXCH	held	by=09f0 BAR.SYNC.DEFER_BLOCKING	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.2-sm_103a	race_u_cparrive.flood1.sass	0320	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_103a	race_u_cparrive.flood1.sass	0bd0	EXCH	held	by=0c00 BAR.SYNC.DEFER_BLOCKING	end=0c00 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.2-sm_103a	race_u_cparrive.flood2.sass	16e0	EXCH	held	by=1710 BAR.SYNC.DEFER_BLOCKING	end=1710 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.2-sm_103a	race_v_cparrive.flood0.sass	09b0	STS.64	held	by=09f0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=09f0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_103a	race_v_cparrive.flood1.sass	0310	STS.64	held	by=03d0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03d0 BAR.SYNC.DEFER_BLOCKING	store=0320 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_103a	race_v_cparrive.flood1.sass	0bb0	STS.64	held	by=0bf0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0bf0 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.2-sm_103a	race_v_cparrive.flood2.sass	16c0	STS.64	held	by=1700 BAR.SYNC.DEFER_BLOCKING on IVALL	end=1700 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_100a	noinit_cparrive.flood1.sass	0330	STS.64	held	by=03e0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03e0 BAR.SYNC.DEFER_BLOCKING	store=0340 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_100a	own_u_cparrive.flood0.sass	03f0	EXCH	held	by=04c0 LDGSTS.E	end=04e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.3-sm_100a	own_u_cparrive.flood2.sass	1100	EXCH	held	by=11d0 LDGSTS.E	end=11f0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.3-sm_100a	own_v_cparrive.flood0.sass	03f0	STS.64	held	by=04c0 LDGSTS.E on IVALL	end=04e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_100a	own_v_cparrive.flood2.sass	10e0	STS.64	held	by=11b0 LDGSTS.E on IVALL	end=11d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_100a	race_u_cparrive.flood0.sass	09e0	EXCH	held	by=0a10 BAR.SYNC.DEFER_BLOCKING	end=0a10 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.3-sm_100a	race_u_cparrive.flood1.sass	0330	STS.64	held	by=03e0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03e0 BAR.SYNC.DEFER_BLOCKING	store=0340 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_100a	race_u_cparrive.flood1.sass	0bf0	EXCH	held	by=0c20 BAR.SYNC.DEFER_BLOCKING	end=0c20 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.3-sm_100a	race_u_cparrive.flood2.sass	1700	EXCH	held	by=1730 BAR.SYNC.DEFER_BLOCKING	end=1730 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.3-sm_100a	race_v_cparrive.flood0.sass	09d0	STS.64	held	by=0a10 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0a10 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_100a	race_v_cparrive.flood1.sass	0320	STS.64	held	by=03e0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03e0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_100a	race_v_cparrive.flood1.sass	0bd0	STS.64	held	by=0c10 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0c10 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_100a	race_v_cparrive.flood2.sass	16e0	STS.64	held	by=1720 BAR.SYNC.DEFER_BLOCKING on IVALL	end=1720 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_103a	noinit_cparrive.flood1.sass	0330	STS.64	held	by=03e0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03e0 BAR.SYNC.DEFER_BLOCKING	store=0340 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_103a	own_u_cparrive.flood0.sass	03f0	EXCH	held	by=04c0 LDGSTS.E	end=04e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.3-sm_103a	own_u_cparrive.flood2.sass	1100	EXCH	held	by=11d0 LDGSTS.E	end=11f0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	-
+13.3-sm_103a	own_v_cparrive.flood0.sass	03f0	STS.64	held	by=04c0 LDGSTS.E on IVALL	end=04e0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_103a	own_v_cparrive.flood2.sass	10e0	STS.64	held	by=11b0 LDGSTS.E on IVALL	end=11d0 ARRIVES.LDGSTSBAR.64.ARVCNT	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_103a	race_u_cparrive.flood0.sass	09e0	EXCH	held	by=0a10 BAR.SYNC.DEFER_BLOCKING	end=0a10 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.3-sm_103a	race_u_cparrive.flood1.sass	0330	STS.64	held	by=03e0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03e0 BAR.SYNC.DEFER_BLOCKING	store=0340 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_103a	race_u_cparrive.flood1.sass	0bf0	EXCH	held	by=0c20 BAR.SYNC.DEFER_BLOCKING	end=0c20 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.3-sm_103a	race_u_cparrive.flood2.sass	1700	EXCH	held	by=1730 BAR.SYNC.DEFER_BLOCKING	end=1730 BAR.SYNC.DEFER_BLOCKING	store=none	branch	-
+13.3-sm_103a	race_v_cparrive.flood0.sass	09d0	STS.64	held	by=0a10 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0a10 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_103a	race_v_cparrive.flood1.sass	0320	STS.64	held	by=03e0 BAR.SYNC.DEFER_BLOCKING on IVALL	end=03e0 BAR.SYNC.DEFER_BLOCKING	store=0330 STS.128 not-held		MEMBAR.ALL.CTA FENCE.VIEW.ASYNC.S FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_103a	race_v_cparrive.flood1.sass	0bd0	STS.64	held	by=0c10 BAR.SYNC.DEFER_BLOCKING on IVALL	end=0c10 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL
+13.3-sm_103a	race_v_cparrive.flood2.sass	16e0	STS.64	held	by=1720 BAR.SYNC.DEFER_BLOCKING on IVALL	end=1720 BAR.SYNC.DEFER_BLOCKING	store=none	branch	FENCE.VIEW.ASYNC.S SYNCS.CCTL.IVALL

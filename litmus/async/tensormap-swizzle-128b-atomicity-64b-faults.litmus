@@ -1,0 +1,118 @@
+name A 2D u16 128-byte-swizzled tensor map built from zero bytes with explicit swizzle_atomicity 3 (64B) faults on cp.async.bulk.tensor.2d load
+records T172 (T172b variant 3); hardware/index/tensor-maps.md:8
+status HW+ (fault) · B: variant 3 (swizzle_mode 3, swizzle_atomicity 3 = 64B, S:23218-23222) stopped with CUDA_ERROR an illegal instruction was encountered on B300 across ptxas 12.9 and 13.3 (variants 0, 1 and 2 loaded 16B, 16B and 32B atomicity cleanly in the same run)
+note Placement kept from T172b test-b.cu:28-88: one warp of 32 threads zeroes the 128-byte shared builder (one u32 per lane), lane 0 initializes count-1 mbarrier bar with fence.mbarrier_init.release.cluster and sets every tile field by tensormap.replace.tile.*.shared::cta.b1024 (2D .u16, elemtype 1, S:23188-23190; dims and box {64, 2}, global_stride 128, element_stride {1, 1}, interleave_layout 0, swizzle_mode 3 = 128B, fill_mode 0, swizzle_atomicity 3 = 64B, S:23212-23222), the warp publishes builder to global gmap by tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned, acquires gmap with fence.proxy.tensormap::generic.acquire.gpu, fences shared poison writes with fence.proxy.async.shared::cta, and lane 0 credits 256 bytes and issues cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes at {0, 0}. PTX Table 36 lists 64B atomicity under 128B swizzling (S:23218-23222), while B300 rejects it with an illegal instruction (D-TF in Model/Syntax.lean).
+note Simplifications of T172b test-b.cu: ROWS is 2 instead of 16 (256-byte tile instead of 2,048 bytes, keeping 64 u16 = 128-byte rows matching the 128B swizzle span), and the globaltimer watchdog around mbarrier.try_wait.parity is a plain retry loop.
+note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
+expect bad
+block 32
+decl .global .align 128 .u32 gsrc[64];
+decl .global .align 128 .b8 gmap[128];
+local .shared .align 128 .b8 builder[128];
+local .shared .align 1024 .b8 tile[256];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  shl.b32 %r1, %r31, 2;
+  mov.u32 %r2, builder;
+  add.u32 %r3, %r2, %r1;
+  st.shared.u32 [%r3], 0;
+  bar.warp.sync 0xffffffff;
+  @!%p15 bra PUB;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u64 %rd0, gsrc;
+  cvta.global.u64 %rd1, %rd0;
+  tensormap.replace.tile.global_address.shared::cta.b1024.b64 [builder], %rd1;
+  tensormap.replace.tile.rank.shared::cta.b1024.b32 [builder], 1;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [builder], 0, 64;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [builder], 1, 2;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [builder], 0, 64;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [builder], 1, 2;
+  tensormap.replace.tile.global_stride.shared::cta.b1024.b64 [builder], 0, 128;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [builder], 0, 1;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [builder], 1, 1;
+  tensormap.replace.tile.elemtype.shared::cta.b1024.b32 [builder], 1;
+  tensormap.replace.tile.interleave_layout.shared::cta.b1024.b32 [builder], 0;
+  tensormap.replace.tile.swizzle_mode.shared::cta.b1024.b32 [builder], 3;
+  tensormap.replace.tile.fill_mode.shared::cta.b1024.b32 [builder], 0;
+  tensormap.replace.tile.swizzle_atomicity.shared::cta.b1024.b32 [builder], 3;
+  PUB:
+  bar.warp.sync 0xffffffff;
+  mov.u64 %rd2, gmap;
+  cvta.global.u64 %rd3, %rd2;
+  tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [gmap], [builder], 128;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd3], 128;
+  fence.proxy.async.shared::cta;
+  bar.warp.sync 0xffffffff;
+  @!%p15 bra WAIT0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 256;
+  cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [%rd3, {0, 0}], [bar];
+  WAIT0:
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;

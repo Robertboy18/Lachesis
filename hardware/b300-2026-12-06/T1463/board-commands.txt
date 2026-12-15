@@ -1,0 +1,5 @@
+user-20261206-212710: cd hardware/tests/commit-release && OUT=<work>/runs/full1 CUDAS="13.3 12.9" PADS="8 32" ITERS=20000 LAUNCHES=2 TIMEOUT=1200 ./run.sh
+user-20261206-213015: cd hardware/tests/commit-release && OUT=<work>/runs/pilotB CUDAS=13.3 FLOODS="1" ITERS=5000 LAUNCHES=1 TIMEOUT=300 ./run.sh
+user-20261206-213102: cd hardware/tests/commit-release && OUT=<work>/runs/passB CUDAS="13.3 12.9" FLOODS="0" ITERS=20000 LAUNCHES=2 TIMEOUT=600 ./run.sh
+user-20261206-213252: cd hardware/tests/commit-release && OUT=<work>/runs/pilotC CUDAS=13.3 FLOODS="2" ITERS=5000 LAUNCHES=1 TIMEOUT=300 ./run.sh
+user-20261206-213348: cd hardware/tests/commit-release && OUT=<work>/runs/final CUDAS="13.3 12.9" FLOODS="0 2" ITERS=50000 LAUNCHES=4 TIMEOUT=900 ./run.sh

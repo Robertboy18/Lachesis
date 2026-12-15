@@ -1,0 +1,24 @@
+name A non-bulk cp.async refill issued before the acquiring wait loop can overwrite the consumer's still-live stage
+records T778; hardware/index/query-loops.md:14; PTX S:7116-7119, S:20911-20912, S:29940-29942
+status PTX (race); HW+ B H A in T778's copy-before-loop calibration
+note Twin of queries/loops-acquire-try-wait-loop-then-cp-async-overwrites-before-consumer-read. The copy and its completion wait now precede the retry loop. The consumer reads before its release arrive, so that release cannot order the read before the producer's earlier generic-proxy refill.
+expect bad
+block 64
+decl .global .align 4 .u32 src;
+local .shared .align 4 .u32 stage;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.global.u32 [src], 1;
+  st.shared.u32 [stage], 0;
+  barrier.sync 0;
+  cp.async.ca.shared.global [stage], [src], 4;
+  cp.async.wait_all;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+thread 0 32
+  barrier.sync 0;
+  ld.shared.u32 %r1, [stage];
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+reads 1 1

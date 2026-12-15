@@ -1,0 +1,34 @@
+name Updates of one mbarrier word are mutually atomic: on a count-2 barrier, the owner's local arrive and one peer CTA's remote .relaxed.cluster arrive; the owner's acquiring wait loop exits (neither update lost); twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T069; hardware/index/mbarrier.md:5; T1466 (T069 test.cu variant 0 (mixed scopes by lane: relaxed/release x cta/cluster))
+status HW+ · B: variant 0 mixed scopes by lane (relaxed/release x cta/cluster) rounds exact 750000 timeouts 0 count drift 0 (expected rounds exact = 750000) (T1466: T069 test.cu variant 0 (mixed scopes by lane: relaxed/release x cta/cluster), rerun with the edit, ptxas 13.3, sm_103a)
+note Original status (atomic-updates-local-and-remote-count-two.litmus): HW+ (never lost or double-counted) · B H
+note PTX: each arrive-on decrements the pending arrival count by its count (S:29032–29040) and the phase completes when the count reaches zero (S:28986–28994); no update is lost. The record races up to seven remote CTAs' arrivals and 1,024 participants per round; here 2 CTAs of one cluster, one round.
+note Twin of mbarrier/atomic-updates-local-and-remote-count-two.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T069 test.cu variant 0 (mixed scopes by lane: relaxed/release x cta/cluster): variant 0 mixed scopes by lane (relaxed/release x cta/cluster) rounds exact 750000 timeouts 0 count drift 0 (expected rounds exact = 750000)). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+note This file decides completion only: a lost update leaves the wait loop unfinished, but a double-counted first arrive also completes the phase, so the record's no-double-count and no-early-phase checks (its counted controls) are not reproduced here.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  st.global.u32 [out], 1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 1

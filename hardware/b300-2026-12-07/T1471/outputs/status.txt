@@ -1,0 +1,13 @@
+13.3 exit=0 seconds=411
+12.9 exit=127 seconds=387
+jit exit=0 seconds=374
+13.3 named exit=0 seconds=92
+12.9 named exit=0 seconds=97
+jit named exit=0 seconds=89
+13.3 nps exit=0 seconds=43
+12.9 nps exit=0 seconds=53
+jit nps exit=0 seconds=40
+13.3 npn exit=0 seconds=50
+12.9 npn exit=0 seconds=52
+jit npn exit=0 seconds=43
+12.9's exit 127 came after its last row (every row_exit=0): bash read a fragment of run.sh, edited and restored while that run was in its loop (the raw <hw-outputs>/t1471/full/run-12.9.txt:596: 'run.sh: line 43: -DGATE=-1: command not found').

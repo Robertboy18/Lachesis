@@ -1,0 +1,8 @@
+PASS
+arm G4: 5800 instructions (B 4496)
+note work family LDS: 19 in B, 20 here (reported, not judged)
+ok   mbarrier wait probes (SYNCS.*PHASECHK*): 165 in B, 185 here, at least 10 more expected
+ok   MEMBAR: 9 in B (0 .ALL.GPU), 16 here (3 .ALL.GPU); at least 3 more .ALL.GPU expected
+ok   CCTL: 2 in B, 28 here (at least 13 more expected); spellings ['CCTL.IVALL']
+ok   setmaxnreg plan: entry 96 registers (B 128), releases to [48, 80], softmax asks [128] (128 planned): met; spill stores 1268 B, loads 1520 B (B: 0, 0; reported)
+note work family UTMALDG in collective fallback blocks: 0 in B, 4 here (reported: a second copy of body code, run only by a warp not converged at an elect.sync)

@@ -1,0 +1,21 @@
+name Two ex2.approx.ftz.f32 sites on the same input word 0xc1adb6cb (constant vs runtime load) return two distinct f32 words (0x349c0982 vs 0x349c0981)
+records T909 (<hw-outputs>/b300-2026-11-03/T909/test.cu:17-22, :140-175; out-test.txt:8 "DIFF ex2.approx.ftz.f32 a=c1adb6cb imm=349c0982 runtime=349c0981 cr=349c0982", :24-25 "OP ex2.approx.ftz.f32 inputs=128 unseen=0 imm_ne_runtime=75 ... VERDICT ex2.approx.ftz.f32 one_function=REFUTED"); hardware/index/numerics.md:12
+status ptxas · B A H (ptxas 12.9 and 13.0-13.3 on B300, CUDA 12.6 on H200 and A100; ptxas folds the constant-fed site to cr = 0x349c0982 while MUFU.EX2 at run time returns 0x349c0981)
+note Refutes modelling an approximate opcode as a single unknown function of its input bits across sites in one launch: a per-occurrence choice within the envelope admits 0x349c0982 at the mov.f32-fed site and 0x349c0981 at the ld.global.f32-fed site on identical input bits 0xc1adb6cb.
+note Simplification: the record evaluated 128 inputs per opcode across 296 CTAs; here one thread stores 0xc1adb6cb to global memory and evaluates the constant-fed site and the global-load site in the same execution.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 in_a;
+decl .global .u32 out[2];
+thread 0 0
+  mov.b32 %r1, 0xc1adb6cb;
+  st.global.u32 [in_a], %r1;
+  mov.f32 %f1, 0fC1ADB6CB;
+  ex2.approx.ftz.f32 %f2, %f1;
+  st.global.u32 [out], %f2;
+  ld.global.f32 %f3, [in_a];
+  ex2.approx.ftz.f32 %f4, %f3;
+  st.global.u32 [out+4], %f4;
+final out = 0x349c0982
+final out+4 = 0x349c0981

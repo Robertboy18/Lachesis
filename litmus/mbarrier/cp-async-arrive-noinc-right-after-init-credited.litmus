@@ -1,0 +1,21 @@
+name The initializing thread's 4-byte cp.async.ca and cp.async.mbarrier.arrive.noinc, issued right after its mbarrier.init of a count-1 barrier with nothing between, are credited to the new incarnation: after its wait the thread never read the copy's destination stale
+records T1462 (rows own_u_cparrive and own_v_cparrive, its PTX in <hw-outputs>/t1462 and hardware/tests/init-publication/probe.ptx.in at 3bfa54d03, OP 12, KIND 3; detector noinit_cparrive; calibration race_u_cparrive, race_v_cparrive); hardware/b300-2026-12-06/T1462/README.md; hardware/index/mbarrier-lifetime.md:10
+status CO · B only (0 of 931,135,488 trials, uniform and per-lane init, floods 0 and 2, driver JIT 13.4, ptxas 13.3 and 12.9; the LDGSTS waits on the init in every build, ptxas 12.9–13.3 for sm_103a and sm_100a and the JIT)
+note The record: lane 0 of warp 0 initializes the trial's word (count 1), copies 4 bytes from a global source of 0x11111111 by cp.async.ca.shared.global into a destination word zeroed at setup, issues cp.async.mbarrier.arrive.noinc.shared.b64 on the word, waits for phase 0 by a try_wait.parity.acquire.cta loop bounded at 2^20 cycles and reads the destination. Simplified here: the same thread zeroes the destination before the init (in the record the setup loop does, before bar.sync 0); the loop is unbounded; the word before the init is uninitialized (in the record a sentinel barrier, count 3 after one phase); the record's 128 trials per CTA, clock reads, flood, cp.async.wait_all and readback after inval are dropped.
+note Outcome: after the wait the thread reads the destination's old 0, so the wait saw a phase this arrive-on did not complete, as when the arrive-on meets the pre-init word (without the init the record's wait read stale in every trial whose copy took 256 cycles or more).
+note PTX: asynchronous operations are ordered after the thread's prior instructions (S:7228–7230), but the cp.async arrive-on only with the memory operations of the thread's prior cp.async operations, "not to those of any other instruction issued by the thread" (S:7237–7240), so the text points both ways on the init before the arrive-on; an mbarrier operation other than init on an uninitialized object is undefined (S:28746–28747). The expectation is unseen: never observed, ptxas holding the order in every build, the detector and the race calibration firing in the same processes; a model may forbid the outcome by an order from hardware (D-INIT) or admit it.
+expect unseen
+decl .global .u32 src = {0x11111111};
+local .shared .align 4 .u32 dst;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mov.u32 %r0, 0;
+  st.shared.u32 [dst], %r0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  cp.async.ca.shared.global [dst], [src], 4;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [dst];
+reads 0 0

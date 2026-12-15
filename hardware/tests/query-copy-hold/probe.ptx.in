@@ -1,0 +1,321 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+#if SITE
+#if TRIGGER
+#error a clock-paced writer needs the querier SM clock
+#endif
+#define RELAXED_Q mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64
+#define DRAIN_Q mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64
+#define LOOP_Q mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64
+#define RELEASE mbarrier.arrive.release.cluster.shared::cluster.b64
+#define BARE mbarrier.arrive.relaxed.cluster.shared::cluster.b64
+#define COPY cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes
+#else
+#define RELAXED_Q mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64
+#define DRAIN_Q mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64
+#define LOOP_Q mbarrier.try_wait.parity.acquire.cta.shared::cta.b64
+#define RELEASE mbarrier.arrive.release.cta.shared::cta.b64
+#define BARE mbarrier.arrive.relaxed.cta.shared::cta.b64
+#define COPY cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes
+#endif
+#if QUERY == 4 && !TRIGGER
+#error a gated copy cannot feed a relay
+#endif
+#define ACQ_CTA_Q mbarrier.test_wait.parity.acquire.cta.shared::cta.b64
+#define ACQ_CLUSTER_Q mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64
+#define WAIT_Y mbarrier.try_wait.parity.acquire.cta.shared::cta.b64
+#define BOUND 4000000
+#define DMASK 8191
+#define PERIOD 24576
+#define WSTART 20000
+#define QSTART 22048
+#define NEW 0x22222222
+#define UNWRITTEN 0x33333333
+#define BOUNDED(label, done) mov.u64 now, %clock64; sub.u64 rel, now, start; setp.lt.u64 retry, rel, BOUND; @retry bra label; bra done;
+
+.extern .shared .align 16 .b8 dynamic[];
+
+.visible .entry probe(.param .u64 out, .param .u64 in, .param .u32 one)
+.maxntid 512
+{
+    .reg .pred querier, writer, flooder, leader, p, finished, retry, active, lanepred, hit;
+    .reg .b32 tid, warp, rank, cta, pair, n, i, t, idx, e, y, d, et, yt, dt, addr, own, flag, acc, v, w, smid, live, h, delay;
+    .reg .b64 records, rec, xbase, x, off, now, start, rel, base, deadline, qstart, qend, wstart, sink;
+    .shared .align 8 .b64 ebar[TRIALS];
+    .shared .align 8 .b64 ybar[TRIALS];
+    .shared .align 16 .b8 dst[DST_BYTES];
+    .shared .align 8 .b64 fbar[512];
+    .shared .align 8 .b64 clockbase;
+    .shared .align 4 .b32 stop;
+
+    mov.u32 tid, %tid.x;
+    mov.u32 n, %ntid.x;
+    shr.u32 warp, tid, 5;
+    mov.u32 cta, %ctaid.x;
+    mov.u32 smid, %smid;
+    ld.param.u32 live, [one];
+    setp.eq.u32 leader, tid, 0;
+#if SITE
+    mov.u32 rank, %cluster_ctarank;
+    setp.eq.and.u32 querier, rank, 0, leader;
+    setp.eq.and.u32 writer, rank, 1, leader;
+    setp.ne.u32 flooder, warp, 0;
+    setp.eq.and.u32 flooder, rank, 0, flooder;
+#else
+    mov.u32 rank, 0;
+    mov.pred querier, leader;
+    setp.eq.u32 writer, tid, 32;
+    and.b32 h, warp, 3;
+    setp.eq.u32 flooder, h, 0;
+    setp.ne.and.u32 flooder, warp, 0, flooder;
+#endif
+#if !FLOOD
+    setp.ne.u32 flooder, tid, tid;
+#endif
+    sub.u32 pair, cta, rank;
+    ld.param.u64 records, [out];
+    cvta.to.global.u64 records, records;
+    ld.param.u64 xbase, [in];
+    cvta.to.global.u64 xbase, xbase;
+    mov.u32 e, ebar;
+    mov.u32 y, ybar;
+    mov.u32 d, dst;
+    mov.u32 i, tid;
+init:
+    setp.lt.u32 active, i, TRIALS;
+    @!active bra init_done;
+    mad.lo.u32 addr, i, 8, e;
+    mbarrier.init.shared::cta.b64 [addr], 1;
+    mad.lo.u32 addr, i, 8, y;
+    mbarrier.init.shared::cta.b64 [addr], 1;
+    mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [addr], 16;
+    mad.lo.u32 addr, i, 16, d;
+    mov.u32 v, UNWRITTEN;
+    st.shared.v4.u32 [addr], {v, v, v, v};
+    add.u32 i, i, n;
+    bra init;
+init_done:
+    mov.u32 own, fbar;
+    mad.lo.u32 own, tid, 8, own;
+    mbarrier.init.shared::cta.b64 [own], 1048575;
+    mov.u32 v, 0;
+    @leader st.volatile.shared.u32 [stop], v;
+    mov.u64 now, %clock64;
+    @leader st.shared.u64 [clockbase], now;
+    fence.proxy.async.shared::cta;
+    fence.mbarrier_init.release.cluster;
+    barrier.cluster.arrive;
+    barrier.cluster.wait;
+    ld.shared.u64 base, [clockbase];
+    @querier bra query_role;
+    @writer bra write_role;
+    @flooder bra flood_role;
+    bra finish;
+
+query_role:
+    setp.lt.u32 lanepred, tid, live;
+    mov.u32 t, 0;
+query_trial:
+    mad.lo.u32 et, t, 8, e;
+    mad.lo.u32 yt, t, 8, y;
+    mad.lo.u32 dt, t, 16, d;
+#if SITE
+    mapa.shared::cluster.u32 yt, yt, 1;
+    mapa.shared::cluster.u32 dt, dt, 1;
+#endif
+    mad.lo.u32 idx, pair, TRIALS, t;
+    mul.wide.u32 off, idx, 16;
+    add.u64 x, xbase, off;
+    mul.wide.u32 off, idx, 32;
+    add.u64 rec, records, off;
+#if TRIGGER
+    mul.wide.u32 off, t, PERIOD;
+    add.u64 deadline, base, off;
+    add.u64 deadline, deadline, QSTART;
+query_pace:
+    mov.u64 now, %clock64;
+    setp.lt.u64 retry, now, deadline;
+    @retry bra query_pace;
+#endif
+    mov.u64 qstart, %clock64;
+#if QUERY == 0
+    RELAXED_Q p, [et], 0;
+#elif QUERY == 5
+    COPY [dt], [x], 16, [yt];
+    RELAXED_Q p, [et], 0;
+#elif QUERY == 1
+    ACQ_CTA_Q p, [et], 0;
+#elif QUERY == 2
+    ACQ_CLUSTER_Q p, [et], 0;
+#elif QUERY == 3
+    setp.ne.u32 p, tid, tid;
+    @lanepred ACQ_CLUSTER_Q p, [et], 0;
+#elif QUERY == 4
+    mov.u64 start, %clock64;
+gate:
+    LOOP_Q p, [et], 0;
+    @p bra gate_done;
+    BOUNDED(gate, gate_done)
+gate_done:
+#else
+#error unknown query
+#endif
+#if QUERY != 5
+    COPY [dt], [x], 16, [yt];
+#endif
+    selp.u32 w, 1, 0, p;
+    mov.u64 qend, 0;
+    setp.ne.u32 hit, w, 7;
+    @hit mov.u64 qend, %clock64;
+    mov.u64 start, %clock64;
+drain:
+    DRAIN_Q finished, [et], 0;
+    @finished bra drain_done;
+    BOUNDED(drain, drain_done)
+drain_done:
+    selp.u32 v, 2, 0, finished;
+    or.b32 w, w, v;
+    shl.b32 v, smid, 16;
+    or.b32 w, w, v;
+    or.b32 w, w, 4;
+    st.global.u32 [rec], w;
+    sub.u64 rel, qstart, base;
+    cvt.u32.u64 v, rel;
+    st.global.u32 [rec+12], v;
+    sub.u64 rel, qend, qstart;
+    cvt.u32.u64 v, rel;
+    st.global.u32 [rec+24], v;
+    add.u32 t, t, 1;
+    setp.lt.u32 retry, t, TRIALS;
+    @retry bra query_trial;
+    mov.u32 v, 1;
+    st.volatile.shared.u32 [stop], v;
+    bra finish;
+
+write_role:
+    mov.u32 t, 0;
+write_trial:
+    mad.lo.u32 et, t, 8, e;
+#if SITE
+    mapa.shared::cluster.u32 et, et, 0;
+#endif
+    mad.lo.u32 yt, t, 8, y;
+    mad.lo.u32 dt, t, 16, d;
+    mad.lo.u32 idx, pair, TRIALS, t;
+    mul.wide.u32 off, idx, 16;
+    add.u64 x, xbase, off;
+    mul.wide.u32 off, idx, 32;
+    add.u64 rec, records, off;
+    mov.u32 v, UNWRITTEN;
+    mov.u32 delay, 0;
+    mov.u64 wstart, 0;
+#if TRIGGER
+    mad.lo.u32 h, t, 0x9E3779B1, cta;
+    shr.u32 i, h, 15;
+    xor.b32 h, h, i;
+    mul.lo.u32 h, h, 0x85EBCA6B;
+    shr.u32 i, h, 13;
+    xor.b32 h, h, i;
+    and.b32 delay, h, DMASK;
+    mul.wide.u32 off, t, PERIOD;
+    add.u64 deadline, base, off;
+    add.u64 deadline, deadline, WSTART;
+    cvt.u64.u32 off, delay;
+    add.u64 deadline, deadline, off;
+write_pace:
+    mov.u64 now, %clock64;
+    setp.lt.u64 retry, now, deadline;
+    @retry bra write_pace;
+    setp.eq.u32 finished, tid, tid;
+#else
+    mov.u64 start, %clock64;
+relay:
+    WAIT_Y finished, [yt], 0;
+    @finished bra relay_done;
+    BOUNDED(relay, write_record)
+relay_done:
+#endif
+    mov.u64 wstart, %clock64;
+#if ACTION == 1
+    ld.shared.u32 v, [dt];
+    fence.proxy.async.shared::cta;
+#elif ACTION == 2 || ACTION == 3
+    mov.u32 h, NEW;
+    st.global.v4.u32 [x], {h, h, h, h};
+#if ACTION == 2
+    fence.proxy.async.global;
+#endif
+#elif ACTION
+#error unknown action
+#endif
+#if ACTION == 3
+    BARE _, [et];
+#else
+    RELEASE _, [et];
+#endif
+#if ACTION != 1
+    mov.u64 start, %clock64;
+land:
+    WAIT_Y finished, [yt], 0;
+    @finished bra landed;
+    BOUNDED(land, write_record)
+landed:
+    ld.shared.u32 v, [dt];
+#endif
+write_record:
+    selp.u32 w, 1, 0, finished;
+    or.b32 w, w, 2;
+    shl.b32 h, smid, 16;
+    or.b32 w, w, h;
+    st.global.u32 [rec+4], v;
+    st.global.u32 [rec+8], w;
+    sub.u64 rel, wstart, base;
+    cvt.u32.u64 h, rel;
+    st.global.u32 [rec+16], h;
+    st.global.u32 [rec+20], delay;
+    add.u32 t, t, 1;
+    setp.lt.u32 retry, t, TRIALS;
+    @retry bra write_trial;
+    bra finish;
+
+flood_role:
+    mov.u32 acc, 0;
+    mov.u64 start, %clock64;
+flood:
+    mbarrier.arrive.shared::cta.b64 _, [own];
+    mbarrier.arrive.shared::cta.b64 _, [own];
+    mbarrier.arrive.shared::cta.b64 _, [own];
+    mbarrier.arrive.shared::cta.b64 _, [own];
+    mbarrier.test_wait.parity.shared::cta.b64 hit, [own], 0;
+    selp.u32 v, 1, 0, hit;
+    add.u32 acc, acc, v;
+    mbarrier.test_wait.parity.shared::cta.b64 hit, [own], 0;
+    selp.u32 v, 1, 0, hit;
+    add.u32 acc, acc, v;
+    mbarrier.test_wait.parity.shared::cta.b64 hit, [own], 0;
+    selp.u32 v, 1, 0, hit;
+    add.u32 acc, acc, v;
+    mbarrier.test_wait.parity.shared::cta.b64 hit, [own], 0;
+    selp.u32 v, 1, 0, hit;
+    add.u32 acc, acc, v;
+    ld.volatile.shared.u32 flag, [stop];
+    setp.eq.u32 active, flag, 0;
+    mov.u64 now, %clock64;
+    sub.u64 rel, now, start;
+    setp.lt.and.u64 active, rel, 4000000000, active;
+    @active bra flood;
+    setp.eq.u32 hit, acc, 0x9E3779B9;
+    @!hit bra finish;
+    mov.u32 h, %nctaid.x;
+    mul.lo.u32 h, h, TRIALS;
+    mul.wide.u32 off, h, 16;
+    add.u64 sink, xbase, off;
+    st.global.u32 [sink], acc;
+
+finish:
+    barrier.cluster.arrive;
+    barrier.cluster.wait;
+    ret;
+}

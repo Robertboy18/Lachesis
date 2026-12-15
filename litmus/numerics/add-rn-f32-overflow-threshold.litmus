@@ -1,0 +1,28 @@
+name add.rn.f32 overflows at the nearest-even threshold: MAX + 2^103 (a tie) gives +inf 0x7f800000, MAX + (2^103 - 2^79) gives MAX 0x7f7fffff, (MAX - ulp) + 2^103 (a tie) gives the even 0x7f7ffffe, and -MAX + -2^103 gives -inf 0xff800000
+records T1454 (hardware/b300-2026-11-27/T1454/README.md, Addition rows; hardware/tests/fadd-rn/gen.py:140-150, the overflow class's exact pairs (MAX, 0x73000000), (MAX, 0x72FFFFFF), (MAX - 1, 0x73000000) and their negatives; out-run/13.3.73/compare.txt:5 "class overflow pairs=32768 compared=32768 nan_expected=0 mismatches=0", out-run/13.3.73/fadd-rn-pairs.ptx:30-31 ld.global.v2.f32 then add.rn.f32); hardware/index/numerics.md:19
+status HW+ · B (ptxas 12.9.86, 13.3.73 and the driver JIT; one plain FADD each)
+note Every pair matched expected words that the record's self-test checked against an independent exact rational IEEE add (README.md, Run): MAX's last place is 2^104, so MAX + 2^103 is a tie that rounds to infinity, MAX + (2^103 - 2^79) to MAX, and (MAX - 2^104) + 2^103 a tie to the even MAX - 2^104 (gen.py:141-143).
+note Simplification: the record loaded each pair at run time (ld.global.v2.f32 from a 17,047,552-pair array, one pair per thread of a 592x256 grid); here one thread adds four of its pairs, moved into registers by mov.b32.
+expect allowed
+block 1
+decl .global .u32 x[4];
+thread 0 0
+  mov.b32 %f1, 0x7f7fffff;
+  mov.b32 %f2, 0x73000000;
+  add.rn.f32 %f3, %f1, %f2;
+  st.global.u32 [x], %f3;
+  mov.b32 %f2, 0x72ffffff;
+  add.rn.f32 %f3, %f1, %f2;
+  st.global.u32 [x+4], %f3;
+  mov.b32 %f1, 0x7f7ffffe;
+  mov.b32 %f2, 0x73000000;
+  add.rn.f32 %f3, %f1, %f2;
+  st.global.u32 [x+8], %f3;
+  mov.b32 %f1, 0xff7fffff;
+  mov.b32 %f2, 0xf3000000;
+  add.rn.f32 %f3, %f1, %f2;
+  st.global.u32 [x+12], %f3;
+final x = 0x7f800000
+final x+4 = 0x7f7fffff
+final x+8 = 0x7f7ffffe
+final x+12 = 0xff800000

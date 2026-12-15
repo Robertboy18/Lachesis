@@ -1,0 +1,106 @@
+name Lane 31's st.shared of all eight rows reached its warp's later ldmatrix.sync.aligned.m8n8.x1.shared.b16 without an explicit bar.warp.sync
+records R26 (row 0), T269 (mode 0); hardware/index/collectives-warp.md:8 (L1106, br3)
+status CO (cal. by R26) · B A H: R26 row 0 (lane 31's eight st.shared.v4, then the warp's ldmatrix) 0 misses of 15.2 billion lane checks per B300 build and 11.1 billion on the A100, the H200 0 of 6.76e9 per row (R44), while row 1 (lane 31's unwaited cp.async to the same rows) was missed in 99.998% (B) and 88% (A); ptxas keeps the LDSM after the stores (a WARPSYNC.ALL between)
+note Placement kept: one warp; lane 31 overwrites the tile's eight 16-byte rows (first zeros, then, after a bar.warp.sync of the whole warp, the new value 0x00030002 in every word), and without an explicit bar.warp.sync all 32 lanes execute ldmatrix.sync.aligned.m8n8.x1.shared.b16 with lanes 0-7 supplying row r at tile + 16 r; lane 0 stores its fragment (row 0, elements 0 and 1) to out0. The record's per-iteration cycling values and flood warps are cut to one round; R26 zeroes the tile one word per lane before __syncwarp (test.cu:34-35) and predicates lane 31's stores, spelled st.shared.v4.b32 (here .u32, the same bytes), in straight-line code (test.cu:47-52), where here lane 31 zeroes it and the other lanes branch around lane 31's stores. Bad: ldmatrix is a weak shared read (S:34959) whose .sync waits only for warp arrival before reading (S:34854-34855); without bar.warp.sync (S:26860-26862), lane 31's weak st.shared.v4 writes and lanes 0-7's ldmatrix reads conflict unordered (S:7115-7121). Outcome: lane 0's fragment is the old 0.
+expect bad
+block 32
+decl .global .u32 out0;
+local .shared .align 16 .b8 tile[128];
+thread 0 0
+  W:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p0, %r31, 0;
+  setp.eq.u32 %p1, %r31, 31;
+  @!%p1 bra ZSYNC;
+  mov.u32 %r5, 0;
+  st.shared.v4.u32 [tile+0], {%r5, %r5, %r5, %r5};
+  st.shared.v4.u32 [tile+16], {%r5, %r5, %r5, %r5};
+  st.shared.v4.u32 [tile+32], {%r5, %r5, %r5, %r5};
+  st.shared.v4.u32 [tile+48], {%r5, %r5, %r5, %r5};
+  st.shared.v4.u32 [tile+64], {%r5, %r5, %r5, %r5};
+  st.shared.v4.u32 [tile+80], {%r5, %r5, %r5, %r5};
+  st.shared.v4.u32 [tile+96], {%r5, %r5, %r5, %r5};
+  st.shared.v4.u32 [tile+112], {%r5, %r5, %r5, %r5};
+  ZSYNC:
+  bar.warp.sync 0xffffffff;
+  @!%p1 bra L;
+  mov.u32 %r6, 0x00030002;
+  st.shared.v4.u32 [tile+0], {%r6, %r6, %r6, %r6};
+  st.shared.v4.u32 [tile+16], {%r6, %r6, %r6, %r6};
+  st.shared.v4.u32 [tile+32], {%r6, %r6, %r6, %r6};
+  st.shared.v4.u32 [tile+48], {%r6, %r6, %r6, %r6};
+  st.shared.v4.u32 [tile+64], {%r6, %r6, %r6, %r6};
+  st.shared.v4.u32 [tile+80], {%r6, %r6, %r6, %r6};
+  st.shared.v4.u32 [tile+96], {%r6, %r6, %r6, %r6};
+  st.shared.v4.u32 [tile+112], {%r6, %r6, %r6, %r6};
+  L:
+  and.b32 %r1, %r31, 7;
+  shl.b32 %r2, %r1, 4;
+  mov.u32 %r3, tile;
+  add.u32 %r3, %r3, %r2;
+  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r4}, [%r3];
+  @%p0 st.global.u32 [out0], %r4;
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+thread 0 8
+  bra W;
+thread 0 9
+  bra W;
+thread 0 10
+  bra W;
+thread 0 11
+  bra W;
+thread 0 12
+  bra W;
+thread 0 13
+  bra W;
+thread 0 14
+  bra W;
+thread 0 15
+  bra W;
+thread 0 16
+  bra W;
+thread 0 17
+  bra W;
+thread 0 18
+  bra W;
+thread 0 19
+  bra W;
+thread 0 20
+  bra W;
+thread 0 21
+  bra W;
+thread 0 22
+  bra W;
+thread 0 23
+  bra W;
+thread 0 24
+  bra W;
+thread 0 25
+  bra W;
+thread 0 26
+  bra W;
+thread 0 27
+  bra W;
+thread 0 28
+  bra W;
+thread 0 29
+  bra W;
+thread 0 30
+  bra W;
+thread 0 31
+  bra W;
+final out0 = 0
+values 0 0x00030002

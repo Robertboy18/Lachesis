@@ -1,0 +1,25 @@
+// T1521 compile-only: does ptxas take a literal count that exceeds the CTA's size (96 under .reqntid 64 and under
+// .maxntid 64), and what does it emit for a register count (barrier.sync, bar.sync, barrier.arrive)?
+.version 8.8
+.target sm_103a
+.address_size 64
+
+.visible .entry c96_reqntid() .reqntid 64
+{
+    bar.sync 1, 96;
+    ret;
+}
+.visible .entry c96_maxntid() .maxntid 64
+{
+    bar.sync 1, 96;
+    ret;
+}
+.visible .entry c_reg(.param .u32 c)
+{
+    .reg .b32 %r<2>;
+    ld.param.u32 %r1, [c];
+    barrier.sync 1, %r1;
+    bar.sync 1, %r1;
+    barrier.arrive 1, %r1;
+    ret;
+}

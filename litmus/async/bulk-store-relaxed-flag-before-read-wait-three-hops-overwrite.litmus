@@ -1,0 +1,63 @@
+name With the relaxed .gpu flag stored before the read wait, an overwrite after three GPU-scope flag hops reaches the bulk store's copy
+records T688 (test-c.cu row 2, "early relaxed flag", the firing row, 1632 of 6144 copies changed under ptxas 13.0; row 3 its null; R79), T686 (background: the release-flag calibration that never fired); hardware/index/async-relays.md:9
+status HW+ · B H (22.7-24.7%; H 13.3%)
+note T688: CTA 0 of a four-CTA cluster bulk-stores its tile (1s) to global and publishes a relaxed .gpu flag; CTAs 1 and 2 acquire (ld.acquire.gpu) and release (st.release.gpu) in turn; CTA 3 acquires and overwrites CTA 0's tile with 2s by st.shared::cluster. One destination for the record's 32; flag spins shaped exiting at their first read. Outcome: the stored copy holds the overwrite's 2.
+note test-c row 2 (test-b's row 2 likewise): the relaxed flag stored before the read wait.
+expect allowed
+grid 4
+cluster 4
+decl .global .align 16 .b8 out[16];
+decl .global .u32 f1;
+decl .global .u32 f2;
+decl .global .u32 f3;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [tile], 16;
+  cp.async.bulk.commit_group;
+  st.relaxed.gpu.global.u32 [f1], 1;
+  cp.async.bulk.wait_group.read 0;
+  cp.async.bulk.wait_group 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L1:
+  ld.acquire.gpu.global.u32 %r1, [f1];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra L1;
+  st.release.gpu.global.u32 [f2], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 2 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L2:
+  ld.acquire.gpu.global.u32 %r1, [f2];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra L2;
+  st.release.gpu.global.u32 [f3], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 3 0
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L3:
+  ld.acquire.gpu.global.u32 %r1, [f3];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra L3;
+  mov.u32 %r0, 2;
+  st.shared::cluster.u32 [%r8], %r0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 1
+reads 2 1
+reads 3 1
+final out = 2

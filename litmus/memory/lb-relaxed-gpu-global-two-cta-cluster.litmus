@@ -1,0 +1,27 @@
+name Load buffering in global memory between a cluster's two CTAs (the record's control): each reads one word (ld.relaxed.gpu) and stores 1 to the other; both read 1
+records T042b (variant 14); hardware/index/dependencies.md:17; L880
+status HW+ · B H (the control that load-buffers, unlike the shared and mbarrier variants) · T042b; counts not on disk. PTX: nothing orders the relaxed load before the later store
+note Two-CTA cluster, thread 0 of each CTA (the record's testers). The record's per-iteration rendezvous (an atom.relaxed.cluster count and spin on rank 0's word), skew, store-flood warps and result exchange are dropped; its setup's mbarrier.init (count 1, of each CTA's own x), zeroed shared cells and fence.mbarrier_init.release.cluster are dropped, as this variant touches no barrier or shared cell; its setup cluster barrier round and its final one are kept, here as the non-aligned arrive.release and wait.acquire with one thread per CTA. Fresh 128-byte lines; the record's epoch value i + 1 is 1 here.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 128 .u32 gx[32];
+decl .global .align 128 .u32 gy[32];
+thread 0 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  ld.relaxed.gpu.global.u32 %r1, [gx];
+  mov.u32 %r5, 1;
+  st.relaxed.gpu.global.u32 [gy], %r5;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  ld.relaxed.gpu.global.u32 %r1, [gy];
+  mov.u32 %r5, 1;
+  st.relaxed.gpu.global.u32 [gx], %r5;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 0 1
+reads 1 1

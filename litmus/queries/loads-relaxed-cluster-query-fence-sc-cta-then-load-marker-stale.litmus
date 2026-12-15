@@ -1,0 +1,50 @@
+name In a two-CTA cluster, a relaxed .cluster test_wait of the thread's own barrier answers true, then fence.sc.cta, the thread's weak ld.shared of x reads 0 and sends x + 1 by atom.global.exch; the other CTA, after reading that marker, stores x = 1 remotely and arrives .release.cluster: a true answer with the old x
+records T462 (test-e.cu row fence-sc-cta); hardware/index/query-loads.md:6; ledger ra5 (a relaxed query in its place: open), RS-a-8
+status HW+ (196 under 13.3, 21 under 12.9, three runs of 75,776) · B only
+note A .cta fence is not morally strong with another CTA's release (Conduit). The releaser waits for the marker, which carries the value loaded after the query, so every true answer is late. PTX: a relaxed query gives no order (S:29946–29947); ledger ra5 leaves a relaxed query of native arrivals before fence.sc open. The record's flood (T451's lever), trial loop and the deadbeef check on the exchange are dropped; the reader's closing default wait loop (as in the record) keeps the arrive observed before exit.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 flag;
+decl .global .u32 out;
+decl .global .u32 outx;
+local .shared .align 8 .b64 b;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [b], 1;
+  st.shared.u32 [x], 0;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [b], 0;
+  fence.sc.cta;
+  ld.shared.u32 %r1, [x];
+  add.u32 %r2, %r1, 1;
+  atom.global.exch.b32 %r3, [flag], %r2;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+  st.global.u32 [outx], %r1;
+  W0:
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [b], 0;
+  @!%p2 bra W0;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r5, x;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  mov.u32 %r7, b;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  L1:
+  ld.relaxed.gpu.global.u32 %r1, [flag];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra L1;
+  st.shared::cluster.u32 [%r6], 1;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r8];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 0 0 0
+reads 1 1
+final out = 1
+final outx = 0

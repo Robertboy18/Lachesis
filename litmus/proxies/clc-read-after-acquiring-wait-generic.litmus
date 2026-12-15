@@ -1,0 +1,19 @@
+name A generic read of the response right after a .cta acquiring wait on its complete_tx never differs from the response (never the old slot)
+records T1176 (test-b.cu); hardware/index/proxies-clc-writes.md:6; ledger ac15 (not PTX's: PTX's example presumes a proxy fence, S:30441-30449)
+status HW0 cal., beyond delay · B
+note Placement kept: one lane, one-CTA cluster (grid 2). The slot first holds 7s (the lane's own store before the request); the request's response, then the acquiring wait, then a generic read of word 0. Outcome: the read returns the old 7. The record's ld.volatile.shared.v4 is cut to one 32-bit word.
+expect unseen
+grid 2
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  mov.u32 %r2, 7;
+  st.shared.v4.u32 [resp], {%r2, %r2, %r2, %r2};
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [full];
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  ld.volatile.shared.u32 %r1, [resp];
+reads 0 7

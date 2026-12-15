@@ -1,0 +1,11 @@
+// T1521 compile-only: does ptxas take a literal count that is not a multiple of 32 (48)? (It does not: every ptxas and
+// the driver's JIT reject it, which ends the file; the other probes are in probe-ok.ptx.)
+.version 8.8
+.target sm_103a
+.address_size 64
+
+.visible .entry c48_lit() .maxntid 64
+{
+    bar.sync 1, 48;
+    ret;
+}

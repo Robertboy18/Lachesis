@@ -1,0 +1,18 @@
+Sun Dec  6 10:12:08 PM EST 2026
+TRIEDIT1 edited harness T672/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 31351 MiB, 4 %, 615.71.10
+== T672/test
+SANITY OK
+EARLY    new_seen 909489580 of 1572864000 words (no error)
+NOFENCE  new_seen 0 of 1572864000 words (no error)
+FENCED   new_seen 0 of 1572864000 words (no error)
+EARLY    new_seen 909575644 of 1572864000 words (no error)
+NOFENCE  new_seen 0 of 1572864000 words (no error)
+FENCED   new_seen 0 of 1572864000 words (no error)
+EARLY    new_seen 909581240 of 1572864000 words (no error)
+NOFENCE  new_seen 0 of 1572864000 words (no error)
+FENCED   new_seen 0 of 1572864000 words (no error)
+rc=0
+SANITY OK
+Sun Dec  6 10:12:19 PM EST 2026
+6, 31351 MiB, 0 %

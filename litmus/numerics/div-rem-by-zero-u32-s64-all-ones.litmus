@@ -1,0 +1,21 @@
+name 32-bit and 64-bit integer div.u32 and rem.s64 by zero return all ones (0xffffffff and 0xffffffffffffffff)
+records T930 (<hw-outputs>/b300-2026-11-03/T930/test.cu:24-30, :75-103; out-test.txt:40-87 "ZERO div.u32..rem.s64" all ones across RP, RI, IMM, MOV and CC); hardware/index/numerics-integers.md:10
+status HW+ · B A H (ptxas 12.9 and 13.0-13.3 on B300, CUDA 12.6 on H200 and A100; every zero-divisor cell returned all ones without trapping or hanging)
+note Companion to div-rem-by-zero-all-ones-and-s16-min-neg1.litmus covering T930's 32-bit and 64-bit zero-divisor rows within the checker's 64-program bound on open steps.
+note Simplification: the record swept 8 dividends across 5 lowering forms and all four 32/64-bit op/signedness combinations; here one thread runs div.u32(7, 0) and rem.s64(-7, 0) on mov operands.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 out32;
+decl .global .u64 out64;
+thread 0 0
+  mov.b32 %r0, 0;
+  mov.b32 %r1, 7;
+  div.u32 %r2, %r1, %r0;
+  st.global.u32 [out32], %r2;
+  mov.b64 %rd0, 0;
+  mov.b64 %rd1, 0xfffffffffffffff9;
+  rem.s64 %rd2, %rd1, %rd0;
+  st.global.u64 [out64], %rd2;
+final out32 = 0xffffffff
+final out64:8 = 0xffffffffffffffff

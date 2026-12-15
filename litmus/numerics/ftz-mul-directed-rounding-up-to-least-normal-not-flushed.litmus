@@ -1,0 +1,24 @@
+name mul.rp.ftz.f32 and mul.rm.ftz.f32 of a product less than one unit of 2^-150 below 2^-126 give the signed least normal: rounded in the instruction's direction with an unbounded exponent it reaches 2^-126, so it is not tiny, though its exact value and its round-to-nearest value are below 2^-126
+records T085 (<hw-outputs>/20261103b/T085/test.cu:7-9, 25-37, 55-78: class D-high, the first generated case A=8400995, B=16752478, gap=4439718; out.txt:2: D-high (mul.rp/.rm.ftz, 2^22<gap<2^23): trials=32768 zero=0 min_normal=32768 other=0 sign_wrong=0 control_wrong=0; out.txt:5: repeats=3 nondeterministic_words=0); hardware/index/numerics.md:8
+status HW+ · B A H
+note Inputs a = 0x20003063 (A·2^-86) and b = 0x1fff9f5e (B·2^-87), the generator's first D-high case (negated a for the .rm row): the exact product is 2^-126 - 4439718·2^-173, between half a unit and one unit of 2^-150 below 2^-126. Tininess after rounding in the instruction's direction (AFTER) keeps 2^-126; tininess on the exact value (EXACT) or after round-to-nearest (RNTINY) would flush to zero, so this case separates them (the record's header, test.cu:7-9). Every case of the class gave the signed least normal, its control too.
+note Simplification: the record loaded its operands at run time (asm volatile on "f" operands from a global array); here they are mov.b32 of the same words. One thread runs both signs, where the record gave each case its own thread.
+expect allowed
+block 1
+decl .global .u32 x[4];
+thread 0 0
+  mov.b32 %f1, 0x20003063;
+  mov.b32 %f2, 0x1fff9f5e;
+  mov.b32 %f3, 0xa0003063;
+  mul.rp.ftz.f32 %f4, %f1, %f2;
+  st.global.u32 [x], %f4;
+  mul.rp.f32 %f4, %f1, %f2;
+  st.global.u32 [x+4], %f4;
+  mul.rm.ftz.f32 %f4, %f3, %f2;
+  st.global.u32 [x+8], %f4;
+  mul.rm.f32 %f4, %f3, %f2;
+  st.global.u32 [x+12], %f4;
+final x = 0x00800000
+final x+4 = 0x00800000
+final x+8 = 0x80800000
+final x+12 = 0x80800000

@@ -1,0 +1,20 @@
+name Lane 0 releases the flag (st.release.gpu) before lane 1 stores its payload word (relaxed .gpu); a consumer on another SM acquires the flag and reads lane 1's word stale
+records T996 (test-b); hardware/index/collectives-relays.md:7; br2 F-barriers-memory-4
+status HW+ · B A H: 80,921-116,110 stale words of about 4,060-4,095 cross-SM pairs per build on the B300 (T996 test-b row 3, the calibration), A100 82-86% of its words, H200 117,904. PTX: lane 1's store is not ordered before lane 0's release, and the consumer's plain load races with it (S:7118-7120)
+note The record's producer is a 32-lane CTA whose lanes each store their own payload word (st.relaxed.gpu) and lane 0 releases one common flag; the consumer CTA's lane 0 polls the flag (ld.acquire.gpu) and reads every lane's word with plain loads. Here lanes 0 and 1 of the producer and the consumer's lane 0, which reads lane 1's word; the poll is shaped exiting at its first read. Only cross-SM pairs count in the record; here two CTAs. The record's lanes 1-31 wait 4,096 cycles before their stores (not kept); lane 0 releases the flag before storing anything.
+expect allowed
+grid 2
+block 2
+decl .global .u32 d0;
+decl .global .align 128 .u32 d1;
+decl .global .align 128 .u32 f;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [f], %r1;
+thread 0 1
+  mov.u32 %r1, 1;
+  st.relaxed.gpu.global.u32 [d1], %r1;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [f];
+  ld.global.u32 %r2, [d1];
+reads 2 1 0

@@ -1,0 +1,96 @@
+=== bar: ptxas 13.3, 13.0, 13.1, 13.2 (sm_103a, -O3), cuobjdump -sass, NOPs dropped
+  LDC R1, c[0x0][0x37c]
+  S2R R2, SR_TID.X
+  ISETP.NE.AND P0, PT, R2.reuse, RZ, PT
+  ISETP.NE.AND P1, PT, R2, 0x20, PT
+  @!P0 S2R R3, SR_CgaCtaId
+  @!P0 MOV R0, 0x400
+  @!P0 IMAD.MOV.U32 R5, RZ, RZ, 0x1
+  @!P0 LEA R0, R3, R0, 0x18
+  @!P0 STS [R0], R5
+  BAR.SYNC.DEFER_BLOCKING 0x0
+  @P1 EXIT
+  S2UR UR5, SR_CgaCtaId
+  UMOV UR4, 0x400
+  LDC.64 R2, c[0x0][0x380]
+  ULEA UR4, UR5, UR4, 0x18
+  LDS R5, [UR4]
+  LDCU.64 UR4, c[0x0][0x358]
+  STG.E desc[UR4][R2.64], R5
+  EXIT
+  BRA 0x130
+
+=== bar-nobar: ptxas 13.3 (sm_103a, -O3), cuobjdump -sass, NOPs dropped
+  LDC R1, c[0x0][0x37c]
+  S2R R2, SR_TID.X
+  ISETP.NE.AND P0, PT, R2.reuse, RZ, PT
+  ISETP.NE.AND P1, PT, R2, 0x20, PT
+  @!P0 S2R R3, SR_CgaCtaId
+  @!P0 MOV R0, 0x400
+  @!P0 IMAD.MOV.U32 R5, RZ, RZ, 0x1
+  @!P0 LEA R0, R3, R0, 0x18
+  @!P0 STS [R0], R5
+  @P1 EXIT
+  S2UR UR5, SR_CgaCtaId
+  UMOV UR4, 0x400
+  LDC.64 R2, c[0x0][0x380]
+  ULEA UR4, UR5, UR4, 0x18
+  LDS R5, [UR4]
+  LDCU.64 UR4, c[0x0][0x358]
+  STG.E desc[UR4][R2.64], R5
+  EXIT
+  BRA 0x120
+
+=== bar-nobar-delay2000: ptxas 13.3 (sm_103a, -O3), cuobjdump -sass, NOPs dropped
+  LDC R1, c[0x0][0x37c]
+  S2R R0, SR_TID.X
+  BSSY.RECONVERGENT B0, 0x130
+  ISETP.NE.AND P0, PT, R0, RZ, PT
+  @P0 BRA 0x110
+  CS2R R2, SR_CLOCKLO
+  CS2R R4, SR_CLOCKLO
+  IADD3 R6, P0, PT, -R2, R4, RZ
+  IMAD.X R4, R5, 0x1, ~R3, P0
+  ISETP.GE.U32.AND P0, PT, R6, 0x7d0, PT
+  ISETP.GE.U32.AND.EX P0, PT, R4, RZ, PT, P0
+  @!P0 BRA 0x60
+  S2UR UR5, SR_CgaCtaId
+  UMOV UR4, 0x400
+  IMAD.MOV.U32 R2, RZ, RZ, 0x1
+  ULEA UR4, UR5, UR4, 0x18
+  STS [UR4], R2
+  BSYNC.RECONVERGENT B0
+  ISETP.NE.AND P0, PT, R0, 0x20, PT
+  @P0 EXIT
+  S2UR UR5, SR_CgaCtaId
+  UMOV UR4, 0x400
+  LDC.64 R2, c[0x0][0x380]
+  ULEA UR4, UR5, UR4, 0x18
+  LDS R5, [UR4]
+  LDCU.64 UR4, c[0x0][0x358]
+  STG.E desc[UR4][R2.64], R5
+  EXIT
+  BRA 0x1d0
+
+=== bar-skip: ptxas 13.3 (sm_103a, -O3), cuobjdump -sass, NOPs dropped
+  LDC R1, c[0x0][0x37c]
+  S2R R2, SR_TID.X
+  ISETP.NE.AND P0, PT, R2.reuse, RZ, PT
+  ISETP.NE.AND P1, PT, R2, 0x20, PT
+  @!P0 S2R R3, SR_CgaCtaId
+  @!P0 MOV R0, 0x400
+  @!P0 IMAD.MOV.U32 R5, RZ, RZ, 0x1
+  @!P0 LEA R0, R3, R0, 0x18
+  @!P0 STS [R0], R5
+  @P0 BAR.SYNC.DEFER_BLOCKING 0x0
+  @P1 EXIT
+  S2UR UR5, SR_CgaCtaId
+  UMOV UR4, 0x400
+  LDC.64 R2, c[0x0][0x380]
+  ULEA UR4, UR5, UR4, 0x18
+  LDS R5, [UR4]
+  LDCU.64 UR4, c[0x0][0x358]
+  STG.E desc[UR4][R2.64], R5
+  EXIT
+  BRA 0x130
+

@@ -1,0 +1,18 @@
+sass_check=PASS
+  ok   every path entry or load -> load passes UTMACCTL.IV (the acquire)
+  ok   some path load -> overwrite passes no wait, fence or MEMBAR
+instructions (ordering and the ops checked):
+  0370 MEMBAR.ALL.CTA
+  0380 FENCE.VIEW.ASYNC.S
+  0390 FENCE.VIEW.ASYNC.S
+  03b0 MEMBAR.ALL.CTA
+  03c0 FENCE.VIEW.ASYNC.S
+  0400 MEMBAR.ALL.CTA
+  0410 FENCE.VIEW.ASYNC.S
+  0470 UTMACCTL.IV [UR16]
+  0500 UTMALDG.1D [UR12], [UR16]
+  0520 UBLKCP.G.S [UR16], [UR24], UR25
+  0540 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR13], R0
+  05b0 DEPBAR.LE SB0, 0x0
+  05c0 CCTL.IVALL
+  1920 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR13], R0

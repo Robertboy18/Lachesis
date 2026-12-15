@@ -1,0 +1,37 @@
+name A weak st.shared handed across bar.sync to the issuer of an unfenced global-to-shared::cluster bulk copy is not ordered to another warp of the CTA acquiring the copy's mbarrier
+records T766; hardware/index/async.md:22
+status inc · B (T766 out-test.txt and out-test-129..132.txt: mode 0 question (copy relay) stale 0 of 2560000 trials (2560000 expected); mode 1 fenced (acq_rel.cta) stale 0 of 2560000; mode 2 spin (no relay) stale 24 of 2560000 in out-test.txt and 2..11 in 129..132; mode 3 relaxed-arrive relay stale 0 of 2560000; the index lists T766 for B H, whose H200 R111 output is not filed here)
+note T766 (test.cu:28-87, mode == 0, 128 blocks of 256 threads, no cluster): thread 0 sets d = 0, initializes bar to count 1, and runs fence.mbarrier_init.release.cluster, fence.proxy.async.shared::cta and __syncthreads (bar.sync 0). Warp 6 lane 0 (thread 0 192) arms bar with mbarrier.arrive.expect_tx.shared::cta.b64 (16 bytes) before the per-trial bar.sync 0 rendezvous (test.cu:50-52). Warp 1 lane 0 (thread 0 32) stores d = 1 via weak st.shared.u32 and meets warp 0 lane 0 (thread 0 0) at bar.sync 1, 64; warp 0 lane 0 issues cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes of 16 bytes into dst completing on bar with no release fence after bar.sync 1, 64 (mode 0); warp 6 lane 0 waits on bar in an mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 loop and loads d via ld.shared.u32, followed by closing bar.sync 0.
+note Simplifications: 1 CTA and one trial (t = 0, mine = 1), shared-pipeline flood stores over flood[8192] in warps 1, 2..5 and 7 and __launch_bounds__(256) (.maxntid) dropped, gsrc 0 in place of 0x5a bytes (the copied bytes in dst are never read), one lane per participating warp (thread 0 0, thread 0 32, thread 0 192). Outcome: thread 0 192 reads the stale 0 from d.
+expect unseen
+block 256
+decl .global .align 16 .b8 gsrc[16];
+local .shared .align 16 .b8 dst[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 d;
+thread 0 0
+  st.shared.u32 [d], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  bar.sync 0;
+  bar.sync 1, 64;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [gsrc], 16, [bar];
+  bar.sync 0;
+thread 0 32
+  bar.sync 0;
+  bar.sync 0;
+  st.shared.u32 [d], 1;
+  bar.sync 1, 64;
+  bar.sync 0;
+thread 0 192
+  bar.sync 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  bar.sync 0;
+  WAITLOOP:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra WAITLOOP;
+  ld.shared.u32 %r1, [d];
+  bar.sync 0;
+reads 2 0

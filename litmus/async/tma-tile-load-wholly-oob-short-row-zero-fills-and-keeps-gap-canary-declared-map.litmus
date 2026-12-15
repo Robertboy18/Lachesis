@@ -1,0 +1,37 @@
+name A wholly out-of-bounds swizzled cp.async.bulk.tensor.2d short-row load completes on full logical byte credit, zero-fills mapped elements, and preserves row-padding gap canaries (the map declared by the launch)
+records T932; hardware/index/tensor-maps.md:11
+status HW+ · B H (all 9 geometries completed on full logical byte credit with 0 non-zero mapped elements and 0 gap words altered across ptxas 12.9-13.3 on B300 and 13.2 on H200)
+note Twin of async/tma-tile-load-wholly-oob-short-row-zero-fills-and-keeps-gap-canary with a launch-declared map: a 2D f16 map over gsrc with dims {8, 2}, strides {16}, box {8, 2} (two 16-byte rows, 32 logical bytes) and 128-byte swizzle. Thread 0 primes mapped slots tile+0 and tile+144 to 0xAAAAAAAA and row 0's padding gap tile+16 to 0xCAFEBABE, fences to the async proxy, credits bar with 32 bytes, and loads at coordinate {8, 0} (wholly out of bounds, 16-byte aligned, S:4488-4489). Each 16-byte row is padded to the 128-byte span, zero-filling mapped slots tile+0 and (tile + 128) ^ 16 = tile+144 while leaving the gap canary at tile+16 untouched.
+note Simplifications: T932 built its map on-device by tensormap.replace and tensormap.cp_fenceproxy; here the map is declared by a `tensormap` line and taken by cvta.param, one thread runs, and a two-row box stands for T932's 128-row boxes.
+note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
+expect allowed
+decl .global .align 128 .u32 gsrc[8] = {0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x22222222, 0x22222222, 0x22222222, 0x22222222};
+decl .param .align 64 .b8 gmap[128];
+decl .global .u32 row0;
+decl .global .u32 gap0;
+decl .global .u32 row1;
+tensormap gmap = gsrc .f16 dims {8, 2} strides {16} box {8, 2} steps {1, 1} swizzle 128
+local .shared .align 1024 .b8 tile[256];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.shared.u32 [tile], 0xAAAAAAAA;
+  st.shared.u32 [tile+16], 0xCAFEBABE;
+  st.shared.u32 [tile+144], 0xAAAAAAAA;
+  fence.proxy.async.shared::cta;
+  mov.u64 %rd2, gmap;
+  cvta.param.u64 %rd3, %rd2;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;
+  cp.async.bulk.tensor.2d.shared::cta.global.mbarrier::complete_tx::bytes [tile], [%rd3, {8, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r10, [tile];
+  ld.shared.u32 %r11, [tile+16];
+  ld.shared.u32 %r12, [tile+144];
+  st.global.u32 [row0], %r10;
+  st.global.u32 [gap0], %r11;
+  st.global.u32 [row1], %r12;
+final row0 = 0
+final gap0 = 0xCAFEBABE
+final row1 = 0

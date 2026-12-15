@@ -1,0 +1,28 @@
+name A relaxed try_wait loop whose phase a bulk copy's complete_tx ends, an independent st.global, then ld.shared of the copied word: the load reads the old value after the loop's true answer
+records T744; hardware/index/query-gates.md:11; D442, RS-a-37, qy10
+status ptxas, HW+ (13.2, 13.3) · B H
+note T744 V1 (test.cu:72-92): the consumer (warp 0 lane 0) resets the word to a sentinel ordered before the copy (fence.proxy.async.shared::cta) and meets the producer (warp 1 lane 0) at bar.sync 1, 64; the producer arms the barrier with arrive.expect_tx 16 and bulk-copies 16 bytes of 1s over the word; the consumer's relaxed try_wait loop, a st.global to a junk word, then ld.shared of the word. Outcome: the sentinel 7. Trials, the producer's skew spin and the record's sentinel value are dropped; barrier.sync 1, 64 is the record's bar.sync 1, 64 by one live lane per warp.
+note PTX allows the stale read (S:7174-7198; a relaxed wait orders nothing, S:29946-29947); ptxas 13.2 and 13.3 hoist the load above the loop's first try_wait.
+expect allowed
+block 64
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 g;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .u32 data[4];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r2, 7;
+  st.shared.u32 [data], %r2;
+  fence.proxy.async.shared::cta;
+  barrier.sync 1, 64;
+  LW:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  st.global.u32 [g], 0;
+  ld.shared.u32 %r1, [data];
+thread 0 32
+  barrier.sync 1, 64;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [data], [src], 16, [bar];
+reads 0 7
+values 0 1 7

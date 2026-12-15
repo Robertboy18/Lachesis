@@ -1,0 +1,43 @@
+name Completed tcgen05.ld (wait::ld) handed back via st.release.cta and ld.acquire.cta without tcgen05.fence::before_thread_sync before another warp's tcgen05.st
+records T1508 (row wld-rel: wait::ld, no before-fence, st.release.cta -> ld.acquire.cta, after-fence, tcgen05.st); hardware/index/tcgen05-pending.md:16 (PTX S:41255-41265, S:41343-41361, S:42140-42141)
+status HW0 cal. · B (0 wrong of 4.8e10 Q trials per access kind, 3.1-3.3e10 with the release unwaited in SASS; the release issues up to 158 cycles before the access completes on 13.3, but no window opened)
+note Warp 0 allocates 32 Tensor Memory columns, primes column 0 to 0 with wait::st, fences and hands the address to warp 4 across barrier.sync 0. Warp 4 loads column 0 with tcgen05.ld and tcgen05.wait::ld, then signals warp 0 by st.release.cta.shared::cta.u32 [flag], 1 with NO tcgen05.fence::before_thread_sync. Warp 0 polls ld.acquire.cta.shared::cta.u32 [flag] until 1, executes tcgen05.fence::after_thread_sync, and overwrites column 0 with 1 via tcgen05.st and wait::st. Outcome: warp 4's load returns 1.
+note Unseen: B300 gave 0 wrong of 4.8e10 Q trials per access kind (3.1-3.3e10 with the release unwaited in SASS), no window opening (HW0 cal. by detectors, CO under the driver's JIT); PTX's cross-thread non-pipelined pattern names tcgen05.fence::before_thread_sync after wait::ld (S:41343-41361).
+note Simplification: one launched lane per participating warp (thread 0 0 and thread 0 128, same Tensor Memory lane quarter 0-31; other lanes unlisted, so not launched), 32 columns at base 0, values 0 and 1, .x1 load/store in place of four .x16 bursts, and one trial.
+expect unseen
+block 160
+decl .global .u32 out;
+local .shared .align 4 .b32 slot;
+local .shared .align 4 .u32 flag;
+thread 0 0
+  st.shared.u32 [flag], 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [slot];
+  mov.u32 %r3, 0;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  LP:
+  ld.acquire.cta.shared::cta.u32 %r5, [flag];
+  setp.eq.u32 %p1, %r5, 1;
+  @!%p1 bra LP;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r6, 1;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r6};
+  tcgen05.wait::st.sync.aligned;
+  barrier.sync 0;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 128
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [slot];
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.release.cta.shared::cta.u32 [flag], 1;
+  st.global.u32 [out], %r4;
+  barrier.sync 0;
+reads 0 0 1
+reads 1 0
+final out = 1

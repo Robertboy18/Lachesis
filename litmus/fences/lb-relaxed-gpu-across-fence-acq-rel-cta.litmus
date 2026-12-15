@@ -1,0 +1,18 @@
+name LB relaxed .gpu across SMs with fence.acq_rel.cta between each load and store: both read 1
+records T122 T124 T305 R191; hardware/index/fences.md:5-6; C-nta-104 L1040 L1073
+status HW+ · A, and B under ptxas 12.9 with driver 610.57.04 (T305: 104,491 of 7.1M); CO on B and H otherwise (0 in T122)
+note Each side is lane 0 of a one-warp CTA on its own SM; in T122 all 32 lanes run the point, here the other lanes have returned. The .cta fences of different CTAs are not morally strong, so PTX orders nothing here.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  fence.acq_rel.cta;
+  st.relaxed.gpu.global.u32 [y], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r0, [y];
+  fence.acq_rel.cta;
+  st.relaxed.gpu.global.u32 [x], 1;
+reads 0 1
+reads 1 1

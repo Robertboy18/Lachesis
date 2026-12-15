@@ -1,0 +1,20 @@
+name A returning atom, fence.acq_rel.cta, then a relaxed flag store; a non-acquiring observer's later add lands before the atom
+records T194 (T194b); hardware/index/fences.md:6-7; po2 L1087
+status HW+ · B under ptxas 12.9's bare MEMBAR.ALL.CTA with driver 610.57.04 (6,957; 0 under 615.71.10), A
+note T0 and T1 are one-thread CTAs on different SMs; T194b floods T0's CTA with stores (not kept). T1's poll is shaped exiting at its first read. An inversion is T1's add returning 0 (before T0's atom), so T0's atom returns 1.
+expect allowed
+grid 2
+decl .global .u32 c;
+decl .global .u32 f;
+thread 0 0
+  atom.relaxed.gpu.global.add.u32 %r2, [c], 1;
+  fence.acq_rel.cta;
+  st.relaxed.gpu.global.u32 [f], 1;
+thread 1 0
+  L1:
+  ld.relaxed.gpu.global.u32 %r0, [f];
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 bra L1;
+  atom.relaxed.gpu.global.add.u32 %r1, [c], 1;
+reads 0 1
+reads 1 1 0

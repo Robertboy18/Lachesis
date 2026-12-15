@@ -1,0 +1,30 @@
+name shfl.sync.bfly.b32 with b = 0x21 and c = 0xfffffe00 (ignored high bits set: bval 1, cval 0, segmask 0x1e) over lanes 0 and 1: maxLane = 0 clamps lane 0 (j = 1 > 0, p false) while lane 1 takes lane 0 (j = 0 <= 0, p true)
+records T1164; hardware/index/collectives-warp.md:7; L2197 L2203 DSS3571; PTX S:17363-17388
+status HW+ · B A H (0 mismatches in 2,097,152 .bfly cases with ignored high bits set and clear; PTX: maxLane = (lane & segmask) | (cval & ~segmask), j = lane ^ bval, pval = (j <= maxLane), S:17371-17385)
+note Tests .bfly with non-trivial clamp and high bits in b and c: for lanes 0 and 1, maxLane = 0. Lane 0 computes j = 1 > 0 (keeps 0xb0, p = 0); lane 1 computes j = 0 <= 0 (takes lane 0's 0xb0, p = 1).
+expect allowed
+block 2
+decl .global .u32 d0;
+decl .global .u32 p0;
+decl .global .u32 d1;
+decl .global .u32 p1;
+thread 0 0
+  mov.u32 %r1, 0xb0;
+  mov.u32 %r4, 0x21;
+  mov.u32 %r5, 0xfffffe00;
+  shfl.sync.bfly.b32 %r2|%p1, %r1, %r4, %r5, 0x3;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [d0], %r2;
+  st.global.u32 [p0], %r3;
+thread 0 1
+  mov.u32 %r1, 0xb1;
+  mov.u32 %r4, 0x21;
+  mov.u32 %r5, 0xfffffe00;
+  shfl.sync.bfly.b32 %r2|%p1, %r1, %r4, %r5, 0x3;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [d1], %r2;
+  st.global.u32 [p1], %r3;
+final d0 = 0xb0
+final p0 = 0
+final d1 = 0xb0
+final p1 = 1

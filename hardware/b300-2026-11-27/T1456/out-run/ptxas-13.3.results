@@ -1,0 +1,142 @@
+build=ptxas-13.3 image=<hw-outputs>/hw-tstore-fence-1127/out-run/ptxas-13.3.cubin
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+starting row=cross_quiet_unfenced
+row=cross_quiet_unfenced threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_quiet_writer_before
+row=cross_quiet_writer_before threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_quiet_issuer_after
+row=cross_quiet_issuer_after threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_quiet_writer_after
+row=cross_quiet_writer_after threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_quiet_issuer_before
+row=cross_quiet_issuer_before threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_quiet_third_after
+row=cross_quiet_third_after threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_quiet_cal_stale
+row=cross_quiet_cal_stale threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=4849664 wrong_bytes=4849664 untouched_bytes=0 other_bytes=0 control=stale data_check=pass
+starting row=cross_quiet_writer_before_timed
+row=cross_quiet_writer_before_timed threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=fence cycle_samples=303104 min_cycles=111 max_cycles=114
+starting row=cross_quiet_writer_before_matched_spin
+row=cross_quiet_writer_before_matched_spin threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=spin cycle_samples=303104 min_cycles=253 max_cycles=294 spin_budget=114 stale_bytes_at_budget=0
+starting row=cross_quiet_issuer_after_timed
+row=cross_quiet_issuer_after_timed threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=fence cycle_samples=303104 min_cycles=153 max_cycles=156
+starting row=cross_quiet_issuer_after_matched_spin
+row=cross_quiet_issuer_after_matched_spin threads=96 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=spin cycle_samples=303104 min_cycles=312 max_cycles=350 spin_budget=156 stale_bytes_at_budget=0
+starting row=cross_shared_unfenced
+row=cross_shared_unfenced threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=4849012 wrong_bytes=4849012 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_writer_before
+row=cross_shared_writer_before threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_issuer_after
+row=cross_shared_issuer_after threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_writer_after
+row=cross_shared_writer_after threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=4848696 wrong_bytes=4848696 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_issuer_before
+row=cross_shared_issuer_before threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=2324 wrong_bytes=2324 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_third_after
+row=cross_shared_third_after threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=4849344 wrong_bytes=4849344 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_cal_stale
+row=cross_shared_cal_stale threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=4849664 wrong_bytes=4849664 untouched_bytes=0 other_bytes=0 control=stale data_check=pass
+starting row=cross_shared_writer_before_timed
+row=cross_shared_writer_before_timed threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=fence cycle_samples=303104 min_cycles=3039 max_cycles=5790
+starting row=cross_shared_writer_before_matched_spin
+row=cross_shared_writer_before_matched_spin threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=spin cycle_samples=303104 min_cycles=5929 max_cycles=7901 spin_budget=5790 stale_bytes_at_budget=0
+starting row=cross_shared_issuer_after_timed
+row=cross_shared_issuer_after_timed threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=fence cycle_samples=303104 min_cycles=2053 max_cycles=5390
+starting row=cross_shared_issuer_after_matched_spin
+row=cross_shared_issuer_after_matched_spin threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=spin cycle_samples=303104 min_cycles=5546 max_cycles=7504 spin_budget=5390 stale_bytes_at_budget=0
+starting row=cross_shared_writer_spin_128
+row=cross_shared_writer_spin_128 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=2826028 wrong_bytes=2826028 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_writer_spin_256
+row=cross_shared_writer_spin_256 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=2222976 wrong_bytes=2222976 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_writer_spin_512
+row=cross_shared_writer_spin_512 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=385304 wrong_bytes=385304 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_writer_spin_1024
+row=cross_shared_writer_spin_1024 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_issuer_spin_128
+row=cross_shared_issuer_spin_128 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_issuer_spin_256
+row=cross_shared_issuer_spin_256 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_issuer_spin_512
+row=cross_shared_issuer_spin_512 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_shared_issuer_spin_1024
+row=cross_shared_issuer_spin_1024 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_unfenced
+row=cross_global_unfenced threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=3333316 wrong_bytes=3333316 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_writer_before
+row=cross_global_writer_before threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_issuer_after
+row=cross_global_issuer_after threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_writer_after
+row=cross_global_writer_after threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=3428580 wrong_bytes=3428580 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_issuer_before
+row=cross_global_issuer_before threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=1274988 wrong_bytes=1274988 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_third_after
+row=cross_global_third_after threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=3429000 wrong_bytes=3429000 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_cal_stale
+row=cross_global_cal_stale threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=4849664 wrong_bytes=4849664 untouched_bytes=0 other_bytes=0 control=stale data_check=pass
+starting row=cross_global_writer_before_timed
+row=cross_global_writer_before_timed threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=fence cycle_samples=303104 min_cycles=694 max_cycles=2933
+starting row=cross_global_writer_before_matched_spin
+row=cross_global_writer_before_matched_spin threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=spin cycle_samples=303104 min_cycles=3072 max_cycles=4004 spin_budget=2933 stale_bytes_at_budget=0
+starting row=cross_global_issuer_after_timed
+row=cross_global_issuer_after_timed threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=fence cycle_samples=303104 min_cycles=445 max_cycles=2632
+starting row=cross_global_issuer_after_matched_spin
+row=cross_global_issuer_after_matched_spin threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=spin cycle_samples=303104 min_cycles=2788 max_cycles=3687 spin_budget=2632 stale_bytes_at_budget=0
+starting row=cross_global_writer_spin_128
+row=cross_global_writer_spin_128 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_writer_spin_256
+row=cross_global_writer_spin_256 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_writer_spin_512
+row=cross_global_writer_spin_512 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_writer_spin_1024
+row=cross_global_writer_spin_1024 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_issuer_spin_128
+row=cross_global_issuer_spin_128 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_issuer_spin_256
+row=cross_global_issuer_spin_256 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_issuer_spin_512
+row=cross_global_issuer_spin_512 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=cross_global_issuer_spin_1024
+row=cross_global_issuer_spin_1024 threads=256 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=adjacent_unfenced
+row=adjacent_unfenced threads=2 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=adjacent_writer_before
+row=adjacent_writer_before threads=2 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=adjacent_issuer_after
+row=adjacent_issuer_after threads=2 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=adjacent_writer_after
+row=adjacent_writer_after threads=2 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=adjacent_issuer_before
+row=adjacent_issuer_before threads=2 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=adjacent_third_after
+row=adjacent_third_after threads=3 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=adjacent_cal_stale
+row=adjacent_cal_stale threads=2 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=4849664 wrong_bytes=4849664 untouched_bytes=0 other_bytes=0 control=stale data_check=pass
+starting row=adjacent_writer_before_timed
+row=adjacent_writer_before_timed threads=2 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=fence cycle_samples=303104 min_cycles=111 max_cycles=115
+starting row=adjacent_writer_before_matched_spin
+row=adjacent_writer_before_matched_spin threads=2 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=spin cycle_samples=303104 min_cycles=254 max_cycles=295 spin_budget=115 stale_bytes_at_budget=0
+starting row=adjacent_issuer_after_timed
+row=adjacent_issuer_after_timed threads=2 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=fence cycle_samples=303104 min_cycles=153 max_cycles=156
+starting row=adjacent_issuer_after_matched_spin
+row=adjacent_issuer_after_matched_spin threads=2 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=spin cycle_samples=303104 min_cycles=312 max_cycles=350 spin_budget=156 stale_bytes_at_budget=0
+starting row=single_unfenced
+row=single_unfenced threads=1 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=single_fenced
+row=single_fenced threads=1 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass
+starting row=single_cal_clean
+row=single_cal_clean threads=1 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=clean data_check=pass
+starting row=single_fenced_timed
+row=single_fenced_timed threads=1 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=fence cycle_samples=303104 min_cycles=72 max_cycles=74
+starting row=single_fenced_matched_spin
+row=single_fenced_matched_spin threads=1 ctas=296 launches=1024 bytes_checked=4849664 stale_bytes=0 wrong_bytes=0 untouched_bytes=0 other_bytes=0 control=measure data_check=pass timing=spin cycle_samples=303104 min_cycles=156 max_cycles=214 spin_budget=74 stale_bytes_at_budget=0
+comparison=cross_quiet_writer_before unfenced=cross_quiet_unfenced timed=cross_quiet_writer_before_timed spin=cross_quiet_writer_before_matched_spin grade=unfenced_zero sass_review=required
+comparison=cross_quiet_issuer_after unfenced=cross_quiet_unfenced timed=cross_quiet_issuer_after_timed spin=cross_quiet_issuer_after_matched_spin grade=unfenced_zero sass_review=required
+comparison=cross_shared_writer_before unfenced=cross_shared_unfenced timed=cross_shared_writer_before_timed spin=cross_shared_writer_before_matched_spin grade=no_stale_spin_at_fence_bound sass_review=required
+comparison=cross_shared_issuer_after unfenced=cross_shared_unfenced timed=cross_shared_issuer_after_timed spin=cross_shared_issuer_after_matched_spin grade=no_stale_spin_at_fence_bound sass_review=required
+comparison=cross_global_writer_before unfenced=cross_global_unfenced timed=cross_global_writer_before_timed spin=cross_global_writer_before_matched_spin grade=no_stale_spin_at_fence_bound sass_review=required
+comparison=cross_global_issuer_after unfenced=cross_global_unfenced timed=cross_global_issuer_after_timed spin=cross_global_issuer_after_matched_spin grade=no_stale_spin_at_fence_bound sass_review=required
+comparison=adjacent_writer_before unfenced=adjacent_unfenced timed=adjacent_writer_before_timed spin=adjacent_writer_before_matched_spin grade=unfenced_zero sass_review=required
+comparison=adjacent_issuer_after unfenced=adjacent_unfenced timed=adjacent_issuer_after_timed spin=adjacent_issuer_after_matched_spin grade=unfenced_zero sass_review=required
+comparison=single_fenced unfenced=single_unfenced timed=single_fenced_timed spin=single_fenced_matched_spin grade=unfenced_zero sass_review=required
+build=ptxas-13.3 exit=0

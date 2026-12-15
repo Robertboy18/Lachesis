@@ -1,0 +1,135 @@
+name tcgen05.mma.cta_group::1.kind::f8f6f4 E4M3 subnormal product (2^-9 * 2^-9 = 2^-18) anchors F = 25 at raw min-normal exponent sum -12 (-6 + -6, unit 2^-37), dropping C = -2^-38 to 0x36800000
+records T091 (hardware/b300-2026-11-03/T091/test.cu:48-88, :156-205; out.txt:6-14 "format e4m3 ... P0_MMASIM 0 of 512000 cells differ; P1_NORM 18412 differ"); hardware/index/numerics-mma.md:8; PTX S:43944-44189
+status HW+ · B (ptxas 13.3 on B300 sm_103a)
+note Subnormal E4M3 0x01 has value 2^-9 = (1/8) * 2^-6 with raw min-normal exponent -6. For A[0, 0] = 0x01 and B[0, 0] = 0x01 (product 2^-18 = 0x36800000) plus C = -2^-38 (0xac800000, raw exponent -38), MMA-Sim's raw-exponent window (P0) sets emax = (-6) + (-6) = -12 and truncation unit 2^(-12 - 25) = 2^-37, truncating C = -2^-38 to 0 and returning 0x36800000. A normalized-exponent window (P1, emax = -9 + -9 = -18, unit 2^-43) would keep C and return 0x367ffff0 under RZ.
+note Simplification: M = 64, N = 8 (idesc 0x04020010) on one 32-lane warp with unswizzled 256-byte shared tiles, C = -2^-38 initialized via tcgen05.st.32x32b.x8, and disable-output-lane {0xfffffffe, 0xffffffff, 0xffffffff, 0xffffffff} enabling lane 0 alone instead of M = 128, N = 16 across 4 warps.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+arch 103
+block 32
+decl .global .u32 out;
+local .shared .align 1024 .b8 sA[256];
+local .shared .align 1024 .b8 sB[256];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  mov.u32 %r0, 0;
+  shl.b32 %r29, %r31, 3;
+  mov.u32 %r28, sA;
+  add.u32 %r28, %r28, %r29;
+  st.shared.v2.u32 [%r28], {%r0, %r0};
+  mov.u32 %r28, sB;
+  add.u32 %r28, %r28, %r29;
+  st.shared.v2.u32 [%r28], {%r0, %r0};
+  bar.sync 0;
+  @!%p15 bra ALLOC;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0x00000001;
+  st.shared.u32 [sA], %r10;
+  st.shared.u32 [sB], %r10;
+  fence.proxy.async.shared::cta;
+  ALLOC:
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r1, [taddr];
+  mov.u32 %r9, 0xac800000;
+  tcgen05.st.sync.aligned.32x32b.x8.b32 [%r1], {%r9, %r9, %r9, %r9, %r9, %r9, %r9, %r9};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  @!%p15 bra WAIT;
+  mov.u32 %r20, sA;
+  shr.u32 %r20, %r20, 4;
+  cvt.u64.u32 %rd1, %r20;
+  or.b64 %rd1, %rd1, 0x400000080000;
+  mov.u32 %r21, sB;
+  shr.u32 %r21, %r21, 4;
+  cvt.u64.u32 %rd2, %r21;
+  or.b64 %rd2, %rd2, 0x400000080000;
+  mov.b32 %r3, 0x04020010;
+  mov.b32 %r6, 0xfffffffe;
+  mov.b32 %r7, 0xffffffff;
+  setp.ne.u32 %p1, 1, 0;
+  tcgen05.mma.cta_group::1.kind::f8f6f4 [%r1], %rd1, %rd2, %r3, {%r6, %r7, %r7, %r7}, %p1;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  WAIT:
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r1];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r1, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+final out = 0x36800000

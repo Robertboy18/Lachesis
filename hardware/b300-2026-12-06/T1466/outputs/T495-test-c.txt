@@ -1,0 +1,22 @@
+Sun Dec  6 10:12:13 PM EST 2026
+TRIEDIT1 edited harness T495/test-c (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T495/test-c
+SANITY OK
+flood 0 arm 0 nothing (calibration)                stale 0 of 1480000 copies, mean trial 619.0 cycles, pairs on one SM 0, no error
+flood 0 arm 1 fence.proxy.async.global (question)  stale 0 of 1480000 copies, mean trial 666.0 cycles, pairs on one SM 0, no error
+flood 1 arm 0 nothing (calibration)                stale 1479926 of 1480000 copies, mean trial 631.6 cycles, pairs on one SM 0, no error
+flood 1 arm 1 fence.proxy.async.global (question)  stale 260645 of 1480000 copies, mean trial 1040.3 cycles, pairs on one SM 0, no error
+flood 1 arm 2 fence.proxy.async (question)         stale 0 of 1480000 copies, mean trial 2243.6 cycles, pairs on one SM 0, no error
+flood 1 arm 3 fence.proxy.async.shared::cta (wrong space) stale 1479926 of 1480000 copies, mean trial 989.1 cycles, pairs on one SM 0, no error
+flood 1 arm 4 clock64 spin 2048 (delay)            stale 0 of 1480000 copies, mean trial 2749.6 cycles, pairs on one SM 0, no error
+flood 1 arm 0 nothing (calibration, repeat)        stale 1479926 of 1480000 copies, mean trial 631.8 cycles, pairs on one SM 0, no error
+flood 2 arm 0 nothing (calibration)                stale 670705 of 1480000 copies, mean trial 596.6 cycles, pairs on one SM 0, no error
+flood 2 arm 1 fence.proxy.async.global (question)  stale 465 of 1480000 copies, mean trial 754.2 cycles, pairs on one SM 0, no error
+flood 2 arm 2 fence.proxy.async (question)         stale 0 of 1480000 copies, mean trial 1651.9 cycles, pairs on one SM 0, no error
+flood 2 arm 4 clock64 spin 2048 (delay)            stale 0 of 1480000 copies, mean trial 2747.5 cycles, pairs on one SM 0, no error
+flood 2 arm 0 nothing (calibration, repeat)        stale 671874 of 1480000 copies, mean trial 596.6 cycles, pairs on one SM 0, no error
+rc=0
+SANITY OK
+Sun Dec  6 10:12:25 PM EST 2026
+3, 2 MiB, 0 %

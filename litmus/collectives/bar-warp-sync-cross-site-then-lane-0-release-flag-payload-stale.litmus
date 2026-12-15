@@ -1,0 +1,19 @@
+name Lane 1 stores the payload (st.relaxed.gpu), meets lane 0 at a bar.warp.sync 0x3 at another site, then lane 0's st.release.gpu flag; an acquiring consumer on another SM never read the payload stale
+records T1097 T1103; hardware/index/collectives-relays.md:8; br2
+status HW0 cal. · B H A: lane 0's release left 0 stale on every machine and build, while the relaxed flag after the same rendezvous leaked on all three (B300 1-8, H200 621-819, A100 84-143 per 13,000-18,000 checks); delayed by the release's own rendezvous-to-flag span the relaxed flag still leaked on B (weakly) and H, never on A (T1103: beyond delay weak on B, to the median on H, delay? on A)
+note The release twin of collectives/bar-warp-sync-cross-site-then-lane-0-relaxed-flag-payload-stale (the same program but the flag's st.release.gpu). The record's lanes 1-31, delayed in their own branch, issue 64 backlog stores before the payload, and lane 0 spins before its flag (not kept); here lanes 0 and 1, mask 0x3. PTX's bar.warp.sync orders memory among its participants (S:26861-26863), but whether that order composes with lane 0's later release for another CTA is br2's reading, not PTX's text.
+expect unseen
+grid 2
+block 2
+decl .global .u32 d;
+decl .global .align 128 .u32 f;
+thread 0 0
+  bar.warp.sync 0x3;
+  st.release.gpu.global.u32 [f], 1;
+thread 0 1
+  st.relaxed.gpu.global.u32 [d], 1;
+  bar.warp.sync 0x3;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [f];
+  ld.relaxed.gpu.global.u32 %r2, [d];
+reads 2 1 0

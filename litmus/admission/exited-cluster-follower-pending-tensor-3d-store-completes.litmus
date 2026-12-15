@@ -1,0 +1,48 @@
+name A two-CTA cluster whose ranks exit right after committing cp.async.bulk.tensor.3d.global.shared::cta.tile.bulk_group with no wait_group completes both ranks' unswizzled 3D tensor stores
+records T760 (test.cu, modes 0 and 4, swizzle=none); hardware/index/admission-exit.md:7
+status HW+ (both ranks' stores complete and follower SM holds slot until source reads finish), HW0 cal. (0 bad, foreign, zero or misplaced words across device and mapped host on B300 and H200) · B H
+note T760 (test.cu:49-69, modes 0 and 4, swizzle=none): in a 2-CTA cluster, each CTA stamps its shared buffer with pattern(b, i, rep) = 0x10000000 | (b << 16) | i, runs fence.proxy.async.shared::cta and an aligned release/acquire cluster barrier, reads %cluster_ctarank, and thread 0 issues unswizzled 3D u32 cp.async.bulk.tensor.3d.global.shared::cta.tile.bulk_group at z = rank, commits with cp.async.bulk.commit_group, and exits with no cp.async.bulk.wait_group.read 0 (in mode 4 follower rank 1 exits early while rank 0 spins on clock64). Simplifications: one 2-CTA cluster with 1 thread per CTA and one 4x1x1 u32 tile per rank stand for six waves of 256-thread CTAs issuing twelve 32x128x1 u32 tiles per CTA; clock64 and smid records are omitted. Outcome: dst holds CTA 0's tile at z = 0 and CTA 1's tile at z = 1.
+note Source branch, commit bf96c0ed611271268eb6da0297dcd12c77de46cc.
+expect allowed
+grid 2
+cluster 2
+decl .param .align 64 .b8 gmap[128];
+decl .global .align 128 .u32 dst[8];
+tensormap gmap = dst .u32 dims {4, 1, 2} strides {16, 16} box {4, 1, 1} steps {1, 1, 1} swizzle none
+local .shared .align 1024 .u32 sm[4];
+thread 0 0
+  st.shared.u32 [sm], 0x10000000;
+  st.shared.u32 [sm+4], 0x10000001;
+  st.shared.u32 [sm+8], 0x10000002;
+  st.shared.u32 [sm+12], 0x10000003;
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r0, %cluster_ctarank;
+  mov.u64 %rd2, gmap;
+  cvta.param.u64 %rd3, %rd2;
+  cp.async.bulk.tensor.3d.global.shared::cta.tile.bulk_group [%rd3, {0, 0, %r0}], [sm];
+  cp.async.bulk.commit_group;
+  exit;
+thread 1 0
+  st.shared.u32 [sm], 0x10010000;
+  st.shared.u32 [sm+4], 0x10010001;
+  st.shared.u32 [sm+8], 0x10010002;
+  st.shared.u32 [sm+12], 0x10010003;
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r0, %cluster_ctarank;
+  mov.u64 %rd2, gmap;
+  cvta.param.u64 %rd3, %rd2;
+  cp.async.bulk.tensor.3d.global.shared::cta.tile.bulk_group [%rd3, {0, 0, %r0}], [sm];
+  cp.async.bulk.commit_group;
+  exit;
+final dst = 0x10000000
+final dst+4 = 0x10000001
+final dst+8 = 0x10000002
+final dst+12 = 0x10000003
+final dst+16 = 0x10010000
+final dst+20 = 0x10010001
+final dst+24 = 0x10010002
+final dst+28 = 0x10010003

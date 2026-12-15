@@ -1,0 +1,9 @@
+shape	b0052.litmus	memory/lb-acquire-gpu-load-before-relaxed-gpu-store.litmus
+program	b0052.litmus	memory/lb-acquire-gpu-load-before-relaxed-gpu-store.litmus
+test	b0052.litmus	memory/lb-acquire-gpu-load-before-relaxed-gpu-store.litmus
+shape	b0424.litmus	memory/lb-acquire-gpu-load-before-relaxed-gpu-store.litmus
+program	b0424.litmus	memory/lb-acquire-gpu-load-before-relaxed-gpu-store.litmus
+test	b0424.litmus	memory/lb-acquire-gpu-load-before-relaxed-gpu-store.litmus
+shape	b0846.litmus	memory/mp-received-then-trap-bad.litmus
+shape	b0920.litmus	fences/2plus2w-second-store-release-cluster.litmus
+# 3921 generated files; 2 equal to a litmus/ program up to renaming, 2 equal with outcome; 4 of the same shape (placement and opcode sequences, scopes and spellings dropped); litmus files read: 1089 distinct programs, 1055 shapes

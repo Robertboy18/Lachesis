@@ -1,0 +1,31 @@
+name mul.rn.ftz.f32 and fma.rn.ftz.f32 of an exact result less than half a unit of 2^-150 below 2^-126 give the signed least normal, a zero or a cancelling addend alike: rounded to nearest with an unbounded exponent it reaches 2^-126, so it is not tiny, though its exact value is below 2^-126; a result between half a unit and one unit below flushes (the calibration)
+records T1481 (hardware/b300-2026-12-09/T1481/README.md; <hw-outputs>/trifp1-ftz-rn/test.cu:1-6, 22-48: classes 0-3, the first generated case of each; out.txt:1: mul.rn.ftz d<2^-151: trials=32768 zero=0 min_normal=32768 other=0 control_wrong=0 sign_wrong=0; out.txt:2: fma.rn.ftz +-0 addend d<2^-151: the same; out.txt:3: fma.rn.ftz cancelling addend d<2^-151: the same; out.txt:4: calibration mul.rn.ftz 2^-151<d<2^-150: zero=32768 min_normal=0 control_wrong=0 sign_wrong=0; test.sass: FMUL.FTZ, FFMA.FTZ on run-time operands); extends T030 (directed mul, fma.rn below half a unit) and T085 (directed mul) to round-to-nearest
+status HW+ · B (ptxas 13.3, sm_103a; one machine, one ptxas)
+note Inputs: class 0, a = 0x20350f52 (A·2^-86, A = 11865938), b = 0x1fb4fa95 (B·2^-87, B = 11860629), the exact product 2^-126 - 326·2^-173; class 1, a = -0x2035c1fb (negated), b = 0x1fb448b0, addend -0, the product -(2^-126 - 2928·2^-173); class 2, a = 0x20b6780a (A·2^-85), b = 0x1fb394cf, addend -2^-126, the sum 2^-126 - 1124330·2^-172; class 3, a = 0x203504f3, b = 0x1fb504f3, the product 2^-126 - 4817239·2^-173, more than half a unit of 2^-150 below. Tininess after rounding (AFTER) keeps 2^-126 in classes 0-2 and flushes class 3; tininess on the exact value would flush all four (the record's header, test.cu:1-6). Every case of each class gave the stated word, its non-ftz control 2^-126 with its sign.
+note Simplification: the record loaded its operands at run time (asm volatile on "f" operands from a global array), one case per thread; here they are mov.b32 of the same words in one thread.
+expect allowed
+block 1
+decl .global .u32 x[4];
+thread 0 0
+  mov.b32 %f1, 0x20350f52;
+  mov.b32 %f2, 0x1fb4fa95;
+  mul.rn.ftz.f32 %f9, %f1, %f2;
+  st.global.u32 [x], %f9;
+  mov.b32 %f3, 0xa035c1fb;
+  mov.b32 %f4, 0x1fb448b0;
+  mov.b32 %f5, 0x80000000;
+  fma.rn.ftz.f32 %f9, %f3, %f4, %f5;
+  st.global.u32 [x+4], %f9;
+  mov.b32 %f6, 0x20b6780a;
+  mov.b32 %f7, 0x1fb394cf;
+  mov.b32 %f8, 0x80800000;
+  fma.rn.ftz.f32 %f9, %f6, %f7, %f8;
+  st.global.u32 [x+8], %f9;
+  mov.b32 %f1, 0x203504f3;
+  mov.b32 %f2, 0x1fb504f3;
+  mul.rn.ftz.f32 %f9, %f1, %f2;
+  st.global.u32 [x+12], %f9;
+final x = 0x00800000
+final x+4 = 0x80800000
+final x+8 = 0x00800000
+final x+12 = 0x00000000

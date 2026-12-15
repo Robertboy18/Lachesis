@@ -1,0 +1,165 @@
+Sun Dec  6 10:03:34 PM EST 2026
+TRIEDIT1 edited harness 20261104-T042c/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== 20261104-T042c/test
+SANITY OK
+T042c on NVIDIA B300 SXM6 AC, 148 SMs, 74 two-CTA clusters, 1 CTA(s) per SM by occupancy (must be 1), dynamic smem 120832 B, 256 threads per CTA
+globaltimer step 32 ns, 2.031 SM cycles per ns; pair rows 1.5 s each, 2048 iterations per cluster per launch
+
+== PAIR rows, query form test_wait (SYNCS.PHASECHK). Weak outcome 11. ==
+LB test_wait               F0 none                  trials 18034688  00:513706 10:8736233 01:8784749 11:0  | weak(11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 1260567 0 0]  [0 4677057 0 0]  [513706 2798609 2799525 0]  [0 0 4701095 0]  [0 0 1284129 0]
+LB test_wait               F1 store flood           trials 18034688  00:521281 10:8734721 01:8778686 11:0  | weak(11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 8068  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [4 1260444 119 0]  [9871 4652995 14191 0]  [501435 2806654 2803751 0]  [9969 14469 4676657 0]  [2 159 1283968 0]
+LB test_wait               F2 SYNCS flood           trials 18034688  00:2518310 10:7752330 01:7764048 11:0  | weak(11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [170959 709494 380114 0]  [648475 2330744 1697838 0]  [873171 2617936 2620733 0]  [652369 1708468 2340258 0]  [173336 385688 725105 0]
+LB test_wait               F3 hot word              trials 18034688  00:512756 10:8737395 01:8784537 11:0  | weak(11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 1260567 0 0]  [0 4677057 0 0]  [512756 2799771 2799313 0]  [0 0 4701095 0]  [0 0 1284129 0]
+LB test_wait               F4 local smem conflict   trials 18034688  00:423592 10:8786642 01:8824454 11:0  | weak(11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [5518 1180113 74936 0]  [27496 4128244 521317 0]  [357145 2876012 2878683 0]  [27661 525929 4147505 0]  [5772 76344 1202013 0]
+LB test_wait               F5 remote smem conflict  trials 18034688  00:462052 10:8766131 01:8806505 11:0  | weak(11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [682 1258635 1250 0]  [56017 4332740 288300 0]  [347776 2881554 2882510 0]  [56922 291968 4352205 0]  [655 1234 1282240 0]
+LB test_wait               F6 mixed                 trials 18034688  00:246426 10:8887664 01:8900598 11:0  | weak(11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 9048  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [11649 1053219 195699 0]  [62202 3144970 1469885 0]  [98609 3008376 3004855 0]  [62178 1482605 3156312 0]  [11788 198494 1073847 0]
+
+== PAIR rows, blocking query forms (SYNCS.PHASECHK.TRYWAIT). Weak outcome 11. ==
+LB try_wait default        F0 none                  trials 13639680  00:389004 10:6607691 01:6642985 11:0  | weak(11) 0  (95% upper bound 2.2e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 90
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 953370 0 0]  [0 3537270 0 0]  [389004 2117051 2116345 0]  [0 0 3555450 0]  [0 0 971190 0]
+LB try_wait default        F6 mixed                 trials 13639680  00:200219 10:6714743 01:6724718 11:0  | weak(11) 0  (95% upper bound 2.2e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 90
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [9710 805445 138215 0]  [50459 2395491 1091320 0]  [79419 2273047 2269934 0]  [50940 1100301 2404209 0]  [9691 140459 821040 0]
+
+== PAIR rows, PTX-ordered negative control: acquire.cluster query, release.cluster arrive. Expected 11 = 0. ==
+LB-RA acq/rel cluster      F0 none                  trials 18034688  00:9420944 10:4293711 01:4320033 11:0  | weak(11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 1260567 0 0]  [1643913 3033144 0 0]  [6111840 0 0 0]  [1665191 0 3035904 0]  [0 0 1284129 0]
+LB-RA acq/rel cluster      F6 mixed                 trials 18034688  00:16320110 10:855090 01:859488 11:0  | weak(11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [1100637 156235 3695 0]  [4227463 360772 88822 0]  [5623153 244524 244163 0]  [4247211 89655 364229 0]  [1121646 3904 158579 0]
+
+== PAIR rows, positive controls. SB: weak 00. GLB: weak 11. MIX: weak = rank 0's load saw the peer's store. ==
+SB arrive then query       F0 none                  trials 18034688  00:604 10:8993925 01:9040159 11:0  | weak(00) 604  (3.35e-05 per trial)  | other-bad 0  late-iters 7248  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 1260527 40 0]  [0 4676859 198 0]  [604 3055712 3055524 0]  [0 652 4700443 0]  [0 175 1283954 0]
+SB arrive then query       F1 store flood           trials 18034688  00:9677 10:8959647 01:9003531 11:61833  | weak(00) 9677  (5.37e-04 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 1260564 2 1]  [198 4658081 16913 1865]  [9307 3023790 3020645 58098]  [172 17211 4681845 1867]  [0 1 1284126 2]
+SB arrive then query       F6 mixed                 trials 18034688  00:406 10:8929108 01:8945700 11:159474  | weak(00) 406  (2.25e-05 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [18 1056227 197058 7264]  [94 3159812 1475860 41291]  [167 3025561 3024533 61579]  [108 1487826 3171331 41830]  [19 199682 1076918 7510]
+GLB plain global LB        F0 none                  trials 18034688  00:379586 10:8577609 01:9077493 11:0  | weak(11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 1260567 0 0]  [0 4677057 0 0]  [379586 2639985 3092269 0]  [0 0 4701095 0]  [0 0 1284129 0]
+GLB plain global LB        F1 store flood           trials 18034688  00:3371167 10:5629717 01:8992098 11:41706  | weak(11) 41706  (2.31e-03 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [190769 919892 147269 2637]  [1006155 2398849 1259637 12416]  [1344191 1709171 3042340 16138]  [725742 554614 3411658 9081]  [104310 47191 1131194 1434]
+GLB plain global LB        F6 mixed                 trials 18034688  00:378008 10:8475642 01:9180455 11:583  | weak(11) 583  (3.23e-05 per trial)  | other-bad 0  late-iters 9350  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [25306 889615 345603 43]  [102671 2797434 1776803 149]  [138244 2861445 3111948 203]  [91457 1615566 2993910 162]  [20330 311582 952191 26]
+MIX load, remote arrive    F0 none                  trials 18034688  00:0 10:0 01:18034688 11:0  | weak(10|11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 0 1260567 0]  [0 0 4677057 0]  [0 0 6111840 0]  [0 0 4701095 0]  [0 0 1284129 0]
+MIX load, remote arrive    F1 store flood           trials 18034688  00:0 10:0 01:15760262 11:2274426  | weak(10|11) 2274426  (1.26e-01 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 0 866515 394052]  [0 0 3568605 1108452]  [0 0 5453788 658052]  [0 0 4605711 95384]  [0 0 1265643 18486]
+MIX load, remote arrive    F6 mixed                 trials 18034688  00:0 10:0 01:16701500 11:1333188  | weak(10|11) 1333188  (7.39e-02 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 0 1129701 130866]  [0 0 4232310 444747]  [0 0 5632736 479104]  [0 0 4462295 238800]  [0 0 1244458 39671]
+
+== PAIR rows, query then store (cycle through the thread's own later store). Weak = query true (r0 = 1). ==
+QS test_wait, then store   F0 none                  trials 18034688  00:0 10:0 01:18034688 11:0  | weak(10|11) 0  (95% upper bound 1.7e-07 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 0 1260567 0]  [0 0 4677057 0]  [0 0 6111840 0]  [0 0 4701095 0]  [0 0 1284129 0]
+QS test_wait, then store   F6 mixed                 trials 18034688  00:12 10:0 01:17832382 11:202294  | weak(10|11) 202294  (1.12e-02 per trial)  | other-bad 0  late-iters 11345  aborted-CTAs 0  same-SM-clusters 0  launches 119
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [1 0 1227640 32926]  [7 0 4599648 77402]  [3 0 6048479 63358]  [1 0 4674970 26124]  [0 0 1281645 2484]
+
+== CURVE rows: lever on the querying CTA (rank 0) only. 8 launches each. ==
+CURVE test_wait, lever@query F0 none                  trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.000 -1536:0.000 -1024:0.000 -768:0.000 -512:0.000 -384:0.000 -256:0.000 -192:0.000 -128:0.000 -64:0.000 0:0.427 64:1.000 128:1.000 192:1.000 256:1.000 384:1.000 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = 8 cycles = 4 ns (negative: a query issued before the arrive saw it)
+CURVE test_wait, lever@query F1 store flood           trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.000 -1536:0.000 -1024:0.000 -768:0.007 -512:0.138 -384:0.277 -256:0.449 -192:0.603 -128:0.682 -64:0.850 0:0.984 64:1.000 128:1.000 192:1.000 256:1.000 384:1.000 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = -235 cycles = -116 ns (negative: a query issued before the arrive saw it)
+CURVE test_wait, lever@query F2 SYNCS flood           trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.534 -2048:0.983 -1536:0.999 -1024:1.000 -768:1.000 -512:1.000 -384:1.000 -256:1.000 -192:1.000 -128:1.000 -64:1.000 0:1.000 64:1.000 128:1.000 192:1.000 256:1.000 384:1.000 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = -4354 cycles = -2144 ns (negative: a query issued before the arrive saw it)
+CURVE test_wait, lever@query F3 hot word              trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.000 -1536:0.000 -1024:0.000 -768:0.000 -512:0.000 -384:0.000 -256:0.000 -192:0.000 -128:0.000 -64:0.000 0:0.720 64:1.000 128:1.000 192:1.000 256:1.000 384:1.000 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = -20 cycles = -10 ns (negative: a query issued before the arrive saw it)
+CURVE test_wait, lever@query F4 local smem conflict   trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.134 -1536:0.031 -1024:0.346 -768:0.249 -512:0.536 -384:0.558 -256:0.598 -192:0.838 -128:0.767 -64:0.934 0:0.986 64:1.000 128:1.000 192:1.000 256:1.000 384:1.000 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = -544 cycles = -268 ns (negative: a query issued before the arrive saw it)
+CURVE test_wait, lever@query F5 remote smem conflict  trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.034 -1536:0.198 -1024:0.528 -768:0.633 -512:0.697 -384:0.676 -256:0.715 -192:0.702 -128:0.621 -64:0.822 0:0.997 64:1.000 128:1.000 192:1.000 256:1.000 384:1.000 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = -1068 cycles = -526 ns (negative: a query issued before the arrive saw it)
+CURVE test_wait, lever@query F6 mixed                 trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.520 -1536:0.496 -1024:0.351 -768:0.548 -512:0.779 -384:0.799 -256:0.851 -192:0.893 -128:0.904 -64:0.928 0:0.983 64:1.000 128:1.000 192:1.000 256:1.000 384:1.000 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = -2128 cycles = -1048 ns (negative: a query issued before the arrive saw it)
+CURVE try_wait default     F0 none                  trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.000 -1536:0.000 -1024:0.000 -768:0.000 -512:0.000 -384:0.000 -256:0.000 -192:0.000 -128:0.000 -64:0.000 0:0.432 64:1.000 128:1.000 192:1.000 256:1.000 384:1.000 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = 8 cycles = 4 ns (negative: a query issued before the arrive saw it)
+
+== CURVE rows: lever on the arriving CTA (rank 1) only. 8 launches each. ==
+CURVE test_wait, lever@arrive F1 store flood           trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.000 -1536:0.000 -1024:0.000 -768:0.000 -512:0.000 -384:0.000 -256:0.000 -192:0.000 -128:0.000 -64:0.000 0:0.222 64:0.915 128:0.990 192:0.997 256:1.000 384:1.000 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = 26 cycles = 13 ns (negative: a query issued before the arrive saw it)
+CURVE test_wait, lever@arrive F2 SYNCS flood           trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.000 -1536:0.000 -1024:0.000 -768:0.000 -512:0.000 -384:0.000 -256:0.000 -192:0.000 -128:0.000 -64:0.000 0:0.000 64:0.000 128:0.000 192:0.000 256:0.000 384:0.000 512:0.000 768:0.000 1024:0.000 2048:0.019
+      midpoint o50: not reached inside the swept range (P at o=-8192: 0.000, at o=2048: 0.019)
+CURVE test_wait, lever@arrive F3 hot word              trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.000 -1536:0.000 -1024:0.000 -768:0.000 -512:0.000 -384:0.000 -256:0.000 -192:0.000 -128:0.000 -64:0.000 0:0.166 64:0.998 128:1.000 192:1.000 256:1.000 384:1.000 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = 26 cycles = 13 ns (negative: a query issued before the arrive saw it)
+CURVE test_wait, lever@arrive F4 local smem conflict   trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.000 -1536:0.000 -1024:0.000 -768:0.000 -512:0.000 -384:0.000 -256:0.000 -192:0.000 -128:0.000 -64:0.000 0:0.305 64:0.735 128:0.772 192:0.758 256:0.760 384:0.830 512:0.835 768:0.891 1024:0.937 2048:1.000
+      midpoint o50 = 29 cycles = 14 ns (negative: a query issued before the arrive saw it)
+CURVE test_wait, lever@arrive F5 remote smem conflict  trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.000 -1536:0.000 -1024:0.000 -768:0.000 -512:0.000 -384:0.000 -256:0.000 -192:0.000 -128:0.000 -64:0.000 0:0.198 64:0.768 128:0.901 192:0.936 256:0.982 384:0.999 512:1.000 768:1.000 1024:1.000 2048:1.000
+      midpoint o50 = 34 cycles = 17 ns (negative: a query issued before the arrive saw it)
+CURVE test_wait, lever@arrive F6 mixed                 trials 1212416 aborted-CTAs 0 same-SM-clusters 0 launches 8
+      o(cycles):P(query true)   -8192:0.000 -4096:0.000 -2048:0.000 -1536:0.000 -1024:0.000 -768:0.000 -512:0.000 -384:0.000 -256:0.000 -192:0.000 -128:0.000 -64:0.000 0:0.041 64:0.146 128:0.169 192:0.182 256:0.208 384:0.246 512:0.283 768:0.360 1024:0.435 2048:0.707
+      midpoint o50 = 1267 cycles = 624 ns (negative: a query issued before the arrive saw it)
+
+== PING rows: remote arrive and poll round trips, lever on both CTAs. 8 launches each. ==
+PING arrive/poll           F0 none                  round trips 1212416  mean RTT 326 cycles = 161 ns (RTT/2 = 80 ns)  aborted-CTAs 0 same-SM-clusters 0 launches 8
+      RTT log2 bins [2^b,2^(b+1)) cycles: b7:269360 b8:943056
+PING arrive/poll           F2 SYNCS flood           round trips 1212416  mean RTT 10852 cycles = 5344 ns (RTT/2 = 2672 ns)  aborted-CTAs 0 same-SM-clusters 0 launches 8
+      RTT log2 bins [2^b,2^(b+1)) cycles: b11:2664 b12:125006 b13:1062544 b14:22202
+PING arrive/poll           F4 local smem conflict   round trips 1212416  mean RTT 328 cycles = 162 ns (RTT/2 = 81 ns)  aborted-CTAs 0 same-SM-clusters 0 launches 8
+      RTT log2 bins [2^b,2^(b+1)) cycles: b7:271474 b8:940942
+PING arrive/poll           F6 mixed                 round trips 1212416  mean RTT 3762 cycles = 1853 ns (RTT/2 = 926 ns)  aborted-CTAs 0 same-SM-clusters 0 launches 8
+      RTT log2 bins [2^b,2^(b+1)) cycles: b7:12134 b8:44905 b9:43670 b10:43801 b11:653094 b12:414805 b13:7
+
+== SUMMARY (one line per row) ==
+LB test_wait               F0 none                  trials 18034688   weak(11) 0
+LB test_wait               F1 store flood           trials 18034688   weak(11) 0
+LB test_wait               F2 SYNCS flood           trials 18034688   weak(11) 0
+LB test_wait               F3 hot word              trials 18034688   weak(11) 0
+LB test_wait               F4 local smem conflict   trials 18034688   weak(11) 0
+LB test_wait               F5 remote smem conflict  trials 18034688   weak(11) 0
+LB test_wait               F6 mixed                 trials 18034688   weak(11) 0
+LB try_wait default        F0 none                  trials 13639680   weak(11) 0
+LB try_wait default        F6 mixed                 trials 13639680   weak(11) 0
+LB-RA acq/rel cluster      F0 none                  trials 18034688   weak(11) 0
+LB-RA acq/rel cluster      F6 mixed                 trials 18034688   weak(11) 0
+SB arrive then query       F0 none                  trials 18034688   weak(00) 604
+SB arrive then query       F1 store flood           trials 18034688   weak(00) 9677
+SB arrive then query       F6 mixed                 trials 18034688   weak(00) 406
+GLB plain global LB        F0 none                  trials 18034688   weak(11) 0
+GLB plain global LB        F1 store flood           trials 18034688   weak(11) 41706
+GLB plain global LB        F6 mixed                 trials 18034688   weak(11) 583
+MIX load, remote arrive    F0 none                  trials 18034688   weak(10|11) 0
+MIX load, remote arrive    F1 store flood           trials 18034688   weak(10|11) 2274426
+MIX load, remote arrive    F6 mixed                 trials 18034688   weak(10|11) 1333188
+QS test_wait, then store   F0 none                  trials 18034688   weak(10|11) 0
+QS test_wait, then store   F6 mixed                 trials 18034688   weak(10|11) 202294
+CURVE test_wait, lever@query F0 none                  o50 8 cycles = 4 ns
+CURVE test_wait, lever@query F1 store flood           o50 -235 cycles = -116 ns
+CURVE test_wait, lever@query F2 SYNCS flood           o50 -4354 cycles = -2144 ns
+CURVE test_wait, lever@query F3 hot word              o50 -20 cycles = -10 ns
+CURVE test_wait, lever@query F4 local smem conflict   o50 -544 cycles = -268 ns
+CURVE test_wait, lever@query F5 remote smem conflict  o50 -1068 cycles = -526 ns
+CURVE test_wait, lever@query F6 mixed                 o50 -2128 cycles = -1048 ns
+CURVE try_wait default     F0 none                  o50 8 cycles = 4 ns
+CURVE test_wait, lever@arrive F1 store flood           o50 26 cycles = 13 ns
+CURVE test_wait, lever@arrive F2 SYNCS flood           o50 not reached
+CURVE test_wait, lever@arrive F3 hot word              o50 26 cycles = 13 ns
+CURVE test_wait, lever@arrive F4 local smem conflict   o50 29 cycles = 14 ns
+CURVE test_wait, lever@arrive F5 remote smem conflict  o50 34 cycles = 17 ns
+CURVE test_wait, lever@arrive F6 mixed                 o50 1267 cycles = 624 ns
+PING arrive/poll           F0 none                  RTT/2 80 ns
+PING arrive/poll           F2 SYNCS flood           RTT/2 2672 ns
+PING arrive/poll           F4 local smem conflict   RTT/2 81 ns
+PING arrive/poll           F6 mixed                 RTT/2 926 ns
+
+DONE
+rc=0
+SANITY OK
+Sun Dec  6 10:04:20 PM EST 2026
+3, 2 MiB, 0 %

@@ -1,0 +1,970 @@
+// HWCTA2 cta2-pair: B300 rows for the CTA pair's open forms (issue #23, round 2). Read README.md first.
+// Two-CTA clusters; rank 0 is the pair's leader. PART selects the kernel, the other defines the row (go.sh's table).
+// PART 1 pair-mma (README items 1 and 3), one CTA per SM, 288 threads: warps 0-3 "correction" (C), 4-7 "softmax" (S),
+//   8 the allocator and, in rank 0, the MMA issuer (M). TMEM: a paired 256-column allocation; A (P, bf16, 64 columns,
+//   eight K = 16 chunks of 8 columns) at column 0, D (O, f32, 128 columns) at column 128; B (bf16 1.0) in shared memory.
+//   Round t, as K:fa4-clc-causal-2cta:1173 and its softmax/correction hand-offs spell it: each S warp writes its 32
+//   lanes of A (stores 0-2: chunks 0-5), wait::st, all 32 lanes arrive on the leader's P1, store 3 (chunks 6-7),
+//   wait::st, bar.warp.sync, one elected lane arrives on the leader's P2; each C warp checks D of round t-1, writes D
+//   (the rescaled O, eight stores), wait::st, all lanes arrive on P1 (count 512, FA4's). The leader's warp waits P1,
+//   elects, issues six M = 256 N = 128 kind::f16 paired MMAs with A at [ta + 8c] (FA4's idesc), waits P2, two more,
+//   and commits multicast to DONE in both CTAs. S and C warps wait on their own DONE before their next writes.
+//   Values: A element of chunk c in rank r, TMEM lane l, round t: s_t * 2^c * m, m = (2l + 1) << r, s_t = +1 (t even)
+//   or -1 (t odd); D written: Y_t = 2^22 (t even) or 2^23 (t odd). Expected D_t = Y_t + 4080 s_t m in every column.
+//   A wrong cell's value decodes its D source (Y part) and its A source (rank by 2-adic valuation, stale chunks).
+//   ARRSEM 1: the writers' arrives are .release.cluster (0: FA4's default .release.cta); WFENCE 1: the writers'
+//   tcgen05.fence::before_thread_sync before each arrive; LACQ 1: the leader's waits are .acquire.cluster (0: FA4's
+//   default try_wait); LFENCE 1: the leader's tcgen05.fence::after_thread_sync after each wait (0: FA4's, none).
+//   EARLY 1: S warps arrive on P1 and P2 before their stores, then spin SPIN cycles (calibration of the A hand-off);
+//   2: C warps likewise (calibration of the D hand-off); 3: S warps arrive after their stores, before wait::st.
+//   Out row per CTA (16 words): cells checked, wrong, wrong with the wrong Y, rounds, %smid, rank, log entries, 0...
+//   Log per CTA: LOGN entries of 16 bytes for 32-column chunks with a wrong cell: round, rank << 8 | lane | chunk <<
+//   16, wrong cells in the chunk, the chunk's first wrong value.
+// PART 2 dealloc (item 2), two CTAs per SM, 160 threads: warps 0-3 use the columns (U), warp 4 allocates and frees
+//   them (A). Each pair takes all 512 columns (alloc.cta_group::2), so a co-resident pair queues in alloc until the
+//   columns are free on both its SMs. U runs ITERS rounds (ITERS0 in rank EARLYRANK when TEAR 3) of: the CTA's words
+//   over its lanes' 512 columns (32 tcgen05.st x16), wait::st, read back (16 tcgen05.ld x32), wait::ld, count words not
+//   its own (foreign). Word: global CTA id << 20 | round << 6 | store index. Then the teardown, TEAR:
+//   1 FA4's (TxVerify flash_fwd_sm100.ptx 1504-1521, K:fa4-clc-causal-2cta:1678-1697): A relinquishes, bar.sync of U
+//     and A, A's 32 lanes arrive (default) on the peer's HS (count 32), wait on their own HS (parity 0), dealloc 512.
+//   2 T1016's: A relinquishes, tcgen05 fences around a cluster barrier of every thread, dealloc 512.
+//   3 the calibration: bar.sync of U and A, A relinquishes and deallocates at once, waiting for nothing of the peer.
+//   4 the detector's control: A deallocates right after publishing the allocation, while its own U still run all
+//     their rounds (both ranks), then joins U's bar.sync: queued pairs may take columns in use, which the overlap and
+//     foreign counts must see.
+//   6 FA4's handshake in 5's geometry (the question for 5 with holders): the follower, after arriving on the leader's
+//     HS, waits on its own HS, which the leader's 32 lanes arrive on once its last MMA has completed (MB).
+//   HOLDER 1 (TEAR 5, 6): the cubin also holds `holder`, single-CTA 512-column holders the harness runs beside the pairs
+//     (one pair CTA and one holder per SM), allocating only after every pair CTA has (flag): a holder on the
+//     follower's SM is granted as soon as the follower's columns are free there.
+//   5 FA4's hazard: after its U, the follower's A arrives on the leader's HS and deallocates at once; the leader's A
+//     waits on HS, then issues ITERS paired MMAs (M = 256 N = 128, bf16 1.0 operands from shared offset 1024, D over
+//     columns 0-127 of both CTAs), each committed to its own MB and waited, then deallocates; both then meet at a
+//     cluster barrier (the follower's shared operand stays live). The leader's last MMA completion is both rows' last
+//     access, so a holder granted the follower's columns meanwhile shows as an overlap or as foreign words (16.0).
+//   Out row per CTA (16 words): foreign words, words checked, rounds, %smid, rank, 1 when A finished (a holder: 1 | the
+//   `live` word it read right after its grant << 8), then u64 %globaltimer at: A's alloc issue, U's first round
+//   written (warp 0, after wait::st), U's last read (after wait::ld), A's dealloc issue, A's dealloc return.
+//   The rerun's changes (README.md): both kernels are `.maxnreg 168` (two pair CTAs, or a pair CTA and a holder, fit one
+//   SM's 65,536 registers); `live`, a per-SM word array the harness zeroes each launch, counts the pair CTAs live on an SM
+//   (A's thread 128 adds 1 at entry, before its alloc, and 0xffffffff after bar.sync 3 of the whole CTA, every thread of
+//   which has done its last Tensor Memory access by then), and a holder reads it with an acquire load right after its
+//   alloc returns; the timers read after a barrier or a wait (A's alloc issue, the leader's last MMA, the dealloc
+//   issue) follow a branch over a volatile shared load of GATE, written before the first cluster barrier (T987).
+// PART 3 commit-refill (item 4), one CTA per SM, 256 threads: warp 0 of rank 0 issues, warp 1 loads, warps 4-7 check.
+//   Per trial t the leader waits READY phase t, runs the after-fence, and issues CHAIN paired M = 256 N = 128 K = 16
+//   kind::f16 MMAs reading A (region + 0) and B (region + 8 KiB) from both CTAs' shared memory, the first overwriting
+//   D, then commits multicast to EMPTY in both CTAs. Each CTA's loader waits (REFILL 1: FA4's default .cta try_wait on
+//   EMPTY; 3: a .relaxed.cta one; 2: on GO, which the leader's elected lane arrives on, relaxed, right after its
+//   commit: the calibration; 0: on EMPTY, no refill) and bulk-copies the next trial's 16 KiB (bf16 1.0 for even, 2.0
+//   for odd trials) over its region, waits for it on FULL and arrives (.release.cluster) on the leader's READY. The
+//   checkers wait EMPTY, read D (128 columns) and count cells not CHAIN * 16 * v_t^2, then arrive on READY. Loaders
+//   and checkers arrive on READY once before trial 0 (count 10: two loaders, eight checker warps).
+//   Out row per CTA (16 words): cells checked, wrong cells, trials, %smid, rank, log entries. Log as PART 1's (round,
+//   rank << 8 | lane | chunk << 16, wrong cells, first wrong value).
+.version 8.8
+.target TARGET
+.address_size 64
+
+#ifndef SPIN
+#define SPIN 8192
+#endif
+#define LOGN 64
+#define SPINWAIT(L) mov.u64 c0, %clock64; L: mov.u64 c1, %clock64; sub.u64 c1, c1, c0; setp.lt.u64 ok, c1, SPIN; @ok bra L;
+#define CLUSTER_SYNC tcgen05.fence::before_thread_sync; barrier.cluster.arrive.release.aligned; \
+    barrier.cluster.wait.acquire.aligned; tcgen05.fence::after_thread_sync;
+
+.extern .shared .align 1024 .b8 smem[];
+
+#if PART == 1
+#define BBYTES 32768
+#define IDESC 0x10210490
+#if ARRSEM
+#define ARRIVE(a) mbarrier.arrive.release.cluster.shared::cluster.b64 _, [a], one;
+#else
+#define ARRIVE(a) mbarrier.arrive.shared::cluster.b64 _, [a], one;
+#endif
+#if WFENCE
+#define BEFORE tcgen05.fence::before_thread_sync;
+#else
+#define BEFORE
+#endif
+#if LACQ
+#define LWAIT(a, par, L) L: mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 ok, [a], par, 10000000; \
+    @ok bra L##_x; bra L; L##_x:
+#else
+#define LWAIT(a, par, L) L: mbarrier.try_wait.parity.shared.b64 ok, [a], par, 10000000; @ok bra L##_x; bra L; L##_x:
+#endif
+#if LFENCE
+#define AFTER tcgen05.fence::after_thread_sync;
+#else
+#define AFTER
+#endif
+// The S and C warps' DONE waits (not measured): default acquire, reconverge, after-fence.
+#define WWAIT(a, par, L) L: mbarrier.try_wait.parity.shared::cta.b64 ok, [a], par, 10000000; @!ok bra L; \
+    bar.warp.sync -1; tcgen05.fence::after_thread_sync;
+// A chunk value: e = fe as bf16 in both halves of a column (exact: |m| <= 510 has at most 8 significant bits).
+#define BF2(e) mov.b32 x, fe; shr.u32 y, x, 16; or.b32 e, x, y;
+#define AVALS mul.f32 fe, fm, fs; BF2(e0) add.f32 fe, fe, fe; BF2(e1) add.f32 fe, fe, fe; BF2(e2) add.f32 fe, fe, fe; \
+    BF2(e3) add.f32 fe, fe, fe; BF2(e4) add.f32 fe, fe, fe; BF2(e5) add.f32 fe, fe, fe; BF2(e6) add.f32 fe, fe, fe; BF2(e7)
+#define SST(off, vlo, vhi) add.u32 a, ta, off; \
+    tcgen05.st.sync.aligned.32x32b.x16.b32 [a], {vlo, vlo, vlo, vlo, vlo, vlo, vlo, vlo, vhi, vhi, vhi, vhi, vhi, vhi, vhi, \
+    vhi};
+#define SST012 SST(0, e0, e1) SST(16, e2, e3) SST(32, e4, e5)
+#define SST3 SST(48, e6, e7)
+#define CST(off) add.u32 a, td, off; \
+    tcgen05.st.sync.aligned.32x32b.x16.b32 [a], {yb, yb, yb, yb, yb, yb, yb, yb, yb, yb, yb, yb, yb, yb, yb, yb};
+#define CSTALL CST(0) CST(16) CST(32) CST(48) CST(64) CST(80) CST(96) CST(112)
+// A cell: wrong if not expb; wrong Y if its Y part (2^23 above 3 * 2^21, else 2^22) is not the round's.
+#define CELL(r) setp.ne.b32 pb, r, expb; setp.gt.f32 ph, r, 0f4AC00000; xor.pred py, ph, yodd; and.pred py, py, pb; \
+    selp.u32 v, 1, 0, pb; add.u32 nbad, nbad, v; selp.u32 v, 1, 0, py; add.u32 nyb, nyb, v; \
+    and.pred pf, pb, nof; @pf mov.b32 fv, r; not.pred pnb, pb; and.pred nof, nof, pnb;
+#define CELLS CELL(d0) CELL(d1) CELL(d2) CELL(d3) CELL(d4) CELL(d5) CELL(d6) CELL(d7) CELL(d8) CELL(d9) CELL(d10) \
+    CELL(d11) CELL(d12) CELL(d13) CELL(d14) CELL(d15) CELL(d16) CELL(d17) CELL(d18) CELL(d19) CELL(d20) CELL(d21) \
+    CELL(d22) CELL(d23) CELL(d24) CELL(d25) CELL(d26) CELL(d27) CELL(d28) CELL(d29) CELL(d30) CELL(d31)
+#define D32 d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, \
+    d23, d24, d25, d26, d27, d28, d29, d30, d31
+#define CHUNK(off, ctag) add.u32 a, td, off; tcgen05.ld.sync.aligned.32x32b.x32.b32 {D32}, [a]; \
+    tcgen05.wait::ld.sync.aligned; mov.u32 b0, nbad; setp.eq.u32 nof, one, 1; mov.b32 fv, d0; CELLS \
+    add.u32 ncell, ncell, 32; sub.u32 b0, nbad, b0; \
+    setp.ne.u32 anyb, b0, 0; @anyb atom.global.add.u32 li, [lc], 1; @anyb setp.lt.u32 anyb, li, LOGN; \
+    mad.lo.u32 x, cta, LOGN, li; mul.wide.u32 la, x, 16; add.u64 la, la, logp; or.b32 tag, ltag, ctag; \
+    @anyb st.global.v4.b32 [la], {rt, tag, b0, fv};
+// Check D of round rt: expected Y_rt + 4080 s_rt m.
+#define CHECK and.b32 v, rt, 1; setp.ne.u32 yodd, v, 0; selp.f32 fy, 0f4B000000, 0f4A800000, yodd; \
+    selp.f32 fs, 0fC57F0000, 0f457F0000, yodd; fma.rn.f32 fx, fs, fm, fy; mov.b32 expb, fx; \
+    CHUNK(0, 0) CHUNK(32, 0x10000) CHUNK(64, 0x20000) CHUNK(96, 0x30000)
+
+.visible .entry probe(.param .u64 out, .param .u64 log, .param .u32 rounds)
+.reqntid 288
+{
+    .reg .pred ok, isC, isS, isM, rank1, lead, more, pb, ph, py, yodd, anyb, nof, pf, pnb;
+    .reg .b16 mask;
+    .reg .b32 tid, warp, laneid, q, l, rank, sm, cta, b, p1, p2, done, rp1, rp2, slot, base, tq, ta, td, t, rt, nr, par,
+              one, m, x, y, v, a, end, bone, yb, expb, nbad, nyb, ncell, b0, li, tag, ltag, idesc, dlo, dhi, fv,
+              e0, e1, e2, e3, e4, e5, e6, e7;
+    .reg .b32 d<32>;
+    .reg .b64 outp, logp, ra, lc, la, c0, c1, bd0, bd1, bd2, bd3, bd4, bd5, bd6, bd7;
+    .reg .f32 fm, fs, fe, fy, fx;
+
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    and.b32 laneid, tid, 31;
+    and.b32 q, warp, 3;
+    shl.b32 l, q, 5;
+    add.u32 l, l, laneid;
+    mov.u32 rank, %cluster_ctarank;
+    setp.eq.u32 rank1, rank, 1;
+    mov.u32 cta, %ctaid.x;
+    mov.u32 sm, %smid;
+    mov.u32 one, 1;
+    setp.lt.u32 isC, warp, 4;
+    setp.ge.u32 isS, warp, 4;
+    setp.lt.and.u32 isS, warp, 8, isS;
+    setp.eq.u32 isM, warp, 8;
+    mov.u32 b, smem;
+    add.u32 p1, b, BBYTES;
+    add.u32 p2, p1, 8;
+    add.u32 done, p1, 16;
+    add.u32 slot, p1, 24;
+    ld.param.u64 outp, [out];
+    cvta.to.global.u64 outp, outp;
+    ld.param.u64 logp, [log];
+    cvta.to.global.u64 logp, logp;
+    ld.param.u32 nr, [rounds];
+    mul.wide.u32 ra, cta, 64;
+    add.u64 ra, ra, outp;
+    add.u64 lc, ra, 24;
+    shl.b32 ltag, rank, 8;
+    or.b32 ltag, ltag, l;
+
+    setp.eq.u32 ok, tid, 0;
+    @ok mbarrier.init.shared::cta.b64 [p1], 512;
+    @ok mbarrier.init.shared::cta.b64 [p2], 8;
+    @ok mbarrier.init.shared::cta.b64 [done], 1;
+    fence.mbarrier_init.release.cluster;
+    // B: bf16 1.0 over the whole region in both CTAs (the paired MMA reads B from both), then the proxy fence.
+    mov.u32 bone, 0x3f803f80;
+    shl.b32 a, tid, 4;
+    add.u32 a, a, b;
+    add.u32 end, b, BBYTES;
+fill_b:
+    st.shared.v4.b32 [a], {bone, bone, bone, bone};
+    add.u32 a, a, 4608;
+    setp.lt.u32 more, a, end;
+    @more bra fill_b;
+    fence.proxy.async.shared::cta;
+    @isM tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [slot], 256;
+    @isM tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+    CLUSTER_SYNC
+    ld.shared.u32 base, [slot];
+    shl.b32 tq, q, 21;
+    add.u32 tq, tq, base;
+    mov.u32 ta, tq;
+    add.u32 td, tq, 128;
+    mapa.shared::cluster.u32 rp1, p1, 0;
+    mapa.shared::cluster.u32 rp2, p2, 0;
+    shl.b32 m, l, 1;
+    add.u32 m, m, 1;
+    shl.b32 m, m, rank;
+    cvt.rn.f32.u32 fm, m;
+    mov.u32 ncell, 0;
+    mov.u32 nbad, 0;
+    mov.u32 nyb, 0;
+
+    // Round -1: S warps write A with sign -1, C warps D with 2^23, so a value read before round 0's writes decodes.
+    @isC bra init_c;
+    @!isS bra init_x;
+    mov.f32 fs, 0fBF800000;
+    AVALS
+    SST012
+    SST3
+    tcgen05.wait::st.sync.aligned;
+    bra init_x;
+init_c:
+    mov.u32 yb, 0x4B000000;
+    CSTALL
+    tcgen05.wait::st.sync.aligned;
+init_x:
+    CLUSTER_SYNC
+    @isS bra soft;
+    @isC bra corr;
+    @rank1 bra fin;
+
+    // The leader (rank 0, warp 8).
+    mov.u32 idesc, IDESC;
+    mov.b16 mask, 3;
+    shr.u32 dlo, b, 4;
+    and.b32 dlo, dlo, 0x3fff;
+    or.b32 dlo, dlo, 0x80000;
+    mov.u32 dhi, 0x4010;
+    mov.b64 bd0, {dlo, dhi};
+    add.u32 dlo, dlo, 0x80;
+    mov.b64 bd1, {dlo, dhi};
+    add.u32 dlo, dlo, 0x80;
+    mov.b64 bd2, {dlo, dhi};
+    add.u32 dlo, dlo, 0x80;
+    mov.b64 bd3, {dlo, dhi};
+    add.u32 dlo, dlo, 0x80;
+    mov.b64 bd4, {dlo, dhi};
+    add.u32 dlo, dlo, 0x80;
+    mov.b64 bd5, {dlo, dhi};
+    add.u32 dlo, dlo, 0x80;
+    mov.b64 bd6, {dlo, dhi};
+    add.u32 dlo, dlo, 0x80;
+    mov.b64 bd7, {dlo, dhi};
+    mov.u32 t, 0;
+m_round:
+    and.b32 par, t, 1;
+    LWAIT(p1, par, m_w1)
+    AFTER
+    elect.sync _|lead, -1;
+    @lead tcgen05.mma.cta_group::2.kind::f16 [td], [ta], bd0, idesc, 1;
+    @lead tcgen05.mma.cta_group::2.kind::f16 [td], [ta + 0x8], bd1, idesc, 1;
+    @lead tcgen05.mma.cta_group::2.kind::f16 [td], [ta + 0x10], bd2, idesc, 1;
+    @lead tcgen05.mma.cta_group::2.kind::f16 [td], [ta + 0x18], bd3, idesc, 1;
+    @lead tcgen05.mma.cta_group::2.kind::f16 [td], [ta + 0x20], bd4, idesc, 1;
+    @lead tcgen05.mma.cta_group::2.kind::f16 [td], [ta + 0x28], bd5, idesc, 1;
+    LWAIT(p2, par, m_w2)
+    AFTER
+    elect.sync _|lead, -1;
+    @lead tcgen05.mma.cta_group::2.kind::f16 [td], [ta + 0x30], bd6, idesc, 1;
+    @lead tcgen05.mma.cta_group::2.kind::f16 [td], [ta + 0x38], bd7, idesc, 1;
+    @lead tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [done], mask;
+    add.u32 t, t, 1;
+    setp.lt.u32 more, t, nr;
+    @more bra m_round;
+    bra fin;
+
+soft:
+    mov.u32 t, 0;
+    bra s_go;
+s_round:
+    sub.u32 par, t, 1;
+    and.b32 par, par, 1;
+    WWAIT(done, par, s_w)
+s_go:
+    and.b32 x, t, 1;
+    setp.ne.u32 yodd, x, 0;
+    selp.f32 fs, 0fBF800000, 0f3F800000, yodd;
+    AVALS
+#if EARLY == 1
+    ARRIVE(rp1)
+    elect.sync _|lead, -1;
+    @lead ARRIVE(rp2)
+    SPINWAIT(s_spin)
+#endif
+    SST012
+#if EARLY == 3
+    ARRIVE(rp1)
+#endif
+    tcgen05.wait::st.sync.aligned;
+#if EARLY == 0 || EARLY == 2
+    BEFORE
+    ARRIVE(rp1)
+#endif
+    SST3
+#if EARLY == 3
+    bar.warp.sync -1;
+    elect.sync _|lead, -1;
+    @lead ARRIVE(rp2)
+#endif
+    tcgen05.wait::st.sync.aligned;
+#if EARLY == 0 || EARLY == 2
+    bar.warp.sync -1;
+    BEFORE
+    elect.sync _|lead, -1;
+    @lead ARRIVE(rp2)
+#endif
+    add.u32 t, t, 1;
+    setp.lt.u32 more, t, nr;
+    @more bra s_round;
+    sub.u32 par, nr, 1;
+    and.b32 par, par, 1;
+    WWAIT(done, par, s_wl)
+    bra fin;
+
+corr:
+    mov.u32 t, 0;
+    bra c_go;
+c_round:
+    sub.u32 par, t, 1;
+    and.b32 par, par, 1;
+    WWAIT(done, par, c_w)
+    sub.u32 rt, t, 1;
+    CHECK
+c_go:
+    and.b32 x, t, 1;
+    setp.ne.u32 yodd, x, 0;
+    selp.b32 yb, 0x4B000000, 0x4A800000, yodd;
+#if EARLY == 2
+    ARRIVE(rp1)
+    SPINWAIT(c_spin)
+#endif
+    CSTALL
+    tcgen05.wait::st.sync.aligned;
+#if EARLY != 2
+    BEFORE
+    ARRIVE(rp1)
+#endif
+    add.u32 t, t, 1;
+    setp.lt.u32 more, t, nr;
+    @more bra c_round;
+    sub.u32 par, nr, 1;
+    and.b32 par, par, 1;
+    WWAIT(done, par, c_wl)
+    sub.u32 rt, nr, 1;
+    CHECK
+    red.global.add.u32 [ra], ncell;
+    red.global.add.u32 [ra+4], nbad;
+    red.global.add.u32 [ra+8], nyb;
+
+fin:
+    CLUSTER_SYNC
+    @isM tcgen05.dealloc.cta_group::2.sync.aligned.b32 base, 256;
+    setp.eq.u32 ok, tid, 0;
+    @ok st.global.u32 [ra+12], nr;
+    @ok st.global.u32 [ra+16], sm;
+    @ok st.global.u32 [ra+20], rank;
+    ret;
+}
+#endif
+
+#if PART == 2
+#ifndef EARLYRANK
+#define EARLYRANK 0
+#endif
+#ifndef ITERS
+#define ITERS 64
+#endif
+#ifndef HOLDER
+#define HOLDER 0
+#endif
+#ifndef ITERS0
+#define ITERS0 1
+#endif
+#define UST tcgen05.st.sync.aligned.32x32b.x16.b32 [a], {w, w, w, w, w, w, w, w, w, w, w, w, w, w, w, w}; \
+    add.u32 a, a, 16; add.u32 w, w, 1;
+#define UST8 UST UST UST UST UST UST UST UST
+#define UC(r) setp.ne.b32 pb, r, w; selp.u32 x, 1, 0, pb; add.u32 nf, nf, x;
+#define ULD tcgen05.ld.sync.aligned.32x32b.x32.b32 {d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, \
+    d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30, d31}, [a]; \
+    tcgen05.wait::ld.sync.aligned; add.u32 a, a, 32; \
+    UC(d0) UC(d1) UC(d2) UC(d3) UC(d4) UC(d5) UC(d6) UC(d7) UC(d8) UC(d9) UC(d10) UC(d11) UC(d12) UC(d13) UC(d14) \
+    UC(d15) add.u32 w, w, 1; UC(d16) UC(d17) UC(d18) UC(d19) UC(d20) UC(d21) UC(d22) UC(d23) UC(d24) UC(d25) UC(d26) \
+    UC(d27) UC(d28) UC(d29) UC(d30) UC(d31) add.u32 w, w, 1; add.u32 nc, nc, 32;
+#define ULD4 ULD ULD ULD ULD
+// T987: a %globaltimer read right after a barrier times its arrival; this one follows a branch on a volatile shared load
+// of the word at gw (written, nonzero, before the first barrier), so it waits for the barrier's completion.
+#define TGATE(t, L) ld.volatile.shared.u32 gv, [gw]; setp.eq.u32 gp, gv, 0; @gp bra L; mov.u64 t, %globaltimer; L:
+#define LIVE_ADD(v) @lv red.relaxed.gpu.global.add.u32 [livep], v;
+
+#if HOLDER
+#define PPARAMS .param .u64 out, .param .u64 flag, .param .u64 live, .param .u32 hcount
+#else
+#define PPARAMS .param .u64 out, .param .u64 flag, .param .u64 live
+#endif
+.visible .entry probe(PPARAMS)
+.reqntid 160
+.maxnreg 168
+{
+    .reg .pred ok, isA, rank1, early, more, pb, w0, lead, acc0, gp, lv;
+    .reg .b32 tid, warp, rank, peer, sm, cta, b, hs, rhs, slot, base, tq, a, w, pat, r, nr, x, nf, nc, one, mb, par,
+              end, vone, idesc, dlo, dhi, gw, gv;
+    .reg .b32 d<32>;
+    .reg .b64 outp, ra, tbegin, tfirst, tlast, tissue, tret, ad, bd, x64, flagp, livep;
+#if HOLDER
+    .reg .b32 hexp, hv, hfin;
+    .reg .b64 hstartp, tp0, tp1;
+#endif
+
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    setp.eq.u32 isA, warp, 4;
+    setp.eq.u32 w0, tid, 0;
+    mov.u32 rank, %cluster_ctarank;
+    setp.eq.u32 rank1, rank, 1;
+    xor.b32 peer, rank, 1;
+    mov.u32 cta, %ctaid.x;
+    mov.u32 sm, %smid;
+    mov.u32 one, 1;
+    mov.u32 b, smem;
+    mov.u32 hs, b;
+    add.u32 slot, b, 8;
+    add.u32 mb, b, 16;
+    ld.param.u64 outp, [out];
+    cvta.to.global.u64 outp, outp;
+    ld.param.u64 flagp, [flag];
+    cvta.to.global.u64 flagp, flagp;
+    ld.param.u64 livep, [live];
+    cvta.to.global.u64 livep, livep;
+    mul.wide.u32 x64, sm, 4;
+    add.u64 livep, livep, x64;
+    add.u32 gw, b, 32;
+    setp.eq.u32 lv, tid, 128;
+#if HOLDER
+    ld.param.u32 hexp, [hcount];
+    add.u64 hstartp, flagp, 4;
+    mov.u32 hfin, 1;
+#endif
+    mov.u64 tbegin, 0;
+    mov.u64 tlast, 0;
+    mov.u64 tissue, 0;
+    mul.wide.u32 ra, cta, 64;
+    add.u64 ra, ra, outp;
+    setp.eq.u32 early, rank, EARLYRANK;
+    selp.u32 nr, ITERS0, ITERS, early;
+#if TEAR != 3
+    mov.u32 nr, ITERS;
+#endif
+    @w0 mbarrier.init.shared::cta.b64 [hs], 32;
+    @w0 mbarrier.init.shared::cta.b64 [mb], 1;
+    @w0 st.volatile.shared.u32 [gw], 0x600d;
+    fence.mbarrier_init.release.cluster;
+#if TEAR == 5 || TEAR == 6
+    // the leader's paired MMA operands: bf16 1.0 over 16 KiB from offset 1024 in both CTAs (A at 1024, B at 9216)
+    mov.u32 vone, 0x3f803f80;
+    shl.b32 a, tid, 4;
+    add.u32 a, a, b;
+    add.u32 a, a, 1024;
+    add.u32 end, b, 17408;
+fill_o:
+    st.shared.v4.b32 [a], {vone, vone, vone, vone};
+    add.u32 a, a, 2560;
+    setp.lt.u32 more, a, end;
+    @more bra fill_o;
+    fence.proxy.async.shared::cta;
+#endif
+    barrier.cluster.arrive.release.aligned;
+    barrier.cluster.wait.acquire.aligned;
+    mapa.shared::cluster.u32 rhs, hs, peer;
+    @!isA bra users;
+
+    // A: allocate (blocks while a co-resident holder keeps the columns), publish to U, then the teardown. Thread 128
+    // counts its CTA live on the SM before the alloc (the release of flag below orders it for the holders).
+    LIVE_ADD(1)
+    TGATE(tbegin, g_begin)
+    tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [slot], 512;
+    tcgen05.fence::before_thread_sync;
+    bar.sync 1, 160;
+    ld.shared.u32 base, [slot];
+    setp.eq.u32 ok, tid, 128;
+    @ok red.release.gpu.global.add.u32 [flagp], 1;
+    tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+#if HOLDER
+    // HOLDER rows: hold the pair's users until every holder has started (it counts itself on hstart, flag's next word,
+    // at entry, before polling flag), for at most 0.5 s by %globaltimer; a timeout is marked in word 5 (1 | 1 << 8).
+    @!ok bra p_held;
+    mov.u64 tp0, %globaltimer;
+p_poll:
+    ld.acquire.gpu.global.u32 hv, [hstartp];
+    setp.lt.u32 more, hv, hexp;
+    mov.u64 tp1, %globaltimer;
+    sub.u64 tp1, tp1, tp0;
+    setp.lt.and.u64 more, tp1, 500000000, more;
+    @more bra p_poll;
+    setp.lt.u32 more, hv, hexp;
+    @more mov.u32 hfin, 257;
+p_held:
+    bar.sync 4, 160;
+#endif
+#if TEAR == 1
+    bar.sync 2, 160;
+    mbarrier.arrive.shared::cluster.b64 _, [rhs], one;
+hs_wait:
+    mbarrier.try_wait.parity.shared.b64 ok, [hs], 0, 10000000;
+    @ok bra hs_done;
+    bra hs_wait;
+hs_done:
+#elif TEAR == 2
+    CLUSTER_SYNC
+#elif TEAR == 3
+    bar.sync 2, 160;
+#elif TEAR == 5 || TEAR == 6
+    bar.sync 2, 160;
+    @rank1 mbarrier.arrive.shared::cluster.b64 _, [rhs], one;
+#if TEAR == 6
+    // FA4's handshake: the follower waits on its own HS, which the leader arrives on once its MMAs have completed
+    @!rank1 bra m_hs;
+f_hs:
+    mbarrier.try_wait.parity.shared.b64 ok, [hs], 0, 10000000;
+    @!ok bra f_hs;
+    bra m_free;
+#else
+    @rank1 bra m_free;
+#endif
+    // The leader: once the follower's users are done (HS), ITERS paired MMAs over columns 0-127 of both CTAs, each
+    // committed to its own MB and waited; the follower has freed its columns meanwhile. Its last completion stands as
+    // both ranks' last access (atom.max into both rows' last).
+m_hs:
+    mbarrier.try_wait.parity.shared.b64 ok, [hs], 0, 10000000;
+    @!ok bra m_hs;
+    tcgen05.fence::after_thread_sync;
+    mov.u32 idesc, 0x10200490;
+    setp.ne.u32 acc0, one, 1;
+    add.u32 dlo, b, 1024;
+    shr.u32 dlo, dlo, 4;
+    and.b32 dlo, dlo, 0x3fff;
+    or.b32 dlo, dlo, 0x80000;
+    mov.u32 dhi, 0x4010;
+    mov.b64 ad, {dlo, dhi};
+    add.u32 dlo, dlo, 0x200;
+    mov.b64 bd, {dlo, dhi};
+    mov.u32 r, 0;
+m_round:
+    elect.sync _|lead, -1;
+    @lead tcgen05.mma.cta_group::2.kind::f16 [base], ad, bd, idesc, acc0;
+    @lead tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.b64 [mb];
+    and.b32 par, r, 1;
+m_w:
+    mbarrier.try_wait.parity.shared::cta.b64 ok, [mb], par, 10000000;
+    @!ok bra m_w;
+    add.u32 r, r, 1;
+    setp.lt.u32 more, r, ITERS;
+    @more bra m_round;
+    TGATE(tlast, g_last)
+    setp.eq.u32 ok, tid, 128;
+    @ok atom.global.max.u64 x64, [ra+40], tlast;
+    @ok atom.global.max.u64 x64, [ra+104], tlast;
+#if TEAR == 6
+    mbarrier.arrive.shared::cluster.b64 _, [rhs], one;
+#endif
+m_free:
+#endif
+    TGATE(tissue, g_issue)
+    tcgen05.dealloc.cta_group::2.sync.aligned.b32 base, 512;
+    mov.u64 tret, %globaltimer;
+#if TEAR == 4
+    bar.sync 2, 160;
+#elif TEAR == 5 || TEAR == 6
+    CLUSTER_SYNC
+#endif
+    setp.eq.u32 ok, tid, 128;
+    @ok st.global.u64 [ra+24], tbegin;
+    @ok st.global.u64 [ra+48], tissue;
+    @ok st.global.u64 [ra+56], tret;
+#if HOLDER
+    @ok st.global.u32 [ra+20], hfin;
+#else
+    @ok st.global.u32 [ra+20], one;
+#endif
+    bar.sync 3, 160;
+    LIVE_ADD(0xffffffff)
+    ret;
+
+users:
+    bar.sync 1, 160;
+#if HOLDER
+    bar.sync 4, 160;
+#endif
+    tcgen05.fence::after_thread_sync;
+    ld.shared.u32 base, [slot];
+    and.b32 x, warp, 3;
+    shl.b32 tq, x, 21;
+    add.u32 tq, tq, base;
+    shl.b32 pat, cta, 20;
+    mov.u32 nf, 0;
+    mov.u32 nc, 0;
+    mov.u32 r, 0;
+    mov.u64 tfirst, 0;
+u_round:
+    shl.b32 w, r, 6;
+    or.b32 w, w, pat;
+    mov.u32 a, tq;
+    UST8 UST8 UST8 UST8
+    tcgen05.wait::st.sync.aligned;
+    setp.eq.u32 ok, r, 0;
+    @ok mov.u64 tfirst, %globaltimer;
+    shl.b32 w, r, 6;
+    or.b32 w, w, pat;
+    mov.u32 a, tq;
+    ULD4 ULD4 ULD4 ULD4
+    add.u32 r, r, 1;
+    setp.lt.u32 more, r, nr;
+    @more bra u_round;
+    mov.u64 tlast, %globaltimer;
+    red.global.add.u32 [ra], nf;
+    red.global.add.u32 [ra+4], nc;
+    @w0 st.global.u32 [ra+8], nr;
+    @w0 st.global.u32 [ra+12], sm;
+    @w0 st.global.u32 [ra+16], rank;
+    @w0 st.global.u64 [ra+32], tfirst;
+    @w0 atom.global.max.u64 x64, [ra+40], tlast;
+#if TEAR == 2
+    CLUSTER_SYNC
+#else
+    bar.sync 2, 160;
+#endif
+#if TEAR == 5 || TEAR == 6
+    CLUSTER_SYNC
+#endif
+    bar.sync 3, 160;
+    ret;
+}
+
+#if HOLDER
+// HOLDER 1: single-CTA holders (cta_group::1, as a separate kernel must be) contending for one SM's 512 columns beside
+// the pair kernel's CTA there. Warp 0 polls flag (acquire) until every pair CTA has allocated (EXPECT, a parameter;
+// for at most 0.5 s by %globaltimer, a timeout marked in word 4), then allocates 512 columns; warps 0-3 run ITERS rounds of the pair's
+// write, wait::st, read back and foreign count with words 1 << 31 | CTA id << 20 | round << 6 | store; then dealloc.
+// Out row as the pair kernel's, word 4 (the pair's rank) being 2 for a holder, 3 for one whose poll timed out; word 5
+// is 1 | the `live` word of its SM, read (acquire.gpu) right after the alloc returned (behind a branch on a volatile load of
+// the slot the alloc wrote, which ptxas cannot hoist above it), << 8: the number of pair CTAs live there. Each holder adds 1
+// to hstart (flag's second word) at entry, before polling flag; the pair CTAs poll it (HOLDER rows).
+.visible .entry holder(.param .u64 out, .param .u64 flag, .param .u32 expect, .param .u64 live)
+.reqntid 128
+.maxnreg 168
+{
+    .reg .pred ok, more, pb, w0, isW, gp;
+    .reg .b32 tid, warp, sm, cta, b, slot, base, tq, a, w, pat, r, x, nf, nc, one, f, ex, kind, gw, gv, lw;
+    .reg .b32 d<32>;
+    .reg .b64 outp, ra, flagp, tbegin, tfirst, tlast, tissue, tret, livep, x64;
+
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    setp.eq.u32 isW, warp, 0;
+    setp.eq.u32 w0, tid, 0;
+    mov.u32 cta, %ctaid.x;
+    mov.u32 sm, %smid;
+    mov.u32 one, 1;
+    mov.u32 b, smem;
+    mov.u32 slot, b;
+    ld.param.u64 outp, [out];
+    cvta.to.global.u64 outp, outp;
+    ld.param.u64 flagp, [flag];
+    cvta.to.global.u64 flagp, flagp;
+    ld.param.u32 ex, [expect];
+    ld.param.u64 livep, [live];
+    cvta.to.global.u64 livep, livep;
+    mul.wide.u32 x64, sm, 4;
+    add.u64 livep, livep, x64;
+    add.u32 gw, b, 32;
+    mov.u32 lw, 0;
+    mul.wide.u32 ra, cta, 64;
+    add.u64 ra, ra, outp;
+    mov.u32 kind, 2;
+    @w0 st.volatile.shared.u32 [gw], 0x600d;
+    @w0 red.release.gpu.global.add.u32 [flagp+4], 1;
+    @!isW bra h_users;
+    mov.u64 tbegin, %globaltimer;
+h_poll:
+    ld.acquire.gpu.global.u32 f, [flagp];
+    setp.lt.u32 ok, f, ex;
+    mov.u64 tissue, %globaltimer;
+    sub.u64 tissue, tissue, tbegin;
+    setp.lt.and.u64 ok, tissue, 500000000, ok;
+    @ok bra h_poll;
+    setp.lt.u32 ok, f, ex;
+    selp.u32 kind, 3, 2, ok;
+    mov.u64 tbegin, %globaltimer;
+    tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+    ld.volatile.shared.u32 gv, [slot];
+    setp.eq.u32 gp, gv, 0xffffffff;
+    @gp bra g_live;
+    ld.acquire.gpu.global.u32 lw, [livep];
+g_live:
+    tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+    tcgen05.fence::before_thread_sync;
+    @w0 st.global.u64 [ra+24], tbegin;
+    @w0 st.global.u32 [ra+16], kind;
+h_users:
+    bar.sync 1, 128;
+    tcgen05.fence::after_thread_sync;
+    ld.shared.u32 base, [slot];
+    and.b32 x, warp, 3;
+    shl.b32 tq, x, 21;
+    add.u32 tq, tq, base;
+    shl.b32 pat, cta, 20;
+    or.b32 pat, pat, 0x80000000;
+    mov.u32 nf, 0;
+    mov.u32 nc, 0;
+    mov.u32 r, 0;
+    mov.u64 tfirst, 0;
+h_round:
+    shl.b32 w, r, 6;
+    or.b32 w, w, pat;
+    mov.u32 a, tq;
+    UST8 UST8 UST8 UST8
+    tcgen05.wait::st.sync.aligned;
+    setp.eq.u32 ok, r, 0;
+    @ok mov.u64 tfirst, %globaltimer;
+    shl.b32 w, r, 6;
+    or.b32 w, w, pat;
+    mov.u32 a, tq;
+    ULD4 ULD4 ULD4 ULD4
+    add.u32 r, r, 1;
+    setp.lt.u32 more, r, ITERS;
+    @more bra h_round;
+    mov.u64 tlast, %globaltimer;
+    red.global.add.u32 [ra], nf;
+    red.global.add.u32 [ra+4], nc;
+    @w0 st.global.u32 [ra+8], r;
+    @w0 st.global.u32 [ra+12], sm;
+    @w0 st.global.u64 [ra+32], tfirst;
+    @w0 st.global.u64 [ra+40], tlast;
+    tcgen05.fence::before_thread_sync;
+    bar.sync 2, 128;
+    @!isW bra h_done;
+    tcgen05.fence::after_thread_sync;
+    TGATE(tissue, g_hissue)
+    tcgen05.dealloc.cta_group::1.sync.aligned.b32 base, 512;
+    mov.u64 tret, %globaltimer;
+    shl.b32 lw, lw, 8;
+    or.b32 lw, lw, 1;
+    @w0 st.global.u64 [ra+48], tissue;
+    @w0 st.global.u64 [ra+56], tret;
+    @w0 st.global.u32 [ra+20], lw;
+h_done:
+    ret;
+}
+#endif
+#endif
+
+#if PART == 3
+#define REGION 16384
+#ifndef CHAIN
+#define CHAIN 32
+#endif
+#define IDESC 0x10200490
+#if REFILL == 3
+#define EWAIT(a, par, L) L: mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 ok, [a], par, 10000000; @ok bra L##_x; \
+    bra L; L##_x:
+#else
+#define EWAIT(a, par, L) L: mbarrier.try_wait.parity.shared.b64 ok, [a], par, 10000000; @ok bra L##_x; bra L; L##_x:
+#endif
+#define AWAIT(a, par, L) L: mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 ok, [a], par, 10000000; @!ok bra L; \
+    bar.warp.sync -1; tcgen05.fence::after_thread_sync;
+#define CELL(r) setp.ne.b32 pb, r, expb; selp.u32 v, 1, 0, pb; add.u32 nbad, nbad, v; \
+    and.pred pf, pb, nof; @pf mov.b32 fv, r; not.pred pnb, pb; and.pred nof, nof, pnb;
+#define CELLS CELL(d0) CELL(d1) CELL(d2) CELL(d3) CELL(d4) CELL(d5) CELL(d6) CELL(d7) CELL(d8) CELL(d9) CELL(d10) \
+    CELL(d11) CELL(d12) CELL(d13) CELL(d14) CELL(d15) CELL(d16) CELL(d17) CELL(d18) CELL(d19) CELL(d20) CELL(d21) \
+    CELL(d22) CELL(d23) CELL(d24) CELL(d25) CELL(d26) CELL(d27) CELL(d28) CELL(d29) CELL(d30) CELL(d31)
+#define CHUNK(off, ctag) add.u32 a, td, off; tcgen05.ld.sync.aligned.32x32b.x32.b32 {d0, d1, d2, d3, d4, d5, d6, d7, \
+    d8, d9, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30, \
+    d31}, [a]; tcgen05.wait::ld.sync.aligned; mov.u32 b0, nbad; setp.eq.u32 nof, one, 1; mov.b32 fv, d0; CELLS \
+    add.u32 ncell, ncell, 32; sub.u32 b0, nbad, b0; \
+    setp.ne.u32 anyb, b0, 0; @anyb atom.global.add.u32 li, [lc], 1; @anyb setp.lt.u32 anyb, li, LOGN; \
+    mad.lo.u32 x, cta, LOGN, li; mul.wide.u32 la, x, 16; add.u64 la, la, logp; or.b32 tag, ltag, ctag; \
+    @anyb st.global.v4.b32 [la], {t, tag, b0, fv};
+
+.visible .entry probe(.param .u64 out, .param .u64 log, .param .u64 src, .param .u32 trials)
+.reqntid 256
+{
+    .reg .pred ok, isI, isL, isK, rank1, lead, more, pb, anyb, nof, pf, pnb, acc0, acc1;
+    .reg .b16 mask;
+    .reg .b32 tid, warp, laneid, q, l, rank, sm, cta, b, empty, full, go, ready, rready, rgo0, rgo1, slot, base, td, t,
+              nt, par, one, x, v, a, end, vone, expb, nbad, ncell, b0, li, tag, ltag, idesc, dlo, dhi, k, fv;
+    .reg .b32 d<32>;
+    .reg .b64 outp, logp, srcp, gsrc, ra, lc, la, ad, bd, st64;
+    .reg .f32 fx, fc;
+
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    and.b32 laneid, tid, 31;
+    and.b32 q, warp, 3;
+    shl.b32 l, q, 5;
+    add.u32 l, l, laneid;
+    mov.u32 rank, %cluster_ctarank;
+    setp.eq.u32 rank1, rank, 1;
+    mov.u32 cta, %ctaid.x;
+    mov.u32 sm, %smid;
+    mov.u32 one, 1;
+    setp.ne.u32 acc0, one, 1;
+    setp.eq.u32 acc1, one, 1;
+    setp.eq.u32 isI, warp, 0;
+    setp.eq.u32 isL, warp, 1;
+    setp.ge.u32 isK, warp, 4;
+    mov.u32 b, smem;
+    add.u32 empty, b, REGION;
+    add.u32 full, empty, 8;
+    add.u32 go, empty, 16;
+    add.u32 ready, empty, 24;
+    add.u32 slot, empty, 32;
+    ld.param.u64 outp, [out];
+    cvta.to.global.u64 outp, outp;
+    ld.param.u64 logp, [log];
+    cvta.to.global.u64 logp, logp;
+    ld.param.u64 srcp, [src];
+    cvta.to.global.u64 srcp, srcp;
+    ld.param.u32 nt, [trials];
+    mul.wide.u32 ra, cta, 64;
+    add.u64 ra, ra, outp;
+    add.u64 lc, ra, 20;
+    shl.b32 ltag, rank, 8;
+    or.b32 ltag, ltag, l;
+
+    setp.eq.u32 ok, tid, 0;
+    @ok mbarrier.init.shared::cta.b64 [empty], 1;
+    @ok mbarrier.init.shared::cta.b64 [full], 1;
+    @ok mbarrier.init.shared::cta.b64 [go], 1;
+    @ok mbarrier.init.shared::cta.b64 [ready], 10;
+    fence.mbarrier_init.release.cluster;
+    // Trial 0's operands: bf16 1.0 over the region in both CTAs, then the proxy fence.
+    mov.u32 vone, 0x3f803f80;
+    shl.b32 a, tid, 4;
+    add.u32 a, a, b;
+    add.u32 end, b, REGION;
+fill_r:
+    st.shared.v4.b32 [a], {vone, vone, vone, vone};
+    add.u32 a, a, 4096;
+    setp.lt.u32 more, a, end;
+    @more bra fill_r;
+    fence.proxy.async.shared::cta;
+    @isI tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [slot], 128;
+    @isI tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+    CLUSTER_SYNC
+    ld.shared.u32 base, [slot];
+    shl.b32 td, q, 21;
+    add.u32 td, td, base;
+    mapa.shared::cluster.u32 rready, ready, 0;
+    mapa.shared::cluster.u32 rgo0, go, 0;
+    mapa.shared::cluster.u32 rgo1, go, 1;
+    mov.u32 ncell, 0;
+    mov.u32 nbad, 0;
+    @isL bra loader;
+    @isK bra checker;
+    @!isI bra fin;
+    @rank1 bra fin;
+
+    // The leader (rank 0, warp 0).
+    mov.u32 idesc, IDESC;
+    mov.b16 mask, 3;
+    shr.u32 dlo, b, 4;
+    and.b32 dlo, dlo, 0x3fff;
+    or.b32 dlo, dlo, 0x80000;
+    mov.u32 dhi, 0x4010;
+    mov.b64 ad, {dlo, dhi};
+    add.u32 dlo, dlo, 0x200;
+    mov.b64 bd, {dlo, dhi};
+    mov.u32 t, 0;
+i_trial:
+    and.b32 par, t, 1;
+    AWAIT(ready, par, i_w)
+    elect.sync _|lead, -1;
+    @lead tcgen05.mma.cta_group::2.kind::f16 [base], ad, bd, idesc, acc0;
+    mov.u32 k, 1;
+i_chain:
+    @lead tcgen05.mma.cta_group::2.kind::f16 [base], ad, bd, idesc, acc1;
+    add.u32 k, k, 1;
+    setp.lt.u32 more, k, CHAIN;
+    @more bra i_chain;
+    @lead tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [empty], mask;
+#if REFILL == 2
+    @lead mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [rgo0], one;
+    @lead mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [rgo1], one;
+#endif
+    add.u32 t, t, 1;
+    setp.lt.u32 more, t, nt;
+    @more bra i_trial;
+    bra fin;
+
+loader:
+    elect.sync _|lead, -1;
+    @lead mbarrier.arrive.release.cluster.shared::cluster.b64 _, [rready], one;
+    mov.u32 t, 0;
+l_trial:
+    and.b32 par, t, 1;
+#if REFILL == 2
+    EWAIT(go, par, l_w)
+#else
+    EWAIT(empty, par, l_w)
+#endif
+#if REFILL
+    elect.sync _|lead, -1;
+    add.u32 x, t, 1;
+    and.b32 x, x, 1;
+    mul.wide.u32 gsrc, x, REGION;
+    add.u64 gsrc, gsrc, srcp;
+    @lead mbarrier.arrive.expect_tx.shared::cta.b64 st64, [full], REGION;
+    @lead cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [b], [gsrc], REGION, [full];
+l_f:
+    mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 ok, [full], par, 10000000;
+    @!ok bra l_f;
+#endif
+    bar.warp.sync -1;
+    elect.sync _|lead, -1;
+    @lead mbarrier.arrive.release.cluster.shared::cluster.b64 _, [rready], one;
+    add.u32 t, t, 1;
+    setp.lt.u32 more, t, nt;
+    @more bra l_trial;
+    bra fin;
+
+checker:
+    elect.sync _|lead, -1;
+    @lead mbarrier.arrive.release.cluster.shared::cluster.b64 _, [rready], one;
+    mov.u32 t, 0;
+k_trial:
+    and.b32 par, t, 1;
+    AWAIT(empty, par, k_w)
+    // v_t^2 * 16 * CHAIN: v_t = 2.0 in odd trials when the loader refills, else 1.0
+#if REFILL
+    and.b32 x, t, 1;
+    setp.ne.u32 ok, x, 0;
+    selp.f32 fx, 0f42800000, 0f41800000, ok;
+#else
+    mov.f32 fx, 0f41800000;
+#endif
+    mov.u32 x, CHAIN;
+    cvt.rn.f32.u32 fc, x;
+    mul.f32 fx, fx, fc;
+    mov.b32 expb, fx;
+    CHUNK(0, 0) CHUNK(32, 0x10000) CHUNK(64, 0x20000) CHUNK(96, 0x30000)
+    tcgen05.fence::before_thread_sync;
+    elect.sync _|lead, -1;
+    @lead mbarrier.arrive.release.cluster.shared::cluster.b64 _, [rready], one;
+    add.u32 t, t, 1;
+    setp.lt.u32 more, t, nt;
+    @more bra k_trial;
+    red.global.add.u32 [ra], ncell;
+    red.global.add.u32 [ra+4], nbad;
+
+fin:
+    CLUSTER_SYNC
+    @isI tcgen05.dealloc.cta_group::2.sync.aligned.b32 base, 128;
+    setp.eq.u32 ok, tid, 0;
+    @ok st.global.u32 [ra+8], nt;
+    @ok st.global.u32 [ra+12], sm;
+    @ok st.global.u32 [ra+16], rank;
+    ret;
+}
+#endif

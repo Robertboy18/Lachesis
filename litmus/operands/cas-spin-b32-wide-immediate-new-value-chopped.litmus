@@ -1,0 +1,12 @@
+name A compare-and-swap loop atom.cas.b32 [x], 0, 0x100000001 on [x] = 0: the new value is chopped to 32-bit 1 (S:2407-2412; ptxas: R5 = 1), so the loop's one swap leaves x = 1
+records PTX S:2407-2412, S:27537-27543
+status PTX; ptxas 13.3 sm_100a exit=0 (HFMA2 R5, -RZ, RZ, 0, 5.96e-08, i.e. R5 = 1; ATOMG.E.CAS.STRONG.GPU PT, R5, [R2], R4, R5 with R4 = RZ)
+note Operand c of atom.cas.b32 has type .b32; the 64-bit constant is converted to 32 bits at its use (S:2410-2412), as ptxas does. The loop leaves on reading 0, which its first attempt does, writing 1. Taken from the witness cas-spin-b32-wide-immediate-untruncated-write, whose T1016 (a tcgen05 dealloc record) is dropped as miscited.
+expect allowed
+decl .global .u32 x = 0;
+thread 0 0
+  LP:
+  atom.global.cas.b32 %r1, [x], 0, 0x100000001;
+  setp.ne.u32 %p1, %r1, 0;
+  @%p1 bra LP;
+final x = 1

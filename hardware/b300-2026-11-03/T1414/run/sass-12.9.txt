@@ -1,0 +1,84 @@
+
+== query-copy-hold/q1x_bare_relaxed.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1x_store_relaxed.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1x_store_acq_cluster.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1x_store_acq_cluster_lane.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1_relay_relaxed.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1_relay_first.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1_relay_acq_cta.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1_timed_relaxed.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1_timed_acq_cta.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1_timed_gated.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1_timed_bare_gated.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+
+== query-copy-hold/q1_timed_bare_acq_cta.flood1 target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0

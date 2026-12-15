@@ -1,0 +1,27 @@
+=== 12.9 Build cuda_12.9.r12.9/compiler.36037853_0 ===
+--- ./alloc_store_dpa.12.9.bin 0 0 100000 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 0 (REAL paired-alloc hand-over) spin 0: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 1561 min 614 max 5070552
+VERDICT mode 0 spin 0 no-stale
+rc=0
+--- ./alloc_store_dpa.12.9.bin 1 0 100000 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 0: trials 100000  stale 99995 (99.9950%)  fresh 5  | odd-load dclk mean 210 min 113 max 4628535
+VERDICT mode 1 spin 0 STALE-SEEN
+rc=0
+--- ./alloc_store_dpa.12.9.bin 1 256 100000 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 256: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 889 min 385 max 4729706
+VERDICT mode 1 spin 256 no-stale
+rc=0
+--- ./alloc_store_dpa.12.9.bin 1 512 100000 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 512: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 1333 min 623 max 4659135
+VERDICT mode 1 spin 512 no-stale
+rc=0
+--- ./alloc_store_dpa.12.9.bin 1 1024 100000 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 1024: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 2302 min 1133 max 4554639
+VERDICT mode 1 spin 1024 no-stale
+rc=0
+=== done 12.9 ===

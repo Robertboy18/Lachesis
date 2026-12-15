@@ -1,0 +1,18 @@
+name neg.s16 of 0x8000 read by cvt.s32.s16 gives 0x00008000, the 32-bit negation, where a narrow 16-bit meaning gives 0xffff8000
+records T1478 (<hw-outputs>/t1478/run-r2.tar.zst: r2/<toolchain>/res/chain102.out row 14; hardware/b300-2026-12-09/T1478/README.md, finding 5); T923 (neg.s16 into setp.gt.s16); hardware/index/numerics-integers.md:6
+status HW+ (as compiled by ptxas 12.9.86 and 13.0-13.2) · B; ptxas 13.3.73 and the driver JIT 620.70.10 gave 0xffff8000
+note PTX leaves 16-bit computation machine-specific: on a 32-bit data path 16-bit registers are 32-bit registers and the promoted computation's high bits can become visible (S:9309-9328). Under ptxas 12.9 and 13.0-13.2 the negation is a 32-bit negation of the sign-extended container (0xffff8000 to 0x00008000) and cvt.s32.s16 is dropped (SASS: PRMT 0x9910 sign-extends a, IADD3 negates it, and the negation is stored as the 32-bit result with no second PRMT 0x9910, which 13.3 adds), so %r8 = 0x00008000; the 16-bit store of %rs8 is 0x8000 in every build. 13.3 and the JIT re-narrow (0xffff8000). This is T923's promoted result reaching a conversion, a consumer beyond T923's eleven. PTX's remedy for portable code is "explicit conversions to 16-bit values" (S:9321-9323); cvt.s32.s16 converts from one, so the text does not make it a narrowing point, and the outcome is read as T923's (a machine outcome, not a compiler bug).
+note Decided by D-NEG (`AluOp.unspec`): the model leaves neg.s16 of -32768 without a value, so the program is undefined and every outcome admitted, %r8 = 0x00008000 included, where a 16-bit result admits only 0xffff8000. Absent from the central kernels (no neg.s16 or cvt.s32.s16 in the 22 kernels).
+note Simplification: the record loaded a from global memory, one thread per row; here a mov puts it in a register.
+expect allowed
+local .reg .b16 %rs<16>;
+decl .global .u16 h;
+decl .global .u32 w;
+thread 0 0
+  mov.u16 %rs1, 0x8000;
+  neg.s16 %rs8, %rs1;
+  cvt.s32.s16 %r8, %rs8;
+  st.global.u16 [h], %rs8;
+  st.global.u32 [w], %r8;
+final h:2 = 0x8000
+final w = 0x8000

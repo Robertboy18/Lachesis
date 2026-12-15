@@ -1,0 +1,4 @@
+13.3 elect-loop exit=0 seconds=39
+12.9 elect-loop exit=0 seconds=41
+jit elect-loop exit=0 seconds=38
+done

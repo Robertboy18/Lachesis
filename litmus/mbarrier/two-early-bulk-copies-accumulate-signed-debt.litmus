@@ -1,0 +1,39 @@
+name Two 16-byte bulk copies landing on a count-1 barrier before any expect_tx debit -32 bytes: one expect_tx 16 leaves phase 0 open and a second expect_tx 16 completes it
+records T926 (N = 2); hardware/index/mbarrier.md:12
+status HW+ · B H (witnessed in ~85% of N=2 trials at 512 cycles and 100% of 37,888 trials per build at 4,096 cycles on B and all 33,792 on H)
+note Single thread initializes bar to count 1, issues two 16-byte cp.async.bulk copies onto bar, gives the runner three private global stores to let both copies complete before the arrive (as in T897's litmus), makes the one arrive, checks phase 0 (out0 = 2 false), supplies one expect_tx 16 and checks phase 0 again (out1 = 2 still false, proving both early signals accumulated to -32), then supplies the second expect_tx 16, waits on phase 0, and checks phase 1 (out2 = 2 false).
+note Simplification: the three one-shot queries take the default (acquire) spelling where T926 has test_wait.parity.relaxed.cta (test.cu:11): a single query outside a retry loop orders nothing (December 7 rule), so the spelling changes no order the model draws, and the outcome is the queries' answers alone.
+expect allowed
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 pad;
+decl .global .u32 out0;
+decl .global .u32 out1;
+decl .global .u32 out2;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 dst0[16];
+local .shared .align 16 .b8 dst1[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst0], [src], 16, [bar];
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst1], [src], 16, [bar];
+  st.global.u32 [pad], 1;
+  st.global.u32 [pad], 2;
+  st.global.u32 [pad], 3;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  LW:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p3, [bar], 0;
+  @!%p3 bra LW;
+  mbarrier.test_wait.parity.shared::cta.b64 %p4, [bar], 1;
+  selp.u32 %r1, 1, 2, %p1;
+  selp.u32 %r2, 1, 2, %p2;
+  selp.u32 %r4, 1, 2, %p4;
+  st.global.u32 [out0], %r1;
+  st.global.u32 [out1], %r2;
+  st.global.u32 [out2], %r4;
+final out0 = 2
+final out1 = 2
+final out2 = 2

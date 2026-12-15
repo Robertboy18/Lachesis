@@ -1,0 +1,16 @@
+name Two strong u32 global stores (elements 0 and 1) read by another SM's v2.u32 load: element 1 new, element 0 old (T1122 mode 5, the control)
+records T1122; hardware/index/atomicity.md:5; F-memory-atomicity-2 DSS3491
+status HW+ · B: torn 6,463,797,055-9,108,031,370 times per build with one slot per line, 0 with 32 adjacent slots (T1122 mode 5, ptxas 12.9 and 13.0-13.3). PTX: two stores to two locations and a vector load's per-element reads are not ordered
+note  The record's writer stores a changing value v in every element and readers in other CTAs poll; here one store of 1 over zeros and one read. The load's word is its bytes little-endian.
+expect allowed
+grid 2
+decl .global .align 16 .u32 x[4];
+thread 0 0
+  mov.u32 %r1, 1;
+  mov.u64 %rd1, 0x100000001;
+  st.relaxed.gpu.global.u32 [x], %r1;
+  st.relaxed.gpu.global.u32 [x+4], %r1;
+thread 1 0
+  ld.relaxed.gpu.global.v2.u32 {%r2, %r3}, [x];
+reads 1 0x100000000
+values 0 1 0x100000000 0x100000001

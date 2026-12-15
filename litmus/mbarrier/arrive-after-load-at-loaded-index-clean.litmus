@@ -1,0 +1,30 @@
+name A thread loads an index, loads the array at it and arrives on an mbarrier the other warp polls: clean, the load returns a[1]
+records PTX S:6873-6876 (a variable's initial value), S:29882-29891 (a try_wait's completion)
+status PTX
+note Every run reads idx = 1 and a[1] = 6: a run that reads another index, whose load may name no declared bytes, is no run of the program, so no thread stops early and the poll ends.
+expect allowed
+program clean
+block 64
+decl .global .u32 idx = 1;
+decl .global .u32 a[4] = {5, 6, 7, 8};
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  SYNC0:
+  bar.sync 0;
+  mov.u32 %r31, %tid.x;
+  setp.ge.u32 %p15, %r31, 32;
+  @%p15 bra AFTER1;
+  mov.u64 %rd1, a;
+  ld.global.u32 %r0, [idx];
+  mul.wide.u32 %rd0, %r0, 4;
+  add.u64 %rd2, %rd1, %rd0;
+  ld.global.u32 %r1, [%rd2];
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+thread 0 32
+  bra SYNC0;
+  AFTER1:
+  W:
+  mbarrier.try_wait.parity.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra W;
+reads 0 1 6

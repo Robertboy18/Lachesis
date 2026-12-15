@@ -1,0 +1,27 @@
+name A one-shot relaxed test_wait answers true for another thread's release arrive, and the thread's next independent ld.shared reads the value from before the releaser's store
+records T179, T180, T193, T313, T336, T443b (unfenced rows); hardware/index/queries.md:6, hardware/index/query-loads.md:3, :5; ledger ra3, ra6
+status HW+ · B H
+note A relaxed query gives no ordering (S:29946–29947). One warp, so the CTA barrier is barrier.sync 0; the releaser's store and arrive are a weak st.shared and a default (.release.cta) arrive. Two stores to a private word in the reader stand for the record's delay: the runner answers a one-shot query by its round-robin schedule, and without them it explores only the false answer.
+note The listed records' unfenced rows run the reader and the releaser in different warps with clock-spin delays; here they are two lanes of one warp, and queries.md:6 counts relaxed and .acquire.cta queries as one code (the acquiring rows' stale loads being a compiler bug, 7062442), so this relaxed file rests on the relaxed rows among them.
+expect allowed
+block 2
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 pad;
+local .shared .align 4 .u32 data;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [data], 0;
+  barrier.sync 0;
+  st.shared.u32 [data], 1;
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+thread 0 1
+  barrier.sync 0;
+  st.shared.u32 [pad], 0;
+  st.shared.u32 [pad], 0;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  ld.shared.u32 %r1, [data];
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+reads 1 0
+final out = 1

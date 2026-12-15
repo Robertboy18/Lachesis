@@ -1,0 +1,130 @@
+Sun Dec  6 10:06:43 PM EST 2026
+TRIEDIT1 edited harness T236/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 34227 MiB, 0 %, 615.71.10
+== T236/test
+SANITY OK
+device SMs=148 clusters=74 iters/launch=2000 launches/arm=20 loads/instance=8 dynSmem=122880 delay<=2048 cycles
+  arm 0 launch 0: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 1: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 2: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 3: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 4: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 5: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 6: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 7: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 8: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 9: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 10: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 11: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 12: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 13: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 14: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 15: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 16: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 17: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 18: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 19: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+
+ARRIVE (positive control, T129c): 8 ld.relaxed.gpu; mbarrier.arrive.relaxed.cluster on peer barrier
+  instances valid: 2960000  invalid: 0  clusters with both CTAs on one SM: 0
+  issuer loads returning the observer's later store: 23676590 of 23680000 words; instances with any: 2959604
+  arm 1 launch 0: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 1: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 2: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 3: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 4: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 5: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 6: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 7: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 8: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 9: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 10: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 11: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 12: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 13: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 14: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 15: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 16: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 17: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 18: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 19: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+
+ARRIVE_REL (negative control, PTX orders): 8 ld.relaxed.gpu; mbarrier.arrive.release.cluster on peer barrier
+  instances valid: 2960000  invalid: 0  clusters with both CTAs on one SM: 0
+  issuer loads returning the observer's later store: 0 of 23680000 words; instances with any: 0
+  arm 2 launch 0: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 1: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 2: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 3: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 4: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 5: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 6: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 7: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 8: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 9: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 10: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 11: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 12: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 13: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 14: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 15: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 16: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 17: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 18: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 19: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+
+ARRIVE_DLY (latency control): 8 ld.relaxed.gpu; 1024-cycle spin; mbarrier.arrive.relaxed.cluster on peer barrier
+  instances valid: 2960000  invalid: 0  clusters with both CTAs on one SM: 0
+  issuer loads returning the observer's later store: 4397067 of 23680000 words; instances with any: 2243166
+  arm 3 launch 0: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 1: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 2: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 3: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 4: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 5: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 6: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 7: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 8: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 9: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 10: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 11: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 12: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 13: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 14: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 15: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 16: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 17: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 18: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 19: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+
+COMMIT (question): 8 ld.relaxed.gpu; tcgen05.commit.cta_group::1 arrive::one on peer barrier (mapa address)
+  instances valid: 2960000  invalid: 0  clusters with both CTAs on one SM: 0
+  issuer loads returning the observer's later store: 15912830 of 23680000 words; instances with any: 2960000
+  arm 4 launch 0: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 1: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 2: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 3: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 4: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 5: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 6: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 27; by observer wait timeout: 20; earliest failing iteration 1045
+  arm 4 launch 7: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 8: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 9: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 10: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 11: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 12: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 13: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 14: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 15: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 16: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 17: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 18: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 4 launch 19: bad 37305; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+
+COMMIT_MC (question, c70 form): 8 ld.relaxed.gpu; tcgen05.commit.cta_group::1 multicast::cluster, mask 0b10
+  instances valid: 2922695  invalid: 37305  clusters with both CTAs on one SM: 0
+  issuer loads returning the observer's later store: 15731354 of 23381560 words; instances with any: 2921776
+rc=0
+SANITY OK
+Sun Dec  6 10:06:51 PM EST 2026
+6, 34227 MiB, 17 %

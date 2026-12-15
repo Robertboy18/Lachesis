@@ -1,0 +1,36 @@
+name As async/copy-kernel, but without the wait: both threads load slot while the bulk copy may still be writing it, a data race
+records PTX's text; twin of async/copy-kernel; T1505 (this program alone on a B300 GPU: `dst` and `dst+4` read the poison `0xDEADBEEF` in 2,000 of 2,000 launches: HW+)
+status PTX
+note The change: the try_wait.parity retry loop (its try_wait line and the @!%p2 bra back) is deleted, its label kept. No thread then observes the copy's completion, so nothing orders the copy's writes to slot before the loads, made through another proxy: conflicting and unrelated in causality order, a data race (S:7116-7119, S:20841-20845: the completion mechanism "must be used to wait for the completion"). The fault it must show: race.
+note Everything else as in async/copy-kernel (the kernel, its simplifications and its launch).
+expect bad
+block 2
+decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
+decl .global .align 4 .u32 dst[2];
+local .shared .align 8 .b64 flag;
+local .shared .align 16 .b8 slot[16];
+thread 0 0
+  ENTRY:
+  mov.u64 %rd1, src;
+  mov.u64 %rd2, dst;
+  mov.u32 %r0, %tid.x;
+  setp.ne.u32 %p1, %r0, 0;
+  @!%p1 mbarrier.init.shared::cta.b64 [flag], 1;
+  bar.sync 0;
+  @%p1 bra WAIT;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd3, [flag], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [slot], [%rd1], 16, [flag];
+  WAIT:
+  and.b32 %r1, %r0, 3;
+  shl.b32 %r2, %r1, 2;
+  mov.u32 %r3, slot;
+  add.u32 %r4, %r3, %r2;
+  ld.shared.u32 %r5, [%r4];
+  mul.wide.u32 %rd4, %r0, 4;
+  add.s64 %rd5, %rd2, %rd4;
+  st.global.u32 [%rd5], %r5;
+  ret;
+thread 0 1
+  bra ENTRY;
+final dst = 1
+final dst+4 = 2

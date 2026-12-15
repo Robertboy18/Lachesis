@@ -1,0 +1,58 @@
+name Two back-to-back tcgen05.cp.cta_group::1.128x256b into the same Tensor Memory columns before a single tcgen05.commit race
+records T094; hardware/index/tcgen05.md:23 (two copies in flight, T094 saw none; PTX S:41163-41189 lists no cp -> cp pipelined pair)
+status HW0 uncal. · B (0 older reads across runs, the detector firing nothing; PTX leaves the two copies unpipelined)
+note One thread allocates 32 Tensor Memory columns, initializes two 128-byte shared tiles (0x11111111 and 0x22222222) and fences them to the async proxy, issues two tcgen05.cp.cta_group::1.128x256b instructions writing columns 0-7 at [%r0] before one tcgen05.commit, waits on bar, runs tcgen05.fence::after_thread_sync, loads column 0 and deallocates.
+note Bad (PTX): the pipelined tcgen05 pair list (S:41163-41189) contains no tcgen05.cp -> tcgen05.cp entry, so the two asynchronous copies conflict on the same Tensor Memory cells without causality order (S:7116-7119).
+note Simplification: one launched lane in warp 0 (lanes 1-31 unlisted, so not launched) and zero-stride 128-byte descriptors in place of 4 KiB tiles (S:39875-39968); one trial instead of the record's loop.
+expect bad
+program bad
+block 1
+decl .global .u32 out;
+local .shared .align 1024 .b8 tile1[128];
+local .shared .align 128 .b8 tile2[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0x11111111;
+  st.shared.v4.u32 [tile1], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [tile1+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [tile1+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [tile1+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [tile1+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [tile1+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [tile1+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [tile1+112], {%r10, %r10, %r10, %r10};
+  mov.u32 %r11, 0x22222222;
+  st.shared.v4.u32 [tile2], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [tile2+16], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [tile2+32], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [tile2+48], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [tile2+64], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [tile2+80], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [tile2+96], {%r11, %r11, %r11, %r11};
+  st.shared.v4.u32 [tile2+112], {%r11, %r11, %r11, %r11};
+  fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r2, tile1;
+  shr.u32 %r2, %r2, 4;
+  cvt.u64.u32 %rd1, %r2;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.u32 %r3, tile2;
+  shr.u32 %r3, %r3, 4;
+  cvt.u64.u32 %rd2, %r3;
+  or.b64 %rd2, %rd2, 0x400000000000;
+  tcgen05.cp.cta_group::1.128x256b [%r0], %rd1;
+  tcgen05.cp.cta_group::1.128x256b [%r0], %rd2;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+final out = 0x11111111

@@ -1,0 +1,642 @@
+import Tools.Runner
+
+/-!
+# EVT: register computations decided on programs
+
+Each rule of the register computations (`AluOp`, `AluOp.unspec`, `Instr.havoc`, `Instr.unpack`, and the front end's
+`Compute.lean` forms, `mov` and `cvta` among them) on small one-thread programs, decided through the
+checker (`Runner.summary`: the program's faults and whether `final x = v` is admitted; where a value is open, `mark`:
+the runner's mark and verdict). The programs separate the rule from plausible wrong readings.
+
+* **`.pred` is the 1-bit type** (S:16162–16321): `not.pred` of true is false (`not_pred`: a 32-bit `not` would leave it
+  nonzero); `and.pred`, `or.pred` (`and_or_pred`).
+* **`not`, `neg`** (S:16282–16321, S:10002–10064): `not_b32`, `neg_s32`; `neg.s16` of −32768 undefined (D-NEG,
+  S:9309–9328: `neg_s16`, against −32767 and `neg.s32` of −2^31, both defined).
+* **`div`, `rem`** (S:9886–9964): unsigned on the type's bits (`div_u32`, `div_u32_high`: `0xFFFFFFF9 / 2` read
+  unsigned); a signed quotient rounded toward zero (`div_s32_exact`; `div_s32_neg`: `-7 / 2` is -3, not -4 and not
+  undefined; `div_s32_nn`: `-7 / -2` is 3, not the Euclidean 4); `rem_u32`, `rem_s32_exact`, `rem_s32_nn` (`-7 % -2` is
+  -1 under both roundings, not the Euclidean 1); a signed remainder the truncated quotient's (D-REM: `rem_s32_neg`,
+  `-7 % 2` is -1, not the floored 1 and not undefined; `rem_s32_pos_neg`, `7 % -2` is 1, not the floored -1); a zero
+  divisor's quotient or remainder any value of the width, PTX's "unspecified, machine-specific value" (`div_zero`,
+  `rem_zero`: all ones and another value both admitted, not undefined; signed too, `div_rem_zero_s32`, where Lean's
+  `tdiv x 0 = 0` and `tmod x 0 = x` would exclude all ones; over `Valid`, `div_zero_any`, `rem_zero_s16_any` at 16 bits,
+  not 32, and `div_nonzero_one`); the checker tries only the written values for it, so a race through it is undecided, not clean
+  (`div_zero_race`).
+* **`mad.wide`** (S:9615–9673): the whole product plus a 64-bit addend (`mad_wide_u32`: its high word; `.lo` would give
+  a 32-bit result).
+* **`bfe`, `bfi`, `brev`, `bfind`** (S:10333–10601): `bfe_u32`, `bfe_s32` (the field's sign bit fills),
+  `bfe_s32_past_msb` (a field past bit 31 fills with bit 31), `bfe_s32_len0` (a zero-length field is 0, not the sign of
+  bit `pos - 1`); `bfi_b32` (at `pos`, not at bit 0). D-BITFIELD's open 64-bit cases (`bitfield64_open`) keep the
+  exact in-range result (`bitfield64_in_range`) and the 32-bit mask (`bitfield32_mask`). `brev_b32`; `bfind_u32`,
+  `bfind_shiftamt`, `bfind_zero`, `bfind_shiftamt_zero` (no bit set is `0xFFFFFFFF` with `.shiftamt` too, not 32),
+  `bfind_s32_neg` (a negative value complemented first).
+* **`popc`, `clz`** (S:10251–10332): `popc_b32`, `popc_b64` (the high word counts), `clz_b32` (0 gives the width, not
+  `bfind`'s all ones), `clz_b64`. A type the operation's table does not give is ill formed,
+  not read (`bit_types`: `clz.b16`, `popc.u32`, `bfind.b32`, which `ptxas` rejects, against `clz.b32`,
+  `bfind.u32`).
+* **`shf`, `prmt`** (S:16606–16631, S:17407–17440): `shf_l_wrap` (the high word's bits enter; the amount mod 32),
+  `shf_l_clamp` (at most 32), `shf_r_wrap`, `shf_r_clamp` (at most 32, not past it); `prmt_generic` (bytes picked low
+  to high, a sign replicated). `prmt` with a mode is not covered.
+* **`lop3`** (S:16359–16603): `lop3_table` (the table applied to `0xF0, 0xCC, 0xAA` gives itself: `0xF0` selects `a`,
+  not `c`).
+* **Pack and unpack** (S:17082–17166): `pack_unpack` (`a.x` the low half; swapped halves not admitted), and over
+  `Valid`, `unpack_b16` (16-bit elements).
+* **`selp` on `.f32`** copies bits (S:15785–15807): `selp_f32`.
+* **An approximate floating-point result is bounded** (`Instr.approx`): `approx_exact` and `approx_near`
+  (`ex2.approx.f32` of 1.0: 2.0 and values within PTX's 2 ulp admitted, a far value not), `tanh_near`
+  (`tanh.approx.f32` of 1.0: a value inside 2^-11 relative admitted), `approx_unwritten` (its sources are read: a
+  never-written one faults, D82); over `Valid`, `havoc_width` (a 1-bit result is 0 or 1). The rounded computations are
+  exact (`Tests/Float.lean`). The checker tries only the written values for it, so only a witness decides (`Found.opened`;
+  no fault found reads so, not clean, `Runner.programOpen`):
+  `open_race` (a race through an address computed from `cvt.rzi` of 3.0 is undecided, not clean), `exact_race` (the same
+  race through `mov 3` is found). The outcome is judged only where the expectation asks for it: under `bad` a race found
+  decides, the outcome not found and so open (`bad_open_outcome`, `float-bad-impossible-outcome`, and
+  its twin open through a zero divisor); `unseen` asks nothing (`unseen_open`); a `forbidden` outcome no tried value
+  reaches stays undecided (`forbidden_open`).
+* **`cvta.to.global` and `cvta.global` are the identity** (S:5655–5661, S:19560–19563): a store through the converted
+  address writes `x` (`cvta_to_global`, `cvta_global`); a conversion adding a window base would name nothing.
+-/
+
+namespace Lachesis.Alu
+
+open Lachesis Runner
+
+/-- A one-thread program running `body`, then storing `%r9` to the global word `x`, with `final x = v`. -/
+def prog (body : String) (v : Nat) : String :=
+  s!"name alu\nexpect allowed\nblock 1\ndecl .global .u32 x;\nthread 0 0\n{body}  st.global.u32 [x], %r9;\nfinal x = {v}\n"
+
+/-- A litmus text's mark and verdict as the runner gives them (`Runner.markOf`, with `verdictOf`'s bounds). -/
+def mark (text : String) : Option (String × String) := do
+  let T ← (testOf text).toOption
+  let (m, v) := markOf T (Id.run (searchOf T 400 64))
+  pure (m.name, v)
+
+/-! ## `.pred`, `not`, `neg` -/
+
+def notPred (v : Nat) : String :=
+  prog "  mov.u32 %r1, 0;\n  setp.eq.u32 %p1, %r1, 0;\n  not.pred %p2, %p1;\n  selp.u32 %r9, 7, 9, %p2;\n" v
+
+theorem not_pred : summary (notPred 9) = some ([], true) ∧ summary (notPred 7) = some ([], false) := by
+  constructor <;> native_decide
+
+def andOrPred (v : Nat) : String :=
+  prog ("  mov.u32 %r1, 0;\n  setp.eq.u32 %p1, %r1, 0;\n  setp.ne.u32 %p2, %r1, 0;\n  and.pred %p3, %p1, %p2;\n" ++
+    "  or.pred %p4, %p1, %p2;\n  selp.u32 %r2, 1, 0, %p3;\n  selp.u32 %r3, 2, 0, %p4;\n  add.u32 %r9, %r2, %r3;\n") v
+
+theorem and_or_pred : summary (andOrPred 2) = some ([], true) ∧ summary (andOrPred 3) = some ([], false) := by
+  constructor <;> native_decide
+
+def notB32 (v : Nat) : String := prog "  mov.u32 %r1, 0xF0F0F0F0;\n  not.b32 %r9, %r1;\n" v
+
+theorem not_b32 : summary (notB32 0x0F0F0F0F) = some ([], true) ∧ summary (notB32 0) = some ([], false) := by
+  constructor <;> native_decide
+
+def negS32 (v : Nat) : String := prog "  mov.u32 %r1, 5;\n  neg.s32 %r9, %r1;\n" v
+
+theorem neg_s32 : summary (negS32 4294967291) = some ([], true) ∧ summary (negS32 5) = some ([], false) := by
+  constructor <;> native_decide
+
+/-- `neg.s16` of `a`, the result widened by `cvt.u32.u16` and stored. -/
+def negS16 (a v : Nat) : String :=
+  s!"name alu\nexpect allowed\nblock 1\nlocal .reg .b16 %rs<4>;\ndecl .global .u32 x;\nthread 0 0\n  mov.u16 %rs1, {a};\n" ++
+    s!"  neg.s16 %rs2, %rs1;\n  cvt.u32.u16 %r9, %rs2;\n  st.global.u32 [x], %r9;\nfinal x = {v}\n"
+
+def negS32Min (v : Nat) : String := prog "  mov.u32 %r1, 0x80000000;\n  neg.s32 %r9, %r1;\n" v
+
+/-- D-NEG: `neg.s16` of −32768 is undefined, so every outcome is admitted (the 16-bit −32768 and, through any
+consumer, the promoted +32768 ptxas 12.9 and 13.0–13.2 gave, T923, T958, T1478), where a 16-bit meaning admits −32768
+alone; −32767 negates to 32767 in range, defined, and nothing else (not every negative input); `neg.s32` of −2^31
+wraps, defined (the rule is the 16-bit data path's, not every minimum's). -/
+theorem neg_s16 :
+    mark (negS16 0x8000 0x1234) = some ("PASS", "bad [undefined], outcome admitted") ∧
+      summary (negS16 0x8001 0x7FFF) = some ([], true) ∧ summary (negS16 0x8001 0x8001) = some ([], false) ∧
+      summary (negS32Min 0x80000000) = some ([], true) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-! ## `div`, `rem` (D-REM) -/
+
+def divU32 (v : Nat) : String := prog "  mov.u32 %r1, 7;\n  div.u32 %r9, %r1, 2;\n" v
+
+theorem div_u32 : summary (divU32 3) = some ([], true) ∧ summary (divU32 4) = some ([], false) := by
+  constructor <;> native_decide
+
+def divU32High (v : Nat) : String := prog "  mov.u32 %r1, 0xFFFFFFF9;\n  div.u32 %r9, %r1, 2;\n" v
+
+theorem div_u32_high :
+    summary (divU32High 2147483644) = some ([], true) ∧ summary (divU32High 4294967293) = some ([], false) := by
+  constructor <;> native_decide
+
+def divS32Exact (v : Nat) : String := prog "  mov.u32 %r1, -8;\n  div.s32 %r9, %r1, 2;\n" v
+
+theorem div_s32_exact : summary (divS32Exact 4294967292) = some ([], true) ∧ summary (divS32Exact 2147483644) = some ([], false) := by
+  constructor <;> native_decide
+
+def divS32Neg (v : Nat) : String := prog "  mov.u32 %r1, -7;\n  div.s32 %r9, %r1, 2;\n" v
+
+/-- `-7 / 2` rounded toward zero is -3 (D-REM). -/
+theorem div_s32_neg : summary (divS32Neg 4294967293) = some ([], true) ∧ summary (divS32Neg 4294967292) = some ([], false) := by
+  constructor <;> native_decide
+
+def divS32NN (v : Nat) : String := prog "  mov.u32 %r1, -7;\n  div.s32 %r9, %r1, -2;\n" v
+
+theorem div_s32_nn : summary (divS32NN 3) = some ([], true) ∧ summary (divS32NN 4) = some ([], false) := by
+  constructor <;> native_decide
+
+def divZero (v : Nat) : String := prog "  mov.u32 %r1, 0;\n  mov.u32 %r2, 7;\n  div.u32 %r9, %r2, %r1;\n" v
+
+/-- A zero divisor's quotient is any 32-bit value (S:9909): the machines' all ones (T930) and 5 alike, and the program is
+not undefined. The checker marks the value open where a run meets it (`Found.opened`, `Search.choices`): an admitted
+outcome is a witness, decided (`mark`). -/
+theorem div_zero :
+    mark (divZero 0xFFFFFFFF) = some ("PASS", "no fault found, outcome admitted") ∧
+      mark (divZero 5) = some ("PASS", "no fault found, outcome admitted") := by
+  constructor <;> native_decide
+
+def remZero (v : Nat) : String := prog "  mov.u32 %r1, 0;\n  mov.u32 %r2, 7;\n  rem.u32 %r9, %r2, %r1;\n" v
+
+/-- A zero divisor's remainder is any 32-bit value (S:9950): all ones (T930) and the dividend alike. -/
+theorem rem_zero :
+    mark (remZero 0xFFFFFFFF) = some ("PASS", "no fault found, outcome admitted") ∧
+      mark (remZero 7) = some ("PASS", "no fault found, outcome admitted") := by
+  constructor <;> native_decide
+
+def divRemZeroS32 (op : String) (v : Nat) : String :=
+  prog s!"  mov.u32 %r1, 0;\n  mov.u32 %r2, 7;\n  {op}.s32 %r9, %r2, %r1;\n" v
+
+/-- A signed zero divisor is open too: all ones admitted for `div.s32` and `rem.s32`, where a reading opening only
+unsigned division would give Lean's `tdiv 7 0 = 0` and `tmod 7 0 = 7`. -/
+theorem div_rem_zero_s32 :
+    mark (divRemZeroS32 "div" 0xFFFFFFFF) = some ("PASS", "no fault found, outcome admitted") ∧
+      mark (divRemZeroS32 "rem" 0xFFFFFFFF) = some ("PASS", "no fault found, outcome admitted") := by
+  constructor <;> native_decide
+
+def remU32 (v : Nat) : String := prog "  mov.u32 %r1, 7;\n  rem.u32 %r9, %r1, 3;\n" v
+
+theorem rem_u32 : summary (remU32 1) = some ([], true) ∧ summary (remU32 2) = some ([], false) := by
+  constructor <;> native_decide
+
+def remS32Exact (v : Nat) : String := prog "  mov.u32 %r1, 6;\n  rem.s32 %r9, %r1, -3;\n" v
+
+theorem rem_s32_exact : summary (remS32Exact 0) = some ([], true) ∧ summary (remS32Exact 3) = some ([], false) := by
+  constructor <;> native_decide
+
+def remS32NN (v : Nat) : String := prog "  mov.u32 %r1, -7;\n  rem.s32 %r9, %r1, -2;\n" v
+
+theorem rem_s32_nn : summary (remS32NN 4294967295) = some ([], true) ∧ summary (remS32NN 1) = some ([], false) := by
+  constructor <;> native_decide
+
+def remS32Neg (v : Nat) : String := prog "  mov.u32 %r1, -7;\n  rem.s32 %r9, %r1, 2;\n" v
+
+/-- `-7 % 2` is -1, the remainder of the quotient rounded toward zero (D-REM), not 1, rounding toward negative infinity
+(S:9947–9948), and not undefined. -/
+theorem rem_s32_neg : summary (remS32Neg 4294967295) = some ([], true) ∧ summary (remS32Neg 1) = some ([], false) := by
+  constructor <;> native_decide
+
+def remS32PosNeg (v : Nat) : String := prog "  mov.u32 %r1, 7;\n  rem.s32 %r9, %r1, -2;\n" v
+
+/-- `7 % -2` is 1, of the dividend's sign (D-REM), not -1, rounding toward negative infinity. -/
+theorem rem_s32_pos_neg :
+    summary (remS32PosNeg 1) = some ([], true) ∧ summary (remS32PosNeg 4294967295) = some ([], false) := by
+  constructor <;> native_decide
+
+/-! ## `mad.wide`, bit fields, `lop3` -/
+
+def madWideU32 (v : Nat) : String :=
+  prog ("  mov.u32 %r1, 0xFFFFFFFF;\n  mov.u64 %rd1, 1;\n  mad.wide.u32 %rd2, %r1, %r1, %rd1;\n" ++
+    "  shr.u64 %rd3, %rd2, 32;\n  cvt.u32.u64 %r9, %rd3;\n") v
+
+theorem mad_wide_u32 : summary (madWideU32 0xFFFFFFFE) = some ([], true) ∧ summary (madWideU32 0) = some ([], false) := by
+  constructor <;> native_decide
+
+def bfeU32 (v : Nat) : String := prog "  mov.u32 %r1, 0x12345678;\n  bfe.u32 %r9, %r1, 8, 8;\n" v
+
+theorem bfe_u32 : summary (bfeU32 0x56) = some ([], true) ∧ summary (bfeU32 0x78) = some ([], false) := by
+  constructor <;> native_decide
+
+def bfeS32 (v : Nat) : String := prog "  mov.u32 %r1, 0x0000F000;\n  bfe.s32 %r9, %r1, 12, 4;\n" v
+
+theorem bfe_s32 : summary (bfeS32 0xFFFFFFFF) = some ([], true) ∧ summary (bfeS32 0xF) = some ([], false) := by
+  constructor <;> native_decide
+
+def bfeS32PastMsb (v : Nat) : String := prog "  mov.u32 %r1, 0x80000000;\n  bfe.s32 %r9, %r1, 40, 4;\n" v
+
+theorem bfe_s32_past_msb : summary (bfeS32PastMsb 0xFFFFFFFF) = some ([], true) ∧ summary (bfeS32PastMsb 0) = some ([], false) := by
+  constructor <;> native_decide
+
+def bfeS32Len0 (v : Nat) : String := prog "  mov.u32 %r1, 1;\n  bfe.s32 %r9, %r1, 0, 0;\n" v
+
+theorem bfe_s32_len0 : summary (bfeS32Len0 0) = some ([], true) ∧ summary (bfeS32Len0 0xFFFFFFFF) = some ([], false) := by
+  constructor <;> native_decide
+
+def bfiB32 (v : Nat) : String := prog "  mov.u32 %r1, 0xAB;\n  mov.u32 %r2, 0x12345678;\n  bfi.b32 %r9, %r1, %r2, 8, 8;\n" v
+
+theorem bfi_b32 : summary (bfiB32 0x1234AB78) = some ([], true) ∧ summary (bfiB32 0x123456AB) = some ([], false) := by
+  constructor <;> native_decide
+
+/-- A one-thread program whose bit-field result is the 64-bit word `%rd9`. -/
+private def prog64 (body : String) (v : Nat) : String :=
+  s!"name alu64\nexpect allowed\ndecl .global .u64 x;\nthread 0 0\n{body}  st.global.u64 [x], %rd9;\nfinal x:8 = {v}\n"
+
+/-- D-BITFIELD admits each measured result and another word in the same program (T1478). -/
+theorem bitfield64_open :
+    let u := "  mov.u64 %rd1, 0xffff;\n  bfe.u64 %rd9, %rd1, 0, 256;\n"
+    let s := "  mov.u64 %rd1, 0xfffffffffffffffe;\n  bfe.s64 %rd9, %rd1, 256, 8;\n"
+    let i := "  mov.u64 %rd1, 0xffffffff;\n  mov.u64 %rd2, 0x100;\n  bfi.b64 %rd9, %rd1, %rd2, 256, 1;\n"
+    let admitted := some ("PASS", "no fault found, outcome admitted")
+    mark (prog64 u 0xffff) = admitted ∧ mark (prog64 u 1) = admitted ∧
+    mark (prog64 s 0xffffffffffffffff) = admitted ∧ mark (prog64 s 1) = admitted ∧
+    mark (prog64 i 0x100) = admitted ∧ mark (prog64 i 2) = admitted := by
+  native_decide
+
+/-- The last in-range operands still give their exact results (S:10518–10538, S:10574–10587). -/
+theorem bitfield64_in_range :
+    let u := "  mov.u64 %rd1, 1;\n  bfe.u64 %rd9, %rd1, 0, 255;\n"
+    let s := "  mov.u64 %rd1, 0x8000000000000000;\n  bfe.s64 %rd9, %rd1, 255, 1;\n"
+    let i := "  mov.u64 %rd1, 1;\n  bfi.b64 %rd9, %rd1, 0, 255, 1;\n"
+    summary (prog64 u 1) = some ([], true) ∧ summary (prog64 u 0) = some ([], false) ∧
+    summary (prog64 s 0xffffffffffffffff) = some ([], true) ∧ summary (prog64 s 0) = some ([], false) ∧
+    summary (prog64 i 0) = some ([], true) ∧ summary (prog64 i 1) = some ([], false) := by
+  native_decide
+
+/-- The 32-bit forms still take the low byte of the operands (T1110, S:10527–10528, S:10581–10582). -/
+theorem bitfield32_mask :
+    let u := "  mov.u32 %r1, 1;\n  mov.u32 %r2, 256;\n  bfe.u32 %r9, %r1, 0, %r2;\n"
+    let s := "  mov.u32 %r1, 0x80;\n  mov.u32 %r2, 256;\n  bfe.s32 %r9, %r1, %r2, 8;\n"
+    let i := "  mov.u32 %r1, 1;\n  mov.u32 %r2, 256;\n  bfi.b32 %r9, %r1, 0, %r2, 1;\n"
+    summary (prog u 0) = some ([], true) ∧ summary (prog u 1) = some ([], false) ∧
+    summary (prog s 0xffffff80) = some ([], true) ∧ summary (prog s 0) = some ([], false) ∧
+    summary (prog i 1) = some ([], true) ∧ summary (prog i 0) = some ([], false) := by
+  native_decide
+
+theorem bfe64_outside_range (sg : Bool) (x pos len out : Nat)
+    (outside : 256 ≤ bits pos 0 32 ∨ 256 ≤ bits len 0 32) (fits : out < 2 ^ 64) :
+    (AluOp.bfe 64 sg).gives [x, pos, len] out = true := by
+  simpa [AluOp.gives, AluOp.unspec, outside] using fits
+
+theorem bfi64_outside_range (x y pos len out : Nat)
+    (outside : 256 ≤ bits pos 0 32 ∨ 256 ≤ bits len 0 32) (fits : out < 2 ^ 64) :
+    (AluOp.bfi 64).gives [x, y, pos, len] out = true := by
+  simpa [AluOp.gives, AluOp.unspec, outside] using fits
+
+theorem bfe64_result_width :
+    (AluOp.bfe 64 false).gives [0xffff, 0, 256] (2 ^ 64) = false := by native_decide
+
+def brevB32 (v : Nat) : String := prog "  mov.u32 %r1, 1;\n  brev.b32 %r9, %r1;\n" v
+
+theorem brev_b32 : summary (brevB32 0x80000000) = some ([], true) ∧ summary (brevB32 1) = some ([], false) := by
+  constructor <;> native_decide
+
+/-- `popc` counts the one bits of the type's width (S:10251–10289): 9 in `0xF0F00001`, not its 23 zeros; a `.b64`
+source's high word counts (2 in `0x8000000000000001`, not the low word's 1). -/
+def popcB32 (v : Nat) : String := prog "  mov.u32 %r1, 0xF0F00001;\n  popc.b32 %r9, %r1;\n" v
+
+theorem popc_b32 : summary (popcB32 9) = some ([], true) ∧ summary (popcB32 23) = some ([], false) := by
+  constructor <;> native_decide
+
+def popcB64 (v : Nat) : String := prog "  mov.u64 %rd1, 0x8000000000000001;\n  popc.b64 %r9, %rd1;\n" v
+
+theorem popc_b64 : summary (popcB64 2) = some ([], true) ∧ summary (popcB64 1) = some ([], false) := by
+  constructor <;> native_decide
+
+/-- `clz` counts the zeros above the most significant one bit (S:10291–10332): 15 in `0x00010000` (not `bfind`'s
+16), the whole width for 0 (32, not `bfind`'s `0xFFFFFFFF`), and at 64 bits 63 for 1 (not the 32-bit reading's 31). -/
+def clzB32 (x v : Nat) : String := prog s!"  mov.u32 %r1, {x};\n  clz.b32 %r9, %r1;\n" v
+
+theorem clz_b32 : summary (clzB32 0x00010000 15) = some ([], true) ∧ summary (clzB32 0x00010000 16) = some ([], false) ∧
+    summary (clzB32 0 32) = some ([], true) ∧ summary (clzB32 0 0xFFFFFFFF) = some ([], false) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+def clzB64 (v : Nat) : String := prog "  mov.u64 %rd1, 1;\n  clz.b64 %r9, %rd1;\n" v
+
+/-- A bit operation of type `ty` on `0x10` (`.b32`, `.b64` for `popc`, `clz`, `brev`, S:10259, S:10299, S:10459;
+`.u32`, `.u64`, `.s32`, `.s64` for `bfind`, S:10344–10345). -/
+def bitTy (op : String) (v : Nat) : String := prog s!"  {op} %r9, 16;\n" v
+
+/-- Whether `bitTy op` is not read (the runner's NOTCOV: no form takes the type). -/
+def illFormed (op : String) : Bool :=
+  match verdictOf (bitTy op 0) with
+  | .error e => e.startsWith "not covered"
+  | .ok _ => false
+
+theorem bit_types : illFormed "clz.b16" ∧ illFormed "popc.u32" ∧ illFormed "bfind.b32" ∧
+    summary (bitTy "clz.b32" 27) = some ([], true) ∧ summary (bitTy "bfind.u32" 4) = some ([], true) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+theorem clz_b64 : summary (clzB64 63) = some ([], true) ∧ summary (clzB64 31) = some ([], false) := by
+  constructor <;> native_decide
+
+/-- `shf` shifts the 64 bits `b:a` (S:16606–16631): `.l.wrap` by 36 is by 4 (`0x00000012:0x34000000` gives
+`0x00000123`, not the 32-bit `shl`'s `0x00000120`, nor 0 for a shift past 32); `.l.clamp` by 36 is by 32 (`d = a`);
+`.r.wrap` by 8 gives the low word (`0x56780000` from `0x00000056:0x78000000`, the high word's byte entering).
+`.l.wrap` by 32 is by 0 (`d = b`), `.l.clamp` by 32 gives `a`; `.r.clamp` by 40 is by 32 (`d = b`), not 0 as `shr` past
+the width would give, nor by 8 as `.wrap`. -/
+def shfL (mode : String) (c v : Nat) : String :=
+  prog s!"  mov.u32 %r1, 0x34000000;\n  mov.u32 %r2, 0x00000012;\n  mov.u32 %r3, {c};\n  shf.l.{mode}.b32 %r9, %r1, %r2, %r3;\n" v
+
+theorem shf_l_wrap : summary (shfL "wrap" 36 0x00000123) = some ([], true) ∧
+    summary (shfL "wrap" 36 0x00000120) = some ([], false) ∧ summary (shfL "wrap" 36 0) = some ([], false) ∧
+    summary (shfL "wrap" 32 0x00000012) = some ([], true) ∧ summary (shfL "wrap" 32 0x34000000) = some ([], false) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+theorem shf_l_clamp : summary (shfL "clamp" 36 0x34000000) = some ([], true) ∧
+    summary (shfL "clamp" 36 0x00000123) = some ([], false) ∧ summary (shfL "clamp" 32 0x34000000) = some ([], true) := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
+def shfR (mode : String) (c v : Nat) : String :=
+  prog s!"  mov.u32 %r1, 0x78000000;\n  mov.u32 %r2, 0x00000056;\n  shf.r.{mode}.b32 %r9, %r1, %r2, {c};\n" v
+
+theorem shf_r_wrap : summary (shfR "wrap" 8 0x56780000) = some ([], true) ∧
+    summary (shfR "wrap" 8 0x00780000) = some ([], false) := by
+  constructor <;> native_decide
+
+theorem shf_r_clamp : summary (shfR "clamp" 40 0x56) = some ([], true) ∧ summary (shfR "clamp" 40 0) = some ([], false) ∧
+    summary (shfR "clamp" 40 0x56780000) = some ([], false) := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
+/-- `prmt`'s generic form picks four of `b:a`'s bytes (S:17407–17440): selector `0x7531` gives bytes 1, 3, 5, 7 low
+to high (`a = 0x44332211`, `b = 0x88776655`: `0x88664422`, not the reverse reading's `0x22446688`), and selector
+`0x00FB` replicates byte 3's sign (`0x44`, so `0x00`) into byte 0 and byte 7's (`0x88`, so `0xFF`) into byte 1, where a
+copy would give `0x44` and `0x88` (`0x1111FF00`, not `0x11118844`). -/
+def prmtG (sel v : Nat) : String :=
+  prog s!"  mov.u32 %r1, 0x44332211;\n  mov.u32 %r2, 0x88776655;\n  prmt.b32 %r9, %r1, %r2, {sel};\n" v
+
+theorem prmt_generic : summary (prmtG 0x7531 0x88664422) = some ([], true) ∧
+    summary (prmtG 0x7531 0x22446688) = some ([], false) ∧
+    summary (prmtG 0x00FB 0x1111FF00) = some ([], true) ∧ summary (prmtG 0x00FB 0x11118844) = some ([], false) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+def bfindU32 (v : Nat) : String := prog "  mov.u32 %r1, 0x00010000;\n  bfind.u32 %r9, %r1;\n" v
+
+theorem bfind_u32 : summary (bfindU32 16) = some ([], true) ∧ summary (bfindU32 15) = some ([], false) := by
+  constructor <;> native_decide
+
+def bfindShiftamt (v : Nat) : String := prog "  mov.u32 %r1, 0x00010000;\n  bfind.shiftamt.u32 %r9, %r1;\n" v
+
+theorem bfind_shiftamt : summary (bfindShiftamt 15) = some ([], true) ∧ summary (bfindShiftamt 16) = some ([], false) := by
+  constructor <;> native_decide
+
+def bfindZero (v : Nat) : String := prog "  mov.u32 %r1, 0;\n  bfind.u32 %r9, %r1;\n" v
+
+theorem bfind_zero : summary (bfindZero 0xFFFFFFFF) = some ([], true) ∧ summary (bfindZero 0) = some ([], false) := by
+  constructor <;> native_decide
+
+def bfindShiftamtZero (v : Nat) : String := prog "  mov.u32 %r1, 0;\n  bfind.shiftamt.u32 %r9, %r1;\n" v
+
+theorem bfind_shiftamt_zero :
+    summary (bfindShiftamtZero 0xFFFFFFFF) = some ([], true) ∧ summary (bfindShiftamtZero 32) = some ([], false) := by
+  constructor <;> native_decide
+
+def bfindS32Neg (v : Nat) : String := prog "  mov.u32 %r1, 0xFFFF0000;\n  bfind.s32 %r9, %r1;\n" v
+
+theorem bfind_s32_neg : summary (bfindS32Neg 15) = some ([], true) ∧ summary (bfindS32Neg 31) = some ([], false) := by
+  constructor <;> native_decide
+
+def lop3Table (v : Nat) : String :=
+  prog "  mov.u32 %r1, 0xF0;\n  mov.u32 %r2, 0xCC;\n  mov.u32 %r3, 0xAA;\n  lop3.b32 %r9, %r1, %r2, %r3, 0xF0;\n" v
+
+theorem lop3_table : summary (lop3Table 0xF0) = some ([], true) ∧ summary (lop3Table 0xAA) = some ([], false) := by
+  constructor <;> native_decide
+
+/-! ## Pack, unpack, `selp.f32` -/
+
+def packUnpack (v : Nat) : String :=
+  prog ("  mov.u32 %r1, 0x11;\n  mov.u32 %r2, 0x22;\n  mov.b64 %rd1, {%r1, %r2};\n  mov.b64 {%r3, %r4}, %rd1;\n" ++
+    "  shl.b32 %r5, %r4, 8;\n  add.u32 %r9, %r3, %r5;\n") v
+
+theorem pack_unpack : summary (packUnpack 0x2211) = some ([], true) ∧ summary (packUnpack 0x1122) = some ([], false) := by
+  constructor <;> native_decide
+
+def selpF32 (v : Nat) : String :=
+  prog ("  mov.f32 %f1, 0f3F800000;\n  mov.f32 %f2, 0f40000000;\n  mov.u32 %r1, 0;\n  setp.eq.u32 %p1, %r1, 0;\n" ++
+    "  selp.f32 %f3, %f1, %f2, %p1;\n  mov.b32 %r9, %f3;\n") v
+
+theorem selp_f32 : summary (selpF32 0x3F800000) = some ([], true) ∧ summary (selpF32 0x40000000) = some ([], false) := by
+  constructor <;> native_decide
+
+/-! ## Approximate floating-point results (`Instr.approx`) -/
+
+def approx (v : Nat) : String :=
+  prog "  mov.f32 %f1, 0f3F800000;\n  ex2.approx.f32 %f2, %f1;\n  mov.b32 %r9, %f2;\n" v
+
+/-- `2^1` is 2.0 (`0x40000000`): admitted (the correctly rounded value). -/
+theorem approx_exact : mark (approx 0x40000000) = some ("PASS", "no fault found, outcome admitted") := by native_decide
+
+/-- The front end now decodes `ex2.approx.f32` to `Instr.approx` (not `havoc`): a value within PTX's 2 ulp (two steps
+up) is admitted. A far value (the old `havoc`'s any-value, e.g. `approx 7`) is no longer, the result being bounded. -/
+theorem approx_near : mark (approx (0x40000000 + 2)) = some ("PASS", "no fault found, outcome admitted") := by
+  native_decide
+
+/-- `tanh.approx.f32` of 1.0 is decided, not refused: 6000 steps above `tanh 1`'s rounding `0x3f42f7d6`, inside PTX's
+2^-11 relative (S:13540–13541), is admitted (the search proposes the outcome's value and the proved check certifies it,
+`Tools/ApproxCheck.lean`). -/
+theorem tanh_near :
+    mark (prog "  mov.f32 %f1, 0f3F800000;\n  tanh.approx.f32 %f2, %f1;\n  mov.b32 %r9, %f2;\n" (0x3f42f7d6 + 6000)) =
+      some ("PASS", "no fault found, outcome admitted") := by
+  native_decide
+
+/-- An approximate computation reads its sources: a never-written one faults (D82). -/
+theorem approx_unwritten :
+    mark (prog "  ex2.approx.f32 %f2, %f1;\n  mov.b32 %r9, %f2;\n" 0) = some ("PASS", "bad [undefined], outcome admitted") := by
+  native_decide
+
+/-- Thread 0 stores `y[i]`, `i` computed from `%r1`'s value by `rem 4`; thread 32 stores `y[3]`: a data race when `i` is 3
+(S:7116–7119). -/
+def race (r1 : String) : String :=
+  "name race\nexpect bad\nblock 64\ndecl .global .u32 y[4];\nthread 0 0\n" ++ r1 ++
+    "  rem.u32 %r3, %r1, 4;\n  mul.wide.u32 %rd1, %r3, 4;\n  mov.u64 %rd2, y;\n  add.u64 %rd3, %rd2, %rd1;\n" ++
+    "  mov.u32 %r2, 8;\n  st.global.u32 [%rd3], %r2;\nthread 0 32\n  mov.u32 %r2, 9;\n  st.global.u32 [y+12], %r2;\n"
+
+/-- `cvt.rzi` of 3.0 is open (D-FL) and the search tries only the written values for it: no race found, and the verdict
+undecided, not clean. -/
+theorem open_race :
+    mark (race "  mov.f32 %f1, 0f40400000;\n  cvt.rzi.u32.f32 %r1, %f1;\n") =
+      some ("FAIL", "UNDECIDED no fault found, outcome admitted") := by
+  native_decide
+
+/-- The same race through an exact 3 is found. -/
+theorem exact_race : mark (race "  mov.u32 %r1, 3;\n") = some ("PASS", "bad [race], outcome admitted") := by native_decide
+
+/--: two CTAs store to `y` (a race, S:7116–7119), an unused
+approximate floating-point computation leaves a value open, and no store writes `x`, so `final x = 1` is not reached. `expect bad` needs only
+the race, which a witness shows: passed and decided; the same with the value left open by an unused zero divisor. -/
+def badOutcome (add : String) : String :=
+  "name bad\nexpect bad\ngrid 2\nblock 1\ndecl .global .u32 x;\ndecl .global .u32 y;\nthread 0 0\n" ++ add ++
+    "  st.global.u32 [y], 1;\nthread 1 0\n  st.global.u32 [y], 2;\nfinal x = 1\n"
+
+theorem bad_open_outcome :
+    mark (badOutcome "  ex2.approx.f32 %r1, 0f3F800000;\n") = some ("PASS", "bad [race], outcome not found") ∧
+      mark (badOutcome "  mov.u32 %r5, 0;\n  div.u32 %r1, 7, %r5;\n") = some ("PASS", "bad [race], outcome not found") := by
+  constructor <;> native_decide
+
+/-- `unseen` asks nothing of the outcome: an outcome no witness reaches under an open value (an unused zero divisor;
+`final x = 1`, only 2 stored) passes; a search that ends at a gap (an unrecognized loop) is undecided under `unseen`
+too. `dead-tc-and-warp-collectives` (`g`) has no gap: its dead branch's meetings are never reached, since a
+warp's instances are found as its runs reach them, and its store gives the outcome; its membermask here the
+full one, for the file's partial 1, which the front end refuses (D-WARP). -/
+theorem unseen_open :
+    mark ("name u\nexpect unseen\nblock 1\ndecl .global .u32 x;\nthread 0 0\n" ++
+      "  mov.u32 %r1, 0;\n  div.u32 %r2, 7, %r1;\n  st.global.u32 [x], 2;\nfinal x = 1\n") =
+      some ("PASS", "no fault found, outcome not found") ∧
+    mark ("name h\nexpect unseen\nblock 1\ndecl .global .u32 out;\nthread 0 0\n  st.global.u32 [out], 1;\n" ++
+      "  LOOP:\n  bra LOOP;\nfinal out = 1\n") =
+      some ("FAIL", "UNDECIDED no fault found, outcome not found") ∧
+    mark ("name g\nexpect unseen\nblock 1\ndecl .global .u32 out;\nthread 0 0\n  setp.ne.u32 %p0, 0, 0;\n" ++
+      "  @%p0 bra UNUSED;\n  st.global.u32 [out], 1;\n  ret;\n  UNUSED:\n  bar.warp.sync 0xffffffff;\n" ++
+      "  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;\nfinal out = 1\n") =
+      some ("PASS", "clean, outcome admitted") := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
+/-- A `forbidden` outcome only an untried value reaches: `x = 0` needs `2^1` to be `0xFFFFFFFF`, which is not among
+the values the search tries, so none is found, and under the open value that is undecided, not passed. -/
+theorem forbidden_open :
+    mark ("name f\nexpect forbidden\nblock 1\ndecl .global .u32 x;\nthread 0 0\n" ++
+      "  ex2.approx.f32 %f1, 0f3F800000;\n  mov.b32 %r1, %f1;\n  add.u32 %r9, %r1, 1;\n" ++
+      "  st.global.u32 [x], %r9;\nfinal x = 0\n") = some ("FAIL", "UNDECIDED no fault found, outcome not found") := by
+  native_decide
+
+/-- The race through a zero divisor's quotient, which is open: no value the search tries reaches `y[3]`, so undecided,
+not clean; through `7 / 2`, 3, it is found. -/
+theorem div_zero_race :
+    mark (race "  mov.u32 %r5, 2;\n  mov.u32 %r6, 0;\n  div.u32 %r1, %r5, %r6;\n") =
+      some ("FAIL", "UNDECIDED no fault found, outcome admitted") ∧
+    mark (race "  mov.u32 %r5, 7;\n  mov.u32 %r6, 2;\n  div.u32 %r1, %r5, %r6;\n") =
+      some ("PASS", "bad [race], outcome admitted") := by
+  constructor <;> native_decide
+
+/-! ## `cvta` -/
+
+def cvtaToGlobal (v : Nat) : String :=
+  "name alu\nexpect allowed\nblock 1\ndecl .global .u32 x;\nthread 0 0\n  mov.u64 %rd1, x;\n" ++
+    s!"  cvta.to.global.u64 %rd2, %rd1;\n  st.global.u32 [%rd2], 1;\nfinal x = {v}\n"
+
+theorem cvta_to_global : summary (cvtaToGlobal 1) = some ([], true) ∧ summary (cvtaToGlobal 0) = some ([], false) := by
+  constructor <;> native_decide
+
+def cvtaGlobal (v : Nat) : String :=
+  "name alu\nexpect allowed\nblock 1\ndecl .global .u32 x;\nthread 0 0\n" ++
+    s!"  cvta.global.u64 %rd2, x;\n  st.u32 [%rd2], 1;\nfinal x = {v}\n"
+
+theorem cvta_global : summary (cvtaGlobal 1) = some ([], true) ∧ summary (cvtaGlobal 0) = some ([], false) := by
+  constructor <;> native_decide
+
+/-! ## Over `Valid` -/
+
+/-- One instruction at pc 0, registers `Fin 4`. -/
+def env1 (i : Instr (Fin 4)) : Env (Fin 4) Nat :=
+  { code := [(none, i)], tid := 0, locate := fun _ _ _ => none, wgLanes := 1, ctaSize := 1, cluSize := 1,
+    round := fun _ => 0, bar := fun _ => 0, meet := fun _ => 0 }
+
+/-- `mov.b32 {%h1, %h2}, 0x12345678`: `%h1` the low 16 bits, `%h2` the high (S:17082–17166). -/
+theorem unpack_b16 : Valid (env1 (.unpack 16 [1, 2] (.imm 0x12345678))) {} ⟨[], []⟩
+    ((((({} : TState (Fin 4)).set 1 0x5678).set 2 0x1234)).adv) := by
+  refine ⟨(), ?_⟩
+  simp [step, Guard.eval, Instr.step, env1, TState.val, TState.num, TState.set,
+    List.zipIdx, bits]
+
+/-- A zero divisor's quotient is any value of the width, and only such a value (S:9909). -/
+theorem div_zero_any (r : StepOut Nat) (s' : TState (Fin 4)) :
+    Valid (env1 (.alu (.div 32 false) 1 [.imm 7, .imm 0])) {} r s' ↔
+      r = ⟨[], []⟩ ∧ ∃ n < 2 ^ 32, s' = ((({} : TState (Fin 4)).set 1 n)).adv := by
+  simp [Valid, step, Guard.eval, Instr.step, env1, TState.val, TState.num, AluOp.gives,
+    AluOp.unspec, AluOp.arity, Option.bind_eq_some_iff]
+  constructor
+  · rintro ⟨n, hn, rfl, rfl⟩; exact ⟨rfl, n, hn, rfl⟩
+  · rintro ⟨rfl, n, hn, rfl⟩; exact ⟨n, hn, rfl, rfl⟩
+
+/-- A zero divisor's signed 16-bit remainder is any 16-bit value, and only such a value (S:9950): the width is the
+instruction type's, not a fixed 32 bits. -/
+theorem rem_zero_s16_any (r : StepOut Nat) (s' : TState (Fin 4)) :
+    Valid (env1 (.alu (.rem 16 true) 1 [.imm 7, .imm 0])) {} r s' ↔
+      r = ⟨[], []⟩ ∧ ∃ n < 2 ^ 16, s' = ((({} : TState (Fin 4)).set 1 n)).adv := by
+  simp [Valid, step, Guard.eval, Instr.step, env1, TState.val, TState.num, AluOp.gives,
+    AluOp.unspec, AluOp.arity, Option.bind_eq_some_iff]
+  constructor
+  · rintro ⟨n, hn, rfl, rfl⟩; exact ⟨rfl, n, hn, rfl⟩
+  · rintro ⟨rfl, n, hn, rfl⟩; exact ⟨n, hn, rfl, rfl⟩
+
+/-- A nonzero divisor's quotient is the one PTX gives: `7 / 2` is 3. -/
+theorem div_nonzero_one (r : StepOut Nat) (s' : TState (Fin 4)) :
+    Valid (env1 (.alu (.div 32 false) 1 [.imm 7, .imm 2])) {} r s' ↔
+      r = ⟨[], []⟩ ∧ s' = ((({} : TState (Fin 4)).set 1 3)).adv := by
+  simp [Valid, step, Guard.eval, Instr.step, env1, TState.val, TState.num, AluOp.gives,
+    AluOp.unspec, AluOp.arity, AluOp.apply, Option.bind_eq_some_iff]
+  constructor
+  · rintro ⟨rfl, rfl⟩; exact ⟨rfl, rfl⟩
+  · rintro ⟨rfl, rfl⟩; exact ⟨rfl, rfl⟩
+
+/-- A 1-bit `havoc` leaves 0 or 1. -/
+theorem havoc_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.havoc 1 1 [])) {} r s') :
+    ∃ n < 2, s' = ((({} : TState (Fin 4)).set 1 n)).adv := by
+  obtain ⟨n, h⟩ := h
+  simp [step, Guard.eval, Instr.step, env1, Option.bind_eq_some_iff] at h
+  obtain ⟨hlt, -, h3⟩ := h
+  exact ⟨n, Nat.lt_succ_of_le hlt, h3.symm⟩
+
+#print axioms not_pred
+#print axioms and_or_pred
+#print axioms not_b32
+#print axioms neg_s32
+#print axioms neg_s16
+#print axioms div_u32
+#print axioms div_u32_high
+#print axioms div_s32_exact
+#print axioms div_s32_neg
+#print axioms div_s32_nn
+#print axioms rem_s32_nn
+#print axioms bfe_s32_len0
+#print axioms bfind_shiftamt_zero
+#print axioms open_race
+#print axioms exact_race
+#print axioms div_zero
+#print axioms rem_zero
+#print axioms div_rem_zero_s32
+#print axioms div_zero_race
+#print axioms bad_open_outcome
+#print axioms forbidden_open
+#print axioms unseen_open
+#print axioms rem_zero_s16_any
+#print axioms div_zero_any
+#print axioms div_nonzero_one
+#print axioms rem_u32
+#print axioms rem_s32_exact
+#print axioms rem_s32_neg
+#print axioms rem_s32_pos_neg
+#print axioms mad_wide_u32
+#print axioms bfe_u32
+#print axioms bfe_s32
+#print axioms bfe_s32_past_msb
+#print axioms bfi_b32
+#print axioms bitfield64_open
+#print axioms bitfield64_in_range
+#print axioms bitfield32_mask
+#print axioms bfe64_outside_range
+#print axioms bfi64_outside_range
+#print axioms bfe64_result_width
+#print axioms brev_b32
+#print axioms popc_b32
+#print axioms popc_b64
+#print axioms clz_b32
+#print axioms clz_b64
+#print axioms bit_types
+#print axioms shf_l_wrap
+#print axioms shf_l_clamp
+#print axioms shf_r_clamp
+#print axioms shf_r_wrap
+#print axioms prmt_generic
+#print axioms bfind_u32
+#print axioms bfind_shiftamt
+#print axioms bfind_zero
+#print axioms bfind_s32_neg
+#print axioms lop3_table
+#print axioms pack_unpack
+#print axioms selp_f32
+#print axioms approx_exact
+#print axioms tanh_near
+#print axioms approx_near
+#print axioms approx_unwritten
+#print axioms cvta_to_global
+#print axioms cvta_global
+#print axioms unpack_b16
+#print axioms havoc_width
+
+end Lachesis.Alu

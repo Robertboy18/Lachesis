@@ -1,0 +1,6 @@
+# fa4-error real activations (T1552): capture.py's Mistral-7B-Instruct-v0.3 Q, K, V; heads = q heads 0, 9, 18, 27, batches = layers 0, 1, 15, 31
+# REAL is the capture's out root (go.sh substitutes it)
+file:REAL/mistral-L1024 1024 1024 4 4 148,3 0
+file:REAL/mistral-L4096 4096 4096 4 4 148,3 0
+file:REAL/mistral-q1000-L32768 1000 32768 4 4 148,3 0
+file:REAL/mistral-L32768 32768 32768 4 4 148,3 0

@@ -1,0 +1,22 @@
+name A one-shot query, then fence.sc.cta, answers true from the phase only its own thread's later cp.async and cp.async.mbarrier.arrive.noinc complete
+records T401 (T401c row 2, fence.sc.cta with cp.async.ca); T398, T412 and T422 ran the same order with a bulk copy; hardware/index/query-holds.md:5
+status HW+ · B only (T401c row 2: 18,922 first trials and 284,160 later ones true, every trial; T401c row 12 with .cg alike)
+note A single thread initializes a count-one barrier, queries it once with the default (.acquire.cta) test_wait, runs fence.sc.cta, then issues a 16-byte cp.async.ca and cp.async.mbarrier.arrive.noinc, the only completion of phase 0. PTX orders the arrive-on after the thread's prior cp.async operations only (S:7237-7240); fence.sc.cta held nothing on B300 (a bare MEMBAR.SC.CTA the copy does not wait behind), and since December 7 a single query outside a retry loop orders nothing.
+note Simplifications of T401c (test-c.cu MODE 2): one trial; the record's 512-cycle wait before the query, clock reads and the 255 other threads are dropped; `cp.async.mbarrier.arrive.noinc.shared.b64` is written `.shared::cta` (the same state space).
+expect allowed
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 out;
+local .shared .align 16 .u32 dst[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  fence.sc.cta;
+  cp.async.ca.shared.global [dst], [src], 16;
+  cp.async.mbarrier.arrive.noinc.shared::cta.b64 [bar];
+  LW:
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+final out = 1

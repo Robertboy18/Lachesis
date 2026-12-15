@@ -1,0 +1,43 @@
+name Chain with a plain arrive in place of the cp.async arrive-on: C acquiring the later phase reads the cp.async destination stale
+records T991; hardware/index/async-chains.md:6
+status HW+ · B A H (80-83% on B; A 15%, H 66%)
+note One CTA (sm_80 spellings): P (warp 0) copies a fresh global word by cp.async.ca and completes phase 0 of the count-one barrier F; B (warp 1) relays; C (warp 2) reads the copied word with ld.shared after its waits. One copy, one epoch; the epoch protocol is dropped. Outcome: the old 0 (C's tile word first holds 0, the source 1).
+note ROW 2 CALIB: P's arrive-on replaced by a plain arrive covering no cp.async (the copy is left unwaited; C's read races with it).
+note The record's copies are 16-byte cp.async.ca (T991 test.cu:85), COPIES of them per epoch; here one 4-byte copy of the observed word.
+note Put back from T991 (b4/T991/test.cu): thread 0's zeroing of GO before the first barrier (:73, :76), without which C's poll could take GO's unknown initial value (S:6873–6876), and P's cp.async.wait_all after its arrive (:89), which lands the copy for P alone and orders nothing for C.
+expect allowed
+program bad
+note Program bad (PTX): the cp.async's write is ordered with no later instruction of P but cp.async.commit_group and cp.async.mbarrier.arrive (S:7234-7237), so P's plain arrive does not carry it to C; the copy's weak write (S:20911-20912) and C's weak load of tile conflict and race (S:7116-7119).
+block 96
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 F;
+local .shared .align 4 .b32 tile;
+local .shared .align 4 .b32 go;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.u32 [src], %r0;
+  mbarrier.init.shared.b64 [F], 1;
+  st.shared.u32 [tile], 0;
+  st.shared.u32 [go], 0;
+  barrier.sync 0;
+  cp.async.ca.shared.global [tile], [src], 4;
+  mbarrier.arrive.shared.b64 %rd0, [F];
+  cp.async.wait_all;
+thread 0 32
+  barrier.sync 0;
+  LB:
+  mbarrier.test_wait.parity.shared.b64 %p1, [F], 0;
+  @!%p1 bra LB;
+  mbarrier.arrive.shared.b64 %rd0, [F];
+  st.relaxed.cta.shared.u32 [go], 1;
+thread 0 64
+  barrier.sync 0;
+  LG:
+  ld.relaxed.cta.shared.u32 %r2, [go];
+  setp.ne.u32 %p3, %r2, 1;
+  @%p3 bra LG;
+  LC:
+  mbarrier.test_wait.parity.shared.b64 %p2, [F], 1;
+  @!%p2 bra LC;
+  ld.shared.u32 %r1, [tile];
+reads 2 1 0

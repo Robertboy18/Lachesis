@@ -1,0 +1,75 @@
+name With W0's completion moved off the chain's head, the old fill lands over the refill after four mixed hops
+records T1023 (T371/T968 harness); hardware/index/async-relays-fills.md:8; hardware/ledger/orders-async.md ac10
+status HW+ · B H (3.0-7.8% at depth 4 on B, about 15% on H)
+note T1023 DEPTH 4: one CTA (explicit 1x1x1 cluster), 160 threads. The producer (warp 0) fills the stage with W0 (cold, 0s) on FULL; warp 1 observes FULL, runs the after-fence and an empty tcgen05.commit onto B1; warp 2 observes B1 and issues a 16-byte shared-to-shared bulk copy completing on B2 (the record's DSMEM spelling); warp 3 observes B2 and arrives .relaxed.cta on B3; warp 4 observes B3 and arrives (default .release.cta) on EMPTY; the producer waits EMPTY, refills with W1 (1s) on FULL2, waits and reads. 16 bytes stand for 64 KiB. Outcome: W0's 0 over W1.
+note CAL=true (calibration): warp 1 commits without observing FULL.
+note The producer waits FULL after FULL2, before its read, so both fills are complete when it reads (the 0 is then W0 landing last) and no copy is pending at exit (S:1666-1669).
+expect allowed
+block 160
+directive .explicitcluster
+directive .reqnctapercluster 1, 1, 1
+decl .global .align 16 .b8 src0[16];
+decl .global .align 16 .b8 src1[16];
+local .shared .align 16 .b8 stage[16];
+local .shared .align 16 .b8 m0[16];
+local .shared .align 16 .b8 m1[16];
+local .shared .align 8 .b64 FULL;
+local .shared .align 8 .b64 FULL2;
+local .shared .align 8 .b64 EMPTY;
+local .shared .align 8 .b64 B1;
+local .shared .align 8 .b64 B2;
+local .shared .align 8 .b64 B3;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src1], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [m0], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [FULL], 1;
+  mbarrier.init.shared::cta.b64 [FULL2], 1;
+  mbarrier.init.shared::cta.b64 [EMPTY], 1;
+  mbarrier.init.shared::cta.b64 [B1], 1;
+  mbarrier.init.shared::cta.b64 [B2], 1;
+  mbarrier.init.shared::cta.b64 [B3], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [FULL], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [stage], [src0], 16, [FULL];
+  LE:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [EMPTY], 0;
+  @!%p1 bra LE;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [FULL2], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [stage], [src1], 16, [FULL2];
+  LF2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [FULL2], 0;
+  @!%p1 bra LF2;
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [FULL], 0;
+  @!%p1 bra LF;
+  ld.shared.u32 %r1, [stage];
+thread 0 32
+  barrier.sync 0;
+
+  tcgen05.fence::after_thread_sync;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [B1];
+thread 0 64
+  barrier.sync 0;
+  L2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [B1], 0;
+  @!%p2 bra L2;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [B2], 16;
+  cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [m1], [m0], 16, [B2];
+thread 0 96
+  barrier.sync 0;
+  L3:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [B2], 0;
+  @!%p2 bra L3;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [B3];
+thread 0 128
+  barrier.sync 0;
+  L4:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [B3], 0;
+  @!%p2 bra L4;
+  mbarrier.arrive.shared::cta.b64 _, [EMPTY];
+reads 0 0

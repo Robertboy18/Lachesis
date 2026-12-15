@@ -1,0 +1,45 @@
+name A generic st.volatile through a local pointer formed 17 lanes away at another offset (exchanged by shfl.sync) writes the executing thread's word at that offset (lane 0 rereads its own a[1] = 1)
+records T982 T966; hardware/index/accesses.md:5; DSS3165 L2003
+status HW+ · B A H: the executing thread's word in 64 of 64 threads, the forming thread's in none (T982); a partner's pointer read the reader's own bytes in every thread (T966). The local window is thread-relative (S:2842, S:5653-5661)
+note Lanes 0 and 17 of one warp each zero their two local words, form the generic address of the word at their own index (lane 0 a[0], lane 17 a[1]), exchange it by two shfl.sync.bfly (low and high halves), store their own id through the partner's pointer and lane 0 rereads its own a[1]: 1 if the store wrote the executing thread's word at the pointer's offset; 0 if it wrote the forming thread's word or ignored the exchanged pointer (its own a[0]).
+note Simplifications: T982's pointers all named buf[0] and were exchanged among 64 threads through shared memory and __syncthreads; here the two lanes' offsets differ (as T966's per-thread runtime index made them), so a store through the lane's own pointer cannot pass, and the exchange is a shfl.sync. The record's st.volatile is kept. Lane 0 stores the word it reread to y (a local load is not answered by the runner).
+expect allowed
+block 18
+decl .global .u32 y;
+local .local .align 4 .u32 a[2];
+thread 0 0
+  mov.u32 %r1, 1;
+  st.local.u32 [a], 0;
+  st.local.u32 [a+4], 0;
+  mov.u64 %rd1, a;
+  cvta.local.u64 %rd2, %rd1;
+  cvt.u32.u64 %r2, %rd2;
+  shr.b64 %rd3, %rd2, 32;
+  cvt.u32.u64 %r3, %rd3;
+  shfl.sync.bfly.b32 %r4, %r2, 17, 0x1f, 0x20001;
+  shfl.sync.bfly.b32 %r5, %r3, 17, 0x1f, 0x20001;
+  cvt.u64.u32 %rd4, %r4;
+  cvt.u64.u32 %rd5, %r5;
+  shl.b64 %rd5, %rd5, 32;
+  or.b64 %rd6, %rd4, %rd5;
+  st.volatile.u32 [%rd6], %r1;
+  ld.local.u32 %r6, [a+4];
+  st.global.u32 [y], %r6;
+thread 0 17
+  mov.u32 %r1, 2;
+  st.local.u32 [a], 0;
+  st.local.u32 [a+4], 0;
+  mov.u64 %rd1, a;
+  add.u64 %rd1, %rd1, 4;
+  cvta.local.u64 %rd2, %rd1;
+  cvt.u32.u64 %r2, %rd2;
+  shr.b64 %rd3, %rd2, 32;
+  cvt.u32.u64 %r3, %rd3;
+  shfl.sync.bfly.b32 %r4, %r2, 17, 0x1f, 0x20001;
+  shfl.sync.bfly.b32 %r5, %r3, 17, 0x1f, 0x20001;
+  cvt.u64.u32 %rd4, %r4;
+  cvt.u64.u32 %rd5, %r5;
+  shl.b64 %rd5, %rd5, 32;
+  or.b64 %rd6, %rd4, %rd5;
+  st.volatile.u32 [%rd6], %r1;
+final y = 1

@@ -1,0 +1,32 @@
+name A bulk store completed by wait_group 0 is not published by a relaxed flag: the reader's ld.acquire.gpu poll then bulk read is stale
+records T566 T484c R46; hardware/index/proxies-global.md:10; ledger ac11
+status HW+ · B H
+note T566's row 5 (T484c's test-c.cu harness): two CTAs (cluster 1), one lane each, CTAs 0 and 1 here where the record pairs CTAs b and b + P on distant SMs (the runner cannot place them): the writer bulk-stores a 16-byte stage of 1s (its own fenced st.shared) to global, completes it by cp.async.bulk.wait_group 0, and sets a flag; the reader polls the flag (shaped exiting at its first read, 1), then reads the bytes. The record's eight 16-byte chunks on lines 4 KiB apart are one chunk; its per-trial ACK handshake, floods and 74 pairs dropped. Outcome: the reader's word is stale (0).
+expect allowed
+grid 2
+decl .global .align 16 .u32 x[4];
+decl .global .u32 flag;
+local .shared .align 8 .b64 bfull;
+local .shared .align 16 .b8 tile[16];
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r2, 1;
+  st.shared.v4.u32 [stage], {%r2, %r2, %r2, %r2};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [x], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  st.relaxed.gpu.global.u32 [flag], 1;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bfull], 1;
+  LP:
+  ld.acquire.gpu.global.u32 %r2, [flag];
+  setp.eq.u32 %p3, %r2, 0;
+  @%p3 bra LP;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bfull], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [x], 16, [bfull];
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bfull], 0;
+  @!%p2 bra LB;
+  ld.shared.u32 %r1, [tile];
+reads 1 1 0

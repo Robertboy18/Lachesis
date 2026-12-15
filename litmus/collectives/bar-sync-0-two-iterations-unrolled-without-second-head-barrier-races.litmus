@@ -1,0 +1,25 @@
+name As collectives/bar-sync-0-two-iterations-unrolled-second-read-not-first-value, without the second iteration's head bar.sync 0: lane 17's store of 2 races with warp 1's lane 0 first load
+records T1472 (hardware/b300-2026-12-09/T1472/README.md: calibration rows bar_nohead and bar_nohead_r); PTX S:26712-26716, S:7273-7274, data race (S:7116-7119); twin of collectives/bar-sync-0-two-iterations-unrolled-second-read-not-first-value; loop form collectives/bar-sync-0-loop-without-head-barrier-next-store-races-read
+status HW+ · B (T1472 bar_nohead_r: without the head barrier the reader, delayed 1,000 cycles, loaded the next iteration's value in 155,170,002-155,170,074 of 155,189,248 iterations per toolchain, ptxas 13.3, ptxas 12.9 and the driver JIT; undelayed, bar_nohead, in none)
+note The loop form's race at n = 2, written out: lane 17's store of 2 follows the first round's bar.sync in program order, as lane 32's first load does; nothing orders them. They conflict, are weak and unordered: a data race (S:7116-7119). Bad. The outcome shown: the first load returns the second iteration's 2.
+note Simplifications as in the loop form.
+expect bad
+block 33
+local .shared .align 4 .u32 d;
+thread 0 32
+  CTA:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 17;
+  setp.eq.u32 %p1, %r0, 32;
+  @%p0 st.shared.u32 [d], 1;
+  bar.sync 0;
+  @%p1 ld.shared.u32 %r1, [d];
+  @%p0 st.shared.u32 [d], 2;
+  bar.sync 0;
+  @%p1 ld.shared.u32 %r2, [d];
+thread 0 0
+  bra CTA;
+thread 0 17
+  bra CTA;
+reads 0 2 2
+values 1 2

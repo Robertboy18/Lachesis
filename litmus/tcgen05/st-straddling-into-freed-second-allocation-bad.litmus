@@ -1,0 +1,23 @@
+name Twin of st-straddling-two-adjacent-allocations-clean: freeing the upper [256..511] allocation before tcgen05.st.32x32b.x2 at column 255 touches unheld column 256
+records PTX S:38650-38656, S:41453-41455, S:41985-41990
+status PTX undefined
+note Separates a wrong reading checking only the base column taddr = 255 (still allocated in [0..255]) instead of every column in the .x2 span (columns 255 and 256).
+expect bad
+block 1
+local .shared .align 4 .b32 s0;
+local .shared .align 4 .b32 s1;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [s0], 256;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [s1], 256;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [s0];
+  ld.shared.u32 %r1, [s1];
+  min.u32 %r2, %r0, %r1;
+  max.u32 %r3, %r0, %r1;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r3, 256;
+  mov.u32 %r4, 255;
+  mov.u32 %r5, 17;
+  mov.u32 %r6, 29;
+  tcgen05.st.sync.aligned.32x32b.x2.b32 [%r4], {%r5, %r6};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r2, 256;

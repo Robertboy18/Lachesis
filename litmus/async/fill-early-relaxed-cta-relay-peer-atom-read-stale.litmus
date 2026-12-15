@@ -1,0 +1,46 @@
+name Relayed right after the fill's issue, the peer's atom.shared::cluster.add 0 reads the tile stale
+records T659 T663 T781 (R69 R118); hardware/index/async-relays-fills.md:12; hardware/ledger/orders-async.md ac4
+status HW+ · B H (B 0.07-2.3%, 4.5% one arm per process; H 0.26-0.29%, T781)
+note CTA 0 fills its own tile (0s before, 1s after) by a bulk copy counted on its barrier and relays to CTA 1 by a relaxed .cta remote arrive; CTA 1 waits and reads CTA 0's tile. 16 bytes stand for 16-44 KiB (tail-first reading and the global atomic flood dropped). Outcome: CTA 1 reads the old 0.
+note EARLY arm (calibration).
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r6];
+  L0:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra L0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L1:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L1;
+  atom.shared::cluster.add.u32 %r1, [%r8], 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

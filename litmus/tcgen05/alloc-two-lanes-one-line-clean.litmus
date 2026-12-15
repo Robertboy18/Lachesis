@@ -1,0 +1,21 @@
+name Both lanes of a two-thread warp run one tcgen05.alloc line, synchronize with bar.warp.sync, read the address and free it at one line; lane 0 stores 1
+records PTX S:41560-41569 (all threads of the warp execute the same tcgen05.alloc and tcgen05.dealloc)
+status PTX
+note Moved from Tests/Tmem.lean (alloc_guards_exits' fourth conjunct): its search under the runs search takes about 11 s since a grant covers its cells (Env.span), past the 2 s a Lean test may take. The lowest launched lane allocates for the warp and frees once; bar.warp.sync orders the grant's address store before lane 1's read (D-TL). Wrong reading separated: each lane performing the warp's allocation.
+expect allowed
+program clean
+block 2
+decl .global .u32 out;
+local .shared .align 4 .b32 a;
+thread 0 0
+  JOIN:
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 32;
+  bar.warp.sync 3;
+  ld.shared.u32 %r0, [a];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  mov.u32 %r1, %tid.x;
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 st.global.u32 [out], 1;
+thread 0 1
+  bra JOIN;
+final out = 1

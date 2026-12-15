@@ -1,0 +1,28 @@
+name 16-bit integer div.u16 and rem.s16 by zero return 0xffff, and .s16 MIN / -1 wraps to 0x8000 rem 0
+records T930 (<hw-outputs>/b300-2026-11-03/T930/test.cu:18-23, :75-103; out-test.txt:8-9 "MINNEG1 div.s16 a=0x8000 RI=0x8000 RP=0x8000" and "MINNEG1 rem.s16 a=0x8000 RI=0x0 RP=0x0", :16-39 "ZERO div.u16..rem.s16" 0xffff across RP, RI, IMM, MOV and CC); hardware/index/numerics-integers.md:10
+status HW+ · B A H (ptxas 12.9 and 13.0-13.3 on B300, CUDA 12.6 on H200 and A100; every zero-divisor cell returned all ones without trapping or hanging)
+note T930's MOV/CC variants load dividend 7 (or -7 = 0xfff9) and divisor 0 into registers via mov and run div/rem; its MINNEG1 row runs div.s16 and rem.s16 on 0x8000 / 0xffff (-32768 / -1), returning 0x8000 and 0. At most two zero-divisor steps are placed in one litmus file because the model leaves zero-divisor results open and the checker enumerates at most 64 candidate programs per file (see companion div-rem-by-zero-u32-s64-all-ones.litmus for 32- and 64-bit widths).
+note Simplification: the record swept 8 dividends across 5 lowering forms; here one thread runs div.u16(7, 0), rem.s16(-7, 0) and .s16 MIN / -1 on mov operands.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+local .reg .b16 %rs<12>;
+decl .global .u16 out16[4];
+thread 0 0
+  mov.b16 %rs0, 0;
+  mov.b16 %rs1, 7;
+  mov.b16 %rs2, 0xfff9;
+  div.u16 %rs3, %rs1, %rs0;
+  rem.s16 %rs4, %rs2, %rs0;
+  st.global.u16 [out16], %rs3;
+  st.global.u16 [out16+2], %rs4;
+  mov.b16 %rs5, 0x8000;
+  mov.b16 %rs6, 0xffff;
+  div.s16 %rs7, %rs5, %rs6;
+  rem.s16 %rs8, %rs5, %rs6;
+  st.global.u16 [out16+4], %rs7;
+  st.global.u16 [out16+6], %rs8;
+final out16:2 = 0xffff
+final out16+2:2 = 0xffff
+final out16+4:2 = 0x8000
+final out16+6:2 = 0

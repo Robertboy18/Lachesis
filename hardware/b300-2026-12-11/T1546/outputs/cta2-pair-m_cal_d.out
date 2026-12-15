@@ -1,0 +1,9 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1 regs=72 cta_regs=20736 regs_per_sm=65536
+ctas=148 clusters=74 n=1024 seconds=8
+total rank=0 launches=829 units=62818304 cells=1029215092736 wrong=992026250496 wrong_y=1715968 wrong_a=992024534528
+total rank=1 launches=829 units=62818304 cells=1029215092736 wrong=999299355136 wrong_y=1961280 wrong_a=999297393856
+same_sm=0
+log rank=0 class=a_zero chunks=3926144 cells=125636608
+log rank=1 class=a_zero chunks=3926144 cells=125636608
+row_exit=0

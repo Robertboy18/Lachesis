@@ -1,0 +1,30 @@
+name The Tensor Memory address slot in its own shared word, written by tcgen05.alloc and read back after one bar.sync 0; a bulk copy (async proxy) writes a different buffer: no access to the slot crosses proxies
+records triton-lang/triton#12340 (the fix in the PR's final form, the PR still open: a dedicated 4-byte slot after every allocator buffer, and the bar.sync after the read-back dropped, since nothing else can touch the slot); PTX S:20834-20839 (cp.async.bulk is performed in the async proxy; accessing the same memory location across multiple proxies needs a cross-proxy fence), S:7343-7356 (proxy-preserved base causality order), S:27078-27102 (proxy fences, composing with other synchronization), S:41445-41451 and S:41571-41572 (tcgen05.alloc writes the address to shared memory as a weak store); twin of proxies/tmem-address-slot-at-buffer-offset-0-bulk-overwrite-races
+status PTX clean
+note Triton's prologue (createTMAlloc, the Gluon tutorial 06-tcgen05 blocked_matmul_kernel's PTX quoted in the report): warp 0 runs @%p1 tcgen05.alloc [%r5], 64 with %r5 = global_smem, every thread runs bar.sync 0, ld.shared.b32 [global_smem], bar.sync 0, warp 0 relinquishes, and later an elected thread's TMA load writes the A tile at [%r5], offset 0, the buffer the allocator also placed there (here a linear cp.async.bulk stands for the report's cp.async.bulk.tensor.2d: both copies write shared memory in the async proxy, which is what the defect needs). Cut to lane 0 (warp 0: allocator, TMA issuer and reader) and lane 32 (warp 1: a reader), each warp's other lanes unlisted, so not launched (Tools/Runner.lean's format doc), as tcgen05/alloc-address-before-barrier-read-after-two-lanes does. The TMA load cp.async.bulk.tensor.2d is written as the non-tensor cp.async.bulk.shared::cta.global of 16 bytes (the same async proxy and mbarrier complete_tx completion, no tensor map); its mbarrier is initialized by lane 0 before the first barrier, and lane 0 waits for the copy before it deallocates. The source holds 0x12345678 in each word, so a read of the slot returning it is the copy's overwrite.
+note The only differences from the twin are the fix's two: the slot is its own variable, not the first bytes of the copy's destination, and the bar.sync 0 after the read-back is gone.
+note Program clean (PTX): the alloc's address store precedes the barrier, which orders it before lane 32's read (the model's D-TW orders the allocator's store in program order); lane 0's read is its own; no other access touches the slot; the copy writes the other buffer, which nothing else accesses; the dealloc follows the copy's observed completion (S:7116-7119). Forbidden: lane 32's read returning 0x12345678, which no write to the slot carries.
+expect forbidden
+program clean
+block 33
+decl .global .align 16 .u32 src[4] = {0x12345678, 0x12345678, 0x12345678, 0x12345678};
+local .shared .align 128 .b8 smem[16];
+local .shared .align 4 .b32 slot;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 64;
+  bar.sync 0;
+  ld.shared.b32 %r18, [slot];
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [smem], [src], 16, [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r18, 64;
+thread 0 32
+  bar.sync 0;
+  ld.shared.b32 %r18, [slot];
+reads 1 0x12345678
+values 0

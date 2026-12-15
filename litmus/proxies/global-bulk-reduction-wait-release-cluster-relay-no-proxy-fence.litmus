@@ -1,0 +1,40 @@
+name Bulk reduction completed by wait_group 0 then a .release.cluster / .acquire.cluster remote mbarrier relay with no fence.proxy.async.global before a peer CTA's generic overwrite (T1161)
+records T1161; hardware/index/proxies-global.md:13
+status HW0 cal. (weak, delay/membar not separated) · B: 0 late of 22.1M trials across ptxas 12.9-13.3 where the relaxed relay's per-process rates predict 11.6
+note T1161 test.cu row RELACQ (test.cu:177-179), placement kept: two-CTA cluster, one lane per CTA. Global target x starts at 0 (the record's cudaMemset, test.cu:131); rank 0 fills its shared stage with 1s and runs fence.proxy.async.shared::cta, rank 1 inits its go barrier and runs fence.mbarrier_init.release.cluster (test.cu:61-66), and both meet at barrier.cluster.arrive.release.aligned / wait.acquire.aligned (test.cu:68); rank 0 issues same-target cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 of 1s on x, commits, completes them by cp.async.bulk.wait_group 0 and arrives .release.cluster on rank 1's go with no fence.proxy.async.global (test.cu:77-84, 88-89); rank 1 waits .acquire.cluster on go and overwrites x with 7s (SENT) via weak st.global.v4.u32 with no fence.proxy.async.global (test.cu:99-101); both meet at a final cluster barrier (test.cu:115). A reduction landing after the peer's store was never observed. PTX's text favours the order: a bulk reduction's completion "is followed by an implicit generic-async proxy fence" that makes its result visible to the generic proxy "as soon as its completion is observed" (S:20841-20843), and a proxy fence's effect "composes with other forms of synchronization" (S:27094-27096); its proxy-preserved order names no pair of the async and the generic proxy (S:7343-7354). The expectation was bad until December 10, its note leaving S:20841-20843 out. Outcome: x ends at 8 (one reduction landing after rank 1's 7).
+note Simplifications: two reductions stand for the record's backlog of HEADN = 255 same-address reductions plus one (test.cu:77-81, 177-179); one trial for 256 (test.cu:16), so the trial's leading wait_group 0 (test.cu:76), the ack handshake (test.cu:92, 102) and rank 0's closing wait_group 0 (test.cu:94) are dropped; each CTA does only its own part of the shared setup (test.cu:61-66); one lane per CTA stands for its eight warps, the barrier.cluster .aligned executed by the whole CTA (test.cu:68, 115); the seven-warp L2-atomic flood (test.cu:106-112) and the 74 clusters are dropped.
+expect unseen
+grid 2
+cluster 2
+decl .global .align 16 .u32 x[4];
+local .shared .align 16 .b8 stage[16];
+local .shared .align 8 .b64 go;
+thread 0 0
+  mov.u32 %r2, 1;
+  st.shared.v4.u32 [stage], {%r2, %r2, %r2, %r2};
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [x], [stage], 16;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [x], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  mov.u32 %r5, go;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [go], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  LG:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [go], 0;
+  @!%p1 bra LG;
+  mov.u32 %r1, 7;
+  st.global.v4.u32 [x], {%r1, %r1, %r1, %r1};
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+final x = 8
+values 0 1 2 7 8 9

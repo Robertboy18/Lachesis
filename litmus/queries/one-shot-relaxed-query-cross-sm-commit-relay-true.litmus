@@ -1,0 +1,41 @@
+name A one-shot relaxed query of barrier A answered true from a peer CTA's remote arrive triggered only by the querying thread's own later tcgen05.commit onto peer barrier B
+records T390 (T390c); hardware/index/queries.md:6
+status HW+ · B only (early true in 99.95% of 12.09M trials across SMs under a SYNCS flood)
+note Two-CTA cluster: rank 0 queries its count-1 barrier A once with relaxed test_wait.parity and then issues a multicast empty tcgen05.commit (mask 2, targeting rank 1's barrier B); rank 1 waits in a try_wait loop on B and only then makes A's sole remote arrive. Outcome: rank 0's query of A already answered true (out = 1).
+note Rank 1's relay is the record's: try_wait.parity.relaxed.cluster on B, then the relaxed remote arrive on A (T390 test-c.cu:150-157). Under reading (Y) of S:7227-7244, if it reaches tcgen05.commit (queries.md:6 leaves that open), PTX forbids the outcome with a release/acquire relay but not with this relaxed one.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out;
+local .reg .b16 %rs0;
+local .shared .align 8 .b64 A;
+local .shared .align 8 .b64 B;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [A], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [A], 0;
+  mov.b16 %rs0, 2;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [B], %rs0;
+  LA:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p2, [A], 0;
+  @!%p2 bra LA;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [B], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LB:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [B], 0;
+  @!%p1 bra LB;
+  mov.u32 %r1, A;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 1

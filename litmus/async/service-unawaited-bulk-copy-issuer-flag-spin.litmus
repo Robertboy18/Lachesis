@@ -1,0 +1,27 @@
+name An issued cp.async.bulk copy is serviced to completion, its mbarrier phase seen by another warp, while its issuer spins on a flag the observer sets afterwards
+records T789 (bulk row); hardware/index/async-service.md:5
+status HW+ · B H (303,104 of 303,104 trials per process on B, 270,336 on H)
+note Warp 0 lane 0 arms count-one mbarrier bar with expect_tx 16, issues a 16-byte global-to-shared cp.async.bulk with complete_tx, and never waits on bar: it spins on a relaxed shared flag that warp 1 sets only after observing bar's phase 0 complete. Simplifications: 16 bytes stand for 16 KiB, one lane per warp, six shared-memory flooding warps dropped. Outcome: warp 0's spin reads flag = 1 in a finished run.
+expect allowed
+block 64
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 flag;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [flag], 0;
+  barrier.sync 0, 64;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  LS:
+  ld.relaxed.cta.shared::cta.u32 %r1, [flag];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LS;
+thread 0 32
+  barrier.sync 0, 64;
+  LW:
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  st.relaxed.cta.shared::cta.u32 [flag], 1;
+reads 0 1

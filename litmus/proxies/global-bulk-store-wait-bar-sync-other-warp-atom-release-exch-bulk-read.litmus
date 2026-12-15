@@ -1,0 +1,39 @@
+name Handover across warps to atom.release.gpu.global.exch (T1101): warp 0 bulk-stores and waits, barrier.sync 1, 64 hands off to warp 1's atom.release.gpu.global.exch, and CTA 1's proxy-fenced bulk load never saw stale bytes
+records T1101; hardware/index/proxies-global.md:12
+status HW0 cal. · B (H inc.): Q2 (bulk reader after fence.proxy.async.global) 0 stale of 1,894,400 checked words per build, ptxas 12.9 and 13.0-13.3, while the no-wait release-exchange calibrations C4 and C5 were stale in 54-326 and 540-608; on the H200 Q2 read 0 but C4 and C5 never fired
+note Placement kept: CTA 0 warp 0 bulk-stores 1s to global x, runs cp.async.bulk.wait_group 0 and barrier.sync 1, 64; warp 1 crosses barrier.sync 1, 64 and publishes flag with atom.release.gpu.global.exch.b32 (ATOMG.E.EXCH.STRONG.GPU behind the same MEMBAR.ALL.CTA; MEMBAR.ALL.GPU; ERRBAR; CGAERRBAR as st.release.gpu, T1101's SASS); CTA 1 polls flag with ld.acquire.gpu, runs fence.proxy.async.global, and bulk-loads x. Outcome: CTA 1's word is stale (0).
+expect unseen
+grid 2
+block 64
+decl .global .align 16 .u32 x[4];
+decl .global .u32 flag;
+local .shared .align 8 .b64 bfull;
+local .shared .align 16 .b8 tile[16];
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  st.shared.u32 [stage+0], 1;
+  st.shared.u32 [stage+4], 1;
+  st.shared.u32 [stage+8], 1;
+  st.shared.u32 [stage+12], 1;
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [x], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  barrier.sync 1, 64;
+thread 0 32
+  barrier.sync 1, 64;
+  atom.release.gpu.global.exch.b32 %r3, [flag], 1;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bfull], 1;
+  LP:
+  ld.acquire.gpu.global.u32 %r2, [flag];
+  setp.eq.u32 %p3, %r2, 0;
+  @%p3 bra LP;
+  fence.proxy.async.global;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bfull], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [x], 16, [bfull];
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bfull], 0;
+  @!%p2 bra LB;
+  ld.shared.u32 %r1, [tile];
+reads 2 1 0

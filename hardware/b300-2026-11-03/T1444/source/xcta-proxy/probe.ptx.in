@@ -1,0 +1,289 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+// HWXCTA1: does a bi-directional proxy fence in one CTA order another CTA's async access (S:27091-27096)? Two-CTA
+// clusters, one CTA per SM. Rank 0's thread 0 (the actor) does every write, copy, wait and the control's fence; rank 1's
+// thread 0 (the peer) relays the handoff. One trial: rank 0 resets its 192 KiB buffer to OLD(t) (each thread fences its
+// own writes, then bar.sync), the actor runs the row's window, then rank 0 counts the copy's 192 KiB global slice.
+// DIR 0 exit:  copy the buffer to global, [handoff], overwrite the buffer with NEW(t), tail first (the copy reads
+//              head first). A NEW word in the copy (fired) means the async read saw the later generic write.
+// DIR 1 entry: write NEW(t) over the buffer, head last, [handoff], copy it to global. An OLD word in the copy (fired)
+//              means the async read missed the earlier generic write.
+// HAND 1, the handoff: (exit: cp.async.bulk.wait_group.read 0;) the actor's release.cluster arrive on the peer's GO,
+//              the peer's acquire.cluster wait on GO, (FENCE 1: the peer's fence,) its release.cluster arrive on the
+//              actor's BACK, (FENCE 2: the actor's fence, between its arrive and its wait,) the actor's acquire.cluster
+//              wait on BACK. HAND 0: none of it, so no fence and no wait (the calibrations).
+// REL 1 (HAND 1): the arrives and waits are .relaxed.cluster, so the round trip has no membar (a .release.cluster
+//              arrive lowers to MEMBAR.ALL.CTA; MEMBAR.ALL.GPU; ERRBAR; CGAERRBAR, which by itself keeps the actor's
+//              stores ahead of its bulk read); PTX then orders nothing across the round trip: a mechanism probe.
+// FENCE 0 none, 1 the peer's (rank 1: the question), 2 the actor's own (rank 0: the control); both
+//              fence.proxy.async.shared::cluster, so only the CTA differs.
+// MATCH 1 (HAND 1): odd trials are a delay arm: the actor spins until the preceding (even, handoff) trial's window
+//              latency has passed, with no wait, handoff or fence; the peer sits that trial out.
+// FLOOD 1: warps 1-3 of rank 0 store to a scratch region through each trial's window (a shared-store flood widens
+//              the window in which an unfenced store is missed by the async proxy, R36); volatile, so ptxas keeps
+//              every store in the loop.
+// The window latency is c1 - c0 on the actor's SM clock: c0 after the copy's commit (exit) or the last NEW store
+// (entry), c1 before the first overwrite store (exit) or the copy (entry).
+// Result row per CTA (8 words): fired words, other words (neither OLD(t) nor NEW(t)), words checked, trials, %smid,
+// cluster rank, 0, 0. Per trial, 32 bytes at per + 32 (cluster trials + t), rank 0 only: c0, c1, fired, other, %smid, 0.
+
+#define BYTES 196608
+#ifndef REL
+#define REL 0
+#endif
+#if REL
+#define ARRIVE(bar) mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [bar];
+#define WAIT(bar, par, lbl) lbl: mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 ok, [bar], par; @!ok bra lbl;
+#else
+#define ARRIVE(bar) mbarrier.arrive.release.cluster.shared::cluster.b64 _, [bar];
+#define WAIT(bar, par, lbl) lbl: mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 ok, [bar], par; @!ok bra lbl;
+#endif
+#if DIR == 1
+#define FIRED old
+#define KEPT new
+#else
+#define FIRED new
+#define KEPT old
+#endif
+#define CLS(w) setp.eq.u32 isF, w, FIRED; setp.ne.u32 nF, w, FIRED; setp.ne.u32 nE, w, KEPT; and.pred oth, nF, nE; \
+    @isF add.u32 fw, fw, 1; @oth add.u32 ow, ow, 1;
+#if (MATCH || REL) && !HAND
+#error MATCH and REL need the handoff (HAND 1)
+#endif
+
+.extern .shared .align 128 .b8 smem[];
+
+.visible .entry probe(.param .u64 out, .param .u64 dst, .param .u64 per, .param .u32 trials)
+.reqntid 128
+{
+    .reg .pred ok, more, actor, rank1, flooder, delayArm, isF, nF, nE, oth;
+    .reg .b32 tid, warp, rank, cid, buf, fbase, go, back, cntF, cntO, stopa, rgo, rback, t, hp, addr, end, old, new,
+              v, f, one, zero, sm, ntrials, fired, others, checked, fw, ow, tf, tot, w0, w1, w2, w3, faddr;
+    .reg .b64 dstp, perp, outp, dt, off, s64, a64, c0, c1, lat, prevLat;
+
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    setp.eq.u32 actor, tid, 0;
+    setp.ne.u32 flooder, warp, 0;
+    mov.u32 rank, %cluster_ctarank;
+    setp.eq.u32 rank1, rank, 1;
+    mov.u32 cid, %ctaid.x;
+    shr.u32 cid, cid, 1;
+    mov.u32 sm, %smid;
+    mov.u32 one, 1;
+    mov.u32 zero, 0;
+    mov.u32 buf, smem;
+    add.u32 fbase, buf, BYTES;
+    add.u32 go, fbase, 4096;
+    add.u32 back, go, 8;
+    add.u32 cntF, go, 16;
+    add.u32 cntO, go, 20;
+    add.u32 stopa, go, 24;
+    ld.param.u64 dstp, [dst];
+    cvta.to.global.u64 dstp, dstp;
+    ld.param.u64 perp, [per];
+    cvta.to.global.u64 perp, perp;
+    ld.param.u32 ntrials, [trials];
+    mov.u32 fired, 0;
+    mov.u32 others, 0;
+    mov.u32 checked, 0;
+    mov.u64 prevLat, 0;
+
+    @actor mbarrier.init.shared::cta.b64 [go], 1;
+    @actor mbarrier.init.shared::cta.b64 [back], 1;
+    fence.mbarrier_init.release.cluster;
+    barrier.cluster.arrive.release.aligned;
+    barrier.cluster.wait.acquire.aligned;
+    mapa.shared::cluster.u32 rgo, go, 1;
+    mapa.shared::cluster.u32 rback, back, 0;
+
+    mov.u32 t, 0;
+trial:
+    and.b32 v, t, 65535;
+    or.b32 old, v, 0xc0c00000;
+    or.b32 new, v, 0x5a5a0000;
+#if MATCH
+    and.b32 v, t, 1;
+    setp.ne.u32 delayArm, v, 0;
+    shr.u32 hp, t, 1;
+    and.b32 hp, hp, 1;
+#else
+    and.b32 hp, t, 1;
+#endif
+    @rank1 bra peer;
+
+    // Rank 0: the trial's global slice, then OLD(t) over the buffer in 8-byte stores, each thread fencing its own.
+    mul.wide.u32 off, cid, ntrials;
+    cvt.u64.u32 s64, t;
+    add.u64 off, off, s64;
+    mul.lo.u64 off, off, BYTES;
+    add.u64 dt, dstp, off;
+    shl.b32 addr, tid, 3;
+    add.u32 addr, addr, buf;
+    add.u32 end, buf, BYTES;
+reset:
+    st.shared.v2.u32 [addr], {old, old};
+    add.u32 addr, addr, 1024;
+    setp.lt.u32 more, addr, end;
+    @more bra reset;
+    @actor st.shared.u32 [cntF], zero;
+    @actor st.shared.u32 [cntO], zero;
+    @actor st.volatile.shared.u32 [stopa], zero;
+    fence.proxy.async.shared::cta;
+    barrier.sync 0;
+    @actor bra act;
+#if FLOOD
+    @flooder bra flood;
+#endif
+    bra close;
+
+act:
+#if DIR == 1
+    add.u32 addr, buf, BYTES;
+w_new:
+    sub.u32 addr, addr, 16;
+    st.shared.v4.u32 [addr], {new, new, new, new};
+    setp.ne.u32 more, addr, buf;
+    @more bra w_new;
+    mov.u64 c0, %clock64;
+#else
+    cp.async.bulk.global.shared::cta.bulk_group [dt], [buf], BYTES;
+    cp.async.bulk.commit_group;
+    mov.u64 c0, %clock64;
+#endif
+#if HAND
+#if MATCH
+    @delayArm bra spin;
+#endif
+#if DIR == 0
+    cp.async.bulk.wait_group.read 0;
+#endif
+    ARRIVE(rgo)
+#if FENCE == 2
+    fence.proxy.async.shared::cluster;
+#endif
+    WAIT(back, hp, w_back)
+#if MATCH
+    bra timed;
+spin:
+    mov.u64 c1, %clock64;
+    sub.u64 lat, c1, c0;
+    setp.lt.u64 more, lat, prevLat;
+    @more bra spin;
+timed:
+#endif
+#endif
+    mov.u64 c1, %clock64;
+#if MATCH
+    sub.u64 lat, c1, c0;
+    @!delayArm mov.u64 prevLat, lat;
+#endif
+#if DIR == 1
+    cp.async.bulk.global.shared::cta.bulk_group [dt], [buf], BYTES;
+    cp.async.bulk.commit_group;
+#else
+    add.u32 addr, buf, BYTES;
+w_over:
+    sub.u32 addr, addr, 16;
+    st.shared.v4.u32 [addr], {new, new, new, new};
+    setp.ne.u32 more, addr, buf;
+    @more bra w_over;
+#endif
+    // Full completion, then the exit fence for the next trial's reset; the flood stops.
+    cp.async.bulk.wait_group 0;
+    fence.proxy.async.shared::cta;
+    st.volatile.shared.u32 [stopa], one;
+    cvt.u64.u32 s64, t;
+    mad.wide.u32 off, cid, ntrials, s64;
+    shl.b64 off, off, 5;
+    add.u64 a64, perp, off;
+    st.global.v2.u64 [a64], {c0, c1};
+    bra close;
+
+#if FLOOD
+flood:
+    shl.b32 faddr, tid, 2;
+    add.u32 faddr, faddr, fbase;
+f_loop:
+    st.volatile.shared.u32 [faddr], t;
+    st.volatile.shared.u32 [faddr+512], t;
+    st.volatile.shared.u32 [faddr+1024], t;
+    st.volatile.shared.u32 [faddr+1536], t;
+    st.volatile.shared.u32 [faddr+2048], t;
+    st.volatile.shared.u32 [faddr+2560], t;
+    st.volatile.shared.u32 [faddr+3072], t;
+    st.volatile.shared.u32 [faddr+3584], t;
+    ld.volatile.shared.u32 f, [stopa];
+    setp.eq.u32 more, f, 0;
+    @more bra f_loop;
+    bra close;
+#endif
+
+close:
+    // Every rank-0 thread counts 96 of the slice's 16-byte chunks (the full wait made the copy's writes visible to
+    // the actor, bar.sync to the others; .cg reads L2).
+    barrier.sync 0;
+    mov.u32 fw, 0;
+    mov.u32 ow, 0;
+    mul.wide.u32 off, tid, 16;
+    add.u64 a64, dt, off;
+    mov.u32 v, tid;
+count:
+    ld.global.cg.v4.u32 {w0, w1, w2, w3}, [a64];
+    CLS(w0)
+    CLS(w1)
+    CLS(w2)
+    CLS(w3)
+    add.u64 a64, a64, 2048;
+    add.u32 v, v, 128;
+    setp.lt.u32 more, v, 12288;
+    @more bra count;
+    red.shared.add.u32 [cntF], fw;
+    red.shared.add.u32 [cntO], ow;
+    barrier.sync 0;
+    @!actor bra next;
+    ld.shared.u32 tf, [cntF];
+    ld.shared.u32 tot, [cntO];
+    add.u32 fired, fired, tf;
+    add.u32 others, others, tot;
+    add.u32 checked, checked, 49152;
+    cvt.u64.u32 s64, t;
+    mad.wide.u32 off, cid, ntrials, s64;
+    shl.b64 off, off, 5;
+    add.u64 a64, perp, off;
+    st.global.v4.u32 [a64+16], {tf, tot, sm, zero};
+    bra next;
+
+peer:
+#if HAND
+    @!actor bra next;
+#if MATCH
+    @delayArm bra next;
+#endif
+    WAIT(go, hp, w_go)
+#if FENCE == 1
+    fence.proxy.async.shared::cluster;
+#endif
+    ARRIVE(rback)
+#endif
+
+next:
+    barrier.cluster.arrive.release;
+    barrier.cluster.wait.acquire;
+    add.u32 t, t, 1;
+    setp.lt.u32 more, t, ntrials;
+    @more bra trial;
+
+    @!actor bra leave;
+    ld.param.u64 outp, [out];
+    cvta.to.global.u64 outp, outp;
+    mov.u32 v, %ctaid.x;
+    mul.wide.u32 off, v, 32;
+    add.u64 outp, outp, off;
+    st.global.v4.u32 [outp], {fired, others, checked, ntrials};
+    st.global.v4.u32 [outp+16], {sm, rank, zero, zero};
+leave:
+    ret;
+}

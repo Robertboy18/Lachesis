@@ -1,0 +1,63 @@
+Sun Dec  6 10:04:11 PM EST 2026
+TRIEDIT1 edited harness T471/test-d (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 40744 MiB, 9 %, 615.71.10
+== T471/test-d
+SANITY OK
+stress 0 skew  0 arm 0 remote, local x, query (count two)   trials 674486 00:674464 10:19 01:3 11:0 | mean cycles 68.6, when own missed 68.5
+stress 0 skew  0 arm 1 SB: remote, query                    trials 673246 00:0 10:337257 01:335417 11:572 | mean cycles 65.4, when own missed 65.5
+stress 0 skew  0 arm 2 remote, local y, query x             trials 673122 00:673103 10:13 01:6 11:0 | mean cycles 69.5, when own missed 71.7
+stress 0 skew  0 arm 3 remote, 1 mad, query                 trials 674291 00:674291 10:0 01:0 11:0 | mean cycles 89.0, when own missed 0.0
+stress 0 skew  0 arm 4 remote, 2 mads, query                trials 673956 00:673955 10:0 01:1 11:0 | mean cycles 70.1, when own missed 78.0
+stress 0 skew  0 arm 5 remote, 4 mads, query                trials 673312 00:673310 10:1 01:1 11:0 | mean cycles 75.1, when own missed 84.0
+stress 0 skew  0 arm 6 remote, 8 mads, query                trials 673312 00:673312 10:0 01:0 11:0 | mean cycles 92.2, when own missed 0.0
+stress 0 skew  0 arm 7 remote, 16 mads, query               trials 673165 00:673165 10:0 01:0 11:0 | mean cycles 120.0, when own missed 0.0
+stress 0 skew  0 arm 8 remote, 32 mads, query               trials 673190 00:673190 10:0 01:0 11:0 | mean cycles 188.0, when own missed 0.0
+stress 0 skew 63 arm 0 remote, local x, query (count two)   trials 671990 00:35574 10:316932 01:319484 11:0 | mean cycles 67.8, when own missed 68.5
+stress 0 skew 63 arm 1 SB: remote, query                    trials 673561 00:0 10:333506 01:336273 11:3782 | mean cycles 63.4, when own missed 65.5
+stress 0 skew 63 arm 2 remote, local y, query x             trials 674718 00:35077 10:318292 01:321349 11:0 | mean cycles 69.3, when own missed 71.5
+stress 0 skew 63 arm 3 remote, 1 mad, query                 trials 672062 00:135696 10:266112 01:270254 11:0 | mean cycles 90.9, when own missed 93.5
+stress 0 skew 63 arm 4 remote, 2 mads, query                trials 674555 00:47503 10:312010 01:315042 11:0 | mean cycles 71.2, when own missed 73.5
+stress 0 skew 63 arm 5 remote, 4 mads, query                trials 674447 00:66627 10:302117 01:305703 11:0 | mean cycles 77.1, when own missed 79.5
+stress 0 skew 63 arm 6 remote, 8 mads, query                trials 673763 00:147556 10:261006 01:265201 11:0 | mean cycles 93.9, when own missed 96.5
+stress 0 skew 63 arm 7 remote, 16 mads, query               trials 673884 00:271354 10:200081 01:202449 11:0 | mean cycles 121.4, when own missed 124.6
+stress 0 skew 63 arm 8 remote, 32 mads, query               trials 673100 00:488931 10:91194 01:92975 11:0 | mean cycles 188.7, when own missed 192.5
+stress 2 skew  0 arm 0 remote, local x, query (count two)   trials 673230 00:492935 10:91511 01:88784 11:0 | mean cycles 68.5, when own missed 68.9
+stress 2 skew  0 arm 1 SB: remote, query                    trials 673060 00:2053 10:317922 01:311121 11:41964 | mean cycles 65.2, when own missed 65.7
+stress 2 skew  0 arm 2 remote, local y, query x             trials 674252 00:494594 10:91177 01:88481 11:0 | mean cycles 69.6, when own missed 72.2
+stress 2 skew  0 arm 3 remote, 1 mad, query                 trials 673344 00:671662 10:875 01:807 11:0 | mean cycles 89.4, when own missed 94.0
+stress 2 skew  0 arm 4 remote, 2 mads, query                trials 672969 00:592711 10:40568 01:39690 11:0 | mean cycles 70.8, when own missed 74.4
+stress 2 skew  0 arm 5 remote, 4 mads, query                trials 674749 00:646641 10:14328 01:13780 11:0 | mean cycles 75.8, when own missed 80.3
+stress 2 skew  0 arm 6 remote, 8 mads, query                trials 674474 00:672835 10:813 01:826 11:0 | mean cycles 92.4, when own missed 96.7
+stress 2 skew  0 arm 7 remote, 16 mads, query               trials 673995 00:672823 10:540 01:632 11:0 | mean cycles 120.1, when own missed 124.6
+stress 2 skew  0 arm 8 remote, 32 mads, query               trials 672007 00:671544 10:230 01:233 11:0 | mean cycles 188.3, when own missed 192.8
+stress 2 skew 63 arm 0 remote, local x, query (count two)   trials 672570 00:31845 10:318595 01:322130 11:0 | mean cycles 68.0, when own missed 68.7
+stress 2 skew 63 arm 1 SB: remote, query                    trials 672470 00:456 10:333839 01:336222 11:1953 | mean cycles 63.7, when own missed 65.8
+stress 2 skew 63 arm 2 remote, local y, query x             trials 673977 00:32687 10:319302 01:321988 11:0 | mean cycles 69.4, when own missed 71.7
+stress 2 skew 63 arm 3 remote, 1 mad, query                 trials 672891 00:131254 10:269004 01:272633 11:0 | mean cycles 91.3, when own missed 93.9
+stress 2 skew 63 arm 4 remote, 2 mads, query                trials 674657 00:46555 10:312791 01:315311 11:0 | mean cycles 71.7, when own missed 74.0
+stress 2 skew 63 arm 5 remote, 4 mads, query                trials 674203 00:64201 10:303276 01:306726 11:0 | mean cycles 77.4, when own missed 79.9
+stress 2 skew 63 arm 6 remote, 8 mads, query                trials 673080 00:143655 10:263185 01:266240 11:0 | mean cycles 94.2, when own missed 96.9
+stress 2 skew 63 arm 7 remote, 16 mads, query               trials 674848 00:262303 10:205583 01:206962 11:0 | mean cycles 121.6, when own missed 124.7
+stress 2 skew 63 arm 8 remote, 32 mads, query               trials 673384 00:479050 10:96210 01:98124 11:0 | mean cycles 189.0, when own missed 192.8
+stress 3 skew  0 arm 0 remote, local x, query (count two)   trials 672875 00:294590 10:189833 01:188452 11:0 | mean cycles 302.9, when own missed 302.4
+stress 3 skew  0 arm 1 SB: remote, query                    trials 673284 00:271115 10:200639 01:201530 11:0 | mean cycles 318.0, when own missed 305.4
+stress 3 skew  0 arm 2 remote, local y, query x             trials 674338 00:295552 10:189611 01:189175 11:0 | mean cycles 320.6, when own missed 306.5
+stress 3 skew  0 arm 3 remote, 1 mad, query                 trials 674404 00:379652 10:147228 01:147524 11:0 | mean cycles 624.6, when own missed 626.4
+stress 3 skew  0 arm 4 remote, 2 mads, query                trials 673029 00:17390 10:193321 01:193302 11:269016 | mean cycles 627.7, when own missed 624.7
+stress 3 skew  0 arm 5 remote, 4 mads, query                trials 673239 00:17530 10:193728 01:193243 11:268738 | mean cycles 371.9, when own missed 371.7
+stress 3 skew  0 arm 6 remote, 8 mads, query                trials 672710 00:310351 10:181258 01:181046 11:55 | mean cycles 380.4, when own missed 378.0
+stress 3 skew  0 arm 7 remote, 16 mads, query               trials 673510 00:311686 10:181115 01:180709 11:0 | mean cycles 540.5, when own missed 382.1
+stress 3 skew  0 arm 8 remote, 32 mads, query               trials 674691 00:311725 10:181512 01:181454 11:0 | mean cycles 551.9, when own missed 395.4
+stress 3 skew 63 arm 0 remote, local x, query (count two)   trials 673756 00:136832 10:268357 01:268567 11:0 | mean cycles 300.6, when own missed 300.6
+stress 3 skew 63 arm 1 SB: remote, query                    trials 672570 00:97800 10:287639 01:287131 11:0 | mean cycles 326.7, when own missed 303.5
+stress 3 skew 63 arm 2 remote, local y, query x             trials 674764 00:137067 10:269052 01:268645 11:0 | mean cycles 330.3, when own missed 304.7
+stress 3 skew 63 arm 3 remote, 1 mad, query                 trials 673741 00:257307 10:208231 01:208203 11:0 | mean cycles 622.8, when own missed 624.8
+stress 3 skew 63 arm 4 remote, 2 mads, query                trials 672275 00:5439 10:275501 01:275449 11:115886 | mean cycles 628.7, when own missed 622.0
+stress 3 skew 63 arm 5 remote, 4 mads, query                trials 672767 00:7026 10:274650 01:274895 11:116196 | mean cycles 373.0, when own missed 371.0
+stress 3 skew 63 arm 6 remote, 8 mads, query                trials 673381 00:159932 10:256766 01:256631 11:52 | mean cycles 382.6, when own missed 378.0
+stress 3 skew 63 arm 7 remote, 16 mads, query               trials 674650 00:160244 10:256974 01:257432 11:0 | mean cycles 461.5, when own missed 382.1
+stress 3 skew 63 arm 8 remote, 32 mads, query               trials 674176 00:161118 10:256740 01:256318 11:0 | mean cycles 476.1, when own missed 395.4
+rc=0
+SANITY OK
+Sun Dec  6 10:04:21 PM EST 2026
+6, 39652 MiB, 0 %

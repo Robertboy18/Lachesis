@@ -1,0 +1,271 @@
+sass_window mode=4 issuer=5 elected_branches=2 insns=2656
+branch0 alloc: ELECT@214 (P0, URZ, PT) BRA@215 reconverge@249=WARPSYNC.ALL inside: ATOMS.OR@242[unpred] STS@243[unpred] STS@246[unpred] | after: WARPSYNC.ALL@249[all] first_use=LDS@251[all]
+branch1 alloc: ELECT@322 (P0, URZ, PT) BRA@323 reconverge@357=WARPSYNC.ALL inside: ATOMS.OR@350[unpred] STS@351[unpred] STS@355[unpred] | after: WARPSYNC.ALL@357[all] first_use=BAR.SYNC.DEFER_BLOCKING@360[all]
+dealloc0: UTCATOMSWS.AND@292[all] from VIADD@252: VOTE.ANY@254[all] BAR.SYNC.DEFER_BLOCKING@264[all] BRA@271[@P2] BRA@279[@P0] BRA@283[@P0] VOTEU.ANY@286[all]
+dealloc1: UTCATOMSWS.AND@2541[all] from VIADD@2501: FENCE.VIEW.ASYNC.T@2513[all] BAR.SYNC.DEFER_BLOCKING@2518[all] BRA@2520[@P2] BRA@2528[@P0] BRA@2532[@P0] VOTEU.ANY@2535[all]
+
+-- branch0 alloc window --
+  214 /*0d60*/         ELECT P0, URZ, PT
+  215 /*0d70*/ @!P0    BRA 0xf90
+  216 /*0d80*/         UMOV UR7, 0x10
+  217 /*0d90*/         IMAD.MOV.U32 R9, RZ, RZ, 0x1
+  218 /*0da0*/         IMAD.MOV.U32 R7, RZ, RZ, 0xffff
+  219 /*0db0*/         DEPBAR.LE SB0, 0x36
+  220 /*0dc0*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP1, UR7, UR7
+  221 /*0dd0*/         PLOP3.LUT P0, PT, PT, PT, UP1, 0x80, 0x8
+  222 /*0de0*/         SEL R6, RZ, 0xffffffff, !P0
+  223 /*0df0*/         ISETP.NE.AND P0, PT, R6, RZ, PT
+  224 /*0e00*/         IMAD.U32 R6, RZ, RZ, UR7
+  225 /*0e10*/ @P0     BRA 0xeb0
+  226 /*0e20*/         NANOSLEEP 0x64
+  227 /*0e30*/         UMOV UR7, 0x10
+  228 /*0e40*/         DEPBAR.LE SB0, 0x36
+  229 /*0e50*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP1, UR7, UR7
+  230 /*0e60*/         PLOP3.LUT P0, PT, PT, PT, UP1, 0x80, 0x8
+  231 /*0e70*/         SEL R6, RZ, 0xffffffff, !P0
+  232 /*0e80*/         ISETP.NE.AND P0, PT, R6, RZ, PT
+  233 /*0e90*/         IMAD.U32 R6, RZ, RZ, UR7
+  234 /*0ea0*/ @!P0    BRA 0xe20
+  235 /*0eb0*/         VIADD R8, R6.reuse, 0x10
+  236 /*0ec0*/         UMOV UR7, 0x50
+  237 /*0ed0*/         SHF.L.U32 R7, R7, R6, RZ
+  238 /*0ee0*/         ULEA UR7, UR8, UR7, 0x18
+  239 /*0ef0*/         IMAD.SHL.U32 R6, R6, 0x20, RZ
+  240 /*0f00*/         SHF.L.U32 R8, R9, R8, RZ
+  241 /*0f10*/         LOP3.LUT R7, R8, R7, RZ, 0xfc, !PT
+  242 /*0f20*/         ATOMS.OR RZ, [UR7], R7
+  243 /*0f30*/         STS [UR5+0x8010], R6
+  244 /*0f40*/         BRA 0xf90
+  245 /*0f50*/         IMAD.MOV.U32 R6, RZ, RZ, -0x1
+  246 /*0f60*/         STS [UR5+0x8010], R6
+  247 /*0f70*/         MOV R6, 0xf90
+  248 /*0f80*/         CALL.REL.NOINC 0xa4f0
+  249 /*0f90*/         WARPSYNC.ALL 
+  250 /*0fa0*/         NOP 
+  251 /*0fb0*/         LDS R6, [UR5+0x8010]
+
+-- branch1 alloc window --
+  322 /*1420*/         ELECT P0, URZ, PT
+  323 /*1430*/ @!P0    BRA 0x1650
+  324 /*1440*/         UMOV UR4, 0x10
+  325 /*1450*/         IMAD.MOV.U32 R7, RZ, RZ, 0x1
+  326 /*1460*/         IMAD.MOV.U32 R5, RZ, RZ, 0xffff
+  327 /*1470*/         DEPBAR.LE SB0, 0x36
+  328 /*1480*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4
+  329 /*1490*/         PLOP3.LUT P0, PT, PT, PT, UP0, 0x80, 0x8
+  330 /*14a0*/         SEL R4, RZ, 0xffffffff, !P0
+  331 /*14b0*/         ISETP.NE.AND P0, PT, R4, RZ, PT
+  332 /*14c0*/         IMAD.U32 R4, RZ, RZ, UR4
+  333 /*14d0*/ @P0     BRA 0x1570
+  334 /*14e0*/         NANOSLEEP 0x64
+  335 /*14f0*/         UMOV UR4, 0x10
+  336 /*1500*/         DEPBAR.LE SB0, 0x36
+  337 /*1510*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4
+  338 /*1520*/         PLOP3.LUT P0, PT, PT, PT, UP0, 0x80, 0x8
+  339 /*1530*/         SEL R4, RZ, 0xffffffff, !P0
+  340 /*1540*/         ISETP.NE.AND P0, PT, R4, RZ, PT
+  341 /*1550*/         IMAD.U32 R4, RZ, RZ, UR4
+  342 /*1560*/ @!P0    BRA 0x14e0
+  343 /*1570*/         VIADD R6, R4.reuse, 0x10
+  344 /*1580*/         UMOV UR4, 0x50
+  345 /*1590*/         SHF.L.U32 R5, R5, R4, RZ
+  346 /*15a0*/         ULEA UR4, UR7, UR4, 0x18
+  347 /*15b0*/         IMAD.SHL.U32 R4, R4, 0x20, RZ
+  348 /*15c0*/         SHF.L.U32 R6, R7, R6, RZ
+  349 /*15d0*/         LOP3.LUT R5, R6, R5, RZ, 0xfc, !PT
+  350 /*15e0*/         ATOMS.OR RZ, [UR4], R5
+  351 /*15f0*/         STS [UR5+0x8010], R4
+  352 /*1600*/         BRA 0x1650
+  353 /*1610*/         IMAD.MOV.U32 R4, RZ, RZ, -0x1
+  354 /*1620*/         MOV R6, 0x1650
+  355 /*1630*/         STS [UR5+0x8010], R4
+  356 /*1640*/         CALL.REL.NOINC 0xa4f0
+  357 /*1650*/         WARPSYNC.ALL 
+  358 /*1660*/         NOP 
+  359 /*1670*/         NOP 
+  360 /*1680*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0
+
+-- dealloc0 lead-in --
+  252 /*0fc0*/         VIADD R8, R109, 0x1
+  253 /*0fd0*/         ISETP.NE.U32.AND P0, PT, R6, 0x7fc0dead, PT
+  254 /*0fe0*/         VOTE.ANY R7, PT, !P0
+  255 /*0ff0*/         ISETP.NE.U32.AND P0, PT, R6, RZ, P0
+  256 /*1000*/         VIADD R6, R108, 0x1
+  257 /*1010*/         ISETP.NE.U32.AND P4, PT, R7, RZ, PT
+  258 /*1020*/         LOP3.LUT R110, R110, R7, RZ, 0xfc, !PT
+  259 /*1030*/ @!P0    IMAD.MOV R6, RZ, RZ, R108
+  260 /*1040*/ @!P4    IMAD.MOV R8, RZ, RZ, R109
+  261 /*1050*/         IMAD.MOV.U32 R108, RZ, RZ, R6
+  262 /*1060*/         IMAD.MOV.U32 R109, RZ, RZ, R8
+  263 /*1070*/         NOP 
+  264 /*1080*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0
+  265 /*1090*/         VIADD R6, R69, 0x1
+  266 /*10a0*/         NOP 
+  267 /*10b0*/ @!P2    LDS R116, [UR5+0x8010]
+  268 /*10c0*/         ISETP.NE.U32.AND P0, PT, R116, RZ, !P1
+  269 /*10d0*/ @!P0    IMAD.MOV R6, RZ, RZ, R69
+  270 /*10e0*/         IMAD.MOV.U32 R69, RZ, RZ, R6
+  271 /*10f0*/ @P2     BRA 0x12c0
+  272 /*1100*/         S2UR UR8, SR_CgaCtaId
+  273 /*1110*/         NOP 
+  274 /*1120*/         UMOV UR7, 0x50
+  275 /*1130*/         ULEA UR8, UR8, UR7, 0x18
+  276 /*1140*/         LDS R6, [UR8]
+  277 /*1150*/         LOP3.LUT R7, R6, 0xffff, RZ, 0xc0, !PT
+  278 /*1160*/         ISETP.NE.AND P0, PT, R7, 0xffff, PT
+  279 /*1170*/ @P0     BRA 0x12a0
+  280 /*1180*/         SHF.R.U32.HI R6, RZ, 0x10, R6
+  281 /*1190*/         LOP3.LUT R6, R6, 0x1, RZ, 0xc0, !PT
+  282 /*11a0*/         ISETP.NE.AND P0, PT, R6, 0x1, PT
+  283 /*11b0*/ @P0     BRA 0x1270
+  284 /*11c0*/         S2R R6, SR_LANEID
+  285 /*11d0*/         IMAD.MOV.U32 R7, RZ, RZ, -0x20000
+  286 /*11e0*/         VOTEU.ANY UR7, UPT, PT
+  287 /*11f0*/         UFLO.U32 UR7, UR7
+  288 /*1200*/         REDUX UR9, R7
+  289 /*1210*/         ISETP.EQ.U32.AND P0, PT, R6, UR7, PT
+  290 /*1220*/         IMAD.U32 R6, RZ, RZ, UR9
+  291 /*1230*/         UMOV UR7, 0xfffe0000
+  292 /*1240*/         UTCATOMSWS.AND URZ, UR7
+
+-- dealloc1 lead-in --
+ 2501 /*9c50*/         VIADD R115, R73, 0x1
+ 2502 /*9c60*/         VIADD R68, R78, 0x1
+ 2503 /*9c70*/ @!P0    IMAD.MOV R115, RZ, RZ, R73
+ 2504 /*9c80*/ @P3     IMAD.MOV R114, RZ, RZ, R75
+ 2505 /*9c90*/         LOP3.LUT R36, R71, R76, RZ, 0x3c, !PT
+ 2506 /*9ca0*/         LOP3.LUT P5, RZ, R36, 0x807fffff, RZ, 0xc0, !PT
+ 2507 /*9cb0*/         LOP3.LUT R36, R71, 0x7f800000, RZ, 0xc0, !PT
+ 2508 /*9cc0*/         ISETP.NE.U32.AND P5, PT, R36, RZ, !P5
+ 2509 /*9cd0*/         IMAD.MOV.U32 R36, RZ, RZ, 0x7fc0dead
+ 2510 /*9ce0*/         ISETP.NE.U32.AND P5, PT, R71, R76, P5
+ 2511 /*9cf0*/         STTM. x32 tmem[UR6+0x40], R36
+ 2512 /*9d00*/         STTM. x32 tmem[UR6+0x60], R4
+ 2513 /*9d10*/         FENCE.VIEW.ASYNC.T 
+ 2514 /*9d20*/ @!P0    SEL R71, R70, R69, P4
+ 2515 /*9d30*/         SEL R70, R77, 0x7f, !P0
+ 2516 /*9d40*/ @!P5    IMAD.MOV R68, RZ, RZ, R78
+ 2517 /*9d50*/         NOP 
+ 2518 /*9d60*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0
+ 2519 /*9d70*/         NOP 
+ 2520 /*9d80*/ @P2     BRA 0x9f50
+ 2521 /*9d90*/         S2UR UR6, SR_CgaCtaId
+ 2522 /*9da0*/         NOP 
+ 2523 /*9db0*/         UMOV UR4, 0x50
+ 2524 /*9dc0*/         ULEA UR6, UR6, UR4, 0x18
+ 2525 /*9dd0*/         LDS R4, [UR6]
+ 2526 /*9de0*/         LOP3.LUT R5, R4, 0xffff, RZ, 0xc0, !PT
+ 2527 /*9df0*/         ISETP.NE.AND P0, PT, R5, 0xffff, PT
+ 2528 /*9e00*/ @P0     BRA 0x9f30
+ 2529 /*9e10*/         SHF.R.U32.HI R4, RZ, 0x10, R4
+ 2530 /*9e20*/         LOP3.LUT R4, R4, 0x1, RZ, 0xc0, !PT
+ 2531 /*9e30*/         ISETP.NE.AND P0, PT, R4, 0x1, PT
+ 2532 /*9e40*/ @P0     BRA 0x9f00
+ 2533 /*9e50*/         S2R R4, SR_LANEID
+ 2534 /*9e60*/         IMAD.MOV.U32 R5, RZ, RZ, -0x20000
+ 2535 /*9e70*/         VOTEU.ANY UR4, UPT, PT
+ 2536 /*9e80*/         UFLO.U32 UR4, UR4
+ 2537 /*9e90*/         REDUX UR7, R5
+ 2538 /*9ea0*/         ISETP.EQ.U32.AND P0, PT, R4, UR4, PT
+ 2539 /*9eb0*/         IMAD.U32 R4, RZ, RZ, UR7
+ 2540 /*9ec0*/         UMOV UR4, 0xfffe0000
+ 2541 /*9ed0*/         UTCATOMSWS.AND URZ, UR4
+
+-- order --
+    6 /*0060*/         BSSY.RECONVERGENT B0, 0x280
+   32 /*0200*/         STS.64 [UR5+0x8010], R10
+   34 /*0220*/         STS [UR5+0x8018], R2
+   36 /*0240*/         SYNCS.EXCH.64 URZ, [UR5+0x8000], UR6
+   37 /*0250*/         SYNCS.EXCH.64 URZ, [UR5+0x8008], UR8
+   39 /*0270*/         BSYNC.RECONVERGENT B0
+   40 /*0280*/         BAR.SYNC.DEFER_BLOCKING 0x0
+   41 /*0290*/         BSSY.RECONVERGENT B0, 0x5d0
+   42 /*02a0*/         LDS R106, [UR5+0x8018]
+   77 /*04d0*/         STS [R9], R2
+   80 /*0500*/         STS [R9+0x4000], R6
+   83 /*0530*/         STS [R9+0x400], R8
+   86 /*0560*/         STS [R9+0x800], R10
+   87 /*0570*/         STS [R9+0xc00], R12
+   88 /*0580*/         STS [R9+0x4400], R11
+   89 /*0590*/         STS [R9+0x4800], R13
+   90 /*05a0*/         STS [R9+0x4c00], R15
+   92 /*05c0*/         BSYNC.RECONVERGENT B0
+   94 /*05e0*/         BSSY.RECONVERGENT B0, 0x7b0
+  117 /*0750*/         STS [R9], R2
+  119 /*0770*/         STS [R9+0x4000], R6
+  120 /*0780*/         STS [R9+0x400], R11
+  121 /*0790*/         STS [R9+0x4400], R8
+  122 /*07a0*/         BSYNC.RECONVERGENT B0
+  124 /*07c0*/         BSSY.RECONVERGENT B0, 0x8c0
+  137 /*0890*/         STS [R2], R7
+  138 /*08a0*/         STS [R2+0x4000], R6
+  139 /*08b0*/         BSYNC.RECONVERGENT B0
+  153 /*0990*/         BAR.SYNC.DEFER_BLOCKING 0x0
+  165 /*0a50*/         ATOMS.POPC.INC.32 RZ, [R104+URZ]
+  167 /*0a70*/         ATOMS.POPC.INC.32 RZ, [R104+URZ+0x200]
+  168 /*0a80*/         ATOMS.POPC.INC.32 RZ, [R104+URZ+0x400]
+  169 /*0a90*/         ATOMS.POPC.INC.32 RZ, [R104+URZ+0x600]
+  170 /*0aa0*/         LDS R0, [UR5+0x8014]
+  192 /*0c00*/         ELECT PT, UR4, PT
+  203 /*0cb0*/ @!P1    STS [UR5+0x8010], R8
+  205 /*0cd0*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0
+  211 /*0d30*/         LDS.U8 R6, [UR7]
+  214 /*0d60*/         ELECT P0, URZ, PT
+  220 /*0dc0*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP1, UR7, UR7
+  229 /*0e50*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP1, UR7, UR7
+  242 /*0f20*/         ATOMS.OR RZ, [UR7], R7
+  243 /*0f30*/         STS [UR5+0x8010], R6
+  246 /*0f60*/         STS [UR5+0x8010], R6
+  249 /*0f90*/         WARPSYNC.ALL 
+  251 /*0fb0*/         LDS R6, [UR5+0x8010]
+  264 /*1080*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0
+  267 /*10b0*/ @!P2    LDS R116, [UR5+0x8010]
+  276 /*1140*/         LDS R6, [UR8]
+  292 /*1240*/         UTCATOMSWS.AND URZ, UR7
+  293 /*1250*/ @P0     ATOMS.AND RZ, [UR8], R6
+  319 /*13f0*/         LDS.U8 R4, [UR4]
+  322 /*1420*/         ELECT P0, URZ, PT
+  328 /*1480*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4
+  337 /*1510*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4
+  350 /*15e0*/         ATOMS.OR RZ, [UR4], R5
+  351 /*15f0*/         STS [UR5+0x8010], R4
+  355 /*1630*/         STS [UR5+0x8010], R4
+  357 /*1650*/         WARPSYNC.ALL 
+  360 /*1680*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0
+  362 /*16a0*/ @!P2    LDS R116, [UR5+0x8010]
+  428 /*1ac0*/         STTM. x32 tmem[UR6], R72
+  431 /*1af0*/         STTM. x32 tmem[UR6+0x20], R4
+  462 /*1ce0*/         STTM. x32 tmem[UR6+0x40], R36
+  495 /*1ef0*/         STTM. x32 tmem[UR6+0x60], R4
+  498 /*1f20*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0
+  504 /*1f80*/         ELECT P4, URZ, PT
+  509 /*1fd0*/ @P4     STS.U8 [UR4], R4
+  521 /*2090*/         LDTM. x32 R20, tmem[UR6]
+  946 /*3b20*/         LDTM. x32 R12, tmem[UR6+0x20]
+ 1457 /*5b10*/         LDTM. x32 R4, tmem[UR6+0x40]
+ 1567 /*61f0*/         LDTM. x32 R40, tmem[UR6+0x60]
+ 2457 /*9990*/         STTM. x32 tmem[UR6], R12
+ 2488 /*9b80*/         STTM. x32 tmem[UR6+0x20], R4
+ 2511 /*9cf0*/         STTM. x32 tmem[UR6+0x40], R36
+ 2512 /*9d00*/         STTM. x32 tmem[UR6+0x60], R4
+ 2518 /*9d60*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0
+ 2525 /*9dd0*/         LDS R4, [UR6]
+ 2541 /*9ed0*/         UTCATOMSWS.AND URZ, UR4
+ 2542 /*9ee0*/ @P0     ATOMS.AND RZ, [UR6], R4
+ 2553 /*9f90*/         BSSY.RECONVERGENT B0, 0xa040
+ 2561 /*a010*/         STS [UR5+0x8014], R0
+ 2563 /*a030*/         BSYNC.RECONVERGENT B0
+ 2564 /*a040*/         BSSY.RECONVERGENT B0, 0xa080
+ 2567 /*a070*/         BSYNC.RECONVERGENT B0
+ 2569 /*a090*/         BSSY.RECONVERGENT B0, 0xa0e0
+ 2573 /*a0d0*/         BSYNC.RECONVERGENT B0
+ 2574 /*a0e0*/         BSSY.RECONVERGENT B0, 0xa130
+ 2578 /*a120*/         BSYNC.RECONVERGENT B0
+ 2579 /*a130*/         BSSY.RECONVERGENT B0, 0xa1d0
+ 2588 /*a1c0*/         BSYNC.RECONVERGENT B0
+ 2589 /*a1d0*/         BSSY.RECONVERGENT B0, 0xa270
+ 2598 /*a260*/         BSYNC.RECONVERGENT B0
+ 2599 /*a270*/         BSSY.RECONVERGENT B0, 0xa310
+ 2608 /*a300*/         BSYNC.RECONVERGENT B0
+ 2611 /*a330*/         BSSY.RECONVERGENT B0, 0xa3e0
+ 2621 /*a3d0*/         BSYNC.RECONVERGENT B0

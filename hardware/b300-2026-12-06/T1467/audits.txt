@@ -1,0 +1,785 @@
+######## run1/cal_E-0-133/archive/ref-L-none.sass.audit
+run1/out/cal_E-0-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run1/cal_E-0-133/archive/test-L-cal_E.sass.audit
+run1/out/cal_E-0-133/archive/test-L-cal_E.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xa420     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xb0c0     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: identical
+verdict cal_E: PASS
+######## run1/cal_E-1024-133/archive/ref-L-none.sass.audit
+run1/out/cal_E-1024-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run1/cal_E-1024-133/archive/test-L-cal_E.sass.audit
+run1/out/cal_E-1024-133/archive/test-L-cal_E.sass: 3320 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xa420     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xb130     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: {'IMAD.X': 2, 'NOP': -6, 'CS2R': 4, 'BRA': 2, 'ISETP.GE.U32.AND.EX': 2, 'ISETP.GE.U32.AND': 2, 'IADD3': 2}
+verdict cal_E: PASS
+######## run1/cal_E-8192-129/archive/ref-L-none.sass.audit
+run1/out/cal_E-8192-129/archive/ref-L-none.sass: 3480 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaa00     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb6e0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xc3f0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+verdict none: PASS
+######## run1/cal_E-8192-129/archive/test-L-cal_E.sass.audit
+run1/out/cal_E-8192-129/archive/test-L-cal_E.sass: 3496 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaa00     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xaad0     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xb7f0     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  opcode multiset, edited minus unedited: {'ISETP.GE.U32.AND': 2, 'BRA': 2, 'IADD3': 2, 'NOP': 2, 'CS2R': 4, 'IMAD.X': 2, 'ISETP.GE.U32.AND.EX': 2}
+verdict cal_E: PASS
+######## run1/cal_E-8192-133/archive/ref-L-none.sass.audit
+run1/out/cal_E-8192-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run1/cal_E-8192-133/archive/test-L-cal_E.sass.audit
+run1/out/cal_E-8192-133/archive/test-L-cal_E.sass: 3320 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xa420     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xb130     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: {'CS2R': 4, 'ISETP.GE.U32.AND': 2, 'BRA': 2, 'NOP': -6, 'IADD3': 2, 'IMAD.X': 2, 'ISETP.GE.U32.AND.EX': 2}
+verdict cal_E: PASS
+######## run1/cal_P-0-133/archive/ref-L-none.sass.audit
+run1/out/cal_P-0-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run1/cal_P-0-133/archive/test-L-cal_P.sass.audit
+run1/out/cal_P-0-133/archive/test-L-cal_P.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x5c40     0    1   4   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x7f70     0    0   4   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: identical
+verdict cal_P: PASS
+######## run1/cal_P-1024-133/archive/ref-L-none.sass.audit
+run1/out/cal_P-1024-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run1/cal_P-1024-133/archive/test-L-cal_P.sass.audit
+run1/out/cal_P-1024-133/archive/test-L-cal_P.sass: 3568 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x2490     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R3+URZ], RZ
+  0x4690     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74f0     0    0   4   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x7cf0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR11], RZ
+  0x98d0     0    0   4   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9ab0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR11], RZ
+  0xa410     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xad40     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xb310     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xbff0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xccd0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: {'BRA': 2, 'CS2R': 4, 'LDL.LU.64': 27, 'IMAD.MOV.U32': 80, 'LDL.LU': 14, 'IMAD.U32': 2, 'MOV': 10, 'IADD3': 2, 'NOP': 1, 'ISETP.GE.U32.AND.EX': 2, 'IMAD.X': 2, 'STL': 73, 'LDL': 13, 'ISETP.GE.U32.AND': 2, 'S2R': 10, 'SHF.R.U32.HI': 5, 'R2UR': -1, 'LOP3.LUT': 8}
+verdict cal_P: PASS
+######## run1/cal_P-8192-129/archive/ref-L-none.sass.audit
+run1/out/cal_P-8192-129/archive/ref-L-none.sass: 3480 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaa00     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb6e0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xc3f0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+verdict none: PASS
+######## run1/cal_P-8192-129/archive/test-L-cal_P.sass.audit
+run1/out/cal_P-8192-129/archive/test-L-cal_P.sass: 3752 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2680     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R3+URZ], R14
+  0x2900     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R4+URZ], RZ
+  0x4de0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R0+URZ], R5
+  0x7be0     0    0   4   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x83f0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR12], R47
+  0x9fb0     0    0   4   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R0
+  0xa1a0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR12], R3
+  0xaac0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaaf0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb420     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R57
+  0xb9f0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R57
+  0xc6d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R57
+  0xd3b0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R57
+  opcode multiset, edited minus unedited: {'NOP': 6, 'LDL': 11, 'BRA': 2, 'SHF.R.U32.HI': 5, 'IADD3': 2, 'STL': 73, 'CS2R': 3, 'ISETP.GE.U32.AND.EX': 2, 'ISETP.GE.U32.AND': 2, 'S2R': 10, 'SHF.L.U32': 1, 'IMAD.MOV.U32': 78, 'UIADD3': 1, 'LDL.LU.64': 27, 'LOP3.LUT': 8, 'IMAD.X': 2, 'MOV': 22, 'LDL.LU': 14, 'HFMA2': 3}
+verdict cal_P: PASS
+######## run1/cal_P-8192-133/archive/ref-L-none.sass.audit
+run1/out/cal_P-8192-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run1/cal_P-8192-133/archive/test-L-cal_P.sass.audit
+run1/out/cal_P-8192-133/archive/test-L-cal_P.sass: 3568 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x2490     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R3+URZ], RZ
+  0x4690     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74f0     0    0   4   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x7cf0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR11], RZ
+  0x98d0     0    0   4   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9ab0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR11], RZ
+  0xa410     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xad40     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xb310     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xbff0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xccd0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: {'ISETP.GE.U32.AND': 2, 'LDL.LU.64': 27, 'R2UR': -1, 'BRA': 2, 'LDL.LU': 14, 'IMAD.U32': 2, 'ISETP.GE.U32.AND.EX': 2, 'MOV': 10, 'IADD3': 2, 'IMAD.X': 2, 'STL': 73, 'IMAD.MOV.U32': 80, 'CS2R': 4, 'NOP': 1, 'LOP3.LUT': 8, 'S2R': 10, 'SHF.R.U32.HI': 5, 'LDL': 13}
+verdict cal_P: PASS
+######## run1/cal_R-0-133/archive/ref-L-none.sass.audit
+run1/out/cal_R-0-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run1/cal_R-0-133/archive/test-L-cal_R.sass.audit
+run1/out/cal_R-0-133/archive/test-L-cal_R.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9800     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9dd0     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: identical
+verdict cal_R: PASS
+######## run1/cal_R-1024-133/archive/ref-L-none.sass.audit
+run1/out/cal_R-1024-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run1/cal_R-1024-133/archive/test-L-cal_R.sass.audit
+run1/out/cal_R-1024-133/archive/test-L-cal_R.sass: 3320 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9800     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9e40     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb100     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbe10     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: {'IMAD.X': 2, 'BRA': 2, 'NOP': -6, 'ISETP.GE.U32.AND.EX': 2, 'IADD3': 2, 'CS2R': 4, 'ISETP.GE.U32.AND': 2}
+verdict cal_R: PASS
+######## run1/cal_R-8192-129/archive/ref-L-none.sass.audit
+run1/out/cal_R-8192-129/archive/ref-L-none.sass: 3480 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaa00     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb6e0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xc3f0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+verdict none: PASS
+######## run1/cal_R-8192-129/archive/test-L-cal_R.sass.audit
+run1/out/cal_R-8192-129/archive/test-L-cal_R.sass: 3496 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0x9ec0     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xa500     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb7c0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xc4d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  opcode multiset, edited minus unedited: {'BRA': 2, 'IADD3': 2, 'ISETP.GE.U32.AND': 2, 'IMAD.X': 2, 'CS2R': 4, 'NOP': 2, 'ISETP.GE.U32.AND.EX': 2}
+verdict cal_R: PASS
+######## run1/cal_R-8192-133/archive/ref-L-none.sass.audit
+run1/out/cal_R-8192-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run1/cal_R-8192-133/archive/test-L-cal_R.sass.audit
+run1/out/cal_R-8192-133/archive/test-L-cal_R.sass: 3320 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9800     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9e40     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb100     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbe10     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: {'CS2R': 4, 'IMAD.X': 2, 'ISETP.GE.U32.AND': 2, 'BRA': 2, 'NOP': -6, 'IADD3': 2, 'ISETP.GE.U32.AND.EX': 2}
+verdict cal_R: PASS
+######## run1/none-0-129/archive/ref-L-none.sass.audit
+run1/out/none-0-129/archive/ref-L-none.sass: 3480 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaa00     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb6e0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xc3f0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+verdict none: PASS
+######## run1/none-0-133/archive/ref-L-none.sass.audit
+run1/out/none-0-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run1/none-0-emb-180/dump/CALL…_008.sm_103a.sass.audit
+run1/out/none-0-emb-180/dump/cutlass___call___flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_None_008.sm_103a.sass: 3264 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22b0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R8
+  0x2470     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4420     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x7250     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR14], RZ
+  0x7650     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8720     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR14], RZ
+  0x8a30     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x9130     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9170     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9ac0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa090     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xad70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xba60     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run2/cal_R-0-129/archive/ref-L-none.sass.audit
+run2/out/cal_R-0-129/archive/ref-L-none.sass: 3480 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaa00     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb6e0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xc3f0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+verdict none: PASS
+######## run2/cal_R-0-129/archive/test-L-cal_R.sass.audit
+run2/out/cal_R-0-129/archive/test-L-cal_R.sass: 3480 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0x9ec0     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xa490     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb6e0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xc3f0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  opcode multiset, edited minus unedited: identical
+verdict cal_R: PASS
+######## run2/cal_R-0-133/archive/ref-L-none.sass.audit
+run2/out/cal_R-0-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run2/cal_R-0-133/archive/test-L-cal_R.sass.audit
+run2/out/cal_R-0-133/archive/test-L-cal_R.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9800     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9dd0     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: identical
+verdict cal_R: PASS
+######## run2/cal_R-1024-133/archive/ref-L-none.sass.audit
+run2/out/cal_R-1024-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run2/cal_R-1024-133/archive/test-L-cal_R.sass.audit
+run2/out/cal_R-1024-133/archive/test-L-cal_R.sass: 3320 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9800     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9e40     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb100     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbe10     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: {'BRA': 2, 'CS2R': 4, 'ISETP.GE.U32.AND': 2, 'ISETP.GE.U32.AND.EX': 2, 'IADD3': 2, 'IMAD.X': 2, 'NOP': -6}
+verdict cal_R: PASS
+######## run2/cal_R-8192-133/archive/ref-L-none.sass.audit
+run2/out/cal_R-8192-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run2/cal_R-8192-133/archive/test-L-cal_R.sass.audit
+run2/out/cal_R-8192-133/archive/test-L-cal_R.sass: 3320 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9800     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9e40     0    0   8   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb100     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbe10     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: {'BRA': 2, 'NOP': -6, 'IADD3': 2, 'IMAD.X': 2, 'ISETP.GE.U32.AND': 2, 'ISETP.GE.U32.AND.EX': 2, 'CS2R': 4}
+verdict cal_R: PASS
+######## run2/none-0-133/archive/ref-L-none.sass.audit
+run2/out/none-0-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run2/none-0-emb-120/dump/CALL…_008.sm_103a.sass.audit
+run2/out/none-0-emb-120/dump/cutlass___call___flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_None_008.sm_103a.sass: 3264 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22b0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R8
+  0x2470     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4420     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x7250     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR14], RZ
+  0x7650     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8720     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR14], RZ
+  0x8a30     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x9130     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9170     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9ac0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa090     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xad70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xba60     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run3/cal_E-0-129/archive/ref-L-none.sass.audit
+run3/out/cal_E-0-129/archive/ref-L-none.sass: 3480 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaa00     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb6e0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xc3f0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+verdict none: PASS
+######## run3/cal_E-0-129/archive/test-L-cal_E.sass.audit
+run3/out/cal_E-0-129/archive/test-L-cal_E.sass: 3480 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaa00     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xaad0     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xb780     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  opcode multiset, edited minus unedited: identical
+verdict cal_E: PASS
+######## run3/cal_E-2048-133/archive/ref-L-none.sass.audit
+run3/out/cal_E-2048-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run3/cal_E-2048-133/archive/test-L-cal_E.sass.audit
+run3/out/cal_E-2048-133/archive/test-L-cal_E.sass: 3320 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xa420     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xb130     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: {'NOP': -6, 'IMAD.X': 2, 'ISETP.GE.U32.AND.EX': 2, 'ISETP.GE.U32.AND': 2, 'BRA': 2, 'IADD3': 2, 'CS2R': 4}
+verdict cal_E: PASS
+######## run3/cal_E-4096-133/archive/ref-L-none.sass.audit
+run3/out/cal_E-4096-133/archive/ref-L-none.sass: 3312 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xb020     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xbd30     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+verdict none: PASS
+######## run3/cal_E-4096-133/archive/test-L-cal_E.sass.audit
+run3/out/cal_E-4096-133/archive/test-L-cal_E.sass: 3320 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x22a0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R10
+  0x2460     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R14+URZ], RZ
+  0x4620     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  0x74d0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x78d0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x89a0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  0x8cb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR12], RZ
+  0x9400     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0x9440     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0x9d70     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xa340     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0xa420     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  0xb130     0    0   0   8  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  opcode multiset, edited minus unedited: {'CS2R': 4, 'ISETP.GE.U32.AND': 2, 'IMAD.X': 2, 'IADD3': 2, 'ISETP.GE.U32.AND.EX': 2, 'BRA': 2, 'NOP': -6}
+verdict cal_E: PASS
+######## run3/cal_P-0-129/archive/ref-L-none.sass.audit
+run3/out/cal_P-0-129/archive/ref-L-none.sass: 3480 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x7bb0     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9170     0    0   1   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R46
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R46
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaa00     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb6e0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xc3f0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+verdict none: PASS
+######## run3/cal_P-0-129/archive/test-L-cal_P.sass.audit
+run3/out/cal_P-0-129/archive/test-L-cal_P.sass: 3488 instructions, 13 remote arrives
+  addr    uncov pend st+ ld+  instruction
+  0x2650     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R14
+  0x28d0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  0x4d50     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [R9+URZ], R4
+  0x6320     0    1   4   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R171
+  0x7fb0     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R171
+  0x8950     0    0   4   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR14], R159
+  0x9380     0    0   0   0  @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR13], R159
+  0x9aa0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R4
+  0x9ab0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R4
+  0xa430     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xaa00     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  0xb6e0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR8], R2
+  0xc3f0     0    0   0   0  SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR7], R2
+  opcode multiset, edited minus unedited: {'NOP': 6, 'MOV': 2}
+verdict cal_P: PASS

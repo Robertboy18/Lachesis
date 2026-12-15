@@ -1,0 +1,42 @@
+broken/13.0	bar-nobar-delay200-b33	20000	20000	19999	p=deadbeef count 19999
+broken/13.0	bar-nobar-delay2000-b33	20000	20000	20000	p=deadbeef count 20000
+broken/13.3	bar-nobar-b1024	200000	200000	0
+broken/13.3	bar-nobar-b33	200000	200000	0
+broken/13.3	bar-nobar-b64	200000	200000	0
+broken/13.3	bar-nobar-delay200-b33	20000	20000	19999	p=deadbeef count 19999
+broken/13.3	bar-nobar-delay2000-b33	20000	20000	20000	p=deadbeef count 20000
+hang/13.3	bar-skip-b1024	2000	2000	0
+hang/13.3	bar-skip-b33	2000	2000	0
+hang/13.3	probe-after-bar-skip	2000	8000	0
+right/13.0	probe-b4-t0	20000	80000	0
+right/13.0	probe-b4-t1	500	2000	0
+right/13.1	probe-b4-t0	20000	80000	0
+right/13.1	probe-b4-t1	500	2000	0
+right/13.2	probe-b4-t0	20000	80000	0
+right/13.2	probe-b4-t1	500	2000	0
+right/13.3	bar-b1-t0	200000	200000	0
+right/13.3	bar-b1-t1	5000	5000	0
+right/13.3	bar-b1024-t0	200000	200000	0
+right/13.3	bar-b1024-t1	5000	5000	0
+right/13.3	bar-b256-t0	200000	200000	0
+right/13.3	bar-b256-t1	5000	5000	0
+right/13.3	bar-b32-t0	200000	200000	0
+right/13.3	bar-b32-t1	5000	5000	0
+right/13.3	bar-b33-t0	200000	200000	0
+right/13.3	bar-b33-t1	5000	5000	0
+right/13.3	bar-b64-t0	200000	200000	0
+right/13.3	bar-b64-t1	5000	5000	0
+right/13.3	probe-b4-t0	20000	80000	28	probe=00000000 count 28
+right/13.3	probe-b4-t1	500	2000	312	probe=00000000 count 312
+soak/13.3	bar-b64-soak-t0	2000000	2000000	0
+soak/13.3	bar-b64-soak-t1	50000	50000	0
+soak/13.3	bar-b999-soak-t0	200000	200000	0
+soak/13.3	bar-b999-soak-t1	5000	5000	0
+
+TOTAL bar: rows 16, versions right/13.3,soak/13.3, launches 3,485,000, checked 3,485,000, failures 0
+TOTAL bar-nobar: rows 3, versions broken/13.3, launches 600,000, checked 600,000, failures 0
+TOTAL bar-nobar-delay200: rows 2, versions broken/13.0,broken/13.3, launches 40,000, checked 40,000, failures 39,998
+TOTAL bar-nobar-delay2000: rows 2, versions broken/13.0,broken/13.3, launches 40,000, checked 40,000, failures 40,000
+TOTAL bar-skip: rows 2, versions hang/13.3, launches 4,000, checked 4,000, failures 0
+TOTAL probe: rows 8, versions right/13.0,right/13.1,right/13.2,right/13.3, launches 82,000, checked 328,000, failures 340
+TOTAL probe-after-bar-skip: rows 1, versions hang/13.3, launches 2,000, checked 8,000, failures 0

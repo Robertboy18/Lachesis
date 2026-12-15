@@ -1,0 +1,22 @@
+name Packed half-precision nibble dequantization via lop3.b32 (LUT 234), sub.f16x2 and fma.rn.f16x2 decodes unsigned 4-bit lanes to (nibble - 8)
+records T1159 (<hw-outputs>/b300-2026-11-03/T1159/test-b.cu:12-35; out-test-b.txt:7 "inputs=73728 packed_pairs=294912 original_bad=0 and_or_bad=0 variants_differ=0 unsigned_decode_diff=294912"); hardware/index/numerics-integers.md:13
+status HW+ · B A H (ptxas 12.9 and 13.0-13.3 on B300, CUDA 12.6 on H200 and A100; 0 mismatches across 294,912 packed f16 pairs)
+note Exact instructions of T1159/test-b.cu (and d13-marlin-ticket.ptx:475-493): lop3.b32 masks low nibbles into 1024 + nibble (exponent 0x6400) and high nibbles into 1024 + 16*nibble, then unmarked sub.f16x2 subtracts 0x64086408 (1032.0 in each half) and fma.rn.f16x2 scales by 1/16 (0x2c002c00) and adds -72.0 (0xd480d480 = -64 - 8). On a = 0x00f80070, low nibbles (8, 0) decode to (0.0, -8.0) = 0x0000c800 and high nibbles (15, 7) decode to (+7.0, -1.0) = 0x4700bc00. The front end refuses unmarked sub.f16x2 by name (companion lop3-fma-rn-f16x2-marlin-high-nibbles.litmus tests the explicit-.rn fma.rn.f16x2 path directly).
+note Simplification: the record decoded 73,728 8-nibble words across two shifts; here one thread runs one 4-nibble decode step on mov operand 0x00f80070.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 out[2];
+thread 0 0
+  mov.b32 %r1, 0x00f80070;
+  lop3.b32 %r2, %r1, 0x000f000f, 0x64006400, 234;
+  lop3.b32 %r3, %r1, 0x00f000f0, 0x64006400, 234;
+  mov.b32 %r4, 0x64086408;
+  mov.b32 %r5, 0x2c002c00;
+  mov.b32 %r6, 0xd480d480;
+  sub.f16x2 %r7, %r2, %r4;
+  fma.rn.f16x2 %r8, %r3, %r5, %r6;
+  st.global.u32 [out], %r7;
+  st.global.u32 [out+4], %r8;
+final out = 0x0000c800
+final out+4 = 0x4700bc00

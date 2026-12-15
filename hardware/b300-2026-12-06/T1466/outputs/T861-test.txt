@@ -1,0 +1,41 @@
+Sun Dec  6 10:17:50 PM EST 2026
+TRIEDIT1 edited harness T861/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T861/test
+SANITY OK
+trellis-multicast-quiet-rescan device=NVIDIA B300 SXM6 AC cc=10.3 sms=148 l2_bytes=132644864 nvcc=13.3 runtime=13030 driver=13040
+config clusters=33 (4 CTAs, 2 pairs each) pairs=66 threads=256 dyn_smem=131072 stage_bytes=16384 trials_per_pair_per_launch=2048 A_pool_tiles=32384 (506 MiB, cold) B_tiles=4 queued_ahead=128 KiB pressure=6x8x16 KiB
+rounds=40
+row=Q-adj    launches=40 discarded=0 trials=5406720 S1_words=22145925120 S1_old_words=0 S1_neither_words=0 S1_trials_with_old=0 S1_trials_with_neither=0 S1_max_old_in_one_trial=0 S0_old_words=0 S0_neither_words=0 S0_trials_with_old=0 S0_trials_with_neither=0 timeouts=0 same_tpc_pairs=2640/2640 same_sm_pairs=0 cuda=no error
+rescan row=Q-adj delay_cycles=16384 S1_late_old=0 S1_late_neither=0 S1_persistent_old=0 S1_resolved_old=0 S1_appeared_old=0 S0_late_old=0 S0_late_neither=0 S0_persistent_old=0 S0_resolved_old=0 S0_appeared_old=0
+row=Q2-adj   launches=40 discarded=0 trials=5406720 S1_words=22145925120 S1_old_words=0 S1_neither_words=0 S1_trials_with_old=0 S1_trials_with_neither=0 S1_max_old_in_one_trial=0 S0_old_words=0 S0_neither_words=0 S0_trials_with_old=0 S0_trials_with_neither=0 timeouts=0 same_tpc_pairs=2640/2640 same_sm_pairs=0 cuda=no error
+rescan row=Q2-adj delay_cycles=16384 S1_late_old=0 S1_late_neither=0 S1_persistent_old=0 S1_resolved_old=0 S1_appeared_old=0 S0_late_old=0 S0_late_neither=0 S0_persistent_old=0 S0_resolved_old=0 S0_appeared_old=0
+row=C-adj    launches=40 discarded=0 trials=5406720 S1_words=22145925120 S1_old_words=0 S1_neither_words=0 S1_trials_with_old=0 S1_trials_with_neither=0 S1_max_old_in_one_trial=0 S0_old_words=0 S0_neither_words=0 S0_trials_with_old=0 S0_trials_with_neither=0 timeouts=0 same_tpc_pairs=2640/2640 same_sm_pairs=0 cuda=no error
+rescan row=C-adj delay_cycles=16384 S1_late_old=0 S1_late_neither=0 S1_persistent_old=0 S1_resolved_old=0 S1_appeared_old=0 S0_late_old=0 S0_late_neither=0 S0_persistent_old=0 S0_resolved_old=0 S0_appeared_old=0
+row=C2-adj   launches=40 discarded=0 trials=5406720 S1_words=22145925120 S1_old_words=16965227992 S1_neither_words=0 S1_trials_with_old=5406720 S1_trials_with_neither=0 S1_max_old_in_one_trial=4096 S0_old_words=16970887864 S0_neither_words=0 S0_trials_with_old=5406719 S0_trials_with_neither=0 timeouts=0 same_tpc_pairs=2640/2640 same_sm_pairs=0 cuda=no error
+rescan row=C2-adj delay_cycles=16384 S1_late_old=16965227992 S1_late_neither=0 S1_persistent_old=16965227992 S1_resolved_old=0 S1_appeared_old=0 S0_late_old=16970887864 S0_late_neither=0 S0_persistent_old=16970887864 S0_resolved_old=0 S0_appeared_old=0
+row=L-adj    launches=40 discarded=0 trials=5406720 S1_words=22145925120 S1_old_words=0 S1_neither_words=0 S1_trials_with_old=0 S1_trials_with_neither=0 S1_max_old_in_one_trial=0 S0_old_words=0 S0_neither_words=0 S0_trials_with_old=0 S0_trials_with_neither=0 timeouts=0 same_tpc_pairs=2640/2640 same_sm_pairs=0 cuda=no error
+rescan row=L-adj delay_cycles=16384 S1_late_old=0 S1_late_neither=0 S1_persistent_old=0 S1_resolved_old=0 S1_appeared_old=0 S0_late_old=0 S0_late_neither=0 S0_persistent_old=0 S0_resolved_old=0 S0_appeared_old=0
+row=Q-split  launches=40 discarded=0 trials=5406720 S1_words=22145925120 S1_old_words=0 S1_neither_words=0 S1_trials_with_old=0 S1_trials_with_neither=0 S1_max_old_in_one_trial=0 S0_old_words=0 S0_neither_words=0 S0_trials_with_old=0 S0_trials_with_neither=0 timeouts=0 same_tpc_pairs=0/2640 same_sm_pairs=0 cuda=no error
+rescan row=Q-split delay_cycles=16384 S1_late_old=0 S1_late_neither=0 S1_persistent_old=0 S1_resolved_old=0 S1_appeared_old=0 S0_late_old=0 S0_late_neither=0 S0_persistent_old=0 S0_resolved_old=0 S0_appeared_old=0
+row=Q2-split launches=40 discarded=0 trials=5406720 S1_words=22145925120 S1_old_words=0 S1_neither_words=0 S1_trials_with_old=0 S1_trials_with_neither=0 S1_max_old_in_one_trial=0 S0_old_words=0 S0_neither_words=0 S0_trials_with_old=0 S0_trials_with_neither=0 timeouts=0 same_tpc_pairs=0/2640 same_sm_pairs=0 cuda=no error
+rescan row=Q2-split delay_cycles=16384 S1_late_old=0 S1_late_neither=0 S1_persistent_old=0 S1_resolved_old=0 S1_appeared_old=0 S0_late_old=0 S0_late_neither=0 S0_persistent_old=0 S0_resolved_old=0 S0_appeared_old=0
+row=C-split  launches=40 discarded=0 trials=5406720 S1_words=22145925120 S1_old_words=386773104 S1_neither_words=0 S1_trials_with_old=1287385 S1_trials_with_neither=0 S1_max_old_in_one_trial=1984 S0_old_words=0 S0_neither_words=0 S0_trials_with_old=0 S0_trials_with_neither=0 timeouts=0 same_tpc_pairs=0/2640 same_sm_pairs=0 cuda=no error
+rescan row=C-split delay_cycles=16384 S1_late_old=386773104 S1_late_neither=0 S1_persistent_old=386773104 S1_resolved_old=0 S1_appeared_old=0 S0_late_old=0 S0_late_neither=0 S0_persistent_old=0 S0_resolved_old=0 S0_appeared_old=0
+row=C2-split launches=40 discarded=0 trials=5406720 S1_words=22145925120 S1_old_words=17385406464 S1_neither_words=0 S1_trials_with_old=5406717 S1_trials_with_neither=0 S1_max_old_in_one_trial=4096 S0_old_words=19028100944 S0_neither_words=0 S0_trials_with_old=5405253 S0_trials_with_neither=0 timeouts=0 same_tpc_pairs=0/2640 same_sm_pairs=0 cuda=no error
+rescan row=C2-split delay_cycles=16384 S1_late_old=17385406464 S1_late_neither=0 S1_persistent_old=17385406464 S1_resolved_old=0 S1_appeared_old=0 S0_late_old=19028100944 S0_late_neither=0 S0_persistent_old=19028100944 S0_resolved_old=0 S0_appeared_old=0
+row=L-split  launches=40 discarded=0 trials=5406720 S1_words=22145925120 S1_old_words=438915744 S1_neither_words=0 S1_trials_with_old=1284437 S1_trials_with_neither=0 S1_max_old_in_one_trial=1744 S0_old_words=0 S0_neither_words=0 S0_trials_with_old=0 S0_trials_with_neither=0 timeouts=0 same_tpc_pairs=0/2640 same_sm_pairs=0 cuda=no error
+rescan row=L-split delay_cycles=16384 S1_late_old=438915744 S1_late_neither=0 S1_persistent_old=438915744 S1_resolved_old=0 S1_appeared_old=0 S0_late_old=0 S0_late_neither=0 S0_persistent_old=0 S0_resolved_old=0 S0_appeared_old=0
+lag(L-adj) fill 1 complete in R minus refill issue, ns: <0:4747795 0-63:649363 64-255:9562 256-1023:0 1024-4095:0 >=4096:0
+lag(L-adj) fill 2 complete in R minus fill 1 complete in R (margin; <0 = window), ns: <0:0 0-63:0 64-255:0 256-1023:1825320 1024-4095:3581400 >=4096:0
+lag(L-adj) fill 1 complete in R minus c0's arrive in P, ns: <0:663500 0-63:1994841 64-255:2748379 256-1023:0 1024-4095:0 >=4096:0
+lag(L-adj) trials with fill 1 still incomplete in R at the refill's issue=658925 of 5406720, min_margin_ns=288
+lag(L-split) fill 1 complete in R minus refill issue, ns: <0:2614116 0-63:319166 64-255:376332 256-1023:2060607 1024-4095:36499 >=4096:0
+lag(L-split) fill 2 complete in R minus fill 1 complete in R (margin; <0 = window), ns: <0:1 0-63:194 64-255:5047 256-1023:2177961 1024-4095:3223517 >=4096:0
+lag(L-split) fill 1 complete in R minus c0's arrive in P, ns: <0:646910 0-63:860382 64-255:1477370 256-1023:1981445 1024-4095:440613 >=4096:0
+lag(L-split) trials with fill 1 still incomplete in R at the refill's issue=2792604 of 5406720, min_margin_ns=-128
+summary S1_old: Q-adj=0 Q2-adj=0 C-adj=0 C2-adj=16965227992 L-adj=0 | Q-split=0 Q2-split=0 C-split=386773104 C2-split=17385406464 L-split=438915744 elapsed_s=16.9
+rc=0
+SANITY OK
+Sun Dec  6 10:18:12 PM EST 2026
+3, 2 MiB, 0 %

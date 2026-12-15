@@ -1,0 +1,31 @@
+name An empty tcgen05.commit after a default try_wait loop on M1 never completes M2 before the arrive that lets the loop exit
+records T540; hardware/index/query-loops-tcgen05.md:6 (qy10, Gate); PTX S:45128-45150 gives no such order
+status CO · B (ptxas 13.3, 12.9)
+note Thread 0 waits on M1 in a default try_wait loop, then commits (empty) onto M2; thread 1 (another warp) queries M2 once, records the answer, then arrives on M1, the arrive that lets the loop exit. Repetition dropped.
+note Outcome: thread 1's query saw M2 complete (out = 1), the commit taking effect before the loop's exiting answer.
+note The record's __syncthreads (bar.sync 0, every thread of the CTA) is spelled barrier.sync 0 with a count of 32 per warp that has a body here: an unlisted place runs no thread, and the count keeps the record's participating warps (written when the model judged an exit at an open round a fault, D53, since removed; a barrier with no count now waits for the launch's listed threads (`Env.ctaSize`, `weight`), so the count is kept, not needed).
+note Lifetime: the issuing thread waits on every barrier its commits (or copies) arrive on before it exits, so no asynchronous arrive into the CTA's shared memory is pending at the CTA's exit (PTX S:1666-1669 for shared memory's lifetime; the coordinator's rule for pending arrives).
+note Route adapted from T540 (test.cu:60-88): the record's thread 1 queries M2 with a relaxed test_wait, the default query here, and arrives relaxed with a count that depends on the answer so ptxas keeps the arrive after the query (CO); here a .release.cta arrive orders the query before it by PTX's release pattern instead, the model reading no dependencies. The record's random 0-1023-cycle delay before the query is dropped.
+expect unseen
+block 64
+decl .global .u32 out;
+local .shared .align 8 .b64 m1;
+local .shared .align 8 .b64 m2;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [m1], 1;
+  mbarrier.init.shared::cta.b64 [m2], 1;
+  barrier.sync 0, 64;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [m1], 0;
+  @!%p1 bra LW;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [m2];
+  LX:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p7, [m2], 0;
+  @!%p7 bra LX;
+thread 0 32
+  barrier.sync 0, 64;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [m2], 0;
+  selp.u32 %r5, 1, 0, %p2;
+  st.global.u32 [out], %r5;
+  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [m1];
+final out = 1

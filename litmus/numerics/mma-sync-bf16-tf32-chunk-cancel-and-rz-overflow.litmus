@@ -1,0 +1,107 @@
+name mma.sync .f32.{bf16,tf32} cancels +-1.5*2^127 within a chunk without overflowing, and truncates 2^128 - 2^103 to FLT_MAX (0x7f7fffff) while 2^128 overflows to +inf
+records T020 (<hw-outputs>/b300-2026-11-03/T020/test.cu:56-88; out.txt:5-14 "bf16 k0=+1.5*2^127 k1=-1.5*2^127 D=0x00000000", "tf32 2^128 - 2^103 D=0x7f7fffff", "tf32 h+h = 2^128 D=0x7f800000"); hardware/index/numerics-mma.md:6; PTX S:34112-34277
+status HW+ · B A H (ptxas 13.3 on B300, CUDA 12.6 on H200 and A100; identical words on all three architectures)
+note Three mma.sync evaluations on warp 0: (1) m16n8k16 .bf16 with k0 = +1.5*2^127 (0x5f40 * 0x5f80) and k1 = -1.5*2^127 (0xdf40 * 0x5f80) on lane 0 cancels to +0 (0x00000000); (2) m16n8k8 .tf32 with k0..k3 summing to 2^128 - 2^103 (halfway above FLT_MAX, where round-to-nearest overflows to +inf) truncates (RZ) to FLT_MAX 0x7f7fffff; (3) m16n8k8 .tf32 with k0 = k1 = 2^127 (sum 2^128) overflows to +inf 0x7f800000.
+note Simplification: the record ran separate launches per row and format; here one 32-lane warp executes the three rows back-to-back and lane 0 stores D[0,0].
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+arch 103
+block 32
+decl .global .u32 out[3];
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.eq.u32 %p0, %r30, 0;
+  setp.eq.u32 %p1, %r30, 1;
+  setp.eq.u32 %p2, %r30, 2;
+  setp.eq.u32 %p3, %r30, 3;
+  mov.u32 %r0, 0;
+  selp.u32 %r1, 0xdf405f40, 0, %p0;
+  selp.u32 %r5, 0x5f805f80, 0, %p0;
+  mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%r11, %r12, %r13, %r14}, {%r1, %r0, %r0, %r0}, {%r5, %r0}, {%r0, %r0, %r0, %r0};
+  @%p0 st.global.u32 [out], %r11;
+  mov.u32 %r1, 0;
+  @%p0 mov.u32 %r1, 0x5f000000;
+  @%p1 mov.u32 %r1, 0x5effe000;
+  @%p2 mov.u32 %r1, 0x5effe000;
+  @%p3 mov.u32 %r1, 0x59c00000;
+  mov.u32 %r5, 0;
+  @%p0 mov.u32 %r5, 0x5f800000;
+  @%p1 mov.u32 %r5, 0x5f800000;
+  @%p2 mov.u32 %r5, 0x5a000000;
+  @%p3 mov.u32 %r5, 0x59800000;
+  mma.sync.aligned.m16n8k8.row.col.f32.tf32.tf32.f32 {%r15, %r16, %r17, %r18}, {%r1, %r0, %r0, %r0}, {%r5, %r0}, {%r0, %r0, %r0, %r0};
+  @%p0 st.global.u32 [out+4], %r15;
+  mov.u32 %r1, 0;
+  @%p0 mov.u32 %r1, 0x5f000000;
+  @%p1 mov.u32 %r1, 0x5f000000;
+  mov.u32 %r5, 0;
+  @%p0 mov.u32 %r5, 0x5f800000;
+  @%p1 mov.u32 %r5, 0x5f800000;
+  mma.sync.aligned.m16n8k8.row.col.f32.tf32.tf32.f32 {%r19, %r20, %r21, %r22}, {%r1, %r0, %r0, %r0}, {%r5, %r0}, {%r0, %r0, %r0, %r0};
+  @%p0 st.global.u32 [out+8], %r19;
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+thread 0 8
+  bra W;
+thread 0 9
+  bra W;
+thread 0 10
+  bra W;
+thread 0 11
+  bra W;
+thread 0 12
+  bra W;
+thread 0 13
+  bra W;
+thread 0 14
+  bra W;
+thread 0 15
+  bra W;
+thread 0 16
+  bra W;
+thread 0 17
+  bra W;
+thread 0 18
+  bra W;
+thread 0 19
+  bra W;
+thread 0 20
+  bra W;
+thread 0 21
+  bra W;
+thread 0 22
+  bra W;
+thread 0 23
+  bra W;
+thread 0 24
+  bra W;
+thread 0 25
+  bra W;
+thread 0 26
+  bra W;
+thread 0 27
+  bra W;
+thread 0 28
+  bra W;
+thread 0 29
+  bra W;
+thread 0 30
+  bra W;
+thread 0 31
+  bra W;
+final out = 0x00000000
+final out+4 = 0x7f7fffff
+final out+8 = 0x7f800000

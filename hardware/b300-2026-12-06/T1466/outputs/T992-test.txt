@@ -1,0 +1,19 @@
+Sun Dec  6 10:18:51 PM EST 2026
+TRIEDIT1 edited harness T992/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T992/test
+SANITY OK
+# clc-idiom-response-war: NVIDIA B300 SXM6 AC, 148 SMs; 9472 2-CTA clusters per launch, 122880 B dynamic shared per CTA, 1000 launches per run; per CTA 4 reader warps (4 conflicted loads before the measured one), 7 flood warps
+# loads = warp-loads measured; new = warp-loads that returned the NEXT response (overtaken); other = neither the current nor the next response
+NOREL run 1 | cta0 loads 37592000 new 18931566 (lanes 605322736) other 0 | cta1 loads 37592000 new 11010117 (lanes 351921104) other 0 | cancels 9398000 responses 9472000 cycles/response(cta1 warp0) 5558 | launches 1000, 358 ms, no error
+LATE  run 1 | cta0 loads 37592000 new 21453405 (lanes 685931776) other 0 | cta1 loads 37592000 new 12299647 (lanes 393211232) other 0 | cancels 9398000 responses 9472000 cycles/response(cta1 warp0) 7312 | launches 1000, 469 ms, no error
+IDIOM run 1 | cta0 loads 37592000 new 0 (lanes 0) other 0 | cta1 loads 37592000 new 0 (lanes 0) other 0 | cancels 9398000 responses 9472000 cycles/response(cta1 warp0) 7569 | launches 1000, 485 ms, no error
+BARE  run 1 | cta0 loads 37592000 new 17159445 (lanes 548430080) other 0 | cta1 loads 37592000 new 11300884 (lanes 361158832) other 0 | cancels 9398000 responses 9472000 cycles/response(cta1 warp0) 5219 | launches 1000, 336 ms, no error
+IDIOM run 2 | cta0 loads 37592000 new 0 (lanes 0) other 0 | cta1 loads 37592000 new 0 (lanes 0) other 0 | cancels 9398000 responses 9472000 cycles/response(cta1 warp0) 7569 | launches 1000, 485 ms, no error
+NOREL run 2 | cta0 loads 37592000 new 18923870 (lanes 605086864) other 0 | cta1 loads 37592000 new 10997948 (lanes 351534784) other 0 | cancels 9398000 responses 9472000 cycles/response(cta1 warp0) 5559 | launches 1000, 358 ms, no error
+LATE  run 2 | cta0 loads 37592000 new 21452916 (lanes 685921392) other 0 | cta1 loads 37592000 new 12303479 (lanes 393324640) other 0 | cancels 9398000 responses 9472000 cycles/response(cta1 warp0) 7313 | launches 1000, 469 ms, no error
+IDIOM run 3 | cta0 loads 37591984 new 0 (lanes 0) other 0 | cta1 loads 37591984 new 0 (lanes 0) other 0 | cancels 9397996 responses 9472000 cycles/response(cta1 warp0) 7571 | launches 1000, 486 ms, no error
+rc=0
+SANITY OK
+Sun Dec  6 10:19:01 PM EST 2026
+3, 2 MiB, 0 %

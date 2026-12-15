@@ -1,0 +1,15 @@
+name Default cp.async.mbarrier.arrive alone (without .noinc or a thread mbarrier.arrive) produces zero net change on a count-1 barrier, so a wait loop hangs
+records PTX S:29758-29761 (when .noinc is not specified, pending count is incremented by 1 before the async arrive-on, resulting in zero net change)
+status PTX hangs
+note Refutes the wrong reading that treats default cp.async.mbarrier.arrive as decrementing pending count like .noinc.
+expect bad
+decl .global .align 4 .u32 src = 1;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 dst;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  cp.async.ca.shared::cta.global [dst], [src], 4;
+  cp.async.mbarrier.arrive.shared::cta.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;

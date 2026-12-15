@@ -1,0 +1,15 @@
+name sqrt.approx.f32 of 4 can trap at the upper error bound
+records PTX S:12878-12880, S:46405
+status PTX
+note The word 0x40000001 is 2 + 2^-22, at relative error 2^-23, so the allowed error can reach the trap that aborts execution.
+expect unseen
+program bad
+thread 0 0
+  mov.b32 %f1, 0x40800000;
+  sqrt.approx.f32 %f2, %f1;
+  mov.b32 %f3, 0x40000001;
+  setp.eq.f32 %p1, %f2, %f3;
+  @!%p1 bra DONE;
+  trap;
+  DONE:
+  exit;

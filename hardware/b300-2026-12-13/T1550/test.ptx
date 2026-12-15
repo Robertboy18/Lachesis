@@ -1,0 +1,60 @@
+// T1550: the litmus program cvta-global-non-generic-used-generically-bad, one copy per thread.
+// raw: mov.u64 of the .global variable g, then a generic ld.u32 of it, no cvta (the question).
+// conv: the same with cvta.global.u64 between them (PTX's defined form; the comparator).
+// Each thread stores its loaded value to out[tid]; thread 0 also stores the address it loaded from to addr[0].
+.version 8.8
+.target sm_103a
+.address_size 64
+
+.global .align 4 .u32 g = 9;
+
+.visible .entry raw(.param .u64 out, .param .u64 addr)
+{
+  .reg .b64 %rd<12>;
+  .reg .b32 %r<8>;
+  .reg .pred %p<2>;
+  mov.u64 %rd1, g;
+  ld.u32 %r0, [%rd1];
+  mov.u32 %r1, %ctaid.x;
+  mov.u32 %r2, %ntid.x;
+  mov.u32 %r3, %tid.x;
+  mad.lo.u32 %r4, %r1, %r2, %r3;
+  ld.param.u64 %rd2, [out];
+  cvta.to.global.u64 %rd3, %rd2;
+  mul.wide.u32 %rd4, %r4, 4;
+  add.u64 %rd5, %rd3, %rd4;
+  st.global.u32 [%rd5], %r0;
+  setp.ne.u32 %p0, %r4, 0;
+  @%p0 bra DONE;
+  ld.param.u64 %rd6, [addr];
+  cvta.to.global.u64 %rd7, %rd6;
+  st.global.u64 [%rd7], %rd1;
+DONE:
+  ret;
+}
+
+.visible .entry conv(.param .u64 out, .param .u64 addr)
+{
+  .reg .b64 %rd<12>;
+  .reg .b32 %r<8>;
+  .reg .pred %p<2>;
+  mov.u64 %rd1, g;
+  cvta.global.u64 %rd8, %rd1;
+  ld.u32 %r0, [%rd8];
+  mov.u32 %r1, %ctaid.x;
+  mov.u32 %r2, %ntid.x;
+  mov.u32 %r3, %tid.x;
+  mad.lo.u32 %r4, %r1, %r2, %r3;
+  ld.param.u64 %rd2, [out];
+  cvta.to.global.u64 %rd3, %rd2;
+  mul.wide.u32 %rd4, %r4, 4;
+  add.u64 %rd5, %rd3, %rd4;
+  st.global.u32 [%rd5], %r0;
+  setp.ne.u32 %p0, %r4, 0;
+  @%p0 bra DONE;
+  ld.param.u64 %rd6, [addr];
+  cvta.to.global.u64 %rd7, %rd6;
+  st.global.u64 [%rd7], %rd8;
+DONE:
+  ret;
+}

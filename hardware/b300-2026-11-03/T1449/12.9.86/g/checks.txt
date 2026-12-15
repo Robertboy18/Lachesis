@@ -1,0 +1,66 @@
+B before timing: launching
+B before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+E before timing: launching
+E before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G1 before timing: launching
+G1 before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G2 before timing: launching
+G2 before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G3 before timing: launching
+G3 before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+EP before timing: launching
+EP before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+H5 before timing: launching
+H5 before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+RA before timing: launching
+RA before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+H9 before timing: launching
+H9 before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+ALL before timing: launching
+ALL before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+EW before timing: launching
+EW before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G4 before timing: launching
+G4 before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G5 before timing: launching
+G5 before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G6 before timing: launching
+G6 before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+R before timing: launching
+R before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+CAL before timing: launching
+CAL before timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+B warm clock: launching
+B warm clock: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+B after timing: launching
+B after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+E after timing: launching
+E after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G1 after timing: launching
+G1 after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G2 after timing: launching
+G2 after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G3 after timing: launching
+G3 after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+EP after timing: launching
+EP after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+H5 after timing: launching
+H5 after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+RA after timing: launching
+RA after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+H9 after timing: launching
+H9 after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+ALL after timing: launching
+ALL after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+EW after timing: launching
+EW after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G4 after timing: launching
+G4 after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G5 after timing: launching
+G5 after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+G6 after timing: launching
+G6 after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+R after timing: launching
+R after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1
+CAL after timing: launching
+CAL after timing: clusters_ran=74 tiles=512/512 dup=0 missing=0 bad_rank=0 same_sm=0 role_mismatch=0 count_mismatch=0 truncated=0 full0_rank0=0x408, full0_rank1=0x408, ok=1

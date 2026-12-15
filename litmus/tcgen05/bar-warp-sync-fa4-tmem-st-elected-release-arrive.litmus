@@ -1,0 +1,175 @@
+name FA4's Tensor Memory P handoff (each lane's tcgen05.st and wait::st, bar.warp.sync, and the elect.sync-elected lane's default .release.cta arrive) never delivered a stale cell
+records T981; hardware/index/collectives-relays.md:9 (DSS3210, br2)
+status HW0 cal., not separating · B (0 stale of 1,202,716,672 other-lane checks per build across ptxas 12.9, 13.0-13.3 vs ~100% arrive-first calibration)
+note Block 160 (warp 0 writer, warp 4 reader in the same lane quarter 0; T981 test.cu:61-112, row R1): warp 0 allocates 32 Tensor Memory columns and primes column 0 to 0 by tcgen05.st + wait::st; both warps meet at barrier.sync 0, 64 between tcgen05.fence::before_thread_sync and tcgen05.fence::after_thread_sync (test.cu:79-82); every lane of warp 0 then stores 7 via tcgen05.st + wait::st, joins bar.warp.sync 0xffffffff, and the lane elect.sync elects arrives by mbarrier.arrive.shared.b64 (.release.cta by default, S:29491-29499) on mbar (test.cu:32, 38-42, 88); warp 4 polls mbarrier.test_wait.parity.shared.b64 (.acquire.cta by default, S:29946-29951; test.cu:35-37, 93), runs tcgen05.fence::after_thread_sync and tcgen05.ld + wait::ld (test.cu:94-95), and lane 129 (other lane 1) writes out1. Outcome: lane 129 reads the old 0.
+note Simplified: one trial (kTrials 4096, test.cu:20) storing 7 for the trial number t (test.cu:88); the record's first fenced __syncthreads after alloc and init (test.cu:75-77) is merged into the priming barrier, and both of the record's 160-thread __syncthreads (test.cu:76, 81) are barrier.sync 0, 64 over warps 0 and 4, warps 1-3 doing nothing in the record either; the end-of-trial fenced barrier (test.cu:97-100, 109-111) is one fenced barrier.sync 1, 64 before warp 0's dealloc; relinquish_alloc_permit (test.cu:69) dropped.
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+expect unseen
+block 160
+decl .global .u32 out1;
+local .shared .align 8 .b64 mbar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared.b64 [mbar], 1;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r5, 0;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r5};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r6, 7;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r6};
+  tcgen05.wait::st.sync.aligned;
+  bar.warp.sync 0xffffffff;
+  elect.sync %r7|%p13, 0xffffffff;
+  @%p13 mbarrier.arrive.shared.b64 %rd0, [mbar];
+  barrier.sync 1, 64;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 128
+  WARP4:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p14, %r31, 129;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  LW:
+  mbarrier.test_wait.parity.shared.b64 %p1, [mbar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p14 st.global.u32 [out1], %r4;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 1, 64;
+thread 0 129
+  bra WARP4;
+thread 0 130
+  bra WARP4;
+thread 0 131
+  bra WARP4;
+thread 0 132
+  bra WARP4;
+thread 0 133
+  bra WARP4;
+thread 0 134
+  bra WARP4;
+thread 0 135
+  bra WARP4;
+thread 0 136
+  bra WARP4;
+thread 0 137
+  bra WARP4;
+thread 0 138
+  bra WARP4;
+thread 0 139
+  bra WARP4;
+thread 0 140
+  bra WARP4;
+thread 0 141
+  bra WARP4;
+thread 0 142
+  bra WARP4;
+thread 0 143
+  bra WARP4;
+thread 0 144
+  bra WARP4;
+thread 0 145
+  bra WARP4;
+thread 0 146
+  bra WARP4;
+thread 0 147
+  bra WARP4;
+thread 0 148
+  bra WARP4;
+thread 0 149
+  bra WARP4;
+thread 0 150
+  bra WARP4;
+thread 0 151
+  bra WARP4;
+thread 0 152
+  bra WARP4;
+thread 0 153
+  bra WARP4;
+thread 0 154
+  bra WARP4;
+thread 0 155
+  bra WARP4;
+thread 0 156
+  bra WARP4;
+thread 0 157
+  bra WARP4;
+thread 0 158
+  bra WARP4;
+thread 0 159
+  bra WARP4;
+final out1 = 0

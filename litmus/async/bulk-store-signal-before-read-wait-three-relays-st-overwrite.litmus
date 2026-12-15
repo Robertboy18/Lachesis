@@ -1,0 +1,76 @@
+name Signalled before its read wait, a bulk store's copy is reached by the st.shared::cluster overwrite after three relaxed relays
+records T575 (R47); hardware/index/async-relays.md:7; hardware/ledger/orders-async.md ac9
+status HW+ · B H (50-64% of words; H 62%)
+note CTA 0 of a four-CTA cluster bulk-stores its shared tile (1s) to global and waits cp.async.bulk.wait_group.read 0; three relays (CTAs 1, 2, 3, each on another SM) pass the signal by remote arrives, each after its own wait loop; CTA 3 then overwrites CTA 0's tile with 2s. One 16-byte copy stands for the record's copies; a closing cluster barrier keeps CTA 0's shared memory live. Outcome: the stored copy holds the overwrite's 2.
+note T575's calibration: CTA 0 signals before the read wait.
+expect allowed
+grid 4
+cluster 4
+decl .global .align 16 .b8 out[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 8 .b64 obar;
+local .shared .align 16 .b8 tile[16];
+local .shared .align 16 .b8 srcs[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [obar], 1;
+
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [tile], 16;
+  cp.async.bulk.commit_group;
+  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r6];
+  cp.async.bulk.wait_group.read 0;
+
+  cp.async.bulk.wait_group 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L1:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L1;
+  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 2 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 3;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L2:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L2;
+  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 3 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r0, 2;
+  st.shared.v4.u32 [srcs], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L3:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L3;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  mov.u32 %r0, 2;
+  st.shared::cluster.u32 [%r8], %r0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final out = 2

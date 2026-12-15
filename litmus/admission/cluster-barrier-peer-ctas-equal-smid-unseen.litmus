@@ -1,0 +1,31 @@
+name Two CTAs of a cluster sample %smid before and after barrier.cluster.arrive.release and barrier.cluster.wait.acquire: equal peer %smid was never observed
+records T1173; hardware/index/admission.md:9
+status HW0 uncal. · B (T1173 out-test.txt and the out-test-129..132 builds: clusters of 1, 2, 4 and 8 at holds of 0, 20,000 and 200,000 cycles, 8 launches of 4,736 CTAs each, clusters_with_two_ctas_on_one_sm 0 in every row (18,944, 9,472 and 4,736 clusters per row at sizes 2, 4 and 8) and smid_changed 0; the plain calibration's adjacent CTA pairs never shared an SM either (pairs_on_one_sm 0, max_ctas_per_sm_over_launch 32), so the null is uncalibrated, weak in the index; the index lists T1173 for B H, whose H200 outputs are not filed here)
+note T1173 (test.cu:12-20, probe<true>, launched with 32 threads and a runtime cluster dimension, no cluster directive): each thread reads mov.u32 %smid, runs barrier.cluster.arrive.release and barrier.cluster.wait.acquire, reads %smid again while every CTA of its cluster is resident, holds for hold cycles by clock64, runs a second barrier.cluster.arrive.release and barrier.cluster.wait.acquire, and thread 0 stores both samples to out[2*ctaid] and out[2*ctaid+1].
+note Simplifications: 1 two-CTA cluster of 1 thread per CTA stands for the record's grid of 32-thread CTAs in clusters of 2, 4 and 8; the clock64 hold between the barriers is dropped. The outcome asks for both CTAs' second samples equal, written 0, one value of the open %smid. PTX leaves it open: %smid is the SM the thread runs on, from 0 to %nsmid - 1 (S:46917-46926), and a cluster's CTAs run concurrently or in parallel (S:1664-1666), with no word on whether two may share an SM.
+note Source branch, commit 3e7f4dc698c494aa27371ca540609e8809d585da; status, note and launch corrected to the record (the branch's file quoted dynamic shared memory sizes and 64-thread CTAs the record did not use, and added a .reqnctapercluster directive the record did not have).
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 out[4];
+thread 0 0
+  mov.u32 %r0, %smid;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, %smid;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  st.global.u32 [out], %r0;
+  st.global.u32 [out+4], %r1;
+thread 1 0
+  mov.u32 %r0, %smid;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, %smid;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  st.global.u32 [out+8], %r0;
+  st.global.u32 [out+12], %r1;
+values 0 1
+final out+4 = 0
+final out+12 = 0

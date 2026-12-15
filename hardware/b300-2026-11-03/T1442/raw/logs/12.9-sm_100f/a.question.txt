@@ -1,0 +1,7 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+config row=a.question device_sms=148 grid=296 cluster=1 dynamic_shared=232448 occupancy_rc=0 active_clusters=148 repetitions=70
+rep=0 row=a.question outcome=question-observed reps=1 matched=148 missing=0 reorders=0 cal_hits=0 pre_done=148 timeout=148 changed=148 wait=0 probe_b0=0 gap_cycles=280901 cycles=2974060
+rep=1 row=a.question outcome=question-observed reps=1 matched=148 missing=0 reorders=0 cal_hits=0 pre_done=148 timeout=148 changed=148 wait=0 probe_b0=0 gap_cycles=267642 cycles=2974060
+rep=2 row=a.question outcome=question-observed reps=1 matched=148 missing=0 reorders=0 cal_hits=0 pre_done=148 timeout=148 changed=148 wait=0 probe_b0=0 gap_cycles=266283 cycles=2974060
+rep=3 row=a.question outcome=question-observed reps=1 matched=148 missing=0 reorders=0 cal_hits=0 pre_done=148 timeout=148 changed=148 wait=0 probe_b0=0 gap_cycles=263027 cycles=2974060
+summary row=a.question outcome=question-observed reps=70 matched=10360 missing=0 reorders=0 cal_hits=0 pre_done=10360 timeout=10360 changed=10360 wait=0 probe_b0=0 gap_cycles=18434647 cycles=208184200

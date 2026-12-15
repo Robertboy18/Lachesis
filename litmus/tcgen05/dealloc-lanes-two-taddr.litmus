@@ -1,0 +1,31 @@
+name A warp holding two 32-column allocations frees with two tcgen05.dealloc lines, its two lanes naming the two allocations in swapped order each time: is each allocation freed?
+records PTX S:41453-41455 ("The operand taddr must point to a previous Tensor Memory allocation"), S:41549-41551 ("one warp from the CTA must perform the allocation and de-allocation"), S:41568-41569 (the lanes must agree on nCols; taddr is not named), S:41464-41465 (all of it freed before the kernel exits)
+status PTX open both ways; no machine ran it
+note Each lane's taddr points to a previous allocation, as PTX asks of each (S:41454-41455), but the lanes' differ, which PTX neither allows nor forbids. Read as the warp's one operation, two addresses leave it without one meaning (undefined); read per lane, a free may take either allocation. The model reads it as the warp's one operation: its lanes offer taddr with nCols at the instance, so two addresses fault the meeting (`Step.tcStep`, D-DT, stricter than PTX's text, which asks uniformity of nCols alone, S:41568-41569), bad [undefined]. Twin: alloc-two-lanes-one-line-clean (one taddr).
+expect unseen
+block 2
+decl .global .u32 out;
+local .shared .align 4 .b32 a;
+local .shared .align 4 .b32 b;
+thread 0 0
+  JOIN:
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 32;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [b], 32;
+  mov.u32 %r5, %tid.x;
+  setp.eq.u32 %p0, %r5, 0;
+  mov.u32 %r1, 0;
+  mov.u32 %r2, 0;
+  @%p0 ld.shared.u32 %r1, [a];
+  @%p0 ld.shared.u32 %r2, [b];
+  shfl.sync.idx.b32 %r1, %r1, 0, 31, 0xffffffff;
+  shfl.sync.idx.b32 %r2, %r2, 0, 31, 0xffffffff;
+  mov.u32 %r3, %r2;
+  @%p0 mov.u32 %r3, %r1;
+  mov.u32 %r4, %r1;
+  @%p0 mov.u32 %r4, %r2;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r3, 32;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r4, 32;
+  @%p0 st.global.u32 [out], 1;
+thread 0 1
+  bra JOIN;
+final out = 1

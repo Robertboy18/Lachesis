@@ -1,0 +1,56 @@
+name Relayed before the copy's issue, a primed DSMEM reader rereads the tile stale
+records T708 (R84); hardware/index/async-relays-fills.md:14; hardware/ledger/orders-async.md ac3 ac4
+status HW+ · B H (73-144K stale)
+note T708: rank 1 reads rank 0's tile once before the fill (64-bit mapa addresses), then rank 0 fills its tile (0s before, 1s after) by a bulk copy on its barrier and relays; rank 1, behind its wait on the relay and fence.sc.cta, rereads the tile over DSMEM. 16 bytes stand for 44 KiB read tail first. Outcome: the reread is the old 0.
+note Calibration: the relay sent before the copy's issue.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 8 .b64 pbar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  mbarrier.init.shared::cta.b64 [pbar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LP:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p2, [pbar], 0;
+  @!%p2 bra LP;
+  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r6];
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  L0:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u64 %rd5, tile;
+  mapa.shared::cluster.u64 %rd6, %rd5, 0;
+  mov.u32 %r9, pbar;
+  mapa.shared::cluster.u32 %r10, %r9, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.shared::cluster.u32 %r2, [%rd6];
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r10];
+  L1:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L1;
+  fence.sc.cta;
+  ld.shared::cluster.u32 %r1, [%rd6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0 0

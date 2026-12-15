@@ -1,0 +1,22 @@
+name Warp 1 stores data, then warps 0 and 1 meet at one bar.sync 0 site and warp 0 loads data: the barrier publishes the store, so the branch reading a never-written register (taken only on a stale 0) never runs and the program is clean
+records T1471 T1472; hardware/index/collectives.md:11-12; PTX S:26702-26722, S:7116-7119
+status PTX (S:26702-26722: bar.sync waits for every non-exited thread of the CTA and orders each one's earlier accesses before the others' later ones), and HW0 cal., delay? · B (T1471: a store by any lane before a CTA barrier never read stale by another warp's load after it; T1472: the same at one site in a loop)
+note Witness of must-fix 4. One lane per warp and one byte: thread 0 32 (warp 1) stores 1 and both threads reach the JOIN barrier; after it thread 0 32 exits (its %tid.x is not 0) and thread 0 0 loads data, adding a never-written register (undefined, D82) only if it read 0. The unconditional undefined read is bad at every head (control).
+note Open, a verdict lost (kept): from 058007247, and at merge 3, evtchk gives MISS, "bad [undefined], outcome admitted"; before a check it gave PASS, "clean, outcome admitted". reading: the search's cut of a stalled prefix loses the live warp's event, and with it its arrival at the barrier, so a stale read reaches the undefined branch. Incomplete, not unsound: a clean program judged bad.
+expect allowed
+program clean
+block 64
+decl .global .u8 data;
+thread 0 0
+  bra JOIN;
+thread 0 32
+  st.global.u8 [data], 1;
+  JOIN:
+  bar.sync 0;
+  mov.u32 %r0, %tid.x;
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 exit;
+  ld.global.u8 %r1, [data];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 add.u32 %r2, %r3, 1;
+reads 0 1

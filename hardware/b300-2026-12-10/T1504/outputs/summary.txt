@@ -1,0 +1,154 @@
+broken/13.3	lit-counter-kernel-atom-cta-scope	5000	5000	0	out=3  count 5000
+broken/13.3	lit-counter-kernel-last-test-minus-two	5000	5000	0	out=3  count 5000
+broken/13.3	lit-counter-kernel-nc-partial-load	5000	5000	0	out=3  count 5000
+broken/13.3	lit-counter-kernel-no-acquire-fence	5000	5000	0	out=3  count 5000
+broken/13.3	lit-counter-kernel-no-release-fence	5000	5000	0	out=3  count 5000
+broken/13.3	lit-counter-kernel-release-fence-cta-scope	5000	5000	0	out=3  count 5000
+broken/13.3	lit-counter-kernel	5000	5000	0	out=3  count 5000
+broken/13.3	twin-counter-atom-cta-scope-g148-b32-t0	20000	20000	0
+broken/13.3	twin-counter-atom-cta-scope-g2-b1-t0	20000	20000	0
+broken/13.3	twin-counter-atom-cta-scope-g2-b1-t1	500	500	0
+broken/13.3	twin-counter-atom-cta-scope-g4096-b32-t0	2000	2000	0
+broken/13.3	twin-counter-atom-cta-scope-g4096-b32-t1	50	50	0
+broken/13.3	twin-counter-last-test-minus-two-g148-b32-t0	20000	20000	0
+broken/13.3	twin-counter-last-test-minus-two-g2-b1-t0	20000	20000	0
+broken/13.3	twin-counter-last-test-minus-two-g2-b1-t1	500	500	108	out=7fffffff count 108
+broken/13.3	twin-counter-last-test-minus-two-g4096-b32-t0	2000	2000	0
+broken/13.3	twin-counter-last-test-minus-two-g4096-b32-t1	50	50	0
+broken/13.3	twin-counter-nc-partial-load-g148-b32-t0	20000	20000	0
+broken/13.3	twin-counter-nc-partial-load-g2-b1-t0	20000	20000	0
+broken/13.3	twin-counter-nc-partial-load-g2-b1-t1	500	500	0
+broken/13.3	twin-counter-nc-partial-load-g4096-b32-t0	2000	2000	0
+broken/13.3	twin-counter-nc-partial-load-g4096-b32-t1	50	50	0
+broken/13.3	twin-counter-no-acquire-fence-g148-b32-t0	20000	20000	0
+broken/13.3	twin-counter-no-acquire-fence-g2-b1-t0	20000	20000	0
+broken/13.3	twin-counter-no-acquire-fence-g2-b1-t1	500	500	0
+broken/13.3	twin-counter-no-acquire-fence-g4096-b32-t0	2000	2000	0
+broken/13.3	twin-counter-no-acquire-fence-g4096-b32-t1	50	50	0
+broken/13.3	twin-counter-no-release-fence-g148-b32-t0	20000	20000	0
+broken/13.3	twin-counter-no-release-fence-g2-b1-t0	20000	20000	0
+broken/13.3	twin-counter-no-release-fence-g2-b1-t1	500	500	0
+broken/13.3	twin-counter-no-release-fence-g4096-b32-t0	2000	2000	0
+broken/13.3	twin-counter-no-release-fence-g4096-b32-t1	50	50	0
+broken/13.3	twin-counter-release-fence-cta-scope-g148-b32-t0	20000	20000	0
+broken/13.3	twin-counter-release-fence-cta-scope-g2-b1-t0	20000	20000	0
+broken/13.3	twin-counter-release-fence-cta-scope-g2-b1-t1	500	500	0
+broken/13.3	twin-counter-release-fence-cta-scope-g4096-b32-t0	2000	2000	0
+broken/13.3	twin-counter-release-fence-cta-scope-g4096-b32-t1	50	50	0
+delayed/13.3	counter-ctadelay2000-g148-b32	2000	2000	0
+delayed/13.3	counter-ctadelay2000-g2-b1	20000	20000	0
+delayed/13.3	counter-ctadelay2000-g3-b1	20000	20000	0
+delayed/13.3	twin-counter-kernel-last-test-minus-two-ctadelay2000-g148-b32	2000	2000	0
+delayed/13.3	twin-counter-kernel-last-test-minus-two-ctadelay2000-g2-b1	20000	20000	10000	out=7fffffff count 10000
+delayed/13.3	twin-counter-kernel-last-test-minus-two-ctadelay2000-g3-b1	20000	20000	20000	out=7fffffff count 20000
+delayed/13.3	twin-counter-kernel-no-acquire-fence-ctadelay2000-g148-b32	2000	2000	0
+delayed/13.3	twin-counter-kernel-no-acquire-fence-ctadelay2000-g2-b1	20000	20000	0
+delayed/13.3	twin-counter-kernel-no-acquire-fence-ctadelay2000-g3-b1	20000	20000	0
+delayed/13.3	twin-counter-kernel-no-release-fence-ctadelay2000-g148-b32	2000	2000	0
+delayed/13.3	twin-counter-kernel-no-release-fence-ctadelay2000-g2-b1	20000	20000	0
+delayed/13.3	twin-counter-kernel-no-release-fence-ctadelay2000-g3-b1	20000	20000	0
+delayed/13.3	twin-counter-kernel-release-fence-cta-scope-ctadelay2000-g148-b32	2000	2000	0
+delayed/13.3	twin-counter-kernel-release-fence-cta-scope-ctadelay2000-g2-b1	20000	20000	0
+delayed/13.3	twin-counter-kernel-release-fence-cta-scope-ctadelay2000-g3-b1	20000	20000	0
+right/13.3	counter-g1-b1-t0	20000	20000	0
+right/13.3	counter-g1-b1-t1	500	500	0
+right/13.3	counter-g1-b1024-t0	20000	20000	0
+right/13.3	counter-g1-b1024-t1	500	500	0
+right/13.3	counter-g1-b32-t0	20000	20000	0
+right/13.3	counter-g1-b32-t1	500	500	0
+right/13.3	counter-g1024-b1-t0	5000	5000	0
+right/13.3	counter-g1024-b1-t1	125	125	0
+right/13.3	counter-g1024-b1024-t0	5000	5000	0
+right/13.3	counter-g1024-b1024-t1	125	125	0
+right/13.3	counter-g1024-b32-t0	5000	5000	0
+right/13.3	counter-g1024-b32-t1	125	125	0
+right/13.3	counter-g148-b1-t0	20000	20000	0
+right/13.3	counter-g148-b1-t1	500	500	0
+right/13.3	counter-g148-b1024-t0	20000	20000	0
+right/13.3	counter-g148-b1024-t1	500	500	0
+right/13.3	counter-g148-b32-t0	20000	20000	0
+right/13.3	counter-g148-b32-t1	500	500	0
+right/13.3	counter-g2-b1-t0	20000	20000	0
+right/13.3	counter-g2-b1-t1	500	500	0
+right/13.3	counter-g2-b1024-t0	20000	20000	0
+right/13.3	counter-g2-b1024-t1	500	500	0
+right/13.3	counter-g2-b32-t0	20000	20000	0
+right/13.3	counter-g2-b32-t1	500	500	0
+right/13.3	counter-g3-b1-t0	20000	20000	0
+right/13.3	counter-g3-b1-t1	500	500	0
+right/13.3	counter-g3-b1024-t0	20000	20000	0
+right/13.3	counter-g3-b1024-t1	500	500	0
+right/13.3	counter-g3-b32-t0	20000	20000	0
+right/13.3	counter-g3-b32-t1	500	500	0
+right/13.3	counter-g4096-b1-t0	2000	2000	0
+right/13.3	counter-g4096-b1-t1	50	50	0
+right/13.3	counter-g4096-b1024-t0	2000	2000	0
+right/13.3	counter-g4096-b1024-t1	50	50	0
+right/13.3	counter-g4096-b32-t0	2000	2000	0
+right/13.3	counter-g4096-b32-t1	50	50	0
+right/13.3	counter-g64-b1-t0	20000	20000	0
+right/13.3	counter-g64-b1-t1	500	500	0
+right/13.3	counter-g64-b1024-t0	20000	20000	0
+right/13.3	counter-g64-b1024-t1	500	500	0
+right/13.3	counter-g64-b32-t0	20000	20000	0
+right/13.3	counter-g64-b32-t1	500	500	0
+soak/13.3	counter-g148-b32-soak-t0	500000	500000	0
+soak/13.3	counter-g148-b32-soak-t1	12500	12500	0
+soak/13.3	counter-g4096-b32-soak-t0	20000	20000	0
+soak/13.3	counter-g4096-b32-soak-t1	500	500	0
+soak/13.3	counter-g65536-b1-soak-t0	200	200	0
+traffic/13.3	counter-traffic-g148-b32-t1	10000	10000	0
+traffic/13.3	counter-traffic-g2-b1-t1	50000	50000	0
+traffic/13.3	counter-traffic-g3-b1-t1	20000	20000	0
+traffic/13.3	counter-traffic-g4096-b32-t1	1000	1000	0
+traffic/13.3	twin-counter-atom-cta-scope-traffic-g148-b32-t1	10000	10000	0
+traffic/13.3	twin-counter-atom-cta-scope-traffic-g2-b1-t1	50000	50000	0
+traffic/13.3	twin-counter-atom-cta-scope-traffic-g3-b1-t1	20000	20000	0
+traffic/13.3	twin-counter-atom-cta-scope-traffic-g4096-b32-t1	1000	1000	0
+traffic/13.3	twin-counter-last-test-minus-two-traffic-g148-b32-t1	10000	10000	0
+traffic/13.3	twin-counter-last-test-minus-two-traffic-g2-b1-t1	50000	50000	5825	out=7fffffff count 5825
+traffic/13.3	twin-counter-last-test-minus-two-traffic-g3-b1-t1	20000	20000	1724	out=7fffffff count 1724
+traffic/13.3	twin-counter-last-test-minus-two-traffic-g4096-b32-t1	1000	1000	0
+traffic/13.3	twin-counter-nc-partial-load-traffic-g148-b32-t1	10000	10000	0
+traffic/13.3	twin-counter-nc-partial-load-traffic-g2-b1-t1	50000	50000	0
+traffic/13.3	twin-counter-nc-partial-load-traffic-g3-b1-t1	20000	20000	0
+traffic/13.3	twin-counter-nc-partial-load-traffic-g4096-b32-t1	1000	1000	0
+traffic/13.3	twin-counter-no-acquire-fence-traffic-g148-b32-t1	10000	10000	0
+traffic/13.3	twin-counter-no-acquire-fence-traffic-g2-b1-t1	50000	50000	0
+traffic/13.3	twin-counter-no-acquire-fence-traffic-g3-b1-t1	20000	20000	0
+traffic/13.3	twin-counter-no-acquire-fence-traffic-g4096-b32-t1	1000	1000	0
+traffic/13.3	twin-counter-no-release-fence-traffic-g148-b32-t1	10000	10000	0
+traffic/13.3	twin-counter-no-release-fence-traffic-g2-b1-t1	50000	50000	0
+traffic/13.3	twin-counter-no-release-fence-traffic-g3-b1-t1	20000	20000	0
+traffic/13.3	twin-counter-no-release-fence-traffic-g4096-b32-t1	1000	1000	0
+traffic/13.3	twin-counter-release-fence-cta-scope-traffic-g148-b32-t1	10000	10000	0
+traffic/13.3	twin-counter-release-fence-cta-scope-traffic-g2-b1-t1	50000	50000	0
+traffic/13.3	twin-counter-release-fence-cta-scope-traffic-g3-b1-t1	20000	20000	0
+traffic/13.3	twin-counter-release-fence-cta-scope-traffic-g4096-b32-t1	1000	1000	0
+
+TOTAL counter: rows 47, versions right/13.3,soak/13.3, launches 862,225, checked 862,225, failures 0, partials and counter checked 228,128,825, failures 0
+TOTAL counter-ctadelay2000: rows 3, versions delayed/13.3, launches 42,000, checked 42,000, failures 0, partials and counter checked 438,000, failures 0
+TOTAL counter-traffic: rows 4, versions traffic/13.3, launches 81,000, checked 81,000, failures 0, partials and counter checked 5,817,000, failures 0
+TOTAL lit-counter-kernel: rows 1, versions broken/13.3, launches 5,000, checked 5,000, failures 0
+TOTAL lit-counter-kernel-atom-cta-scope: rows 1, versions broken/13.3, launches 5,000, checked 5,000, failures 0
+TOTAL lit-counter-kernel-last-test-minus-two: rows 1, versions broken/13.3, launches 5,000, checked 5,000, failures 0
+TOTAL lit-counter-kernel-nc-partial-load: rows 1, versions broken/13.3, launches 5,000, checked 5,000, failures 0
+TOTAL lit-counter-kernel-no-acquire-fence: rows 1, versions broken/13.3, launches 5,000, checked 5,000, failures 0
+TOTAL lit-counter-kernel-no-release-fence: rows 1, versions broken/13.3, launches 5,000, checked 5,000, failures 0
+TOTAL lit-counter-kernel-release-fence-cta-scope: rows 1, versions broken/13.3, launches 5,000, checked 5,000, failures 0
+TOTAL twin-counter-atom-cta-scope: rows 5, versions broken/13.3, launches 42,550, checked 42,550, failures 0, partials and counter checked 11,440,350, failures 0
+TOTAL twin-counter-atom-cta-scope-traffic: rows 4, versions traffic/13.3, launches 81,000, checked 81,000, failures 0, partials and counter checked 5,817,000, failures 0
+TOTAL twin-counter-kernel-last-test-minus-two-ctadelay2000: rows 3, versions delayed/13.3, launches 42,000, checked 42,000, failures 30,000, partials and counter checked 438,000, failures 0
+TOTAL twin-counter-kernel-no-acquire-fence-ctadelay2000: rows 3, versions delayed/13.3, launches 42,000, checked 42,000, failures 0, partials and counter checked 438,000, failures 0
+TOTAL twin-counter-kernel-no-release-fence-ctadelay2000: rows 3, versions delayed/13.3, launches 42,000, checked 42,000, failures 0, partials and counter checked 438,000, failures 0
+TOTAL twin-counter-kernel-release-fence-cta-scope-ctadelay2000: rows 3, versions delayed/13.3, launches 42,000, checked 42,000, failures 0, partials and counter checked 438,000, failures 0
+TOTAL twin-counter-last-test-minus-two: rows 5, versions broken/13.3, launches 42,550, checked 42,550, failures 108, partials and counter checked 11,440,350, failures 0
+TOTAL twin-counter-last-test-minus-two-traffic: rows 4, versions traffic/13.3, launches 81,000, checked 81,000, failures 7,549, partials and counter checked 5,817,000, failures 0
+TOTAL twin-counter-nc-partial-load: rows 5, versions broken/13.3, launches 42,550, checked 42,550, failures 0, partials and counter checked 11,440,350, failures 0
+TOTAL twin-counter-nc-partial-load-traffic: rows 4, versions traffic/13.3, launches 81,000, checked 81,000, failures 0, partials and counter checked 5,817,000, failures 0
+TOTAL twin-counter-no-acquire-fence: rows 5, versions broken/13.3, launches 42,550, checked 42,550, failures 0, partials and counter checked 11,440,350, failures 0
+TOTAL twin-counter-no-acquire-fence-traffic: rows 4, versions traffic/13.3, launches 81,000, checked 81,000, failures 0, partials and counter checked 5,817,000, failures 0
+TOTAL twin-counter-no-release-fence: rows 5, versions broken/13.3, launches 42,550, checked 42,550, failures 0, partials and counter checked 11,440,350, failures 0
+TOTAL twin-counter-no-release-fence-traffic: rows 4, versions traffic/13.3, launches 81,000, checked 81,000, failures 0, partials and counter checked 5,817,000, failures 0
+TOTAL twin-counter-release-fence-cta-scope: rows 5, versions broken/13.3, launches 42,550, checked 42,550, failures 0, partials and counter checked 11,440,350, failures 0
+TOTAL twin-counter-release-fence-cta-scope-traffic: rows 4, versions traffic/13.3, launches 81,000, checked 81,000, failures 0, partials and counter checked 5,817,000, failures 0

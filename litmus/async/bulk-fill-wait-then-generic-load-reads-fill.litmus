@@ -1,0 +1,25 @@
+name A bulk copy from global fills the CTA's shared tile on its barrier; the issuer's default (.acquire.cta) wait loop sees the phase complete, and its generic load of the tile reads the copied word
+records PTX S:20686-20691 (when the phase completes, its tracked asynchronous operations are complete and participating threads can access their results), S:29940-29961; hardware/ledger/orders-async.md ac5 (PTX); hardware/index/async.md:9 (the same across a cluster: HW0 cal. · B H)
+status PTX (ac5)
+note Completeness order kept: a bulk copy's complete_tx observed by an acquiring wait, then a generic read of the copied data. Central kernels relying on it: K:fa3-dq-postprocess:103 (cp.async.bulk ... complete_tx), K:fa3-dq-postprocess:117 (its try_wait), then generic shared reads of the tile.
+note Added: a single-thread test where the suite's earlier tests relayed the fill to another consumer. The tile is primed with 0 behind a proxy fence; the source holds 1 behind fence.proxy.async.global, as in async/bulk-fill-acquire-wait-own-bulk-store-reads-fill (T629).
+expect forbidden
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile];
+values 0 1
+reads 0 0

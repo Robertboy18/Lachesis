@@ -1,0 +1,16 @@
+name A CTA that exits after issuing an unawaited cp.reduce.async.bulk.add.u32 completes the reduction to global memory
+records T794, T1012; hardware/index/admission-exit.md:7
+status HW+ (service at exit), HW0 cal. (source read before successor stamp) · B H
+note T794/T1012: a CTA writes its shared buffer, runs fence.proxy.async.shared::cta, issues cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 to global memory, commits the bulk group, and exits with no wait_group. Simplifications: one 16-byte reduction (adding 5 to dst[0] = 0) in one CTA stands for the record's 16-32 KiB reductions across waves. Outcome: dst[0] holds 5 at the end of the run.
+expect allowed
+decl .global .align 16 .u32 dst[4];
+local .shared .align 16 .u32 sm[4];
+thread 0 0
+  st.shared.u32 [sm], 5;
+  st.shared.u32 [sm+4], 0;
+  st.shared.u32 [sm+8], 0;
+  st.shared.u32 [sm+12], 0;
+  fence.proxy.async.shared::cta;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [dst], [sm], 16;
+  cp.async.bulk.commit_group;
+final dst = 5

@@ -1,0 +1,20 @@
+Sun Dec  6 10:14:13 PM EST 2026
+TRIEDIT1 edited harness T561/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T561/test
+SANITY OK
+device NVIDIA B300 SXM6 AC, SMs 148, clusters 74, iters 4096, reps 36, regions 8; writer: relaxed.cluster test_wait, fence.acquire.cluster, st.relaxed.gpu
+v0 skew   0 no fence, relaxed arrive (calibration)                     trials 10911744  old 10911744  NEW(peer's later store) 0  writer-timeouts 0  fence-cycles mean 0.0  spin 0
+v0 skew 256 no fence, relaxed arrive (calibration)                     trials 10911744  old 10911744  NEW(peer's later store) 0  writer-timeouts 0  fence-cycles mean 0.0  spin 0
+v1 skew   0 fence.proxy.async.global, relaxed arrive (D398: ordered)   trials 10911744  old 10911744  NEW(peer's later store) 0  writer-timeouts 0  fence-cycles mean 2.0  spin 0
+v1 skew 256 fence.proxy.async.global, relaxed arrive (D398: ordered)   trials 10911744  old 10911744  NEW(peer's later store) 0  writer-timeouts 0  fence-cycles mean 2.0  spin 0
+v2 skew   0 fence.proxy.async, relaxed arrive (D398: ordered)          trials 10911744  old 10911744  NEW(peer's later store) 0  writer-timeouts 0  fence-cycles mean 6448.5  spin 0
+v2 skew 256 fence.proxy.async, relaxed arrive (D398: ordered)          trials 10911744  old 10911744  NEW(peer's later store) 0  writer-timeouts 0  fence-cycles mean 6581.5  spin 0
+v3 skew   0 spin of the fences' mean cycles x2, relaxed arrive (delay) trials 10911744  old 10911744  NEW(peer's later store) 0  writer-timeouts 0  fence-cycles mean 0.0  spin 13164
+v3 skew 256 spin of the fences' mean cycles x2, relaxed arrive (delay) trials 10911744  old 10911744  NEW(peer's later store) 0  writer-timeouts 0  fence-cycles mean 0.0  spin 13164
+v4 skew   0 release.cluster arrive (negative control)                  trials 10911744  old 10911744  NEW(peer's later store) 0  writer-timeouts 0  fence-cycles mean 0.0  spin 0
+v4 skew 256 release.cluster arrive (negative control)                  trials 10911744  old 10911744  NEW(peer's later store) 0  writer-timeouts 0  fence-cycles mean 0.0  spin 0
+rc=0
+SANITY OK
+Sun Dec  6 10:14:29 PM EST 2026
+3, 2 MiB, 0 %

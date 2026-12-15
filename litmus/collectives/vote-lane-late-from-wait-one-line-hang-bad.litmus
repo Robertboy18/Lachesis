@@ -1,0 +1,44 @@
+name Two lanes meet at one vote.sync.ballot line, lane 1 after a wait that always ends, then both spin forever on w, which nothing writes
+records none; PTX S:28382-28383, S:3062-3063, S:6873-6876
+status PTX
+note vote.sync waits until every non-exited thread of membermask has executed it (S:28382-28383), so lane 0 either waits at the vote forever or passes it with lane 1; after the vote both lanes spin at H on w, which no thread writes, so every read of w returns its initial value, 0 (a global variable with no initializer, S:3062-3063, S:6873-6876) and the loop never ends. The program never completes: it hangs (bad) whatever the meeting. A search whose first hang witness forms the meeting with lane 0 alone holds a run the model refuses (Prog.Met); the hang must stand on a run the check accepts, or fall.
+expect bad
+grid 3
+block 2
+decl .global .u32 x;
+decl .global .u32 y;
+decl .global .u32 z;
+decl .global .u32 w;
+thread 0 0
+  W0:
+  ld.acquire.gpu.global.u32 %r1, [y];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra W0;
+  st.relaxed.gpu.global.u32 [x], 1;
+  exit;
+thread 1 0
+  st.relaxed.gpu.global.u32 [x], 2;
+  st.relaxed.gpu.global.u32 [z], 1;
+  st.release.gpu.global.u32 [y], 1;
+  exit;
+thread 2 0
+  WARP:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p9, 0, 0;
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 bra MEET;
+  ld.relaxed.gpu.global.u32 %r1, [z];
+  setp.eq.u32 %p2, %r1, 1;
+  @%p2 bra MEET;
+  W1:
+  ld.relaxed.gpu.global.u32 %r2, [x];
+  setp.ne.u32 %p3, %r2, 1;
+  @%p3 bra W1;
+  MEET:
+  vote.sync.ballot.b32 %r5, %p9, 0xffffffff;
+  H:
+  ld.relaxed.gpu.global.u32 %r6, [w];
+  setp.ne.u32 %p7, %r6, 1;
+  @%p7 bra H;
+thread 2 1
+  bra WARP;

@@ -1,0 +1,14 @@
+sass op=dealloc barrier=cluster cal=1 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0b20 witness=01b0F 0210F 0230T 04e0T 0750F 07e0T 0930F 0940F 0a50F 0aa0F fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0ac0*/         VOTEU.ANY UR5, UPT, PT wb=- wait=000000
+OP  /*0b20*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+    /*0b50*/ @P0     ATOMS.AND RZ, [UR6], R2 wb=- wait=000000
+    /*0b80*/         CALL.REL.NOINC 0x1ed0 wb=- wait=000000
+    /*0bb0*/         CALL.REL.NOINC 0x1f30 wb=- wait=000000
+    /*0c00*/         MEMBAR.ALL.CTA  wb=- wait=000000
+    /*0c10*/         MEMBAR.ALL.GPU  wb=- wait=000000
+    /*0c20*/         ERRBAR  wb=- wait=000000
+BAR /*0c40*/         UCGABAR_ARV  wb=- wait=000000
+BAR /*0c80*/         UCGABAR_WAIT  wb=- wait=000000
+    /*0c90*/         CCTL.IVALL  wb=- wait=000000
+BAR /*0cb0*/         BAR.SYNC.DEFER_BLOCKING 0x0 wb=- wait=000000
+    /*0d10*/         VOTEU.ANY UR4, UPT, PT wb=- wait=000000

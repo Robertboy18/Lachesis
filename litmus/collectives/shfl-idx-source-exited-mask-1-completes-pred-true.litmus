@@ -1,0 +1,17 @@
+name Lane 0's shfl.sync.idx.b32 with mask 0x1 sourcing lane 1 after lane 1 exited: it completes with p = 1 and lane 0's store lands
+records T433; hardware/index/collectives-warp.md:6; PTX S:17324-17326, S:17343-17344
+status HW+ · B A H: T433 row B completed in every lane (1,184 blocks, predicate true) after lanes 1..31 exited; the shuffled value is undefined in PTX (S:17343-17344).
+note Companion to collectives/shfl-idx-source-outside-mask-alive (T433 row A): here lane 1 exits at once (T433 row B), and lane 0 executes shfl.sync.idx.b32 with mask 0x1 sourcing lane 1, storing its predicate to y and its unconstrained result to z.
+expect allowed
+block 2
+decl .global .u32 y;
+decl .global .u32 z;
+thread 0 0
+  mov.u32 %r1, 1;
+  shfl.sync.idx.b32 %r2|%p1, %r1, 1, 0x1f, 0x1;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [y], %r3;
+  st.global.u32 [z], %r2;
+thread 0 1
+  exit;
+final y = 1

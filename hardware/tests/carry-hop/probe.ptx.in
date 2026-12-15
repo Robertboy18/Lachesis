@@ -1,0 +1,293 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+// CARRYDSN1's commit-versus-delay test. One trial: the producer (thread 0) fills a 64 KiB stage with a cold fill W0
+// completing on FULL; a hop thread (thread 32, warp 1's lane 0) observes FULL and relays it to EMPTY; the producer
+// waits on EMPTY and refills the whole stage with a hot fill W1 completing on FULL2, then counts W0 words left in the
+// stage's second half, which no MMA reads. A W0 word there landed over W1.
+// MODE 0 q_mma:    FULL wait, after-fence, 8 MMAs reading the first half, commit to EMPTY.
+// MODE 1 q_empty:  FULL wait, after-fence, empty commit to EMPTY (T1023's empty-commit hop).
+// MODE 2 q_bulk:   FULL wait, relaxed arrive.expect_tx 16 on EMPTY, 16-byte bulk copy completing on EMPTY.
+// MODE 3 cal_mma:  as q_mma, the MMAs and commit issued before the FULL wait: the hop does not follow W0's observation.
+// MODE 4 delay:    the producer spins DELAY cycles after W0's issue instead of waiting on EMPTY (the hop still runs).
+// MODE 5 q_xcta:   two-CTA cluster: q_mma in rank 0, the commit multicast to EMPTY in both ranks; rank 1 waits on its
+//                  EMPTY and refills rank 0's stage over DSMEM from its own hot buffer, completing on rank 0's FULL2.
+// MODE 6 cal_xcta: as q_xcta, the MMAs and commit before the FULL wait.
+// MODE 7 observed: no hop: the producer itself waits on FULL and refills at once (is an observed fill already landed?).
+// MATCH=1 (modes 0-3): odd trials are a matched delay arm: the producer spins until the preceding (even, hop) trial's
+//                  latency has passed since W0's issue instead of waiting on EMPTY, and drains EMPTY before counting.
+// Before the trial loop every thread loads one word of each of its sixteen 32-byte sectors of W1's source, so W1 is hot
+// in L2 from trial 0 (the host's scratch sweep evicted it; L2 fetches by sector).
+// Result row per CTA (8 words): W0 words left, other mismatches, words checked, trials, latency from W0's issue to W1's
+// (sum lo, hi), max, 0; the cross-CTA rows measure no latency (rank 0 does not see rank 1's wait). Per trial, 32 bytes at
+// per + 32 (cta trials + t): the producer's clock at W0's issue and at W1's (equal in the cross-CTA rows), the hop
+// thread's clock when its FULL wait returned, and the W0 words left in that trial, then 0.
+
+#define WAIT(bar, par, lbl) lbl: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 ok, [bar], par; @!ok bra lbl;
+#define FILL(bar, src) \
+    mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [bar], 65536; \
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage], [src], 16384, [bar]; \
+    add.u64 s1, src, 16384; add.u32 d1, stage, 16384; \
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [d1], [s1], 16384, [bar]; \
+    add.u64 s1, src, 32768; add.u32 d1, stage, 32768; \
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [d1], [s1], 16384, [bar]; \
+    add.u64 s1, src, 49152; add.u32 d1, stage, 49152; \
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [d1], [s1], 16384, [bar];
+// K-major 128B-swizzled f16 operands, 1024-byte atoms (ws-tcgen05-ring's encoding with E-mma-desc's bit 46, S:39895–39935):
+// A rows in [0, 16 KiB), B rows in [16 KiB, 32 KiB); MMA k reads K-slice k % 4 (32 bytes of each 128-byte row).
+#define DESC(dst, base, k) \
+    and.b32 kk, k, 3; shl.b32 kk, kk, 5; add.u32 a32, base, kk; shr.u32 a32, a32, 4; and.b32 a32, a32, 16383; \
+    cvt.u64.u32 dst, a32; or.b64 dst, dst, 4611756662049538048;
+#define MMAS \
+    mov.u32 k, 0; \
+mma_loop: \
+    DESC(adesc, stage, k) \
+    add.u32 bbase, stage, 16384; \
+    DESC(bdesc, bbase, k) \
+    setp.ne.u32 acc, k, 0; \
+    tcgen05.mma.cta_group::1.kind::f16 [taddr], adesc, bdesc, idesc, acc; \
+    add.u32 k, k, 1; setp.lt.u32 more, k, 8; @more bra mma_loop;
+#ifndef MATCH
+#define MATCH 0
+#endif
+#if MATCH && MODE > 3
+#error MATCH needs a producer that waits on EMPTY (modes 0-3)
+#endif
+#if MODE == 5 || MODE == 6
+#define COMMIT tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [empty], mask;
+#else
+#define COMMIT tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [empty];
+#endif
+
+.extern .shared .align 1024 .b8 smem[];
+
+.visible .entry probe(.param .u64 out, .param .u64 src0, .param .u64 src1, .param .u64 src0Bytes,
+                      .param .u32 trials, .param .u32 delay, .param .u64 per)
+.reqntid 128
+{
+    .reg .pred ok, more, acc, producer, hopper, alloc, rank0, rank1, isW0, notW0, notW1, other, delayArm;
+    .reg .b16 mask;
+    .reg .b32 tid, warp, rank, stage, pad, full, empty, full2, slot, taddr, t, par, k, kk, a32, bbase, d1, i, v, addr,
+              ntrials, dly, survivors, others, checked, latMax, rstage, rfull2, cta, idesc, zero, before, sink;
+    .reg .b64 base0, base1, bytes0, src, s1, adesc, bdesc, c0, c1, lat, latSum, off, outp, perp, prevLat, hc;
+
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    setp.eq.u32 producer, tid, 0;
+    setp.eq.u32 hopper, tid, 32;
+    setp.eq.u32 alloc, warp, 1;
+    mov.u32 rank, %cluster_ctarank;
+    setp.eq.u32 rank0, rank, 0;
+    setp.eq.u32 rank1, rank, 1;
+    mov.u32 stage, smem;
+    add.u32 pad, stage, 65536;
+    add.u32 full, stage, 66560;
+    add.u32 empty, full, 8;
+    add.u32 full2, full, 16;
+    add.u32 slot, full, 24;
+    add.u32 sink, full, 32;
+    mov.b16 mask, 3;
+    mov.u32 idesc, 136314896;
+    mov.u32 zero, 0;
+    mov.u32 cta, %ctaid.x;
+    ld.param.u64 base0, [src0];
+    ld.param.u64 base1, [src1];
+    ld.param.u64 bytes0, [src0Bytes];
+    ld.param.u32 ntrials, [trials];
+    ld.param.u32 dly, [delay];
+    cvta.to.global.u64 base0, base0;
+    cvta.to.global.u64 base1, base1;
+    ld.param.u64 perp, [per];
+    cvta.to.global.u64 perp, perp;
+    mov.u64 prevLat, 0;
+    mov.u32 i, tid;
+    mov.u32 v, 0;
+warm:
+    mul.wide.u32 off, i, 32;
+    add.u64 s1, base1, off;
+    ld.volatile.global.u32 addr, [s1];
+    add.u32 v, v, addr;
+    add.u32 i, i, 128; setp.lt.u32 more, i, 2048; @more bra warm;
+    st.shared.u32 [sink], v;
+    mov.u32 survivors, 0; mov.u32 others, 0; mov.u32 checked, 0; mov.u32 latMax, 0; mov.u64 latSum, 0;
+
+    @producer mbarrier.init.shared::cta.b64 [full], 1;
+    @producer mbarrier.init.shared::cta.b64 [empty], 1;
+    @producer mbarrier.init.shared::cta.b64 [full2], 1;
+    fence.mbarrier_init.release.cluster;
+    @alloc tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 128;
+    @alloc tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+    tcgen05.fence::before_thread_sync;
+#if MODE == 5 || MODE == 6
+    barrier.cluster.arrive.release.aligned;
+    barrier.cluster.wait.acquire.aligned;
+    // rank 1's stage holds the hot pattern that it copies into rank 0's stage
+    @!rank1 bra init_done;
+    mov.u32 i, tid;
+init_hot:
+    shl.b32 addr, i, 2; add.u32 addr, addr, stage;
+    st.shared.u32 [addr], 0x5a5a5a5a;
+    add.u32 i, i, 128; setp.lt.u32 more, i, 16384; @more bra init_hot;
+    fence.proxy.async.shared::cta;
+init_done:
+    bar.sync 0;
+    mapa.shared::cluster.u32 rstage, stage, 0;
+    mapa.shared::cluster.u32 rfull2, full2, 0;
+#else
+    bar.sync 0;
+#endif
+    tcgen05.fence::after_thread_sync;
+    ld.shared.u32 taddr, [slot];
+
+    mov.u32 t, 0;
+trial:
+    and.b32 par, t, 1;
+#if MODE == 5 || MODE == 6
+    @rank1 bra peer;
+#endif
+    @hopper bra hop;
+    @!producer bra next;
+
+    // The producer: W0, the relay or the spin, W1, the count.
+    mul.wide.u32 off, cta, ntrials;
+    cvt.u64.u32 s1, t;
+    add.u64 off, off, s1;
+    mul.lo.u64 off, off, 65536;
+    rem.u64 off, off, bytes0;
+    add.u64 src, base0, off;
+    mov.u64 lat, 0;
+    mov.u64 c0, %clock64;
+    FILL(full, src)
+#if MODE == 4
+spin:
+    mov.u64 c1, %clock64; sub.u64 lat, c1, c0; cvt.u64.u32 s1, dly; setp.lt.u64 more, lat, s1; @more bra spin;
+#elif MODE == 5 || MODE == 6
+    // rank 1 refills: rank 0's producer only waits for it
+#elif MODE == 7
+    WAIT(full, par, w_obs)
+#else
+#if MATCH
+    setp.ne.u32 delayArm, par, 0;
+    @!delayArm bra w_empty;
+m_spin:
+    mov.u64 c1, %clock64; sub.u64 lat, c1, c0; setp.lt.u64 more, lat, prevLat; @more bra m_spin;
+    bra w_issue;
+#endif
+    WAIT(empty, par, w_empty)
+#if MATCH
+w_issue:
+#endif
+#endif
+#if MODE != 5 && MODE != 6
+    mov.u64 c1, %clock64;
+    sub.u64 lat, c1, c0;
+    add.u64 latSum, latSum, lat;
+    cvt.u32.u64 v, lat;
+    max.u32 latMax, latMax, v;
+#if MATCH
+    @!delayArm mov.u64 prevLat, lat;
+#endif
+    FILL(full2, base1)
+#endif
+    WAIT(full2, par, w_full2)
+#if MODE != 7
+    WAIT(full, par, w_full)
+#endif
+#if MODE == 4 || MODE == 5 || MODE == 6
+    WAIT(empty, par, w_empty2)
+#endif
+#if MATCH
+    @!delayArm bra w_drained;
+    WAIT(empty, par, w_empty3)
+w_drained:
+#endif
+    mov.u32 before, survivors;
+    mov.u32 i, 8192;
+count:
+    shl.b32 addr, i, 2; add.u32 addr, addr, stage;
+    ld.shared.u32 v, [addr];
+    setp.eq.u32 isW0, v, 0xc0c0c0c0;
+    setp.ne.u32 notW0, v, 0xc0c0c0c0;
+    setp.ne.u32 notW1, v, 0x5a5a5a5a;
+    and.pred other, notW0, notW1;
+    @isW0 add.u32 survivors, survivors, 1;
+    @other add.u32 others, others, 1;
+    add.u32 checked, checked, 1;
+    add.u32 i, i, 1; setp.lt.u32 more, i, 16384; @more bra count;
+    cvt.u64.u32 s1, t;
+    mad.wide.u32 off, cta, ntrials, s1;
+    shl.b64 off, off, 5;
+    add.u64 off, perp, off;
+    add.u64 c1, c0, lat;
+    st.global.v2.u64 [off], {c0, c1};
+    sub.u32 i, survivors, before;
+    st.global.v2.u32 [off + 24], {i, zero};
+    bra next;
+
+hop:
+#if MODE == 3 || MODE == 6
+    tcgen05.fence::after_thread_sync;
+    MMAS
+    COMMIT
+    WAIT(full, par, h_full_late)
+    mov.u64 hc, %clock64;
+#else
+    WAIT(full, par, h_full)
+    mov.u64 hc, %clock64;
+    tcgen05.fence::after_thread_sync;
+#if MODE == 0 || MODE == 4 || MODE == 5
+    MMAS
+#endif
+#if MODE == 7
+    // no hop: EMPTY is unused
+#elif MODE == 2
+    mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [empty], 16;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [pad], [base1], 16, [empty];
+#else
+    COMMIT
+#endif
+#endif
+    cvt.u64.u32 s1, t;
+    mad.wide.u32 off, cta, ntrials, s1;
+    shl.b64 off, off, 5;
+    add.u64 off, perp, off;
+    st.global.u64 [off + 16], hc;
+    bra next;
+
+#if MODE == 5 || MODE == 6
+peer:
+    // rank 1's producer: wait for the multicast commit's arrival on its EMPTY, then refill rank 0's stage over DSMEM.
+    @!producer bra next;
+    WAIT(empty, par, p_empty)
+    mbarrier.arrive.expect_tx.release.cluster.shared::cluster.b64 _, [rfull2], 65536;
+    cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [rstage], [stage], 65536, [rfull2];
+    bra next;
+#endif
+
+next:
+#if MODE >= 5 && MODE <= 6
+    barrier.cluster.arrive.release;
+    barrier.cluster.wait.acquire;
+#else
+    barrier.sync 0;
+#endif
+    add.u32 t, t, 1;
+    setp.lt.u32 more, t, ntrials;
+    @more bra trial;
+
+    tcgen05.fence::after_thread_sync;
+    @alloc tcgen05.dealloc.cta_group::1.sync.aligned.b32 taddr, 128;
+    @!producer bra leave;
+    ld.param.u64 outp, [out];
+    cvta.to.global.u64 outp, outp;
+    mul.wide.u32 off, cta, 32;
+    add.u64 outp, outp, off;
+    st.global.v4.u32 [outp], {survivors, others, checked, ntrials};
+    cvt.u32.u64 v, latSum;
+    shr.u64 latSum, latSum, 32;
+    cvt.u32.u64 i, latSum;
+    st.global.v4.u32 [outp + 16], {v, i, latMax, zero};
+leave:
+    ret;
+}

@@ -1,0 +1,56 @@
+name Cross-phase calibration, cluster: A (rank 1) stores x into rank 0's shared memory and arrives relaxed completing phase 0 of F; B, whose .acquire.cta wait saw phase 0, completes phase 1 by a relaxed arrive and signals C by a .release.cluster arrive on SC; C acquires SC, then phase 1 of F, and reads the old x; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T1460 (row x_qbcal_s_f1, the calibration of cross-phase-relaxed-relay-dsmem.litmus); hardware/index/release-acquire.md (T1460); T1466 (T1460 harness, row x_qbcal_s_f1)
+status HW+ · B: stale in 29,654,139 of 74M trials in two-CTA clusters and 805 of 33M in four-CTA clusters, under the record's flood (T1466: T1460's harness hardware/tests/cross-phase rerun with the edit, row x_qbcal_s_f1, LAUNCHES=10, ptxas 13.3, sm_103a)
+note Original status (cross-phase-relaxed-first-link-dsmem-stale.litmus): HW+ · B only (sm_103a, ptxas 13.3 and 12.9): stale in 31,166,840 and 47,662,304 of 74M trials in two-CTA clusters and 822 and 3,982 of 33M in four-CTA clusters, all under the record's flood (0 without it)
+note T1460: two-CTA clusters, one CTA per SM; C is rank 0 thread 0, B rank 0 thread 32, A rank 1 thread 0; F and SC are count-one barriers in rank 0. One trial: the record's per-trial start signals from C to A and B (relaxed arrives on SIG_A and SIG_B, waited relaxed), its 100,000-trial loop and its store flood (rank 1's warps 3-8 storing to rank 0 by st.shared::cluster) are dropped. Outcome: C reads the old 0.
+note PTX: no release on any path from A to C, so every reading admits the old value; the record saw it in the same runs as the cross-phase rows, so a model forbidding it is unsound. The program races on x under every reading (S:7118-7119); allowed asks only that the model admit the outcome, faulting or not.
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster barrier, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+note Twin of mbarrier/cross-phase-relaxed-first-link-dsmem-stale.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: T1460's harness rerun with the same edit (T1466) showed the outcome in its row x_qbcal_s_f1 (29,654,139 of 74M; 805 of 33M). The full fence also orders the fencing thread's earlier accesses (st.shared.u32 [x], 0) before its later operations.
+expect allowed
+grid 2
+cluster 2
+block 64
+local .shared .align 8 .b64 F;
+local .shared .align 8 .b64 SC;
+local .shared .align 4 .b32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [F], 1;
+  mbarrier.init.shared::cta.b64 [SC], 1;
+  st.shared.u32 [x], 0;
+  fence.acq_rel.cluster;
+  barrier.sync 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LS:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [SC], 0;
+  @!%p1 bra LS;
+  LF:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [F], 1;
+  @!%p1 bra LF;
+  ld.shared.u32 %r1, [x];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  barrier.sync 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LB:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [F], 0;
+  @!%p2 bra LB;
+  mbarrier.arrive.relaxed.cluster.shared::cta.b64 %rd1, [F];
+  mbarrier.arrive.release.cluster.shared::cta.b64 %rd2, [SC];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r5, F;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  mov.u32 %r7, x;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.shared::cluster.u32 [%r8], 1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0

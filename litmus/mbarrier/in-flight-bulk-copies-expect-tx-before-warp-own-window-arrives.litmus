@@ -1,0 +1,102 @@
+name With multiple bulk copies in flight on a count-32 barrier, lane 0's expect_tx before the warp's 32 own-window arrives never let phase 0 complete early
+records T902 (Mode 0); hardware/index/mbarrier.md:6
+status HW0 cal. · B H (0 early true of 9,472 trials per round and build on B and 8,448 on H; calibration caught all four copy signals pending in 10.7-62.1%)
+note One-CTA cluster, block 32: warp 0 initializes bar to count 32; lane 0 issues two 16-byte cp.async.bulk copies onto bar and runs mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 48 (32 bytes for the two copies plus 16 bytes withheld), then with no warp barrier all 32 lanes map bar to their own cluster rank and run mbarrier.arrive.relaxed.cta.shared::cluster.b64; after bar.warp.sync, lane 0 queries phase 0 (1 true, 2 false) before supplying complete_tx 16. Simplifications: two 16-byte copies stand for four 2 KiB copies. Outcome: out = 1 (early phase 0 completion).
+expect unseen
+grid 1
+cluster 1
+block 32
+directive .explicitcluster
+directive .reqnctapercluster 1, 1, 1
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 dst0[16];
+local .shared .align 16 .b8 dst1[16];
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 32;
+  @%p15 fence.mbarrier_init.release.cluster;
+  bar.warp.sync 0xffffffff;
+  @%p15 cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst0], [src], 16, [bar];
+  @%p15 cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst1], [src], 16, [bar];
+  @%p15 mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 48;
+  mov.u32 %r1, bar;
+  mov.u32 %r2, %cluster_ctarank;
+  mapa.shared::cluster.u32 %r3, %r1, %r2;
+  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r3];
+  bar.warp.sync 0xffffffff;
+  @!%p15 bra DONE;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 2, %p1;
+  st.global.u32 [out], %r4;
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  LW:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  DONE:
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+final out = 1

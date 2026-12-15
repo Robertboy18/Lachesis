@@ -1,0 +1,85 @@
+name mma.sync .f16 accumulator on the A100: C = 1 and products 2^-12 at k = 0, 1, 8 give 1 (T945, variant V3)
+records T945; hardware/index/numerics-mma.md:6; PTX S:33301-33460
+status HW+ (A100, sm_80)
+note The A100 adds the products of k < 8 and of k >= 8 in two halves, the running value rounded to nearest even as .f16 between them: 1 + 2^-11 ties to 1, then 1 + 2^-12 rounds to 1. The B300 and the H200 add all sixteen at once and give 0x3c01 (T945). Lane 0 holds A[0,0] = A[0,1] = A[0,8] = B[0,0] = B[1,0] = B[8,0] = 2^-6 (0x2400) and C[0,0] = 1 (0x3c00).
+expect allowed
+arch 80
+block 32
+decl .global .u32 out0;
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.eq.u32 %p0, %r30, 0;
+  selp.u32 %r1, 0x24002400, 0, %p0;
+  mov.u32 %r2, 0;
+  selp.u32 %r3, 0x00002400, 0, %p0;
+  mov.u32 %r4, 0;
+  selp.u32 %r5, 0x24002400, 0, %p0;
+  selp.u32 %r6, 0x00002400, 0, %p0;
+  selp.u32 %r7, 0x00003c00, 0, %p0;
+  mov.u32 %r8, 0;
+  mma.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%r9, %r10}, {%r1, %r2, %r3, %r4}, {%r5, %r6}, {%r7, %r8};
+  @%p0 st.global.u32 [out0], %r9;
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+thread 0 8
+  bra W;
+thread 0 9
+  bra W;
+thread 0 10
+  bra W;
+thread 0 11
+  bra W;
+thread 0 12
+  bra W;
+thread 0 13
+  bra W;
+thread 0 14
+  bra W;
+thread 0 15
+  bra W;
+thread 0 16
+  bra W;
+thread 0 17
+  bra W;
+thread 0 18
+  bra W;
+thread 0 19
+  bra W;
+thread 0 20
+  bra W;
+thread 0 21
+  bra W;
+thread 0 22
+  bra W;
+thread 0 23
+  bra W;
+thread 0 24
+  bra W;
+thread 0 25
+  bra W;
+thread 0 26
+  bra W;
+thread 0 27
+  bra W;
+thread 0 28
+  bra W;
+thread 0 29
+  bra W;
+thread 0 30
+  bra W;
+thread 0 31
+  bra W;
+final out0 = 0x00003c00

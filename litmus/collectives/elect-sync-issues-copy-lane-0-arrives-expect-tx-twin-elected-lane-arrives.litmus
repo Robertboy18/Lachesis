@@ -1,0 +1,35 @@
+name The elected lane both arrives with expect_tx and issues the bulk copy: whichever lane elect.sync elects, the full barrier's phase completes and its waiter reads the copy
+records NVIDIA/cutlass#3722 (the suggested fix: is_leader from the election in the mainloop warp, as examples/88 and the SM100 kernels do); S:28680-28689, S:29034-29038, S:29966-29968
+status PTX clean; no machine run of this pair
+note The SM90 TMA warp-specialized mainloop's producer (sm90_mma_tma_gmma_ss_warpspecialized.hpp with sm90_gemm_tma_warpspecialized*.hpp): the mainloop warp's 32 lanes run elect.sync with the full mask (elect_one_sync()); inside if (lane_predicate) the elected lane calls producer_acquire, whose arrive_and_expect_tx on the stage's full barrier runs only when is_leader, warp-group thread 0, then issues the stage's TMA load completing on that barrier; a consumer waits on the barrier and reads the stage. Placement: warp 0 is the producer warp, thread 0 is warp-group thread 0; warp 1's lane 0 (thread 32) stands for the consumer warpgroup. Simplification: warp 0 holds two live lanes, 0 and 1, standing for its 32; the model takes the lanes a file does not list as absent, never participants (Tools/Runner.lean, thread), as never-launched lanes act on the machines (hardware/index/collectives-warp.md:7), so elect.sync's full mask meets the two and may elect either (collectives/elect-two-lanes-leader1). A 32-lane version of this file was undecided at 300 s (no execution completed). Simplifications: one stage, its first fill (producer_acquire's wait on the empty barrier passes at once and is dropped); the tiled TMA (cp.async.bulk.tensor with a tensor map) is the plain bulk copy cp.async.bulk.shared::cluster.global with the same mbarrier::complete_tx::bytes completion; the barrier's init is published by the CTA barrier in place of the kernel's fence and cluster sync; 16 bytes in place of the stage's bytes.
+note Twin of collectives/elect-sync-issues-copy-lane-0-arrives-expect-tx, differing only in the arrive's guard: the elected lane arrives (is_leader = lane_predicate in the mainloop warp), so its arrive and its copy share one thread whichever lane is elected.
+note Program clean (PTX): the barrier's init precedes every use through the CTA barrier; the elected lane's arrive.expect_tx and the copy's complete_tx complete phase 0, and the consumer's acquiring wait then sees the copy's writes (S:29966-29968); no other access conflicts. The outcome, the consumer reading the stage's old 0 instead of the copied 5, is forbidden (the TMA ring fill every central kernel uses).
+expect forbidden
+program clean
+block 64
+decl .global .align 16 .u32 src[4] = {5, 0, 0, 0};
+local .shared .align 16 .b8 tile[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  mov.u32 %r0, 0;
+  @%p15 st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  @%p15 fence.proxy.async.shared::cta;
+  @%p15 mbarrier.init.shared::cta.b64 [full], 1;
+  barrier.sync 0;
+  elect.sync %r1|%p1, 0xffffffff;
+  @!%p1 bra DONE0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [full];
+  DONE0:
+thread 0 1
+  bra WARP0;
+thread 0 32
+  barrier.sync 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 0;
+  @!%p2 bra LF;
+  ld.shared.u32 %r2, [tile];
+reads 2 0

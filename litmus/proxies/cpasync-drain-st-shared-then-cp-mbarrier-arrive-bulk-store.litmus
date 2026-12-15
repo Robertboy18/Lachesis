@@ -1,0 +1,35 @@
+name Fresh st.shared stage writes followed by cp.async.mbarrier.arrive over an unrelated earlier copy, then an arrive; the other warp's unfenced bulk store (PTX: a race)
+records T860 (DRAINARR) T862 T882 R158 R160; hardware/index/proxies-cpasync.md:6, :7
+status HW0 cal. (delay partly separated) · B H
+note T860's DRAINARR arm: the writer lane (warp 0) issues an unrelated cp.async.cg into a separate buffer, stores the stage's 1s by st.shared, then cp.async.mbarrier.arrive and an arrive on FULL; the issuer lane (warp 1) waits with an acquiring loop, then bulk-stores the stage. The record's two dummy copies per lane and its 2,048-cycle spin that lets them land before the stores are one copy and no spin here (nothing in PTX orders the landing); 1 KiB stage by one warp, floods and repetitions dropped.
+note The stage is primed with 2s made async-visible before the start barrier (st.shared, fence.proxy.async.shared::cta, as the record fills and fences its stage before __syncthreads), and dst starts at the canary 7, so dst word 0 = 2 needs a completed bulk store that read the stage's old bytes.
+note Prologue (suite convention): the record's fence.mbarrier_init.release.cluster and __syncthreads after mbarrier.init is barrier.sync 0, 64 here, ordering the init before every other thread's use in the CTA (S:26712-26716, S:28869).
+note The count 64 names the CTA's threads, one lane of each warp arriving (unlisted lanes are not launched, Prog.Launch; in PTX a warp's exited threads are not waited for, S:26693-26706); written under the removed D53 (unlisted places are not launched, Prog.Launch); a barrier with no count now waits for the launch's listed threads (`Env.ctaSize`, `weight`), so the count is kept, not needed.
+note Bad: the stage's generic stores and the async-proxy bulk read of them have no proxy fence between them (S:20834-20839), a race. Outcome shown: dst word 0 = 2, the stale read the race permits (the record's DRAINARR read fresh in every trial).
+expect bad
+block 64
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};
+local .shared .align 16 .b8 stage[16];
+local .shared .align 8 .b64 full;
+local .shared .align 16 .b8 other[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mov.u32 %r1, 2;
+  st.shared.v4.u32 [stage], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.shared::cta;
+  barrier.sync 0, 64;
+  cp.async.cg.shared.global [other], [src], 16;
+  mov.u32 %r2, 1;
+  st.shared.v4.u32 [stage], {%r2, %r2, %r2, %r2};
+  cp.async.mbarrier.arrive.shared::cta.b64 [full];
+  mbarrier.arrive.shared::cta.b64 %rd0, [full];
+thread 0 32
+  barrier.sync 0, 64;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final dst = 2

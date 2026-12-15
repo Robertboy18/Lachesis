@@ -1,0 +1,15 @@
+    240     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+      4 ptxas info    : Used 106 registers, used 2 barriers, 1024 bytes smem
+     13 ptxas info    : Used 107 registers, used 2 barriers, 1024 bytes smem
+      9 ptxas info    : Used 108 registers, used 2 barriers, 1024 bytes smem
+      1 ptxas info    : Used 109 registers, used 2 barriers, 1024 bytes smem
+      3 ptxas info    : Used 110 registers, used 2 barriers, 1024 bytes smem
+      6 ptxas info    : Used 112 registers, used 2 barriers, 1024 bytes smem
+      4 ptxas info    : Used 122 registers, used 2 barriers, 1024 bytes smem
+     17 ptxas info    : Used 123 registers, used 2 barriers, 1024 bytes smem
+    162 ptxas info    : Used 124 registers, used 2 barriers, 1024 bytes smem
+      3 ptxas info    : Used 128 registers, used 2 barriers, 1024 bytes smem
+      6 ptxas info    : Used 161 registers, used 2 barriers, 1024 bytes smem
+      6 ptxas info    : Used 176 registers, used 2 barriers, 1024 bytes smem
+      3 ptxas info    : Used 97 registers, used 2 barriers, 1024 bytes smem
+      3 ptxas info    : Used 98 registers, used 2 barriers, 1024 bytes smem

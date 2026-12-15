@@ -1,0 +1,42 @@
+name A thread's relaxed remote arrive on a cluster peer's count-1 barrier, then its st.release.cluster flag into that peer's shared memory: the peer acquires the flag and its one acquiring query misses the arrive (never seen)
+records T724 (test-b.cu mode 0, Q0: relaxed remote arrive; st.release.cluster flag; modes 3 and 8-10 the calibrations); hardware/index/mbarrier-relays.md:5; hardware/index/release-acquire.md:25; <hw-outputs>/b4/T724/test-b.cu, out-test-b-131.txt; T5005 Q2 (<hw-outputs>/b4/T5005/test.cu:109, out-test.txt:13, out-test-129.txt to out-test-132.txt); hardware/index/mbarrier-relays.md:8
+status HW0 cal. (no order separated) · B H (mode 0: misses 0 of 5,920,000 under 13.1 (out-test-b-131.txt); 0 of 5.92M per mode under ptxas 12.9 and 13.0-13.3, 5.28M on the H200, R92 R94; calibration C9/C10, the release flag then a 512- or 2,048-cycle spin then the arrive, missed in 5,920,000 of 5,920,000, C8 (128 cycles) and C3 (no spin) 0 on the B300; T5005 Q2, the same arrive and release flag into the owner's shared memory in four-CTA clusters under a 256-arrive flood: 0 stale of 270,336 in each of five builds against the relaxed calibration C2_DSM_CAL's 13,320 to 17,969 in the same runs, its delay-matched spin S2 also 0, so delay is not excluded)
+note T724 test-b.cu, two-CTA cluster, thread 0 of each: rank 0 arrives .relaxed.cluster on rank 1's count-1 barrier M through mapa (SYNCS.ARRIVE.TRANS64.RED.A1T0), then stores the flag 1 into rank 1's shared word F with st.release.cluster.shared::cluster.u32; rank 1 polls F with ld.acquire.cluster.shared::cta until it reads 1, then makes one mbarrier.test_wait.parity.acquire.cluster of M's phase 0. Outcome: rank 1 reads the flag 1 and the query misses (out = 2).
+note Simplifications: one trial for the record's per-trial phases; the poll becomes one acquiring load that reads 1; the record's later wait loop on M (letting the arrive land) is kept, and both threads end with the cluster barrier as the record's cluster_sync; rank 1 zeroes F before the opening cluster barrier.
+note Expectation unseen: no hardware order is separated (an arrive later than about 512 cycles on the B300 goes unseen, index line; T151 saw such an arrive overtaken by the thread's later store, mb2); PTX's text is not settled here on whether the release store orders the thread's earlier relaxed arrive for the flag's acquirer.
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 8 .b64 M;
+local .shared .align 4 .u32 F;
+thread 0 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, M;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mov.u32 %r3, F;
+  mapa.shared::cluster.u32 %r4, %r3, 1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  mov.u32 %r5, 1;
+  st.release.cluster.shared::cluster.u32 [%r4], %r5;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mov.u32 %r0, 0;
+  st.shared.u32 [F], %r0;
+  mbarrier.init.shared::cta.b64 [M], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  ld.acquire.cluster.shared::cta.u32 %r1, [F];
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p1, [M], 0;
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [out], %r2;
+  LW:
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p2, [M], 0;
+  @!%p2 bra LW;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 1 1
+final out = 2

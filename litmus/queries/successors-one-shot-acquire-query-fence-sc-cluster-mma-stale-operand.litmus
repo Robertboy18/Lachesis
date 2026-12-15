@@ -1,0 +1,87 @@
+name After a single true .acquire.cta query of a phase another warp's bulk copy completes, then fence.sc.cluster and tcgen05.fence::after_thread_sync, the querying thread's tcgen05.mma reads the old operand (T551 row 1)
+records T551 (<hw-outputs>/b4/T551/test.cu:22-30, 39-66, 83-167, 203, 207, row 1, QUAL 1, fence.sc.cluster; row 2, fence.sc.gpu, likewise 0 stale; out-test.txt, out-test-129.txt to -132.txt), T558 (test.cu, the same kernel with 30 flooding warps, out-test-129.txt, out-test-130.txt); hardware/index/query-successors.md:11, :13; fence.sc.cta twin: queries/successors-one-shot-acquire-query-fence-sc-cta-mma-stale-operand; PTX S:27041-27044, S:29884, S:29940-29954, S:41255-41265
+status HW0 cal., delay? · B only (T551 row 1, acquiring query + fence.sc.cluster: 0 stale in two runs per build across ptxas 12.9 and 13.0-13.3 — 4,581 and 4,648 lane-0 true answers under 12.9, 11,484 and 11,406 under 13.0, 5,775 and 5,951 under 13.1, 6,813 and 6,646 under 13.2, 1,386 and 1,372 under 13.3 — row 2, fence.sc.gpu, likewise 0 stale, about 120,000 lane-0 true answers over rows 1 and 2 together (60,062 and 60,170), against the unfenced acquiring calibration's 5,909 and 6,054 stale of 6,696 and 6,845 under 12.9, 632 and 609 of 11,124 and 11,053 under 13.0, 2,006 and 2,085 of 5,578 and 5,587 under 13.1, 1,974 and 1,971 of 5,495 and 5,569 under 13.2, and 15 and 27 of 1,420 and 1,496 under 13.3; under 12.9 and 13.0, the builds whose spins are hardware-decided, spins of 2,560 cycles or more were also 0 while the fences cost about 4,800 and 4,100 cycles per trial, so delay is not excluded, query-successors.md:11; T558's 30-warp flood likewise 0, query-successors.md:13)
+note December 7 rule (D-Q1; SURFACE.md): an mbarrier query outside a retry loop orders nothing, so the model takes no order from the true .acquire.cta query (S:29940-29961) between warp 1's bulk-copy writes and the MMA's operand read. The record never showed a stale MMA operand behind fence.sc.cluster or fence.sc.gpu while the unfenced acquiring calibration went stale in every build, delay not excluded: unseen (order not granted).
+note Placement kept from T551 (test.cu:50-66, 83-168): warp 0 (thread 0) allocates and frees Tensor Memory and, as a simplification below, primes the tile's first 16 shared bytes to f16 1.0 (0x3C003C00); warp 1 lane 0 (thread 32) arms FULL with mbarrier.arrive.expect_tx and bulk-copies from global src into the tile, completing FULL (16 bytes here, 4,096 in T551); warp 4 lane 0 (thread 128, sub-partition 0, Tensor Memory lanes 0-31) runs mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [FULL], 0, fence.sc.cluster, tcgen05.fence::after_thread_sync, tcgen05.mma.cta_group::1.kind::f16 and tcgen05.commit onto DONE, waits on DONE in an acquiring try_wait loop, runs tcgen05.fence::after_thread_sync, and reads lane 0's accumulator cell with tcgen05.ld + tcgen05.wait::ld (ok = 1 and sum = 0x41800000, the stale product 16 * 1.0 * 1.0 instead of 0).
+note Simplifications of T551 (test.cu:39-167, row 1, QUAL 1): one trial, one launched lane per active warp (threads 0, 32 and 128, Tools/Runner.lean format doc); the 4,096-byte A and 512-byte B tiles become one 128-byte tile whose first 16 bytes (row 0 of A and column 0 of B, leading and stride offsets 0) are primed to f16 1.0 by thread 0's one st.shared.v4.u32 (every record thread fills its share of amat and bmat, test.cu:47-48) and overwritten with zeros by a 16-byte bulk copy from zero-initialized global src (T551's A tile starts at 0.0 and its copy brings 1.0-4.0 while B stays 1.0, so its stale product is 16 times the previous value; here old and new are swapped and A and B share the copied bytes, so the stale product is the nonzero 16.0 and the fresh one 0), with M64 N8 K16 (idesc formed by shifts) and disable-output-lane {0xfffffffe, 0xffffffff, 0xffffffff, 0xffffffff} masking D to lane 0 (the lane T551's counter observes, S:44170-44189, as in queries/successors-one-shot-relaxed-query-fence-sc-cta-after-fence-tcgen05-ld-stale); the multi-trial FULL phase-drain loop, dummy tokbar arrive, shfl reductions, spin delays, histogram bins and flood warps are dropped; the descriptor and instruction-descriptor arithmetic, which T551 does before its trial loop (test.cu:63-65), sits before the bar.sync 1, 64 rendezvous, so the query, fence.sc.cluster, tcgen05.fence::after_thread_sync and the MMA follow one another as in T551's asm (test.cu:22-30); only thread 0, the one that writes shared memory and initializes the barriers, runs fence.proxy.async.shared::cta and fence.mbarrier_init.release.cluster (every record thread does, test.cu:60); the kernel's __cluster_dims__(1, 1, 1) is not kept (test.cu:39; a litmus file's cluster 1 means no cluster dimension); __syncthreads is spelled bar.sync 0.
+note Source branch, commit 21c1ed1392941704968090f08111727316994db3.
+expect unseen
+block 160
+decl .global .align 16 .b8 src[16];
+decl .global .u32 ok;
+decl .global .u32 sum;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 FULL;
+local .shared .align 8 .b64 DONE;
+local .shared .align 4 .b32 tbase;
+thread 0 0
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [tbase], 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  mbarrier.init.shared::cta.b64 [FULL], 1;
+  mbarrier.init.shared::cta.b64 [DONE], 1;
+  fence.proxy.async.shared::cta;
+  fence.mbarrier_init.release.cluster;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [tbase];
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 32
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  bar.sync 1, 64;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [FULL], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [matrix], [src], 16, [FULL];
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+thread 0 128
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [tbase];
+  mov.u32 %r29, matrix;
+  shr.u32 %r29, %r29, 4;
+  cvt.u64.u32 %rd1, %r29;
+  mov.u64 %rd2, 1;
+  shl.b64 %rd2, %rd2, 46;
+  or.b64 %rd1, %rd1, %rd2;
+  mov.u32 %r1, 4;
+  shl.b32 %r1, %r1, 7;
+  add.u32 %r1, %r1, 1;
+  shl.b32 %r1, %r1, 13;
+  add.u32 %r1, %r1, 1;
+  shl.b32 %r1, %r1, 4;
+  not.b32 %r20, 1;
+  not.b32 %r21, 0;
+  not.b32 %r22, 0;
+  not.b32 %r23, 0;
+  setp.ne.u32 %p0, 0, 0;
+  bar.sync 1, 64;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [FULL], 0;
+  fence.sc.cluster;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, {%r20, %r21, %r22, %r23}, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [DONE];
+  LDONE:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [DONE], 0;
+  @!%p2 bra LDONE;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  selp.u32 %r5, 1, 0, %p1;
+  st.global.u32 [ok], %r5;
+  st.global.u32 [sum], %r4;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+reads 0 0
+reads 2 0 _ _
+final ok = 1
+final sum = 0x41800000

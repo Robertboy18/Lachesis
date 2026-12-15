@@ -1,0 +1,84 @@
+name All 32 lanes of warp 0 meet at one bar.warp.sync 0xffffffff site after lane 1's st.relaxed.gpu payload store, then lane 0 stores an st.release.gpu flag; an acquiring consumer CTA never read the payload stale
+records T1097 (row 0), T1103 (row 0), T996 (test-b row 1), T225b (row V4); hardware/index/collectives-relays.md:5,7-8; hardware/ledger/orders.md:101 (br2); PTX S:26852-26863
+status HW0 cal. · B H A: T1097 row 0 and T1103 row 0 read 0 stale across all builds on B300 (ptxas 12.9-13.3), H200 and A100 when lane 0's st.release.gpu follows a cross-site bar.warp.sync 0xffffffff, while the relaxed flag after the same rendezvous leaked on all three (T1097 row 1, collectives-relays.md:8: B300 1-8, H200 621-819, A100 84-143 across gaps 0..2,048; T1103 row 1, T1103/README.md:11-12: undelayed B300 7-39, H200 2,184, A100 315, and delayed B300 2 beyond the release span's max, H200 64 from p50 to under max, A100 0, delay?); at one bar.warp.sync 0xffffffff site, T996 test-b row 1 read 0 stale on B300, H200 and A100 (compiler-ordered, row 3's flag-first calibration firing 80,921-117,904) and T225b V4 read 0 stale on B300 and H200 (T225 V4 on A100) while T225b V6's weak lane-0 payload with lane 31's st.relaxed.gpu flag leaked on B300, H200 and A100 (T225/README.md:5-6, 31, 57)
+note Full-mask one-body counterpart of collectives/bar-warp-sync-cross-site-then-lane-0-release-flag-payload-stale (which names partial mask 0x3 across two thread bodies and is refused under D-WARP), and release twin of collectives/bar-warp-sync-full-mask-then-lane-0-relaxed-flag-payload-stale (the same program with lane 0's st.relaxed.gpu flag). All 32 lanes of CTA 0's warp 0 are present and enter one body so all 32 meet at one bar.warp.sync 0xffffffff site (D-WARP, MeetOk). Simplifications from T1097/T1103: lane 0's and lanes 1-31's two bar.warp.sync 0xffffffff sites are collapsed to one shared site (which D-WARP requires; T996 test-b row 1's single-site placement); lanes 1-31's per-lane delay spins and 64 queue stores are cut to lane 1's single st.relaxed.gpu payload store, lane 0's gap spin is omitted, and CTA 1 runs one consumer thread (thread 1 0, index 32) doing one ld.acquire.gpu flag read and ld.relaxed.gpu payload read.
+note PTX's bar.warp.sync guarantees memory ordering only "among threads participating in barrier" (S:26861-26863); D-BW (Step.syncEvs, ord = true at Instr.barWarp) makes each lane's arrival a CTA-scope release and its wait a CTA-scope acquire on the meeting word, so lane 1's store composes through Sync with lane 0's wait and lane 0's later st.release.gpu to forbid CTA 1 reading f = 1 and stale d = 0 (outcome forbidden). Because expect unseen passes whether the outcome is admitted or forbidden (Runner.judge), this file's PASS mark alone separates nothing (under-granting D-BW flips its verdict line from outcome forbidden to outcome admitted while still scoring PASS).
+expect unseen
+grid 2
+block 32
+decl .global .u32 d;
+decl .global .align 128 .u32 f;
+thread 0 0
+  WARP0:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p1, %r0, 1;
+  @%p1 st.relaxed.gpu.global.u32 [d], 1;
+  bar.warp.sync 0xffffffff;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 st.release.gpu.global.u32 [f], 1;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [f];
+  ld.relaxed.gpu.global.u32 %r2, [d];
+reads 32 1 0

@@ -1,0 +1,33 @@
+name In a two-CTA cluster, each CTA's own shared address carries its rank in bits 24-31 and mapa.shared::cluster.u32 replaces bits 24-31 with the target rank
+records T941 (checks A and B) T038 T321 T346; hardware/index/async-transfers.md:19; F-memory-17 F-other-5 F-other-8; PTX S:20536-20553, S:47207-47218
+status HW+ · B H (T941 checks A and B across 14 cluster shapes, T038 on B, T321 and T346 on B and H (R42): own shared address >> 24 == %cluster_ctarank and mapa(a, t) == (t << 24) | (a & 0xffffff) in every CTA; a compiler convention these ptxas share, rank and address both from SR_CgaCtaId; PTX leaves the layout unstated, S:47207-47218)
+note Near-duplicate of async/mapa-address-rank-in-bits-24.litmus (rank 0's mapa to rank 1 alone); this file adds each CTA's own address (check A) and rank 1's mapa to rank 0. Grid 2, cluster 2: rank 1 checks (own s >> 24) == 1 and mapa(s, 0) >> 24 == 0; rank 0 checks (own s >> 24) == 0 and mapa(s, 1) == (1 << 24) | (own s & 0xffffff) (diff == 0).
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 r0_hi;
+decl .global .u32 r1_hi;
+decl .global .u32 m0_to_1_diff;
+decl .global .u32 m1_to_0_hi;
+local .shared .u32 pad;
+local .shared .u32 s;
+thread 0 0
+  mov.u32 %r1, s;
+  shr.u32 %r2, %r1, 24;
+  mapa.shared::cluster.u32 %r3, %r1, 1;
+  and.b32 %r4, %r1, 0xffffff;
+  or.b32 %r5, %r4, 0x01000000;
+  sub.u32 %r6, %r3, %r5;
+  st.global.u32 [r0_hi], %r2;
+  st.global.u32 [m0_to_1_diff], %r6;
+thread 1 0
+  mov.u32 %r1, s;
+  shr.u32 %r2, %r1, 24;
+  mapa.shared::cluster.u32 %r3, %r1, 0;
+  shr.u32 %r4, %r3, 24;
+  st.global.u32 [r1_hi], %r2;
+  st.global.u32 [m1_to_0_hi], %r4;
+final r0_hi = 0
+final r1_hi = 1
+final m0_to_1_diff = 0
+final m1_to_0_hi = 0

@@ -1,0 +1,23 @@
+name mbarrier handoff, one CTA, a floating-point line in the wait loop: store, arrive.release; try_wait loop acquire with an add.rn.f32, load
+records PTX S:29940-29961 (an acquiring wait sees what the phase's releasing arrives released); issue #826 N1 (taste-fp1: a wait loop with a floating-point line was not recognized as a loop, its try_wait decoded one-shot)
+status PTX
+note The twin of mp-arrive-release-wait-acquire-cta.litmus with one floating-point computation in the loop's body (Front.loopOf reads the body's lines through aluOf, floating-point ones included). %f3 is written before the loop, so the line carries nothing between iterations. Simplification: no record ran this exact program; the order is PTX's.
+expect forbidden
+block 2
+local .shared .b64 bar;
+local .shared .u32 data;
+thread 0 0
+  st.shared.u32 [data], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0;
+  st.shared.u32 [data], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [bar];
+thread 0 1
+  mov.f32 %f3, 0f3F800000;
+  barrier.sync 0;
+  LW:
+  add.rn.f32 %f2, %f3, 0f3F800000;
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [data];
+reads 1 0

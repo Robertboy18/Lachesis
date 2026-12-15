@@ -1,0 +1,4 @@
+reference_check=PASS launches=272 cells=1114112
+ptxas-13.4 corpus setup or launch failed (see $HOME/hw-gluon-chain-1129/out-run/ptxas-13.4.*)
+ptxas-13.4 Part C setup or launch failed (see $HOME/hw-gluon-chain-1129/out-run/ptxas-13.4.part-c.*)
+ptxas-13.3 result=MATCH input_ok=270/272 bit_differences=0 outside_bound=0 guarded_violations=0 observed_nonfinite=2 unwritten=0 failed_controls=0

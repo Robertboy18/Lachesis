@@ -1,0 +1,17 @@
+name Every f32 NaN result is 0x7fffffff, whatever the NaN operand's sign or payload: add.rn.f32(-qNaN, 1) and neg.f32(-qNaN) both give 0x7fffffff (neg of a NaN stays positive)
+records T1112 (<hw-outputs>/b4/T1112/test.cu:20-34, operands a = in[i], b = in[j]; out-test.txt:1510 "ROW add.rn.f32 a=ffc00000 b=3f800000 d=7fffffff", :1574 "ROW neg.f32(a) a=ffc00000 b=7fc00000 d=7fffffff"); hardware/index/numerics.md:10
+status HW+ · B A H (B300 under ptxas 12.9 and 13.0-13.3; the A100 and H200 alike)
+note PTX gives a NaN result an unspecified NaN (S:11218-11219, S:12318, S:12372); the machines returned 0x7fffffff for every one (out-test.txt:6-16, "distinct: 7fffffff" for each of eleven operations), so a sign-bit-only neg is refuted as compiled.
+note Simplification: the record read its operands at run time from global memory (test.cu:1-3, so ptxas cannot fold them) and ran every pair of 16 words, eleven operations each, in a 16x16 launch; here one thread runs two of its rows on mov.b32 operands. Two, because the checker tries each value the model leaves open over the program's written values within 64 runs a thread: with the record's fma.rn, max.NaN and abs rows (out-test.txt:1321, :166, :1558) besides, the five open results stopped the search undecided at its run bound.
+expect allowed
+block 1
+decl .global .u32 x[2];
+thread 0 0
+  mov.b32 %f1, 0xffc00000;
+  mov.b32 %f2, 0x3f800000;
+  add.rn.f32 %f3, %f1, %f2;
+  st.global.u32 [x], %f3;
+  neg.f32 %f3, %f1;
+  st.global.u32 [x+4], %f3;
+final x = 0x7fffffff
+final x+4 = 0x7fffffff

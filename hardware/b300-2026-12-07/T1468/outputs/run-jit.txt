@@ -1,0 +1,31 @@
+
+== bar-rounds/q_global target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000000 00000400 00000400 00000001 count=18944
+row_exit=0
+
+== bar-rounds/cal_global_d0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000000 00000400 00000400 00000001 count=18944
+row_exit=0
+
+== bar-rounds/cal_global_d2000 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 000003ff 00000001 00000400 00000001 count=341
+result 00000400 00000000 00000400 00000001 count=18603
+row_exit=0
+
+== bar-rounds/q_shared target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000000 00000400 00000400 00000001 count=18944
+row_exit=0
+
+== bar-rounds/cal_shared_d0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000000 00000400 00000400 00000001 count=18944
+row_exit=0
+
+== bar-rounds/cal_shared_d2000 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000400 00000000 00000400 00000001 count=18944
+row_exit=0

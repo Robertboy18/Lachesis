@@ -1,0 +1,30 @@
+// T1509 compile-only: what ptxas emits for a CTA barrier with the count omitted, with the CTA's thread count known to
+// ptxas (.reqntid 64), bounded (.maxntid 64) or unknown, against the count given (64).
+.version 8.8
+.target sm_103a
+.address_size 64
+
+.visible .entry omit_reqntid() .reqntid 64
+{
+    barrier.sync 1;
+    bar.sync 2;
+    ret;
+}
+.visible .entry omit_maxntid() .maxntid 64
+{
+    barrier.sync 1;
+    bar.sync 2;
+    ret;
+}
+.visible .entry omit_none()
+{
+    barrier.sync 1;
+    bar.sync 2;
+    ret;
+}
+.visible .entry given_reqntid() .reqntid 64
+{
+    barrier.sync 1, 64;
+    bar.sync 2, 64;
+    ret;
+}

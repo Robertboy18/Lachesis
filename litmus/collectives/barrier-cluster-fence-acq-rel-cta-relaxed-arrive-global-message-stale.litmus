@@ -1,0 +1,19 @@
+name Two-CTA cluster: rank 1's global message store, fence.acq_rel.cta, barrier.cluster.arrive.relaxed, wait; rank 0's arrive, wait, then its load of the message is stale
+records T306 T470 T470b T470c; hardware/index/collectives.md:11; L1226 D370
+status HW+ · B H: 7.4M stale of 7.4M (T470). The .cta fence's scope does not include the peer CTA's thread
+note The record's CTAs are whole (every thread arrives, .aligned forms) and flooded by other warps' stores; here one thread per CTA with the non-aligned forms. The reader's arrive is the same as the writer's. The record's reader loads with ld.global.ca, here plain ld.global (a cache operator does not change memory consistency behavior, S:16856-16858).
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 m;
+thread 0 0
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  ld.global.u32 %r2, [m];
+thread 1 0
+  mov.u32 %r1, 1;
+  st.global.u32 [m], %r1;
+  fence.acq_rel.cta;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+reads 0 0

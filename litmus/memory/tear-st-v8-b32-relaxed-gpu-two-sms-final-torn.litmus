@@ -1,0 +1,17 @@
+name Two writers on different SMs store 32-byte st.relaxed.gpu.global.v8.b32 patterns to one slot: the final slot is torn (element 0 one writer's, element 4 the other's)
+records T1207 (<hw-outputs>/b4/T1207/test.cu:1-10, 84-100, mode st-v8, Q2: final_torn); hardware/ledger/decided.md:7 (F-memory-atomicity-2, plausibility only)
+status HW0 cal. · B: st-v8 final_torn 0 of 56,832,000 slots, while the st-split calibration's final slots tore in 56,009,148 (every build read: ptxas 12.9 and 13.0-13.3)
+note Each writer is thread 0 of a one-thread CTA on its own SM, storing its pattern (1, then 2) in all eight elements. Outcome: final x[0] = 1 and x[4] = 2, elements of one slot from different stores; the record's final check compares elements 0 and 4 (test.cu:110-113), the two halves its st-split calibration writes separately.
+note PTX: the stores are morally strong (relaxed, .gpu), so no data race; a vector access is a set of scalar element accesses in unspecified order (S:6855-6860), so element coherence orders may differ and a torn final slot is allowed by the text. Never observed with the calibration firing, so unseen.
+note Simplifications: one store per writer (the record: a grid rendezvous and many iterations, writers also reading; its zeroing store dropped, globals start at zero, S:4179-4181).
+expect unseen
+grid 2
+decl .global .align 32 .u32 x[8];
+thread 0 0
+  mov.u32 %r1, 1;
+  st.relaxed.gpu.global.v8.b32 [x], {%r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1};
+thread 1 0
+  mov.u32 %r1, 2;
+  st.relaxed.gpu.global.v8.b32 [x], {%r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1};
+final x = 1
+final x+16 = 2

@@ -1,0 +1,51 @@
+name Relayed before its fill's wait, a bulk copy's data is read stale by the peer's generic DSMEM read; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T399 (test.cu, test-b.cu); hardware/index/async-relays-fills.md:11; hardware/ledger/orders-async.md ac3 ac4; T1466 (T399 test-b.cu mode 0 (calibration: relay before fill wait), 2 reps)
+status HW+ · B: mode 0 (calibration: relay before fill wait ): stale 6110072 of 442368000 reads; copier-reader SMs (0,49) (2,51) (4,53), on 2k,2k+1: 0, same SM: 0 of 18; mean issue-to-observed-completion 0 cycles  [no error] ;; mode 0 (calibration: relay before fill wait ): stale 1911152 of 442368000 reads; copier-reader SMs (0,49) (2,51) (4,53), on 2k,2k+1: 0, same SM: 0 of 18; mean issue-to-observed-completion 0 cycles  [no error] (T1466: T399 test-b.cu mode 0 (calibration: relay before fill wait), 2 reps, rerun with the edit, ptxas 13.3, sm_103a); calibration T399 test-b.cu mode 3 (relaxed relay, no fences), 2 reps: mode 3 (relaxed relay, no fences            ): stale 442368000 of 442368000 reads; copier-reader SMs (0,49) (2,51) (4,53), on 2k,2k+1: 0, same SM: 0 of 18; mean issue-to-observed-completion 516 cycles  [no error] ;; mode 3 (relaxed relay, no fences            ): stale 442368000 of 442368000 reads; copier-reader SMs (0,49) (2,51) (4,53), on 2k,2k+1: 0, same SM: 0 of 18; mean issue-to-observed-completion 516 cycles  [no error]
+note Original status (fill-relay-before-wait-peer-dsmem-read-stale.litmus): HW+ · B (46-47%)
+note T399: rank 0 fills its own tile (0s before, 1s after) by a bulk copy on its barrier and relays to rank 1 by a remote arrive; rank 1 waits and reads rank 0's tile by generic DSMEM reads. 16 bytes stand for 8 KiB. Outcome: rank 1 reads the old 0.
+note T399 test.cu mode 0 (calibration, test.cu:61): the relay leaves before the fill's wait, and the producer has no fence after its wait. The record's waits are relaxed try_wait loops (test.cu:19-21), written here with default .acquire semantics; the reader keeps its fence.acquire.cta (test.cu:69-70).
+note Twin of async/fill-relay-before-wait-peer-dsmem-read-stale.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T399 test-b.cu mode 0 (calibration: relay before fill wait), 2 reps: mode 0 (calibration: relay before fill wait ): stale 6110072 of 442368000 reads; copier-reader SMs (0,49) (2,51) (4,53), on 2k,2k+1: 0, same SM: 0 of 18; mean issue-to-observed-completion 0 cycles  [no error] ;; mode 0 (calibration: relay before fill wait ): stale 1911152 of 442368000 reads; copier-reader SMs (0,49) (2,51) (4,53), on 2k,2k+1: 0, same SM: 0 of 18; mean issue-to-observed-completion 0 cycles  [no error]). The full fence also orders the fencing thread's earlier accesses (mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16; st.global.v4.u32 [src], {%r0, %r0, %r0, %r0}; st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0}) before its later operations.
+note Geometry: T1466 reran test-b.cu, an 8-CTA cluster with the reader at rank 7 on a non-neighbour SM (test-b.cu:19-20, 62); this file keeps test.cu's two-CTA cluster, reader rank 1.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  fence.acq_rel.cluster;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  mbarrier.arrive.release.cta.shared::cluster.b64 _, [%r6];
+  L0:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.acq_rel.cluster;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L1:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L1;
+  fence.acquire.cta;
+  ld.shared::cluster.u32 %r1, [%r8];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

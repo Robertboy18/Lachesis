@@ -1,0 +1,21 @@
+name A 128-byte-swizzled cp.async.bulk.tensor.2d tensor store at shared offset +128 reads its shared source through the inverse of the absolute-address swizzle (the map declared by the launch)
+records T541, T543; hardware/index/tcgen05-descriptors.md:14
+status HW+ · B (0 mismatches across all 24 tuples in T541 and all origins in T543 under ptxas 13.3)
+note Twin of async/tma-tile-store-128b-swizzle-inverse-absolute-shared with the map the launch gives, as T541's host-encoded maps are (cuTensorMapEncodeTiled): a 2D f16 map over gdst with box 16x1 (one 32-byte inner row, T541's short-row tuple), row stride 32 bytes and 128-byte swizzle, a .param map declared by a tensormap line and taken by cvta.param. Thread 0 writes the store's source tile[128..159], placing 0x11111111 at [tile+144] (swizzled chunk 0 for absolute row phase 1) and 0x22222222 at [tile+128] (swizzled chunk 1), executes fence.proxy.async.shared::cta, and issues cp.async.bulk.tensor.2d.global.shared::cta.tile.bulk_group [%rd3, {0, 0}], [tile+128] + commit_group + wait_group 0. Outcome: gdst[0] (bytes 0..3) = 0x11111111 and gdst[4] (bytes 16..19) = 0x22222222.
+note Simplifications: one thread, the map needing no warp-wide publication, writes the source by two vector stores where T543's lanes fill the tile with indexed words (test.cu:52-58); a one-row box of one 32-byte inner row (T541's 32-byte inner rows at shift 128 under 128-byte swizzle) where the records' have 64 and 128 rows of 128 bytes, keeping the phase-1 origin 128. A tile store copies 2-byte elements unconverted, so UINT16 and f16 move the same bytes.
+expect allowed
+decl .param .align 64 .b8 gmap[128];
+decl .global .align 128 .u32 gdst[8];
+tensormap gmap = gdst .f16 dims {16, 1} strides {32} box {16, 1} steps {1, 1} swizzle 128
+local .shared .align 1024 .b8 tile[256];
+thread 0 0
+  st.shared.v4.u32 [tile+128], {0x22222222, 0, 0, 0};
+  st.shared.v4.u32 [tile+144], {0x11111111, 0, 0, 0};
+  fence.proxy.async.shared::cta;
+  mov.u64 %rd2, gmap;
+  cvta.param.u64 %rd3, %rd2;
+  cp.async.bulk.tensor.2d.global.shared::cta.tile.bulk_group [%rd3, {0, 0}], [tile+128];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final gdst = 0x11111111
+final gdst+16 = 0x22222222

@@ -1,0 +1,54 @@
+name Two 16-byte 1D bulk tensor copies landing on a count-1 barrier before any expect_tx accumulate -32 bytes in one signed counter
+records T929; hardware/index/mbarrier.md:12
+status HW+ · B H (witnessed in 31,894-32,161 of 37,888 trials at 512 cycles and all 37,888 at 4,096 cycles on B, and all 33,792 on H)
+note Single thread builds a 1D u32 box-4 tensor map in global memory, initializes bar to count 1, issues two 16-byte cp.async.bulk.tensor.1d copies onto bar before any arrive or expect_tx, runs three private global stores so both copies can complete early, arrives on bar, checks phase 0 (out0 = 2 false), runs one expect_tx 16 and checks phase 0 again (out1 = 2 still false), then runs the second expect_tx 16 and drains phase 0 (phase 1 out2 = 2 false). Simplifications: T929 encodes its map on the host (test.cu:160-167) and spins Delay cycles (test.cu:67-69); here the map is built in global memory on the device and three private global stores stand for the delay.
+expect allowed
+decl .global .align 128 .b8 gmap[128];
+decl .global .align 128 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 pad;
+decl .global .u32 out0;
+decl .global .u32 out1;
+decl .global .u32 out2;
+local .shared .align 8 .b64 bar;
+local .shared .align 128 .b8 dst0[16];
+local .shared .align 128 .b8 dst1[16];
+thread 0 0
+  mov.u64 %rd1, src;
+  cvta.global.u64 %rd2, %rd1;
+  tensormap.replace.tile.global_address.global.b1024.b64 [gmap], %rd2;
+  tensormap.replace.tile.rank.global.b1024.b32 [gmap], 0;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [gmap], 0, 4;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [gmap], 0, 4;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [gmap], 0, 1;
+  tensormap.replace.tile.elemtype.global.b1024.b32 [gmap], 2;
+  tensormap.replace.tile.interleave_layout.global.b1024.b32 [gmap], 0;
+  tensormap.replace.tile.swizzle_mode.global.b1024.b32 [gmap], 0;
+  tensormap.replace.tile.fill_mode.global.b1024.b32 [gmap], 0;
+  fence.proxy.tensormap::generic.release.gpu;
+  mov.u64 %rd4, gmap;
+  cvta.global.u64 %rd5, %rd4;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd5], 128;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  cp.async.bulk.tensor.1d.shared::cluster.global.mbarrier::complete_tx::bytes [dst0], [%rd5, {0}], [bar];
+  cp.async.bulk.tensor.1d.shared::cluster.global.mbarrier::complete_tx::bytes [dst1], [%rd5, {0}], [bar];
+  st.global.u32 [pad], 1;
+  st.global.u32 [pad], 2;
+  st.global.u32 [pad], 3;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  LW:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p3, [bar], 0;
+  @!%p3 bra LW;
+  mbarrier.test_wait.parity.shared::cta.b64 %p4, [bar], 1;
+  selp.u32 %r1, 1, 2, %p1;
+  selp.u32 %r2, 1, 2, %p2;
+  selp.u32 %r4, 1, 2, %p4;
+  st.global.u32 [out0], %r1;
+  st.global.u32 [out1], %r2;
+  st.global.u32 [out2], %r4;
+final out0 = 2
+final out1 = 2
+final out2 = 2

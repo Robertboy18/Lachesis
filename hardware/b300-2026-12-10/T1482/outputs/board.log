@@ -1,0 +1,12 @@
+== pass 1
+bus: backfill: preemptible by any authorized request and by any standing booking's start
+bus: entry user-20261210-034726-small-litmus-kernels-ordering- run bf86377c0f62090a1f2f80b5126b50c5
+== pass 2
+bus: backfill: preemptible by any authorized request and by any standing booking's start
+bus: entry user-20261210-040101-small-litmus-kernels-ordering- run ca867f91a6e64b86e8928b9ccd4b76f5
+== JIT
+bus: backfill: preemptible by any authorized request and by any standing booking's start
+bus: entry user-20261210-040456-small-litmus-kernels-ordering- run 5d4c9b7ea85cc60d04edca717faebba5
+== pass 2a (stopped: Terminated, exit 143)
+bus: backfill: preemptible by any authorized request and by any standing booking's start
+bus: entry user-20261210-035626-small-litmus-kernels-ordering- run 5473332dfe3c08c4eeabc7fa1b0546cc

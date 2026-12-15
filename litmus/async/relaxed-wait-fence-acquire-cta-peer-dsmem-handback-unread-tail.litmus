@@ -1,0 +1,64 @@
+name A two-CTA partial peer-DSMEM bulk-copy hand-back after .relaxed.cta test_wait plus fence.acquire.cta leaves no old fill word in the unread tail after refill on hardware
+records T365; hardware/index/async.md:22
+status inc · B (T365 out.txt: grid=148 words=4096 trials=512; rep=0..3 arm=receipt old_A_unread=0 other=0 measured_tiles=37888 timeout=0; arm=untracked-control old_A_unread=0 other=0 measured_tiles=37888 timeout=0)
+note T365 (test.cu:22-58, probe<false>, __cluster_dims__(2, 1, 1), block 64): each CTA zeroes tile, initializes full and small to count 1, and runs fence.proxy.async.shared::cta, fence.mbarrier_init.release.cluster and cluster.sync(). Rank 0 thread 0 arms rank 1's full via mbarrier.arrive.expect_tx.shared::cluster.b64 (default .release.cta) and fills rank 1's tile from ga (0x1234abcd) via cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes, waits on its own small in an mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 loop followed by fence.acquire.cta, then re-arms rank 1's full and refills rank 1's tile from gb (0xfedc7654). Rank 1 thread 0 waits on its own full phase 0 (.relaxed.cta test_wait loop + fence.acquire.cta), arms rank 0's small via mbarrier.arrive.expect_tx.shared::cluster.b64 (16 bytes) and copies the first 16 bytes of tile into rank 0's tiny via cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes, waits on its own full phase 1 (.relaxed.cta test_wait loop + fence.acquire.cta), loads the unread tail [tile+16] via ld.relaxed.cta.shared::cta.u32, and runs fence.proxy.async.shared::cta before closing cluster.sync().
+note Simplifications: rank 1's one thread zeroes its tile, and rank 0's tile, which nothing else touches, is not zeroed (every thread of both CTAs in test.cu:31); cg::this_cluster().sync() written as barrier.cluster.arrive.aligned / barrier.cluster.wait.aligned (its PTX is not filed); 1 two-CTA cluster and one trial (trial = 0; drain barrier of the untracked control arm and abortFlag timeout check dropped, so the trial's and kernel's closing cluster.sync() merge into one closing barrier.cluster.arrive.aligned / barrier.cluster.wait.aligned), 32-byte tile (16-byte copied prefix + 16-byte unread tail) in place of 16384 bytes (16 + 16368), one active thread per CTA. Outcome: rank 1 thread 0 reads the old fill word 0x1234abcd in the unread tail [tile+16].
+expect unseen
+grid 2
+cluster 2
+block 64
+decl .global .align 16 .u32 ga[8] = {0x1234abcd, 0x1234abcd, 0x1234abcd, 0x1234abcd, 0x1234abcd, 0x1234abcd, 0x1234abcd, 0x1234abcd};
+decl .global .align 16 .u32 gb[8] = {0xfedc7654, 0xfedc7654, 0xfedc7654, 0xfedc7654, 0xfedc7654, 0xfedc7654, 0xfedc7654, 0xfedc7654};
+local .shared .align 128 .b8 tile[32];
+local .shared .align 16 .b8 tiny[16];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 small;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [small], 1;
+  fence.proxy.async.shared::cta;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  mov.u32 %r0, full;
+  mapa.shared::cluster.u32 %r1, %r0, 1;
+  mov.u32 %r2, tile;
+  mapa.shared::cluster.u32 %r3, %r2, 1;
+  mbarrier.arrive.expect_tx.shared::cluster.b64 _, [%r1], 32;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r3], [ga], 32, [%r1];
+  LS0:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p0, [small], 0;
+  @!%p0 bra LS0;
+  fence.acquire.cta;
+  mbarrier.arrive.expect_tx.shared::cluster.b64 _, [%r1], 32;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r3], [gb], 32, [%r1];
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+thread 1 0
+  st.shared.v4.u32 [tile], {0, 0, 0, 0};
+  st.shared.v4.u32 [tile+16], {0, 0, 0, 0};
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [small], 1;
+  fence.proxy.async.shared::cta;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  LF0:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p0, [full], 0;
+  @!%p0 bra LF0;
+  fence.acquire.cta;
+  mov.u32 %r0, small;
+  mapa.shared::cluster.u32 %r1, %r0, 0;
+  mov.u32 %r2, tiny;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  mbarrier.arrive.expect_tx.shared::cluster.b64 _, [%r1], 16;
+  cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [%r3], [tile], 16, [%r1];
+  LF1:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [full], 1;
+  @!%p1 bra LF1;
+  fence.acquire.cta;
+  ld.relaxed.cta.shared::cta.u32 %r4, [tile+16];
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+reads 1 0x1234abcd

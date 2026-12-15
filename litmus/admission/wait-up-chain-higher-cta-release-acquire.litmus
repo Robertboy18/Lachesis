@@ -1,0 +1,42 @@
+name CTAs take atomic tickets and publish started via st.release.gpu; CTA 1 waits upward on higher-indexed CTA 2 via ld.acquire.gpu, and all three take tickets
+records T081, T197; hardware/index/admission.md:5, 10
+status HW+ · B (T081 out.txt: k = 1, 2, 4, 8, 16 CTAs per SM, 40 launches each, firstWave == C in 40 of 40, 320,000 completed handoffs per k, stuck launches 0, displaced starts, a ticket differing from its CTA index among CTAs C..N-1, 166,231 of 1,600,000 in all; T081b out-b.txt splits them: displaced in mid-chain (C <= b < N-C+1) 0 at every k, in the tail (last C-1 CTAs, whose tickets race) 2,851 of 5,880 tail CTAs at k = 1 up to 90,754 of 94,680 at k = 16, so tail CTAs also took their own index. T197 out.txt on B300: the chain beside f foreign holder CTAs, 15 settings, 3,600,000 handoffs, mid-chain displaced 0, stuck 0; the index lists T197 for B A H, whose H200 and A100 outputs are not filed here)
+note T081 (test.cu:23-56, chain, 32 threads of which only thread 0 acts): each CTA b takes a ticket with atomicAdd(next, 1) (atom.global.add.u32, :31) stored to ticket[b] with a plain store, and publishes st.release.gpu.global.u32 [started+4*b], 1 (:32); CTA 0 waits 2 ms, then reads every started flag once with ld.acquire.gpu.global.u32 (:33-38); each CTA b >= 1 spins on ld.acquire.gpu.global.u32 [started+4*(b+C-1)] (:40-42) for the CTA C - 1 above it. T197 (test.cu:42-71, role) runs the same chain, each waiter also checking started[w-1], beside foreign holder grids.
+note Simplifications: 3 CTAs of 1 thread with C = 2 stand for N = C + 8,000 CTAs of 32 threads, so CTA 1 waits on started[2] and CTA 2 waits on nothing; CTA 0's 2 ms wait and one-shot reads become spins until started[1] and started[2] read 1; the start-time records, the 50 ms abort path and the %globaltimer reads are dropped. All three CTAs here are in one first wave (CTAs 0 and 1 wait on CTA 2 before exiting), and the record compares tickets only for CTAs C..N-1 (test.cu:106), so the outcome leaves every ticket unpinned.
+note Source branch, commit 3e7f4dc698c494aa27371ca540609e8809d585da; status, note and index lines corrected to the records (the branch's file quoted "ticket == ctaid throughout", cluster rows and T197 conditions absent from the outputs); the tickets unpinned, as the record never saw first-wave tickets.
+expect allowed
+grid 3
+decl .global .u32 next;
+decl .global .u32 ticket[3];
+decl .global .u32 started[3];
+thread 0 0
+  atom.global.add.u32 %r0, [next], 1;
+  st.global.u32 [ticket], %r0;
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started], %r1;
+  L_c0_s1:
+  ld.acquire.gpu.global.u32 %r2, [started+4];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra L_c0_s1;
+  L_c0_s2:
+  ld.acquire.gpu.global.u32 %r3, [started+8];
+  setp.eq.u32 %p2, %r3, 0;
+  @%p2 bra L_c0_s2;
+thread 1 0
+  atom.global.add.u32 %r0, [next], 1;
+  st.global.u32 [ticket+4], %r0;
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started+4], %r1;
+  L_c1_up:
+  ld.acquire.gpu.global.u32 %r2, [started+8];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra L_c1_up;
+thread 2 0
+  atom.global.add.u32 %r0, [next], 1;
+  st.global.u32 [ticket+8], %r0;
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started+8], %r1;
+reads 0 _ 1 1
+reads 1 _ 1
+reads 2 _
+final next = 3

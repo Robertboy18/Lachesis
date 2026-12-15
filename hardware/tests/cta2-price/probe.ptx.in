@@ -1,0 +1,1142 @@
+// HWCTA3 cta2-price: B300 prices of the two-CTA pick's open kernel edits (HW-G1, HW-H5, HW-H9). Read README.md first.
+// One kernel `probe` per row, a reduced copy of one kernel's own protocol, written here (nothing of TxVerify's is
+// built, run or copied). Two-CTA clusters, one CTA per SM (the kernel's own dynamic shared memory), rank 0 the even
+// CTA. Tiles come from clusterlaunchcontrol.try_cancel as in the kernel: the launch holds one cluster per tile, a
+// cluster's first tile is its own (its first CTA id), every later one a canceled cluster's (get_first_ctaid::x).
+// SHAPE 1, fa4-clc-causal-2cta (help/cta2-cap 6712093b2; K: lines there), 512 threads:
+//   warp 14 loads (both CTAs; all 32 lanes wait EMPTY, one elected lane arms and copies, K:409-653): per tile K block
+//     0, Q0, Q1, V block 0, then K j, V j for j < nkv; a K or V stage is 16 KiB per CTA (two 64x64 bf16 boxes, the
+//     CTA's 64 rows of the block's 128), a Q stage 32 KiB per CTA (two 64x128 boxes, its 128 rows of 256); six KV
+//     stages at KVBUF, two Q stages at QBUF; the even CTA arms FULL with both CTAs' bytes (32768, 65536), each CTA's
+//     copies complete_tx on the even CTA's FULL (mapa to rank 0); after its tile it reads the next response.
+//   warp 12 of the even CTA issues (K:914-1632): per K stage 2 x 8 M = 256 N = 128 K = 16 bf16 paired MMAs (QK0 into
+//     S0, QK1 into S1, A the Q stage, B the K stage; idesc 0x10200490), per V stage 2 x 8 (PV0 into O0, PV1 into O1,
+//     A in Tensor Memory at P0 = 64, P1 = 192, B the V stage; idesc 0x10210490), each stage then committed multicast
+//     (mask 3) to KVEMPTY; the first PV of a tile waits ACCEMPTY (every reader of O0 saw it, K:1138); at tile end
+//     QEMPTY0, QEMPTY1, OFULL0, OFULL1 are committed multicast; then the next response. The odd CTA's warp 12 only
+//     reads responses (K:1645). The S-full commits and the softmax are left out (no reader here): the MMA warp waits
+//     on nothing but the ring, so the ring shows producer latency more than the kernel, where softmax paces it.
+//   warps 8-11 (correction) wait OFULL0, read O0 (8 x tcgen05.ld 32x32b.x16 per warp, wait::ld), wait OFULL1, read O1,
+//     store O to global (bf16), arrive on the even CTA's ACCEMPTY (count 832: every lane of the 13 such warps of both
+//     CTAs, the softmax and epilogue warps arriving once they have waited OFULL0), then read the
+//     next response (K:6633-7446); warps 0-7 (softmax) and 13 (epilogue) wait OFULL0, arrive on ACCEMPTY, then read
+//     the next response.
+//   warp 15 schedules (K:257-345): the even CTA waits CLCEMPTY, lanes 0 and 1 arm each CTA's CLCFULL with 16 bytes,
+//     an elected lane issues try_cancel multicast to both CTAs; both CTAs then read the response.
+//   A response read (every role, all 32 lanes): wait CLCFULL, ld.shared.v2.b64, query_cancel, fence.proxy.async,
+//     every lane arrives on the even CTA's CLCEMPTY (count 1024), as K:269-284.
+//   Tiles (a causal shape): tile c (cluster c) is head c mod heads, query block nq - 1 - c / heads of 512 rows (two Q
+//   stages of 256 per cluster), nkv = 4 (qb + 1) key blocks of 128; seqlen = 512 nq.
+// SHAPE 2, TxVerify's fp16 GEMM 8192 (its Fp16Gemm8192 PTX; C: lines there), 384 threads:
+//   warp 11, one elected lane, loads (C:193-714): per tile 128 k steps of 64 through four stages of 48 KiB per CTA
+//     (A rows m0 + 256 rank and + 128, B rows n0 + 128 rank, 16 KiB each, 128x64 fp16 boxes), copies first, then the
+//     even CTA arms FULL with 98304 bytes; FULL on the even CTA by mapa; after its tile it reads the next response.
+//   warps 8 and 9 of the even CTA, one elected lane each (C:857-1113): read the next response, wait ACCEMPTY of their
+//     accumulator (count 256), then per stage 4 M = 256 N = 256 K = 16 fp16 paired MMAs (idesc 0x10400010, A tile
+//     warp - 8, D at column 256 (warp - 8)) and a multicast commit to EMPTY (count 2: both warps), ACCFULL at tile end.
+//   warps 0-7, two groups of four (C:1116-2126): read the next response, bar.sync of the group, thread 0 of each group
+//     arrives on the even CTA's CLCEMPTY; wait ACCFULL, 16 x (tcgen05.ld 32x32b.x16, wait::ld, cvt to f16, store),
+//     every thread arrives on the even CTA's ACCEMPTY.
+//   warp 10, one elected lane (C:767-856): the even CTA waits CLCEMPTY (count 10), issues try_cancel multicast; both
+//     CTAs arm their own CLCFULL with 16 bytes, read the response and arrive on CLCEMPTY.
+//   A response read: wait CLCFULL, ld.acquire.cta.shared.b128, query_cancel, fence.proxy.async, arrive (C:666-696).
+//   Tiles: m block ((x >> 6) & 8) | ((x >> 1) & 7) of 512 rows, n block (x >> 4) & 31 of 256 columns (C:203-209).
+// Both: the producer drains at the end by waiting EMPTY for the next STAGES fills (and QEMPTY for the next tile), as
+// the kernels' tails do (K:719-820, C:723-759); then every thread meets at a cluster barrier, the allocating warp
+// deallocates, thread 0 spins `tspin` cycles (the calibration; 0 in every timed arm but CAL) and exits.
+// The edits (defines; 0 is the kernel as written):
+//   EREACQ 1: E-reacquire: before each refill the even producer waits FULL of the stage's previous fill
+//     (.acquire.cta), before the fill's first operation (the expect_tx, K:420; the first copy, C:251).
+//   RELAY 1: HW-G1 as the pick places it: the even producer, after that FULL wait, arrives .release.cluster on the
+//     odd CTA's EMPTY of the stage (the relay of fill f, f >= 1 of the stage, made when refilling); the odd EMPTY
+//     words count one more; the producers' EMPTY waits are .acquire.cluster (one instruction serves both CTAs). The
+//     drain relays the stages' last fills. RELAY 2: the relay after the fill's last operation instead. RELAY 3: the
+//     relay on the MMA thread after its FULL wait (CTA2DSN1's placement; warp 8 only in SHAPE 2).
+//   RELAY 4 (HWCTA4): the relay on a warp of its own: an added warp (RWARP) in the even CTA walks the ring as the MMA
+//     warp does, waiting every fill's FULL in the producer's order (fa4: every lane, then one elected lane relays; the
+//     GEMM: one elected lane), and after each wait arrives .release.cluster on the odd CTA's EMPTY of the stage (every
+//     fill, the last ones too, so no drain relay); the odd EMPTY words count one more and the producers' EMPTY waits
+//     are .acquire.cluster, as RELAY 1. RELAY 5: as RELAY 4, and before the odd relay the warp arrives (default
+//     .release.cta) on the even CTA's EMPTY of the stage, whose words then count one more too, so the even producer's
+//     EMPTY wait carries E-reacquire's ordering (FULL's phase, observed by the relay warp, then its release, then the
+//     producer's acquire) and the producer's own FULL wait is left out (EREACQ 0). RELAY 6: as RELAY 4, the fills taken
+//     in pairs (fa4: K 0 with Q0, Q1 with V 0, K j with V j; the GEMM: consecutive fills): both FULL waits, then one
+//     lane's fence.acq_rel.cluster and two mbarrier.arrive.relaxed.cluster, one fence for two relays (PTX's
+//     fence-then-strong-write release pattern). NOFENCE 1 (with RELAY 4): the relays as default (.release.cta) remote
+//     arrives, which emit no fence and order nothing at cluster scope: the added warp and its back-pressure without the
+//     fence (the control for RELAY 4; a warp that arrived on nothing could be lapped by the ring and hang).
+//     The added warp: fa4 warp 16 (544 threads; the odd CTA's warp 16 only reads responses), the GEMM warp 12 (416
+//     threads; the odd CTA's exits), so .maxnreg drops to 120 and 152 (544 x 120, 416 x 152 within 65,536 registers);
+//     it reads the responses as the MMA warp does and hands them back (CLCEMPTY counts 1088 and 11).
+//   EPSPIN n: the even producer spins n cycles where the relay sits (a diagnostic: the relay's latency alone).
+//   CLCREL 1: HW-H5: every response hand-back arrive .release.cluster, the scheduler's CLCEMPTY wait .acquire.cluster.
+//   RESPACQ 1: the CLCFULL waits .acquire.cluster (the pick's free edit, T743).
+//   MAPA 1 (SHAPE 2): E-mapa: rank 0's FULL by mapa.shared::cluster.u32 for C:163's mapa.u64, C:211's cvta and C:213's
+//     cvt. B128 1 (SHAPE 2): E-b128: the response read ld.shared.b128 for C:675's ld.acquire.cta.shared.b128.
+// Out row per CTA (16 words): responses read by the scheduler, rank + 1, %smid, rank 0's FULL[0] address as the
+// producer formed it, u64 clock64 and globaltimer at entry and exit of thread 0 (words 4-11), producer fills, tiles
+// drained (correction warp 8 / consumer group 0 lead), tiles issued (MMA warp), FULL waits of the added warp (RWARP;
+// else 0). Log per CTA: 8 roles x 64 words, each role's responses in order (get_first_ctaid::x, or -1): 0 producer,
+// 1 scheduler, 2 MMA warp (SHAPE 2: warp 8), 3 MMA warp 9, 4 softmax warp 0 / consumer group 0, 5 correction warp 8 /
+// consumer group 1, 6 epilogue warp 13, 7 the added warp (RWARP). The module's `probe_threads` holds the block size
+// (NTHREADS), which the harness launches with.
+.version 8.8
+.target TARGET
+.address_size 64
+
+#ifndef EREACQ
+#define EREACQ 0
+#endif
+#ifndef RELAY
+#define RELAY 0
+#endif
+#ifndef EPSPIN
+#define EPSPIN 0
+#endif
+#ifndef CLCREL
+#define CLCREL 0
+#endif
+#ifndef RESPACQ
+#define RESPACQ 0
+#endif
+#ifndef MAPA
+#define MAPA 0
+#endif
+#ifndef B128
+#define B128 0
+#endif
+#ifndef NOFENCE
+#define NOFENCE 0
+#endif
+#undef RWARP
+#if RELAY >= 4
+#define RWARP 1
+#else
+#define RWARP 0
+#endif
+
+#if SHAPE == 1 && RWARP
+#define NTHREADS 544
+#define MAXNREG 120
+#define CLCN 1088
+#elif SHAPE == 1
+#define NTHREADS 512
+#define MAXNREG 128
+#define CLCN 1024
+#elif RWARP
+#define NTHREADS 416
+#define MAXNREG 152
+#define CLCN 11
+#else
+#define NTHREADS 384
+#define MAXNREG 168
+#define CLCN 10
+#endif
+#if SHAPE == 1
+#define STAGES 6
+#define WALLOC 12
+#define QFULL 0
+#define QEMPTY 16
+#define KVFULL 32
+#define KVEMPTY 80
+#define ACCEMPTY 144
+#define OFULL 192
+#define TSLOT 328
+#define CLCFULL 2384
+#define CLCEMPTY 2392
+#define RESP 2400
+#define QBUF 68608
+#define KVBUF 134144
+#else
+#define STAGES 4
+#define WALLOC 0
+#define TSLOT 0
+#define FULL 8
+#define EMPTY 40
+#define ACCFULL 72
+#define ACCEMPTY 88
+#define CLCFULL 104
+#define CLCEMPTY 128
+#define RESP 144
+#define ABUF 1024
+#define BBUF 132096
+#endif
+
+// waits: OP a try_wait spelling, the loop as the kernels write it
+#define WAITLOOP(OP, A, P, L) L: OP wp, [A], P, 10000000; @!wp bra L;
+#define PLAINWAIT mbarrier.try_wait.parity.shared::cta.b64
+#define CLUSTERWAIT mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64
+#if RELAY
+#define EMPTYWAIT CLUSTERWAIT
+#else
+#define EMPTYWAIT PLAINWAIT
+#endif
+#if RESPACQ
+#define RESPWAIT CLUSTERWAIT
+#else
+#define RESPWAIT PLAINWAIT
+#endif
+#if CLCREL
+#define HANDBACK mbarrier.arrive.release.cluster.shared::cluster.b64
+#define HBWAIT CLUSTERWAIT
+#else
+#define HANDBACK mbarrier.arrive.shared::cluster.b64
+#define HBWAIT PLAINWAIT
+#endif
+#define RELAYOP mbarrier.arrive.release.cluster.shared::cluster.b64
+#define SPIN(L, N) mov.u64 sp0, %clock64; L: mov.u64 sp1, %clock64; sub.u64 sp1, sp1, sp0; setp.lt.u64 sq, sp1, N; \
+    @sq bra L;
+// the stage counter: s in [0, STAGES), r the stage's round
+#define ADVANCE add.u32 s, s, 1; setp.eq.u32 p, s, STAGES; @p mov.u32 s, 0; @p add.u32 r, r, 1;
+// a shared memory descriptor (PTX Table 49): start >> 4, LBO 16 bytes, SBO 1024 bytes, version 1, 128-byte swizzle
+#define DESC(D, A) and.b32 dl, A, 0x3ffff; shr.u32 dl, dl, 4; or.b32 dl, dl, 0x10000; mov.b64 D, {dl, dhi};
+// a response logged by the role's logging lane (64 entries at most)
+#define LOGRESP setp.lt.u32 lq, nlog, 64; and.pred lq, lq, lg; @lq st.global.u32 [lptr], nx; @lq add.u64 lptr, lptr, 4; \
+    add.u32 nlog, nlog, 1;
+// the even producer at a fill: E-reacquire's wait (also the relay's), the diagnostic spin, the relay (RELAY 1); RR
+// the fill's round (no relay at round 0), LF the local FULL, OE the odd CTA's EMPTY, P the parity of round RR - 1
+#if EPSPIN
+#define EPRE_SPIN(L) SPIN(L##sp, EPSPIN)
+#else
+#define EPRE_SPIN(L)
+#endif
+#if EREACQ || RELAY == 1 || RELAY == 2
+#define EPRE_WAIT(L, LF, P) WAITLOOP(PLAINWAIT, LF, P, L##f)
+#else
+#define EPRE_WAIT(L, LF, P)
+#endif
+#if RELAY == 1
+#define EPRE_RELAY(RR, OE) setp.ne.u32 rp, RR, 0; @rp RELAYOP _, [OE];
+#else
+#define EPRE_RELAY(RR, OE)
+#endif
+#define EPRE(L, LF, P, RR, OE) EPRE_WAIT(L, LF, P) EPRE_SPIN(L) EPRE_RELAY(RR, OE)
+#if RELAY == 2
+#define EPOST(RR, OE) setp.ne.and.u32 rp, RR, 0, ev; @rp RELAYOP _, [OE];
+#else
+#define EPOST(RR, OE)
+#endif
+// the drain's relay of a stage's last fill (RELAY 1, 2): the even CTA's FULL wait, then the relay
+#if RELAY == 1 || RELAY == 2
+#define DRELAY(L, LF, P, RR, OE) WAITLOOP(PLAINWAIT, LF, P, L##f) setp.ne.u32 rp, RR, 0; @rp RELAYOP _, [OE];
+#else
+#define DRELAY(L, LF, P, RR, OE)
+#endif
+
+// the added warp's relay of one fill (RWARP): wait its FULL LF (parity P), then (RELAY 5) arrive on the even EMPTY EE
+// and (RELAY 4, 5) .release.cluster on the odd EMPTY OE by one lane, and count the wait
+#if SHAPE == 1
+#define WELECT elect.sync _|el, -1;
+#else
+#define WELECT
+#endif
+#if RELAY == 5
+#define WEVEN(EE) @el mbarrier.arrive.shared::cta.b64 _, [EE];
+#else
+#define WEVEN(EE)
+#endif
+#if NOFENCE
+#define WODD(OE) @el mbarrier.arrive.shared::cluster.b64 _, [OE];
+#else
+#define WODD(OE) @el RELAYOP _, [OE];
+#endif
+#define WRELAY(L, LF, P, EE, OE) WAITLOOP(PLAINWAIT, LF, P, L) WELECT WEVEN(EE) WODD(OE) add.u32 fills, fills, 1;
+// RELAY 6: a FULL wait alone (counted), then the pair's relay: one fence, two relaxed arrives on the odd EMPTY words
+#define WWAIT(L, LF, P) WAITLOOP(PLAINWAIT, LF, P, L) add.u32 fills, fills, 1;
+#define WPAIR(OE1, OE2) WELECT @el fence.acq_rel.cluster; @el mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [OE1]; \
+    @el mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [OE2];
+
+.extern .shared .align 1024 .b8 smem[];
+.visible .global .align 4 .u32 probe_threads = NTHREADS;
+
+.visible .entry probe(.param .align 64 .b8 tm0[128], .param .align 64 .b8 tm1[128], .param .align 64 .b8 tm2[128],
+    .param .u64 outp, .param .u64 logp, .param .u64 dstp, .param .u32 nqp, .param .u32 headsp, .param .u64 tspinp)
+.reqntid NTHREADS, 1, 1
+.maxnreg MAXNREG
+{
+    .reg .pred p, wp, el, odd, ev, t0, lg, lq, canc, more, rp, sq, pacc, pt, pf, l2;
+    .reg .b32 tid, warp, lane, rank, cta, sm, b, x, nx, tb, s, r, t, j, k, g, wq, o, o2, a, a2, par, par2, fills;
+    .reg .b32 nsched, nlog, cpar, epar, dl, dhi, zero, c64, row, row2, dst, dst2, fc, lf, oe, oe0, oq0, f0, fq0, cempty0;
+    .reg .b32 ae0, nq, heads, c, qi, h, qb, nkv, seq, hrow, kvrow, qrow, idqk, idpv, idg, ta, ec, dd, kc;
+    .reg .b32 mb, nb, arow, arow1, brow, cfl, l1, respa, cfulla, dt, oe2, v<16>, w<8>;
+    .reg .b16 m3;
+    .reg .b64 outa, rowa, loga, lrow, lptr, dsta, op, o64, tm0a, tm1a, tm2a, c0, c1, g0, g1, sp0, sp1, tspin, q0, q1, g64;
+    .reg .b64 dq0, dq1, dkv0, da, db, dk, dv;
+    .reg .b128 rq;
+
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    and.b32 lane, tid, 31;
+    mov.u32 rank, %cluster_ctarank;
+    setp.ne.u32 odd, rank, 0;
+    setp.eq.u32 ev, rank, 0;
+    mov.u32 cta, %ctaid.x;
+    mov.u32 sm, %smid;
+    mov.u32 b, smem;
+    and.b32 x, cta, -2;
+    setp.eq.u32 t0, tid, 0;
+    @t0 mov.u64 c0, %clock64;
+    @t0 mov.u64 g0, %globaltimer;
+    ld.param.u64 outa, [outp];
+    cvta.to.global.u64 outa, outa;
+    mul.wide.u32 o64, cta, 64;
+    add.u64 rowa, outa, o64;
+    ld.param.u64 loga, [logp];
+    cvta.to.global.u64 loga, loga;
+    mul.wide.u32 o64, cta, 2048;
+    add.u64 lrow, loga, o64;
+    ld.param.u64 dsta, [dstp];
+    cvta.to.global.u64 dsta, dsta;
+    ld.param.u32 nq, [nqp];
+    ld.param.u32 heads, [headsp];
+    ld.param.u64 tspin, [tspinp];
+    mov.b64 tm0a, tm0;
+    cvta.param.u64 tm0a, tm0a;
+    mov.b64 tm1a, tm1;
+    cvta.param.u64 tm1a, tm1a;
+    mov.b64 tm2a, tm2;
+    cvta.param.u64 tm2a, tm2a;
+    mov.u32 zero, 0;
+    mov.u32 c64, 64;
+    mov.u32 dhi, 0x40004040;
+    mov.u16 m3, 3;
+    setp.eq.u32 pt, zero, 0;
+    setp.ne.u32 pf, zero, 0;
+    mov.u32 nlog, 0;
+    mov.u32 cpar, 0;
+    mov.b32 nx, -1;
+    setp.eq.u32 lg, lane, 0;
+    add.u32 cfulla, b, CLCFULL;
+    add.u32 respa, b, RESP;
+    add.u32 a, b, CLCEMPTY;
+    mapa.shared::cluster.u32 cempty0, a, 0;
+
+    // barriers (thread 0 of each CTA); the relay's odd EMPTY words count one more
+    mov.u32 ec, 0;
+#if RELAY == 5
+    mov.u32 ec, 1;
+#elif RELAY
+    selp.u32 ec, 1, 0, odd;
+#endif
+    @!t0 bra inited;
+#if SHAPE == 1
+    add.u32 ec, ec, 1;
+    // QFULL 0, 8; QEMPTY 16, 24; KVFULL 32-72; KVEMPTY 80-120; ACCEMPTY 144; OFULL 192, 200 (K:90-186)
+    mbarrier.init.shared::cta.b64 [b], 1;
+    mbarrier.init.shared::cta.b64 [b+8], 1;
+    mbarrier.init.shared::cta.b64 [b+16], ec;
+    mbarrier.init.shared::cta.b64 [b+24], ec;
+    mbarrier.init.shared::cta.b64 [b+32], 1;
+    mbarrier.init.shared::cta.b64 [b+40], 1;
+    mbarrier.init.shared::cta.b64 [b+48], 1;
+    mbarrier.init.shared::cta.b64 [b+56], 1;
+    mbarrier.init.shared::cta.b64 [b+64], 1;
+    mbarrier.init.shared::cta.b64 [b+72], 1;
+    mbarrier.init.shared::cta.b64 [b+80], ec;
+    mbarrier.init.shared::cta.b64 [b+88], ec;
+    mbarrier.init.shared::cta.b64 [b+96], ec;
+    mbarrier.init.shared::cta.b64 [b+104], ec;
+    mbarrier.init.shared::cta.b64 [b+112], ec;
+    mbarrier.init.shared::cta.b64 [b+120], ec;
+    mbarrier.init.shared::cta.b64 [b+144], 832;
+    mbarrier.init.shared::cta.b64 [b+192], 1;
+    mbarrier.init.shared::cta.b64 [b+200], 1;
+#else
+    add.u32 ec, ec, 2;
+    // FULL 8-32; EMPTY 40-64; ACCFULL 72, 80; ACCEMPTY 88, 96; CLCFULL 104; CLCEMPTY 128 (C:78-146)
+    mbarrier.init.shared::cta.b64 [b+8], 1;
+    mbarrier.init.shared::cta.b64 [b+16], 1;
+    mbarrier.init.shared::cta.b64 [b+24], 1;
+    mbarrier.init.shared::cta.b64 [b+32], 1;
+    mbarrier.init.shared::cta.b64 [b+40], ec;
+    mbarrier.init.shared::cta.b64 [b+48], ec;
+    mbarrier.init.shared::cta.b64 [b+56], ec;
+    mbarrier.init.shared::cta.b64 [b+64], ec;
+    mbarrier.init.shared::cta.b64 [b+72], 1;
+    mbarrier.init.shared::cta.b64 [b+80], 1;
+    mbarrier.init.shared::cta.b64 [b+88], 256;
+    mbarrier.init.shared::cta.b64 [b+96], 256;
+#endif
+    mbarrier.init.shared::cta.b64 [cfulla], 1;
+    add.u32 a, b, CLCEMPTY;
+    mbarrier.init.shared::cta.b64 [a], CLCN;
+    fence.mbarrier_init.release.cluster;
+inited:
+    // the paired allocation (one warp of each CTA, K:838, C:169), published by the cluster barrier
+    setp.eq.u32 p, warp, WALLOC;
+    @!p bra alloced;
+    add.u32 a, b, TSLOT;
+    tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 512;
+    tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+alloced:
+    bar.warp.sync -1;
+    tcgen05.fence::before_thread_sync;
+    barrier.cluster.arrive.release.aligned;
+    barrier.cluster.wait.acquire.aligned;
+    tcgen05.fence::after_thread_sync;
+    add.u32 a, b, TSLOT;
+    ld.shared.u32 tb, [a];
+
+#if SHAPE == 1
+    setp.eq.u32 p, warp, 14;
+    @p bra prod;
+    setp.eq.u32 p, warp, 12;
+    @p bra mma;
+    setp.eq.u32 p, warp, 15;
+    @p bra sched;
+#if RWARP
+    setp.eq.u32 p, warp, 16;
+    @p bra rly;
+#endif
+    and.b32 a, warp, -4;
+    setp.eq.u32 p, a, 8;
+    @p bra corr;
+    bra soft;
+
+// the fa4 tile decode: c = x / 2, head c mod heads, query block nq - 1 - c / heads, nkv = 4 (qb + 1)
+#define DECODE shr.u32 c, x, 1; div.u32 qi, c, heads; mul.lo.u32 h, qi, heads; sub.u32 h, c, h; sub.u32 qb, nq, 1; \
+    sub.u32 qb, qb, qi; add.u32 nkv, qb, 1; shl.b32 nkv, nkv, 2; shl.b32 seq, nq, 9; mul.lo.u32 hrow, h, seq;
+// a response read by a whole warp (K:269-284): LOGRESP, `more` when it named a tile
+#define CLCREAD(L) WAITLOOP(RESPWAIT, cfulla, cpar, L##w) ld.shared.v2.b64 {q0, q1}, [respa]; mov.b128 rq, {q0, q1}; \
+    clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 canc, rq; mov.b32 nx, -1; \
+    @canc clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 nx, rq; fence.proxy.async.shared::cta; \
+    HANDBACK _, [cempty0]; xor.b32 cpar, cpar, 1; LOGRESP setp.ne.s32 more, nx, -1;
+// a K or V fill of block J (a register) from map TM into stage s
+#define KVFILL(L, TM, J) shl.b32 o, s, 3; add.u32 a, b, o; add.u32 a, a, KVEMPTY; and.b32 par, r, 1; \
+    xor.b32 par, par, 1; WAITLOOP(EMPTYWAIT, a, par, L##e) elect.sync _|el, -1; @!el bra L##x; \
+    shl.b32 o2, s, 14; add.u32 dst, b, o2; add.u32 dst, dst, KVBUF; add.u32 dst2, dst, 8192; add.u32 fc, f0, o; \
+    add.u32 lf, b, o; add.u32 lf, lf, KVFULL; add.u32 oe, oe0, o; @odd bra L##c; EPRE(L, lf, par, r, oe) \
+    mbarrier.arrive.expect_tx.shared::cta.b64 _, [lf], 32768; \
+L##c: shl.b32 row, J, 7; add.u32 row, row, kvrow; \
+    cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [dst], \
+        [TM, {zero, row}], [fc]; \
+    cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [dst2], \
+        [TM, {c64, row}], [fc]; \
+    EPOST(r, oe) \
+L##x: add.u32 fills, fills, 1; ADVANCE
+// a Q fill for tile t: QE, QF its EMPTY and FULL offsets, QB its buffer, FO the FULL (and odd EMPTY) offset from the
+// stage-0 words, RO its row offset (Q0: 16, 0, 68608, 0, 0; Q1: 24, 8, 101376, 8, 256)
+#define QFILL(L, QE, QF, QB, FO, RO) add.u32 a, b, QE; and.b32 par, t, 1; xor.b32 par, par, 1; \
+    WAITLOOP(EMPTYWAIT, a, par, L##e) elect.sync _|el, -1; @!el bra L##x; \
+    add.u32 dst, b, QB; add.u32 dst2, dst, 16384; add.u32 fc, fq0, FO; add.u32 lf, b, QF; \
+    add.u32 oe, oq0, FO; @odd bra L##c; EPRE(L, lf, par, t, oe) \
+    mbarrier.arrive.expect_tx.shared::cta.b64 _, [lf], 65536; \
+L##c: add.u32 row, qrow, RO; \
+    cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [dst], \
+        [tm0a, {zero, row}], [fc]; \
+    cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [dst2], \
+        [tm0a, {c64, row}], [fc]; \
+    EPOST(t, oe) \
+L##x:
+#define QDRAIN(L, QE, QF, FO) add.u32 a, b, QE; and.b32 par, t, 1; xor.b32 par, par, 1; \
+    WAITLOOP(EMPTYWAIT, a, par, L##e) elect.sync _|el, -1; @!el bra L##x; @odd bra L##x; add.u32 lf, b, QF; \
+    add.u32 oe, oq0, FO; DRELAY(L, lf, par, t, oe) \
+L##x:
+
+prod:
+    add.u32 a, b, KVFULL;
+    mapa.shared::cluster.u32 f0, a, 0;
+    add.u32 a, b, QFULL;
+    mapa.shared::cluster.u32 fq0, a, 0;
+    add.u32 a, b, KVEMPTY;
+    mapa.shared::cluster.u32 oe0, a, 1;
+    add.u32 a, b, QEMPTY;
+    mapa.shared::cluster.u32 oq0, a, 1;
+    @lg st.global.u32 [rowa+12], f0;
+    mov.u32 s, 0;
+    mov.u32 r, 0;
+    mov.u32 t, 0;
+    mov.u32 fills, 0;
+    mov.u64 lptr, lrow;
+p_tile:
+    DECODE
+    shl.b32 kvrow, rank, 6;
+    add.u32 kvrow, kvrow, hrow;
+    shl.b32 qrow, qb, 9;
+    add.u32 qrow, qrow, hrow;
+    shl.b32 a, rank, 7;
+    add.u32 qrow, qrow, a;
+    KVFILL(pk0, tm1a, zero)
+    QFILL(pq0, 16, 0, 68608, 0, 0)
+    QFILL(pq1, 24, 8, 101376, 8, 256)
+    KVFILL(pv0, tm2a, zero)
+    mov.u32 j, 1;
+p_kv:
+    setp.ge.u32 p, j, nkv;
+    @p bra p_next;
+    KVFILL(pk1, tm1a, j)
+    KVFILL(pv1, tm2a, j)
+    add.u32 j, j, 1;
+    bra p_kv;
+p_next:
+    add.u32 t, t, 1;
+    CLCREAD(pc)
+    @more mov.u32 x, nx;
+    @more bra p_tile;
+    mov.u32 k, 0;
+p_dr:
+    shl.b32 o, s, 3;
+    add.u32 a, b, o;
+    add.u32 a, a, KVEMPTY;
+    and.b32 par, r, 1;
+    xor.b32 par, par, 1;
+    WAITLOOP(EMPTYWAIT, a, par, pde)
+    elect.sync _|el, -1;
+    @!el bra pdx;
+    @odd bra pdx;
+    add.u32 lf, b, o;
+    add.u32 lf, lf, KVFULL;
+    add.u32 oe, oe0, o;
+    DRELAY(pd, lf, par, r, oe)
+pdx:
+    ADVANCE
+    add.u32 k, k, 1;
+    setp.lt.u32 p, k, STAGES;
+    @p bra p_dr;
+    QDRAIN(pq0d, 16, 0, 0)
+    QDRAIN(pq1d, 24, 8, 8)
+    @lg st.global.u32 [rowa+48], fills;
+    bra done;
+
+// the MMA warp: QK slice c reads A at the Q stage + (c / 4) 16 KiB + (c % 4) 32 bytes and B at the K stage + (c / 4)
+// 8 KiB + (c % 4) 32 bytes (QO, KO in descriptor units of 16 bytes); PV slice c reads A at P + 8c columns (PA) and B
+// at the V stage + 2 KiB c (BO)
+#define QK(QD, DCOL, QO, KO, ACC) add.s64 da, QD, QO; add.s64 db, dk, KO; add.u32 dd, tb, DCOL; \
+    @el tcgen05.mma.cta_group::2.kind::f16 [dd], da, db, idqk, ACC;
+#define QK8(QD, DCOL) QK(QD, DCOL, 0, 0, pf) QK(QD, DCOL, 2, 2, pt) QK(QD, DCOL, 4, 4, pt) QK(QD, DCOL, 6, 6, pt) \
+    QK(QD, DCOL, 1024, 512, pt) QK(QD, DCOL, 1026, 514, pt) QK(QD, DCOL, 1028, 516, pt) QK(QD, DCOL, 1030, 518, pt)
+#define PV(PA, BO, DCOL, ACC) add.u32 ta, tb, PA; add.s64 db, dv, BO; add.u32 dd, tb, DCOL; \
+    @el tcgen05.mma.cta_group::2.kind::f16 [dd], [ta], db, idpv, ACC;
+#define PV8(P0, P1, P2, P3, P4, P5, P6, P7, DCOL) PV(P0, 0, DCOL, pacc) PV(P1, 128, DCOL, pt) PV(P2, 256, DCOL, pt) \
+    PV(P3, 384, DCOL, pt) PV(P4, 512, DCOL, pt) PV(P5, 640, DCOL, pt) PV(P6, 768, DCOL, pt) PV(P7, 896, DCOL, pt)
+#if RELAY == 3
+#define MRELAY(OE) elect.sync _|el, -1; @el RELAYOP _, [OE];
+#else
+#define MRELAY(OE)
+#endif
+
+mma:
+    mov.u64 lptr, lrow;
+    add.u64 lptr, lptr, 512;
+    @odd bra m_odd;
+    mov.u32 idqk, 0x10200490;
+    mov.u32 idpv, 0x10210490;
+    add.u32 a, b, QBUF;
+    DESC(dq0, a)
+    add.u32 a, a, 32768;
+    DESC(dq1, a)
+    add.u32 a, b, KVBUF;
+    DESC(dkv0, a)
+    add.u32 a, b, KVEMPTY;
+    mapa.shared::cluster.u32 oe0, a, 1;
+    add.u32 a, b, QEMPTY;
+    mapa.shared::cluster.u32 oq0, a, 1;
+    mov.u32 s, 0;
+    mov.u32 r, 0;
+    mov.u32 t, 0;
+m_tile:
+    DECODE
+    mov.u32 j, 0;
+m_kv:
+    // K stage: QK0, QK1 (the tile's first waits Q0 and Q1 too)
+    shl.b32 o, s, 3;
+    add.u32 a, b, o;
+    add.u32 a, a, KVFULL;
+    and.b32 par, r, 1;
+    WAITLOOP(PLAINWAIT, a, par, mkf)
+    add.u32 oe, oe0, o;
+    MRELAY(oe)
+    setp.ne.u32 p, j, 0;
+    @p bra m_kq;
+    and.b32 par2, t, 1;
+    add.u32 a2, b, 0;
+    WAITLOOP(PLAINWAIT, a2, par2, mq0)
+    MRELAY(oq0)
+    add.u32 a2, b, 8;
+    WAITLOOP(PLAINWAIT, a2, par2, mq1)
+    add.u32 oe, oq0, 8;
+    MRELAY(oe)
+m_kq:
+    mul.wide.u32 o64, s, 1024;
+    add.s64 dk, dkv0, o64;
+    elect.sync _|el, -1;
+    QK8(dq0, 0)
+    QK8(dq1, 128)
+    add.u32 a, b, o;
+    add.u32 a, a, KVEMPTY;
+    @el tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [a], m3;
+    ADVANCE
+    // V stage: PV0, PV1 (the tile's first waits for the correction warps' drain of O)
+    shl.b32 o, s, 3;
+    add.u32 a, b, o;
+    add.u32 a, a, KVFULL;
+    and.b32 par, r, 1;
+    WAITLOOP(PLAINWAIT, a, par, mvf)
+    add.u32 oe, oe0, o;
+    MRELAY(oe)
+    setp.ne.u32 pacc, j, 0;
+    @pacc bra m_vq;
+    and.b32 par2, t, 1;
+    xor.b32 par2, par2, 1;
+    add.u32 a2, b, ACCEMPTY;
+    WAITLOOP(PLAINWAIT, a2, par2, mae)
+m_vq:
+    mul.wide.u32 o64, s, 1024;
+    add.s64 dv, dkv0, o64;
+    elect.sync _|el, -1;
+    PV8(64, 72, 80, 88, 96, 104, 112, 120, 256)
+    PV8(192, 200, 208, 216, 224, 232, 240, 248, 384)
+    add.u32 a, b, o;
+    add.u32 a, a, KVEMPTY;
+    @el tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [a], m3;
+    ADVANCE
+    add.u32 j, j, 1;
+    setp.lt.u32 p, j, nkv;
+    @p bra m_kv;
+    elect.sync _|el, -1;
+    add.u32 a, b, QEMPTY;
+    @el tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [a], m3;
+    add.u32 a, b, 24;
+    @el tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [a], m3;
+    add.u32 a, b, OFULL;
+    @el tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [a], m3;
+    add.u32 a, b, 200;
+    @el tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [a], m3;
+    add.u32 t, t, 1;
+    CLCREAD(mc)
+    @more mov.u32 x, nx;
+    @more bra m_tile;
+    @lg st.global.u32 [rowa+56], t;
+    bra done;
+m_odd:
+    CLCREAD(mo)
+    @more bra m_odd;
+    bra done;
+
+#if RWARP
+// the added warp (RWARP): in the even CTA, every fill's FULL in the producer's order (K 0, Q0, Q1, V 0, then K j, V j,
+// as the MMA warp waits them), each relayed (RELAY 4, 5); then the response, as the MMA warp; the odd CTA's only reads
+// the responses
+#define WKV(L) shl.b32 o, s, 3; add.u32 a, b, o; add.u32 a2, a, KVEMPTY; add.u32 a, a, KVFULL; and.b32 par, r, 1; \
+    add.u32 oe, oe0, o; WRELAY(L, a, par, a2, oe) ADVANCE
+// RELAY 6: a KV fill's FULL wait alone, its odd EMPTY word left in OE
+#define WKVW(L, OE) shl.b32 o, s, 3; add.u32 a, b, o; add.u32 a, a, KVFULL; and.b32 par, r, 1; add.u32 OE, oe0, o; \
+    WWAIT(L, a, par) ADVANCE
+rly:
+    mov.u64 lptr, lrow;
+    add.u64 lptr, lptr, 1792;
+    @odd bra w_odd;
+    add.u32 a, b, KVEMPTY;
+    mapa.shared::cluster.u32 oe0, a, 1;
+    add.u32 a, b, QEMPTY;
+    mapa.shared::cluster.u32 oq0, a, 1;
+    mov.u32 s, 0;
+    mov.u32 r, 0;
+    mov.u32 t, 0;
+    mov.u32 fills, 0;
+w_tile:
+    DECODE
+#if RELAY == 6
+    WKVW(wk0, oe)
+    and.b32 par2, t, 1;
+    add.u32 a, b, QFULL;
+    WWAIT(wq0, a, par2)
+    WPAIR(oe, oq0)
+    add.u32 a, b, 8;
+    WWAIT(wq1, a, par2)
+    WKVW(wv0, oe)
+    add.u32 oe2, oq0, 8;
+    WPAIR(oe2, oe)
+#else
+    WKV(wk0)
+    and.b32 par2, t, 1;
+    add.u32 a, b, QFULL;
+    add.u32 a2, b, QEMPTY;
+    WRELAY(wq0, a, par2, a2, oq0)
+    add.u32 a, b, 8;
+    add.u32 a2, b, 24;
+    add.u32 oe, oq0, 8;
+    WRELAY(wq1, a, par2, a2, oe)
+    WKV(wv0)
+#endif
+    mov.u32 j, 1;
+w_kv:
+    setp.ge.u32 p, j, nkv;
+    @p bra w_next;
+#if RELAY == 6
+    WKVW(wk1, oe2)
+    WKVW(wv1, oe)
+    WPAIR(oe2, oe)
+#else
+    WKV(wk1)
+    WKV(wv1)
+#endif
+    add.u32 j, j, 1;
+    bra w_kv;
+w_next:
+    add.u32 t, t, 1;
+    CLCREAD(wc)
+    @more mov.u32 x, nx;
+    @more bra w_tile;
+    @lg st.global.u32 [rowa+60], fills;
+    bra done;
+w_odd:
+    CLCREAD(wo)
+    @more bra w_odd;
+    bra done;
+#endif
+
+// the scheduler warp (K:257-345)
+sched:
+    mov.u64 lptr, lrow;
+    add.u64 lptr, lptr, 256;
+    mov.u32 epar, 1;
+    mov.u32 nsched, 0;
+    and.b32 l1, lane, 1;
+    mapa.shared::cluster.u32 cfl, cfulla, l1;
+    setp.lt.u32 l2, lane, 2;
+    add.u32 a2, b, CLCEMPTY;
+s_loop:
+    @odd bra s_rd;
+    WAITLOOP(HBWAIT, a2, epar, sew)
+    xor.b32 epar, epar, 1;
+    @l2 mbarrier.arrive.expect_tx.shared::cluster.b64 _, [cfl], 16;
+    elect.sync _|el, -1;
+    @el clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [respa], [cfulla];
+s_rd:
+    CLCREAD(sr)
+    add.u32 nsched, nsched, 1;
+    @more bra s_loop;
+    @lg st.global.u32 [rowa], nsched;
+    bra done;
+
+// the correction warps: drain O0 and O1 of the tile (their 32 lanes each), store O, hand O back, then the response
+#define OLD(C) add.u32 ta, a, C; tcgen05.ld.sync.aligned.32x32b.x16.b32 {v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, \
+    v11, v12, v13, v14, v15}, [ta]; tcgen05.wait::ld.sync.aligned; cvt.rn.bf16x2.f32 w0, v1, v0; \
+    cvt.rn.bf16x2.f32 w1, v3, v2; cvt.rn.bf16x2.f32 w2, v5, v4; cvt.rn.bf16x2.f32 w3, v7, v6; \
+    cvt.rn.bf16x2.f32 w4, v9, v8; cvt.rn.bf16x2.f32 w5, v11, v10; cvt.rn.bf16x2.f32 w6, v13, v12; \
+    cvt.rn.bf16x2.f32 w7, v15, v14; st.global.v4.b32 [op], {w0, w1, w2, w3}; st.global.v4.b32 [op+16], {w4, w5, w6, w7}; \
+    add.u64 op, op, 32;
+#define OLD8 OLD(0) OLD(16) OLD(32) OLD(48) OLD(64) OLD(80) OLD(96) OLD(112)
+corr:
+    mov.u64 lptr, lrow;
+    add.u64 lptr, lptr, 1280;
+    setp.eq.u32 p, warp, 8;
+    and.pred lg, lg, p;
+    and.b32 wq, warp, 3;
+    shl.b32 o2, wq, 21;
+    add.u32 a, b, ACCEMPTY;
+    mapa.shared::cluster.u32 ae0, a, 0;
+    mov.u32 t, 0;
+c_tile:
+    DECODE
+    shl.b32 row, qb, 9;
+    add.u32 row, row, hrow;
+    shl.b32 a, rank, 7;
+    add.u32 row, row, a;
+    shl.b32 a, wq, 5;
+    add.u32 row, row, a;
+    add.u32 row, row, lane;
+    and.b32 par, t, 1;
+    add.u32 a2, b, OFULL;
+    WAITLOOP(PLAINWAIT, a2, par, cw0)
+    mul.wide.u32 o64, row, 256;
+    add.u64 op, dsta, o64;
+    add.u32 a, tb, o2;
+    add.u32 a, a, 256;
+    OLD8
+    add.u32 a2, b, 200;
+    WAITLOOP(PLAINWAIT, a2, par, cw1)
+    add.u32 row2, row, 256;
+    mul.wide.u32 o64, row2, 256;
+    add.u64 op, dsta, o64;
+    add.u32 a, tb, o2;
+    add.u32 a, a, 384;
+    OLD8
+    mbarrier.arrive.shared::cluster.b64 _, [ae0];
+    add.u32 t, t, 1;
+    CLCREAD(cc)
+    @more mov.u32 x, nx;
+    @more bra c_tile;
+    @lg st.global.u32 [rowa+52], t;
+    bra done;
+
+// the softmax warps (0-7) and the epilogue warp (13): the tile's O0, an arrive on the even CTA's ACCEMPTY (so OFULL0's
+// next phase waits for every warp's wait on this one, as fa4's P/O-reuse barrier counts its softmax warps), then the
+// response
+soft:
+    mov.u64 lptr, lrow;
+    add.u64 lptr, lptr, 1024;
+    setp.eq.u32 p, warp, 13;
+    @p add.u64 lptr, lptr, 512;
+    setp.eq.u32 l2, warp, 0;
+    or.pred p, p, l2;
+    and.pred lg, lg, p;
+    mov.u32 t, 0;
+    add.u32 a2, b, OFULL;
+    add.u32 a, b, ACCEMPTY;
+    mapa.shared::cluster.u32 ae0, a, 0;
+f_tile:
+    and.b32 par, t, 1;
+    WAITLOOP(PLAINWAIT, a2, par, fw)
+    mbarrier.arrive.shared::cluster.b64 _, [ae0];
+    add.u32 t, t, 1;
+    CLCREAD(sf)
+    @more bra f_tile;
+    bra done;
+
+#else // SHAPE == 2
+
+    setp.eq.u32 p, warp, 11;
+    @p bra prod;
+    setp.eq.u32 p, warp, 10;
+    @p bra sched;
+#if RWARP
+    setp.eq.u32 p, warp, 12;
+    @p bra rly;
+#endif
+    and.b32 a, warp, -4;
+    setp.eq.u32 p, a, 8;
+    @p bra mma;
+    bra cons;
+
+#define DECODE shr.u32 mb, x, 6; and.b32 mb, mb, 8; shr.u32 dt, x, 1; and.b32 dt, dt, 7; or.b32 mb, mb, dt; \
+    shr.u32 nb, x, 4; and.b32 nb, nb, 31;
+#if B128
+#define RESPLD ld.shared.b128
+#else
+#define RESPLD ld.acquire.cta.shared.b128
+#endif
+// a response read (C:666-696), without the hand-back
+#define GREAD(L) WAITLOOP(RESPWAIT, cfulla, cpar, L##w) RESPLD rq, [respa]; \
+    clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 canc, rq; mov.b32 nx, -1; \
+    @canc clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 nx, rq; fence.proxy.async.shared::cta; \
+    xor.b32 cpar, cpar, 1; setp.ne.s32 more, nx, -1;
+#define GHAND HANDBACK _, [cempty0];
+
+// the producer, one elected lane (C:193-714)
+prod:
+    elect.sync _|el, -1;
+    @!el bra done;
+    mov.pred lg, pt;
+#if MAPA
+    add.u32 a, b, FULL;
+    mapa.shared::cluster.u32 f0, a, 0;
+#else
+    cvt.u64.u32 g64, b;
+    cvta.shared.u64 g64, g64;
+    add.s64 g64, g64, FULL;
+    mapa.u64 g64, g64, 0;
+    cvta.to.shared::cluster.u64 g64, g64;
+    cvt.u32.u64 f0, g64;
+#endif
+    st.global.u32 [rowa+12], f0;
+    add.u32 a, b, EMPTY;
+    mapa.shared::cluster.u32 oe0, a, 1;
+    mov.u32 s, 0;
+    mov.u32 r, 0;
+    mov.u32 fills, 0;
+    mov.u64 lptr, lrow;
+p_tile:
+    DECODE
+    shl.b32 arow, mb, 9;
+    shl.b32 a, rank, 8;
+    add.u32 arow, arow, a;
+    add.u32 arow1, arow, 128;
+    shl.b32 brow, nb, 8;
+    shl.b32 a, rank, 7;
+    add.u32 brow, brow, a;
+    mov.u32 k, 0;
+p_k:
+    shl.b32 o, s, 3;
+    add.u32 a, b, o;
+    add.u32 a, a, EMPTY;
+    and.b32 par, r, 1;
+    xor.b32 par, par, 1;
+    WAITLOOP(EMPTYWAIT, a, par, pe)
+    add.u32 fc, f0, o;
+    add.u32 lf, b, o;
+    add.u32 lf, lf, FULL;
+    add.u32 oe, oe0, o;
+    @odd bra p_c;
+    EPRE(pp, lf, par, r, oe)
+p_c:
+    shl.b32 kc, k, 6;
+    shl.b32 o2, s, 15;
+    add.u32 dst, b, o2;
+    add.u32 dst, dst, ABUF;
+    add.u32 dst2, dst, 16384;
+    cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.cta_group::2 [dst], [tm0a, {kc, arow}], [fc];
+    cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.cta_group::2 [dst2], [tm0a, {kc, arow1}], [fc];
+    shl.b32 o2, s, 14;
+    add.u32 dst, b, o2;
+    add.u32 dst, dst, BBUF;
+    cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.cta_group::2 [dst], [tm1a, {kc, brow}], [fc];
+    @ev mbarrier.arrive.expect_tx.shared::cluster.b64 _, [fc], 98304;
+    EPOST(r, oe)
+    add.u32 fills, fills, 1;
+    ADVANCE
+    add.u32 k, k, 1;
+    setp.lt.u32 p, k, 128;
+    @p bra p_k;
+    GREAD(pr)
+    GHAND
+    LOGRESP
+    @more mov.u32 x, nx;
+    @more bra p_tile;
+    mov.u32 k, 0;
+p_dr:
+    shl.b32 o, s, 3;
+    add.u32 a, b, o;
+    add.u32 a, a, EMPTY;
+    and.b32 par, r, 1;
+    xor.b32 par, par, 1;
+    WAITLOOP(EMPTYWAIT, a, par, pde)
+    @odd bra pdx;
+    add.u32 lf, b, o;
+    add.u32 lf, lf, FULL;
+    add.u32 oe, oe0, o;
+    DRELAY(pd, lf, par, r, oe)
+pdx:
+    ADVANCE
+    add.u32 k, k, 1;
+    setp.lt.u32 p, k, STAGES;
+    @p bra p_dr;
+    st.global.u32 [rowa+48], fills;
+    bra done;
+
+// the scheduler, one elected lane (C:767-856)
+sched:
+    elect.sync _|el, -1;
+    @!el bra done;
+    mov.pred lg, pt;
+    mov.u64 lptr, lrow;
+    add.u64 lptr, lptr, 256;
+    mov.u32 epar, 1;
+    mov.u32 nsched, 0;
+    add.u32 a2, b, CLCEMPTY;
+s_loop:
+    @odd bra s_x;
+    WAITLOOP(HBWAIT, a2, epar, sw)
+    xor.b32 epar, epar, 1;
+    clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [respa], [cfulla];
+s_x:
+    mbarrier.arrive.expect_tx.shared::cta.b64 _, [cfulla], 16;
+    GREAD(sr)
+    GHAND
+    LOGRESP
+    add.u32 nsched, nsched, 1;
+    @more bra s_loop;
+    st.global.u32 [rowa], nsched;
+    bra done;
+
+// the MMA warps 8 and 9 of the even CTA, one elected lane each (C:857-1113)
+#define GMMA(O, ACC) add.s64 da, dq0, O; add.s64 db, dk, O; tcgen05.mma.cta_group::2.kind::f16 [dd], da, db, idg, ACC;
+mma:
+    @odd bra done;
+    elect.sync _|el, -1;
+    @!el bra done;
+    and.b32 g, warp, 1;
+    setp.eq.u32 l2, g, 0;
+    mov.pred lg, pt;
+    mov.u64 lptr, lrow;
+    add.u64 lptr, lptr, 512;
+    @!l2 add.u64 lptr, lptr, 256;
+    mov.u32 idg, 0x10400010;
+    shl.b32 a, g, 14;
+    add.u32 a, a, b;
+    add.u32 a, a, ABUF;
+    DESC(dq1, a)
+    add.u32 a, b, BBUF;
+    DESC(dkv0, a)
+    shl.b32 dd, g, 8;
+    add.u32 dd, dd, tb;
+    add.u32 a, b, EMPTY;
+    mapa.shared::cluster.u32 oe0, a, 1;
+    shl.b32 o2, g, 3;
+    mov.u32 s, 0;
+    mov.u32 r, 0;
+    mov.u32 t, 0;
+m_tile:
+    GREAD(mr)
+    GHAND
+    LOGRESP
+    add.u32 a2, b, ACCEMPTY;
+    add.u32 a2, a2, o2;
+    and.b32 par2, t, 1;
+    xor.b32 par2, par2, 1;
+    WAITLOOP(PLAINWAIT, a2, par2, mae)
+    mov.u32 k, 0;
+m_k:
+    shl.b32 o, s, 3;
+    add.u32 a, b, o;
+    add.u32 a, a, FULL;
+    and.b32 par, r, 1;
+    WAITLOOP(PLAINWAIT, a, par, mf)
+#if RELAY == 3
+    add.u32 oe, oe0, o;
+    @l2 RELAYOP _, [oe];
+#endif
+    mul.wide.u32 o64, s, 2048;
+    add.s64 dq0, dq1, o64;
+    mul.wide.u32 o64, s, 1024;
+    add.s64 dk, dkv0, o64;
+    setp.ne.u32 pacc, k, 0;
+    GMMA(0, pacc) GMMA(2, pt) GMMA(4, pt) GMMA(6, pt)
+    add.u32 a, b, o;
+    add.u32 a, a, EMPTY;
+    tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [a], m3;
+    ADVANCE
+    add.u32 k, k, 1;
+    setp.lt.u32 p, k, 128;
+    @p bra m_k;
+    add.u32 a, b, ACCFULL;
+    add.u32 a, a, o2;
+    tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [a], m3;
+    add.u32 t, t, 1;
+    @more bra m_tile;
+    @l2 st.global.u32 [rowa+56], t;
+    bra done;
+
+#if RWARP
+// the added warp (RWARP), one elected lane of the even CTA: as the MMA warps, the next response first, then the
+// tile's 128 FULL waits, each relayed (RELAY 4, 5); the odd CTA's exits
+rly:
+    @odd bra done;
+    elect.sync _|el, -1;
+    @!el bra done;
+    mov.pred lg, pt;
+    mov.u64 lptr, lrow;
+    add.u64 lptr, lptr, 1792;
+    add.u32 a, b, EMPTY;
+    mapa.shared::cluster.u32 oe0, a, 1;
+    mov.u32 s, 0;
+    mov.u32 r, 0;
+    mov.u32 fills, 0;
+w_tile:
+    GREAD(wr)
+    GHAND
+    LOGRESP
+    mov.u32 k, 0;
+w_k:
+#if RELAY == 6
+    // two consecutive fills, then their relays
+    shl.b32 o, s, 3;
+    add.u32 a, b, o;
+    add.u32 a, a, FULL;
+    and.b32 par, r, 1;
+    add.u32 oe, oe0, o;
+    WWAIT(wf, a, par)
+    ADVANCE
+    shl.b32 o, s, 3;
+    add.u32 a, b, o;
+    add.u32 a, a, FULL;
+    and.b32 par, r, 1;
+    add.u32 oe2, oe0, o;
+    WWAIT(wf2, a, par)
+    ADVANCE
+    WPAIR(oe, oe2)
+    add.u32 k, k, 2;
+#else
+    shl.b32 o, s, 3;
+    add.u32 a, b, o;
+    add.u32 a2, a, EMPTY;
+    add.u32 a, a, FULL;
+    and.b32 par, r, 1;
+    add.u32 oe, oe0, o;
+    WRELAY(wf, a, par, a2, oe)
+    ADVANCE
+    add.u32 k, k, 1;
+#endif
+    setp.lt.u32 p, k, 128;
+    @p bra w_k;
+    @more bra w_tile;
+    st.global.u32 [rowa+60], fills;
+    bra done;
+#endif
+
+// the consumers, warps 0-7 in two groups of four (C:1116-2126)
+#define GLD(C) add.u32 ta, a, C; tcgen05.ld.sync.aligned.32x32b.x16.b32 {v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, \
+    v11, v12, v13, v14, v15}, [ta]; tcgen05.wait::ld.sync.aligned; cvt.rn.f16x2.f32 w0, v1, v0; \
+    cvt.rn.f16x2.f32 w1, v3, v2; cvt.rn.f16x2.f32 w2, v5, v4; cvt.rn.f16x2.f32 w3, v7, v6; \
+    cvt.rn.f16x2.f32 w4, v9, v8; cvt.rn.f16x2.f32 w5, v11, v10; cvt.rn.f16x2.f32 w6, v13, v12; \
+    cvt.rn.f16x2.f32 w7, v15, v14; st.global.v4.b32 [op], {w0, w1, w2, w3}; st.global.v4.b32 [op+16], {w4, w5, w6, w7}; \
+    add.u64 op, op, 32;
+cons:
+    shr.u32 g, warp, 2;
+    and.b32 wq, warp, 3;
+    setp.eq.u32 p, wq, 0;
+    and.pred lg, lg, p;
+    mov.u64 lptr, lrow;
+    add.u64 lptr, lptr, 1024;
+    shl.b32 o2, g, 8;
+    cvt.u64.u32 o64, o2;
+    add.u64 lptr, lptr, o64;
+    shl.b32 o2, g, 3;
+    add.u32 a, b, ACCEMPTY;
+    add.u32 a, a, o2;
+    mapa.shared::cluster.u32 ae0, a, 0;
+    add.u32 a2, b, ACCFULL;
+    add.u32 a2, a2, o2;
+    add.u32 j, g, 1;
+    mov.u32 t, 0;
+c_tile:
+    DECODE
+    GREAD(cr)
+    bar.sync j, 128;
+    @lg GHAND
+    LOGRESP
+    and.b32 par, t, 1;
+    WAITLOOP(PLAINWAIT, a2, par, cf)
+    // row m0 + 256 rank + 128 g + 32 wq + lane, columns n0 ... n0 + 255 of the 8192-wide f16 output
+    shl.b32 row, mb, 9;
+    shl.b32 a, rank, 8;
+    add.u32 row, row, a;
+    shl.b32 a, g, 7;
+    add.u32 row, row, a;
+    shl.b32 a, wq, 5;
+    add.u32 row, row, a;
+    add.u32 row, row, lane;
+    mul.wide.u32 o64, row, 16384;
+    add.u64 op, dsta, o64;
+    shl.b32 a, nb, 9;
+    cvt.u64.u32 o64, a;
+    add.u64 op, op, o64;
+    shl.b32 a, wq, 21;
+    add.u32 a, a, tb;
+    shl.b32 o, g, 8;
+    add.u32 a, a, o;
+    GLD(0) GLD(16) GLD(32) GLD(48) GLD(64) GLD(80) GLD(96) GLD(112)
+    GLD(128) GLD(144) GLD(160) GLD(176) GLD(192) GLD(208) GLD(224) GLD(240)
+    mbarrier.arrive.shared::cluster.b64 _, [ae0];
+    add.u32 t, t, 1;
+    @more mov.u32 x, nx;
+    @more bra c_tile;
+    @lg st.global.u32 [rowa+52], t;
+    bra done;
+#endif
+
+done:
+    bar.warp.sync -1;
+    tcgen05.fence::before_thread_sync;
+    barrier.cluster.arrive.release.aligned;
+    barrier.cluster.wait.acquire.aligned;
+    tcgen05.fence::after_thread_sync;
+    setp.eq.u32 p, warp, WALLOC;
+    @!p bra freed;
+    tcgen05.dealloc.cta_group::2.sync.aligned.b32 tb, 512;
+freed:
+    @!t0 bra fin;
+    SPIN(tail, tspin)
+    mov.u64 c1, %clock64;
+    mov.u64 g1, %globaltimer;
+    add.u32 a, rank, 1;
+    st.global.u32 [rowa+4], a;
+    st.global.u32 [rowa+8], sm;
+    st.global.u64 [rowa+16], c0;
+    st.global.u64 [rowa+24], c1;
+    st.global.u64 [rowa+32], g0;
+    st.global.u64 [rowa+40], g1;
+fin:
+    ret;
+}

@@ -1,0 +1,28 @@
+name One default (.acquire.cta) test_wait whose false answer exits the thread (@!q exit), then a load of the word another warp stored before its arrive completing the phase: the answer true and the load reading the old value (T502 ARM 1)
+records T502 ARM 1 (<hw-outputs>/b4/T502/test-b.cu, out-test-b.txt, out-test-b-129.txt; test.cu's rows never answered true); hardware/index/query-gates.md:13; hardware/index/compiler.md:36; ledger ra4 (orders.md:64), qy10 (orders.md:85)
+status CO, HW0 cal. · B only (T502 test-b, shared x: 0 stale of 953,834 true answers, 239,974 and 239,890 under ptxas 13.3, 236,911 and 237,059 under 12.9; the ungated single query, ARM 0, stale 839 and 909 of 244,184 and 244,154 true under 13.3; the predicated EXIT waits on the query before the load in every build)
+note T502's consumer (lane 0 of warp 1, one trial per CTA after a log-spread delay): mbarrier.test_wait.parity.shared.b64 q, @!q exit, ld.shared x, selp of q, in one asm block; the producer (lane 0 of warp 0, after its own log-spread delay) stores x = 1, then mbarrier.arrive.shared.b64 (default .release.cta), the count-one barrier's only arrival. Outcome: the query true and the load 0 (out = 1, val = 0).
+note Simplifications: one CTA (the record's 1,184 per launch, 400 launches); the delays dropped; the producer's later global flag store (the spin gate's, ARM 2) dropped; the answer and the load stored to global words.
+note PTX forbids val = 0 with out = 1: a true default (.acquire.cta) test_wait forms an acquire pattern synchronizing with the completed phase's default (.release.cta) arrive, performing x = 1 before ld.shared (S:29940-29961, S:7278-7280). Under D-Q1 (Sound, December 7; SURFACE.md), a single query outside a retry loop orders nothing (expect unseen: order not granted); the hardware zero is CO (the predicated EXIT waits on the query). The ungated form where ptxas hoists or issues past the query is allowed (litmus/queries/gate-one-shot-acquire-hammock-load-stale.litmus's family).
+expect unseen
+block 64
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared.b64 [bar], 1;
+  st.shared.u32 [x], 0;
+  barrier.sync 0;
+  st.shared.u32 [x], 1;
+  mbarrier.arrive.shared.b64 %rd1, [bar];
+thread 0 32
+  barrier.sync 0;
+  mbarrier.test_wait.parity.shared.b64 %p1, [bar], 0;
+  @!%p1 exit;
+  ld.shared.u32 %r1, [x];
+  selp.u32 %r2, 1, 0, %p1;
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+final out = 1
+final val = 0

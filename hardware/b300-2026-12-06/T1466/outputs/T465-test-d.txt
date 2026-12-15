@@ -1,0 +1,19 @@
+Sun Dec  6 10:07:43 PM EST 2026
+TRIEDIT1 edited harness T465/test-d (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 32839 MiB, 18 %, 615.71.10
+== T465/test-d
+SANITY OK
+arm 0 none, default arrive (calibration)           overtaken words 723772 of 227328000 (words 0-3: 0 of 28416000), mean round 690.9 cycles (0 clipped), no error
+arm 1 fence.proxy.async.shared::cta (question)     overtaken words 0 of 227328000 (words 0-3: 0 of 28416000), mean round 1176.1 cycles (0 clipped), no error
+arm 3 spin 128, default arrive (delay)             overtaken words 0 of 227328000 (words 0-3: 0 of 28416000), mean round 1178.2 cycles (0 clipped), no error
+arm 6 chain 8, default arrive (delay)              overtaken words 0 of 227328000 (words 0-3: 0 of 28416000), mean round 790.4 cycles (0 clipped), no error
+arm 7 chain 16, default arrive (delay)             overtaken words 0 of 227328000 (words 0-3: 0 of 28416000), mean round 854.2 cycles (0 clipped), no error
+arm 8 chain 32, default arrive (delay)             overtaken words 0 of 227328000 (words 0-3: 0 of 28416000), mean round 1015.1 cycles (0 clipped), no error
+arm 9 loads consumed, default arrive               overtaken words 0 of 227328000 (words 0-3: 0 of 28416000), mean round 1174.1 cycles (0 clipped), no error
+arm 10 loads consumed, fence.proxy.async, arrive    overtaken words 0 of 227328000 (words 0-3: 0 of 28416000), mean round 1174.1 cycles (0 clipped), no error
+arm 0 none, default arrive (calibration, repeat)   overtaken words 1177076 of 227328000 (words 0-3: 0 of 28416000), mean round 688.4 cycles (0 clipped), no error
+arm 1 fence.proxy.async.shared::cta (repeat)       overtaken words 0 of 227328000 (words 0-3: 0 of 28416000), mean round 1176.1 cycles (0 clipped), no error
+rc=0
+SANITY OK
+Sun Dec  6 10:07:49 PM EST 2026
+6, 32839 MiB, 9 %

@@ -1,0 +1,76 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+#define EXPECT mbarrier.expect_tx.relaxed.cta.shared::cta.b64
+#define COMPLETE mbarrier.complete_tx.relaxed.cta.shared::cta.b64
+#define PEEK mbarrier.test_wait.parity.acquire.cta.shared::cta.b64
+#define WAIT mbarrier.try_wait.parity.acquire.cta.shared::cta.b64
+
+.visible .entry probe(.param .u64 out, .param .u64 payload)
+.reqntid 64
+{
+    .reg .pred owner, observer, before0, before1, try1, ready, after1, retry;
+    .reg .b32 tid, block, word, mask, answer0, answer1, answered, post, bytes, rest, start, now;
+    .reg .b64 result;
+    .shared .align 8 .b64 barrier_word;
+
+    mov.u32 tid, %tid.x;
+    mov.u32 block, %ctaid.x;
+    mov.u32 word, barrier_word;
+    setp.eq.u32 owner, tid, 0;
+    setp.eq.u32 observer, tid, 32;
+    @owner mbarrier.init.shared::cta.b64 [word], 1;
+#if MODE == 1
+    @owner EXPECT [word], 16;
+#elif MODE == 2
+    @owner mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [word], 16;
+#elif MODE == 3
+    @owner COMPLETE [word], 16;
+#endif
+    bar.sync 0;
+    @!observer bra leave;
+
+    PEEK before0, [word], 0;
+    PEEK before1, [word], 1;
+    WAIT try1, [word], 1, 0;
+    selp.u32 answer0, 1, 0, before0;
+    selp.u32 answer1, 1, 0, before1;
+    selp.u32 answered, 1, 0, try1;
+    add.u32 mask, answer0, answer1;
+    add.u32 mask, mask, answered;
+    add.u32 bytes, mask, 1;
+#if MODE == 0
+    EXPECT [word], bytes;
+    COMPLETE [word], bytes;
+#elif MODE == 1 || MODE == 2
+    sub.u32 rest, 16, bytes;
+    COMPLETE [word], bytes;
+    COMPLETE [word], rest;
+#elif MODE == 3
+    sub.u32 rest, 16, bytes;
+    EXPECT [word], bytes;
+    EXPECT [word], rest;
+#endif
+#if MODE != 2
+    mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [word];
+#endif
+    mov.u32 start, %clock;
+settle:
+    WAIT ready, [word], 0, 0;
+    @ready bra final_sample;
+    mov.u32 now, %clock;
+    sub.u32 now, now, start;
+    setp.lt.u32 retry, now, 131072;
+    @retry bra settle;
+final_sample:
+    PEEK after1, [word], 1;
+    selp.u32 post, 1, 0, ready;
+    @after1 add.u32 post, post, 2;
+    ld.param.u64 result, [out];
+    cvta.to.global.u64 result, result;
+    mad.wide.u32 result, block, 16, result;
+    st.global.v4.u32 [result], {answer0, answer1, answered, post};
+leave:
+    ret;
+}

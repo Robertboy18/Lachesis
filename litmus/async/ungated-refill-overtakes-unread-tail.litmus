@@ -1,0 +1,53 @@
+name Ungated refill of a shared buffer's tail overtakes an earlier full-buffer bulk copy whose completion nobody observed before the refill
+records T344 (ungated arm); hardware/index/async.md:17
+status HW+ · B (ungated arm: tail was old in every checked word; gated arm: 0 old)
+note Three warps of one CTA: warp 0 issues a 32-byte bulk copy of oldData (1s) into buf on mbarrier f; warp 1, without waiting on f (the ungated arm), bulk-stores 16 bytes from buf[0..15] to sink, waits read 0 and arrives .release.cta on e; warp 2 acquires e, issues a 16-byte bulk refill of newData (2s) into buf+16 on c, waits on c and then on f, and loads buf+16. Simplifications: 32 bytes stand for 64 KiB, one lane per warp (no .aligned or warp-wide instruction), and warp 0's 50 us spin is omitted. Outcome: warp 2 loads the first copy's 1 from buf+16 (the first copy landed over the refill).
+expect allowed
+block 96
+decl .global .align 16 .u32 oldData[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+decl .global .align 16 .u32 newData[4] = {2, 2, 2, 2};
+decl .global .align 16 .u32 sink[4];
+local .shared .align 16 .b8 buf[32];
+local .shared .align 8 .b64 f;
+local .shared .align 8 .b64 e;
+local .shared .align 8 .b64 c;
+thread 0 0
+  st.shared.u32 [buf+0], 0;
+  st.shared.u32 [buf+4], 0;
+  st.shared.u32 [buf+8], 0;
+  st.shared.u32 [buf+12], 0;
+  st.shared.u32 [buf+16], 0;
+  st.shared.u32 [buf+20], 0;
+  st.shared.u32 [buf+24], 0;
+  st.shared.u32 [buf+28], 0;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [f], 1;
+  mbarrier.init.shared::cta.b64 [e], 1;
+  mbarrier.init.shared::cta.b64 [c], 1;
+  barrier.sync 0, 96;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [f], 32;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [buf], [oldData], 32, [f];
+thread 0 32
+  barrier.sync 0, 96;
+  cp.async.bulk.global.shared::cta.bulk_group [sink], [buf], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [e];
+thread 0 64
+  barrier.sync 0, 96;
+  LE:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [e], 0;
+  @!%p1 bra LE;
+  fence.acquire.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [c], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [buf+16], [newData], 16, [c];
+  LC:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [c], 0;
+  @!%p2 bra LC;
+  fence.acquire.cta;
+  LF:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p3, [f], 0;
+  @!%p3 bra LF;
+  fence.acquire.cta;
+  ld.shared.u32 %r1, [buf+16];
+reads 2 1

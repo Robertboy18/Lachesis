@@ -1,0 +1,85 @@
+name mma.sync .f32.bf16 anchors its truncation window at -126 for a nonzero subnormal C: 16 * (2^-76)^2 gives 0x00000002 at C = 0 and 0x00000001 at C = 0x00000001
+records T212 (<hw-outputs>/b300-2026-11-03/T212/test.cu:12-38; out.txt:5-8 "C=0x00000000 D=0x00000002", "C=0x00000001 D=0x00000001", "C=0x00000002 D=0x00000002", "C=0x00400000 D=0x00400000"); hardware/index/numerics-mma.md:6; PTX S:34112-34277
+status HW+ · B A H (ptxas 13.3 on B300, CUDA 12.6 on H200 and A100; identical on all three architectures)
+note Every A and B element is bf16 0x1980 (2^-76), so each product is 2^-152 and their 16-term sum is 2^-148 (0x00000002). With C = 0, emax is bounded below by the floor (-133 on B300/H200, -132 on A100), keeping 2^-152 and returning 0x00000002; with C = 0x00000001 (2^-149, nonzero subnormal f32), C's raw exponent is -126, so unit = 2^(-126 - F) >= 2^-151 truncates every 2^-152 product to 0 and returns C = 0x00000001 unchanged.
+note Simplification: the record launched four separate C cases from host arrays; here one warp runs C = 0 and C = 0x00000001 in sequence.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+arch 103
+block 32
+decl .global .u32 out[2];
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.eq.u32 %p0, %r30, 0;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 0x19801980;
+  mov.u32 %r7, 0x00000001;
+  mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%r11, %r12, %r13, %r14}, {%r1, %r1, %r1, %r1}, {%r1, %r1}, {%r0, %r0, %r0, %r0};
+  @%p0 st.global.u32 [out], %r11;
+  mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%r15, %r16, %r17, %r18}, {%r1, %r1, %r1, %r1}, {%r1, %r1}, {%r7, %r0, %r0, %r0};
+  @%p0 st.global.u32 [out+4], %r15;
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+thread 0 8
+  bra W;
+thread 0 9
+  bra W;
+thread 0 10
+  bra W;
+thread 0 11
+  bra W;
+thread 0 12
+  bra W;
+thread 0 13
+  bra W;
+thread 0 14
+  bra W;
+thread 0 15
+  bra W;
+thread 0 16
+  bra W;
+thread 0 17
+  bra W;
+thread 0 18
+  bra W;
+thread 0 19
+  bra W;
+thread 0 20
+  bra W;
+thread 0 21
+  bra W;
+thread 0 22
+  bra W;
+thread 0 23
+  bra W;
+thread 0 24
+  bra W;
+thread 0 25
+  bra W;
+thread 0 26
+  bra W;
+thread 0 27
+  bra W;
+thread 0 28
+  bra W;
+thread 0 29
+  bra W;
+thread 0 30
+  bra W;
+thread 0 31
+  bra W;
+final out = 0x00000002
+final out+4 = 0x00000001

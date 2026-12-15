@@ -1,0 +1,21 @@
+.version 8.8
+.target sm_100a
+.address_size 64
+.global .u64 x;
+.visible .entry use_f32x2(.param .b64 a, .param .b64 b, .param .b64 c)
+.reqntid 32, 1, 1
+{
+  .reg .b64 r<6>;
+  .reg .b32 s<5>;
+  ld.param.b64 r1, [a];
+  ld.param.b64 r2, [b];
+  ld.param.b64 r3, [c];
+  mul.f32x2 r4, r1, r2;
+  sub.f32x2 r5, r4, r3;
+  mov.b64 {s1, s2}, r5;
+  or.b32 s3, s1, s2;
+  bfe.u32 s3, s3, 31, 1;
+  mad.lo.u32 s4, s3, 32, 32;
+  bar.sync 0, s4;
+  ret;
+}

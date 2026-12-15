@@ -1,0 +1,52 @@
+Thu Dec 10 12:20:35 PM EST 2026
+device=NVIDIA B300 SXM6 AC sm=10.3 sms=148 blocks=296 trials=1024 launches=256 driver=13050 runtime=13010
+row q_dg_fs_q8           overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 30 secs 0.97
+row cal_pre_dg_fs_q8     overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 30 secs 0.96
+row cal_mid_dg_fs_q8     overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 31 secs 0.93
+row part_dg_fs_q8        overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 30 secs 0.97
+row part_cal_dg_fs_q8    overtaken 71768299 old 5826325 other 0 trials 77594624 ctas_with_overtaken 75776 regs 30 secs 0.77
+row cal_spin_dg_fs_q8    overtaken 77594624 old 0 other 0 trials 77594624 ctas_with_overtaken 75776 regs 30 secs 0.92
+row q_dg_fs_q0           overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 20 secs 0.77
+row cal_pre_dg_fs_q0     overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 20 secs 0.78
+row cal_mid_dg_fs_q0     overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 20 secs 0.78
+row part_dg_fs_q0        overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 19 secs 0.75
+row part_cal_dg_fs_q0    overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 19 secs 0.81
+row cal_spin_dg_fs_q0    overtaken 77594624 old 0 other 0 trials 77594624 ctas_with_overtaken 75776 regs 22 secs 0.87
+row q_dg_fg_q8           overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 26 secs 0.88
+row cal_pre_dg_fg_q8     overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 26 secs 0.87
+row cal_mid_dg_fg_q8     overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 27 secs 0.89
+row part_dg_fg_q8        overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 31 secs 0.97
+row part_cal_dg_fg_q8    overtaken 71204328 old 6390296 other 0 trials 77594624 ctas_with_overtaken 75776 regs 31 secs 0.73
+row cal_spin_dg_fg_q8    overtaken 77591732 old 2892 other 0 trials 77594624 ctas_with_overtaken 75776 regs 26 secs 0.95
+row q_dg_fs_q32          overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 53 secs 1.11
+row cal_pre_dg_fs_q32    overtaken 36477 old 77558147 other 0 trials 77594624 ctas_with_overtaken 25768 regs 53 secs 1.73
+row cal_mid_dg_fs_q32    overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 54 secs 1.74
+row part_dg_fs_q32       overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 53 secs 1.74
+row part_cal_dg_fs_q32   overtaken 77594624 old 0 other 0 trials 77594624 ctas_with_overtaken 75776 regs 53 secs 0.88
+row cal_spin_dg_fs_q32   overtaken 77594624 old 0 other 0 trials 77594624 ctas_with_overtaken 75776 regs 53 secs 1.07
+row q_dg_fs_q64          overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 85 secs 1.87
+row cal_pre_dg_fs_q64    overtaken 77590666 old 3958 other 0 trials 77594624 ctas_with_overtaken 75776 regs 85 secs 1.76
+row cal_mid_dg_fs_q64    overtaken 610347 old 76984277 other 0 trials 77594624 ctas_with_overtaken 70718 regs 86 secs 1.90
+row part_dg_fs_q64       overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 85 secs 1.99
+row part_cal_dg_fs_q64   overtaken 77594624 old 0 other 0 trials 77594624 ctas_with_overtaken 75776 regs 85 secs 1.77
+row cal_spin_dg_fs_q64   overtaken 77594624 old 0 other 0 trials 77594624 ctas_with_overtaken 75776 regs 85 secs 1.88
+row q_ds_fg_q32          overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 51 secs 1.06
+row cal_pre_ds_fg_q32    overtaken 4268066 old 73326558 other 0 trials 77594624 ctas_with_overtaken 16451 regs 49 secs 1.07
+row cal_mid_ds_fg_q32    overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 50 secs 1.07
+row part_ds_fg_q32       overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 51 secs 1.11
+row part_cal_ds_fg_q32   overtaken 77594624 old 0 other 0 trials 77594624 ctas_with_overtaken 75776 regs 49 secs 1.07
+row cal_spin_ds_fg_q32   overtaken 77562979 old 31645 other 0 trials 77594624 ctas_with_overtaken 75776 regs 49 secs 1.71
+row q_ds_fs_q32          overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 48 secs 1.08
+row cal_pre_ds_fs_q32    overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 46 secs 1.06
+row cal_mid_ds_fs_q32    overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 47 secs 0.85
+row part_ds_fs_q32       overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 48 secs 0.99
+row part_cal_ds_fs_q32   overtaken 77594624 old 0 other 0 trials 77594624 ctas_with_overtaken 75776 regs 46 secs 1.05
+row cal_spin_ds_fs_q32   overtaken 77594309 old 315 other 0 trials 77594624 ctas_with_overtaken 75776 regs 46 secs 1.71
+row q_ds_fs_q64          overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 80 secs 1.98
+row cal_pre_ds_fs_q64    overtaken 77591636 old 2988 other 0 trials 77594624 ctas_with_overtaken 75776 regs 78 secs 1.94
+row cal_mid_ds_fs_q64    overtaken 68 old 77594556 other 0 trials 77594624 ctas_with_overtaken 68 regs 79 secs 1.99
+row part_ds_fs_q64       overtaken 0 old 77594624 other 0 trials 77594624 ctas_with_overtaken 0 regs 80 secs 1.92
+row part_cal_ds_fs_q64   overtaken 77594624 old 0 other 0 trials 77594624 ctas_with_overtaken 75776 regs 78 secs 1.98
+row cal_spin_ds_fs_q64   overtaken 77594622 old 2 other 0 trials 77594624 ctas_with_overtaken 75776 regs 78 secs 2.10
+exit 0
+Thu Dec 10 12:21:38 PM EST 2026

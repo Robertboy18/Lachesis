@@ -1,0 +1,22 @@
+name A relaxed query, then tcgen05.fence::before_thread_sync and ::after_thread_sync, then the thread's empty tcgen05.commit: the query answers true for the phase only that commit completes
+records T352 T313; hardware/index/tcgen05.md:6 (ledger tc1: "a commit, T352, T379, PTX's order there undecided"); PTX S:41256-41257, S:41264-41265
+status ptxas, HW+ · B (both floods; PTX's intent open)
+note T313's harness, T352's arm 2: an empty tcgen05.commit is the only arrival completing phase 0 of a count-one barrier; the relaxed query comes before it in program order. Floods and repetition dropped.
+note Outcome: the query's answer, stored to out, is true (1).
+note Lifetime: the issuing thread waits on every barrier its commits (or copies) arrive on before it exits, so no asynchronous arrive into the CTA's shared memory is pending at the CTA's exit (PTX S:1666-1669 for shared memory's lifetime; the coordinator's rule for pending arrives).
+expect allowed
+block 32
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  selp.u32 %r5, 1, 0, %p1;
+  st.global.u32 [out], %r5;
+  LX:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p7, [bar], 0;
+  @!%p7 bra LX;
+final out = 1

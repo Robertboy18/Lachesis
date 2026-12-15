@@ -1,0 +1,36 @@
+name A sender's second relaxed remote arrive on another barrier of the same destination CTA kept the owner's query behind the second barrier from missing the first arrive
+records T953 (Q6); hardware/index/mbarrier-relays.md:9
+status HW0 cal., delay? · B (H uncal.: 0 misses of 270,336 trials in all 15 runs on B where T5005's three-SM relaxed relay missed 6-21 times)
+note Two-CTA cluster (ranks 0 and 1 standing for ranks 0 and 3): rank 0 sends mbarrier.arrive.relaxed.cluster to rank 1's bb, then sends a second mbarrier.arrive.relaxed.cluster to rank 1's br (same destination CTA); rank 1 waits in a relaxed try_wait loop on br and then runs mbarrier.test_wait.parity.relaxed.cta on bb (1 true, 2 false). Simplifications: one thread on rank 1 stands for waiter warp + bar.sync + querying warp. Outcome: out = 2 (the query misses the first arrive to the same destination CTA).
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 8 .b64 bb;
+local .shared .align 8 .b64 br;
+thread 0 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bb;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  mov.u32 %r3, br;
+  mapa.shared::cluster.u32 %r4, %r3, 1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r4];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bb], 1;
+  mbarrier.init.shared::cta.b64 [br], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LR:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [br], 0;
+  @!%p1 bra LR;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [bb], 0;
+  selp.u32 %r4, 1, 2, %p2;
+  st.global.u32 [out], %r4;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 2

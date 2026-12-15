@@ -1,0 +1,35 @@
+name own-cta-through-cluster-mapa-own-rank
+records PTX S:22389-22393
+status PTX
+note Under .cta_group::1, CTA rank 1's .shared::cluster tensor load into its own tile [tile] with its own mbarrier mapped via mapa ..., 1 shares one CTA window (Env.ctaWin) and completes cleanly.
+expect allowed
+program clean
+grid 2
+cluster 2
+decl .param .align 64 .b8 gmap[128];
+decl .global .align 128 .u32 src[4] = {7, 7, 7, 7};
+tensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none
+local .shared .align 8 .b64 bar;
+local .shared .align 128 .u32 tile[4];
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u64 %rd4, gmap;
+  cvta.param.u64 %rd5, %rd4;
+  mov.u32 %r3, tile;
+  mov.u32 %r6, bar;
+  mapa.shared::cluster.u32 %r7, %r6, 1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [%r3], [%rd5, {0}], [%r7];
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;

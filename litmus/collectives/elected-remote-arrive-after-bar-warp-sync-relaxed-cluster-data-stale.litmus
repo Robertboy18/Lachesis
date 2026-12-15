@@ -1,0 +1,41 @@
+name Two-CTA cluster: rank 0's lane 1 stores into rank 1's data (st.relaxed.cluster), bar.warp.sync 0x3 with lane 0, elect.sync; the elected lane 0 arrives remotely (relaxed) on rank 1's count-one mbarrier; rank 1's acquire.cluster wait, then its load of data, is stale
+records T1132; hardware/index/collectives-relays.md:10; DSS3497 br2
+status HW+ · B H (Q2): up to 143,912 stale. PTX: a relaxed arrive releases nothing
+note The record's rank 0 warp is 32 lanes with decoy stores first; here lanes 0 and 1 (block 2; rank 1's lane 1 is unlisted, so not launched). Rank 1 initializes the barrier and data (0) and publishes them by fence.mbarrier_init.release.cluster and a default barrier.cluster round. The wait is shaped exiting at its first true answer. Lanes 0 and 1 meet at one bar.warp.sync and elect.sync site (the record's one source line); a closing release/acquire cluster round after rank 0's arrive and rank 1's load keeps rank 1 alive until rank 0's remote store and arrive are performed (S:1666-1669, S:26921-26924).
+expect allowed
+grid 2
+block 2
+cluster 2
+local .shared .b64 bar;
+local .shared .u32 data;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  bra S;
+thread 0 1
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r4, data;
+  mapa.shared::cluster.u32 %r5, %r4, 1;
+  st.relaxed.cluster.shared::cluster.u32 [%r5], 1;
+  S:
+  bar.warp.sync 0x3;
+  elect.sync %r9|%p2, 0x3;
+  mov.u32 %r6, bar;
+  mapa.shared::cluster.u32 %r7, %r6, 1;
+  @%p2 mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r7];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  st.shared.u32 [data], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.relaxed.cluster.shared::cta.u32 %r1, [data];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 2 0

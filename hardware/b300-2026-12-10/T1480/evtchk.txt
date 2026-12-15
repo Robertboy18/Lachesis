@@ -1,0 +1,5 @@
+PASS	litmus/memory/mp-narrow-store-wide-load-release-acquire-gpu.litmus	unseen	no fault found, outcome forbidden (stall search not run)	execs 2	programs 1	4 ms
+PASS	litmus/memory/mp-narrow-store-wide-load-relaxed-gpu.litmus	allowed,program bad	bad [race], outcome admitted, search stopped at the witness	execs 1	programs 1	2 ms
+PASS	litmus/memory/mp-wide-store-narrow-load-release-acquire-gpu.litmus	unseen	no fault found, outcome forbidden (stall search not run)	execs 2	programs 1	3 ms
+PASS	litmus/memory/mp-wide-store-narrow-load-relaxed-gpu.litmus	allowed,program bad	bad [race], outcome admitted, search stopped at the witness	execs 1	programs 1	3 ms
+PASS	litmus/memory/read-overlap-distinct-starts.litmus	unseen	no fault found, outcome forbidden (stall search not run)	execs 1	programs 1	1 ms

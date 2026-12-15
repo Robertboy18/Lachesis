@@ -1,0 +1,215 @@
+{
+  "kernel": "kernels/in-scope/fa4-clc-causal.ptx",
+  "b_from": "stored text with the six E-reacquire patches reversed",
+  "sites": [
+    {
+      "label": "RQ_528",
+      "line": 528,
+      "full": "[%r25+32]",
+      "parity": "%r4824",
+      "empty_wait_line": 518,
+      "empty": "[%r739]",
+      "hoisted_to_line": 514,
+      "warp_wide_line": 524
+    },
+    {
+      "label": "RQ_565",
+      "line": 565,
+      "full": "[%r3]",
+      "parity": "%r4821",
+      "empty_wait_line": 555,
+      "empty": "[%r761]",
+      "hoisted_to_line": 551,
+      "warp_wide_line": 561
+    },
+    {
+      "label": "RQ_603",
+      "line": 603,
+      "full": "[%r19]",
+      "parity": "%r4821",
+      "empty_wait_line": 593,
+      "empty": "[%r768]",
+      "hoisted_to_line": 589,
+      "warp_wide_line": 599
+    },
+    {
+      "label": "RQ_640",
+      "line": 640,
+      "full": "[%r31+32]",
+      "parity": "%r778",
+      "empty_wait_line": 630,
+      "empty": "[%r777]",
+      "hoisted_to_line": 626,
+      "warp_wide_line": 636
+    },
+    {
+      "label": "RQ_689",
+      "line": 689,
+      "full": "[%r35+32]",
+      "parity": "%r4824",
+      "empty_wait_line": 679,
+      "empty": "[%r789]",
+      "hoisted_to_line": 675,
+      "warp_wide_line": 685
+    },
+    {
+      "label": "RQ_734",
+      "line": 734,
+      "full": "[%r40+32]",
+      "parity": "%r800",
+      "empty_wait_line": 724,
+      "empty": "[%r799]",
+      "hoisted_to_line": 720,
+      "warp_wide_line": 730
+    }
+  ],
+  "sha256": {
+    "B": "401f2ed5b5b3863dfb85c4e15814aed7cc34fe740be984f5470df89f3462ca0e",
+    "E": "3d8b56ccc5a14a1dfb7a748b85b310c136ed2815b54025659ee5c602825b91cf",
+    "H": "a3b54df643d6364fb4fba92dc5195a47c610d04ff5e6bd842bdb00f3dab76d60",
+    "W": "1c94a457ab47fc513fcc1d8ad3e5a90d0dd6ba55cce017edecbdc5bbd77a613f",
+    "T": "ea41139b162d37fbf64e074f329648d09b039104165dc3fc17e07b84d14a41f1",
+    "X": "d5c695340cf958c1bdffdc9ceb878559df7226ab0af09049282f37f0d6ec83c2",
+    "XF": "3d652568df3b0cf4a403a4293a204fd1f32dd2a81c3e60ef64a5c8394b89a538"
+  },
+  "sha256_at_hwprice4_base": {
+    "E": "3d8b56ccc5a14a1dfb7a748b85b310c136ed2815b54025659ee5c602825b91cf",
+    "B": "401f2ed5b5b3863dfb85c4e15814aed7cc34fe740be984f5470df89f3462ca0e"
+  },
+  "same_texts_as_hwprice4_base": true,
+  "input_sha256": {
+    "kernels/in-scope/fa4-clc-causal.ptx": "3d8b56ccc5a14a1dfb7a748b85b310c136ed2815b54025659ee5c602825b91cf",
+    "kernels/in-scope/index.json": "edca9a80ec96ea6a265f391ccdee7ed10f550927b98188c04fe86c191370831d"
+  },
+  "shapes": {
+    "release": {
+      "batch": 1,
+      "heads": 1,
+      "seqlen_q": 512,
+      "seqlen_k": 768,
+      "launches_per_batch": 128,
+      "scheduler": {
+        "num_block": 2,
+        "num_head": 1,
+        "l2_minor": 1,
+        "num_hb_quotient": 1,
+        "num_head_divmod": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "l2_minor_divmod": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "l2_major_divmod": [
+          2,
+          1,
+          1,
+          0
+        ],
+        "l2_minor_residual_divmod": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "lpt_global": true
+      },
+      "grid": [
+        2,
+        1,
+        1
+      ]
+    },
+    "lpt": {
+      "batch": 1,
+      "heads": 8,
+      "seqlen_q": 8192,
+      "seqlen_k": 8192,
+      "launches_per_batch": 16,
+      "scheduler": {
+        "num_block": 32,
+        "num_head": 8,
+        "l2_minor": 8,
+        "num_hb_quotient": 1,
+        "num_head_divmod": [
+          8,
+          1,
+          1,
+          2
+        ],
+        "l2_minor_divmod": [
+          8,
+          1,
+          1,
+          2
+        ],
+        "l2_major_divmod": [
+          256,
+          1,
+          1,
+          7
+        ],
+        "l2_minor_residual_divmod": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "lpt_global": true
+      },
+      "grid": [
+        32,
+        8,
+        1
+      ]
+    },
+    "large": {
+      "batch": 4,
+      "heads": 32,
+      "seqlen_q": 8192,
+      "seqlen_k": 8192,
+      "launches_per_batch": 4,
+      "scheduler": {
+        "num_block": 32,
+        "num_head": 32,
+        "l2_minor": 8,
+        "num_hb_quotient": 16,
+        "num_head_divmod": [
+          32,
+          1,
+          1,
+          4
+        ],
+        "l2_minor_divmod": [
+          8,
+          1,
+          1,
+          2
+        ],
+        "l2_major_divmod": [
+          256,
+          1,
+          1,
+          7
+        ],
+        "l2_minor_residual_divmod": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "lpt_global": false
+      },
+      "grid": [
+        32,
+        32,
+        4
+      ]
+    }
+  }
+}

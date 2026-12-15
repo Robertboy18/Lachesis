@@ -1,0 +1,48 @@
+name An .acquire.cluster wait on phase 1 of a count-one mbarrier, completed by a relaxed arrive after phase 0's .release.cluster remote arrive, refreshes an L1-primed global read (T083 mode 1)
+records T083; hardware/index/release-acquire.md:10
+status HW0 cal. (CO/L1-invalidation not separated from phase cumulativity) · B: 0 stale of 3,200,000 trials in mode 1 (mode 0 all-relaxed negative control: 3,200,000 stale of 3,200,000)
+note Placement kept: two-CTA cluster, rank 1 producer P (thread 1 0) and rank 0 relay B (thread 0 0) + consumer C (thread 0 32). C primes global x (0) into L1 with ld.global.ca before the initial cluster barrier; P writes x = 1 with st.global and arrives .release.cluster on rank 0's full (phase 0); C waits .relaxed.cluster on full phase 0 and arrives .relaxed.cta on go; B waits .relaxed.cluster on go and arrives .relaxed.cta on full (phase 1); C waits .acquire.cluster on full phase 1 and reloads x with ld.global.ca. No program line: PTX specifies mbarrier release/acquire synchronization within the same phase (S:29956-29961), so without phase cumulativity P's weak st.global and C's weak ld.global.ca are unordered in PTX. Outcome: C's reload is stale (0).
+expect unseen
+grid 2
+cluster 2
+block 64
+decl .global .u32 x;
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 go;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [go], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L0:
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [go], 0;
+  @!%p1 bra L0;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd0, [full];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  ld.global.ca.u32 %r0, [x];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LC0:
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LC0;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd1, [go];
+  L1:
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p2, [full], 1;
+  @!%p2 bra L1;
+  ld.global.ca.u32 %r1, [x];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.global.u32 [x], 1;
+  mov.u32 %r5, full;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0 0
+values 0 1

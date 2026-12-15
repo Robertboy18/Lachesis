@@ -1,0 +1,11 @@
+name An init racing another thread's arrive on the same word (no synchronization between them)
+records T1422, T1423 (race rows); hardware/index/mbarrier-lifetime.md:12
+status HW+ (undefined programs) · B only (driver JIT 13.4)
+note PTX: an mbarrier operation other than init on an uninitialized object is undefined (S:28747–28748), so the program is bad. The record's earlier arrive is on a word a previous init made live; here the arrive simply races the only init.
+expect bad
+block 2
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+thread 0 1
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];

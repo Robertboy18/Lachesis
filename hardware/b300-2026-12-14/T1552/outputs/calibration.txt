@@ -1,0 +1,8 @@
+gauss-q1000-k1000-h2-b2-s1 FA4E_CAL=1.5: o_checked=512000 o_violations=512000 o_undecided=0 lse_checked=4000 lse_violations=4000 lse_undecided=0 
+gauss-q1000-k1000-h2-b2-s1 FA4E_CAL=0.5: o_checked=512000 o_violations=0 o_undecided=0 lse_checked=4000 lse_violations=0 lse_undecided=0 
+gauss-q1000-k1000-h2-b2-s1 FA4E_CAL=1.02: o_checked=512000 o_violations=511999 o_undecided=0 lse_checked=4000 lse_violations=4000 lse_undecided=0 
+gauss-q1000-k1000-h2-b2-s1 FA4E_CAL=0.98: o_checked=512000 o_violations=2 o_undecided=0 lse_checked=4000 lse_violations=0 lse_undecided=0 
+mistral-L4096-q4096-k4096-h4-b4-s0 FA4E_CAL=1.5: o_checked=8388608 o_violations=8388608 o_undecided=0 lse_checked=65536 lse_violations=65536 lse_undecided=0 
+mistral-L4096-q4096-k4096-h4-b4-s0 FA4E_CAL=0.5: o_checked=8388608 o_violations=0 o_undecided=0 lse_checked=65536 lse_violations=0 lse_undecided=0 
+mistral-L4096-q4096-k4096-h4-b4-s0 FA4E_CAL=1.02: o_checked=8388608 o_violations=8220439 o_undecided=0 lse_checked=65536 lse_violations=65536 lse_undecided=0 
+mistral-L4096-q4096-k4096-h4-b4-s0 FA4E_CAL=0.98: o_checked=8388608 o_violations=167496 o_undecided=0 lse_checked=65536 lse_violations=0 lse_undecided=0 

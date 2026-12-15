@@ -1,0 +1,118 @@
+== q_g_u64u32_sl_nfirst_miss (ptxas 13.3, sm_103a)
+    0230 STG.E desc[UR10][R8.64+0x4], R13
+    0250 LDG.E.64 R4, desc[UR10][R4.64]
+    between: 1 instructions
+== q_g_v4v2_ls_nfirst_hit (ptxas 13.3, sm_103a)
+    0240 LDG.E.64 R16, desc[UR10][R2.64+0x8]
+    03a0 STG.E.128 desc[UR10][R2.64], R4
+    between: 21 instructions
+    no read of the loaded registers before the store 
+== q_s_v4v2_sl_wfirst (ptxas 13.3, sm_103a)
+    0bc0 STS.128 [R3+-0x8], R4
+    0be0 LDS.64 R12, [R8+0x8]
+    between: 1 instructions
+== q_gen_s_u64u32_ss_wfirst (ptxas 13.3, sm_103a)
+    0810 ST.E.64 desc[UR10][R4.64], R8
+    0840 ST.E desc[UR10][R6.64+0x4], R13
+    between: 2 instructions
+== cal_alias_g_u64u32_sl_nfirst_hit (ptxas 13.3, sm_103a)
+    0300 STG.E desc[UR10][R10.64+0x4], R17
+    0310 LDG.E.64 R6, desc[UR10][R12.64]
+    between: 0 instructions
+== cal_plant_gen_g_v4v2_ss_nfirst_miss (ptxas 13.3, sm_103a)
+    0370 ST.E.64 desc[UR10][R6.64+0x8], R20
+    03a0 ST.E.128 desc[UR10][R2.64], R16
+    between: 2 instructions
+== cal_plant_s_u64u32_ls_nfirst (ptxas 13.3, sm_103a)
+    0800 LDS R9, [R17+UR7+0x4]
+    0870 STS.64 [R17+UR9], R14
+    between: 6 instructions
+    no read of the loaded registers before the store 
+== q_mp_g_ra_nfirst (ptxas 13.3, sm_103a)
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0280 @P1 LDG.E.64 R14, desc[UR6][R6.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 LDS R13, [R12]
+    03a0 LDG.E.64 R6, desc[UR6][R6.64]
+    0700 STG.E desc[UR6][R6.64+0x4], R11
+    0710 MEMBAR.ALL.CTA
+    0720 STS [R12], R13
+== cal_mp_g_rx_nfirst (ptxas 13.3, sm_103a)
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0280 @P1 LDG.E.64 R14, desc[UR6][R6.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 LDS R13, [R12]
+    0390 LDG.E.64 R6, desc[UR6][R6.64]
+    06f0 STS [R12], R13
+    0700 STG.E desc[UR6][R6.64+0x4], R11
+== cal_mp_s_rx_nfirst (ptxas 13.3, sm_103a)
+    02c0 STS.64 [R9], R14
+    02d0 STS [R12], RZ
+    02f0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0330 @P1 LDS.64 R14, [R9]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    03c0 LDS R13, [R12]
+    0420 LDS.64 R12, [R9]
+    0770 STS [R9+0x4], R14
+    0780 STS [R12], R11
+== q_g_u64u32_sl_nfirst_miss (ptxas 12.9, sm_103a)
+    0240 STG.E desc[UR10][R8.64+0x4], R13
+    0250 LDG.E.64 R6, desc[UR10][R6.64]
+    between: 0 instructions
+== q_g_v4v2_ls_nfirst_hit (ptxas 12.9, sm_103a)
+    0240 LDG.E.64 R6, desc[UR10][R2.64+0x8]
+    03b0 STG.E.128 desc[UR10][R16.64], R8
+    between: 22 instructions
+    no read of the loaded registers before the store 
+== q_s_v4v2_sl_wfirst (ptxas 12.9, sm_103a)
+    0be0 STS.128 [R3+-0x8], R4
+    0bf0 LDS.64 R12, [R2+0x8]
+    between: 0 instructions
+== q_gen_s_u64u32_ss_wfirst (ptxas 12.9, sm_103a)
+    0820 ST.E.64 desc[UR10][R6.64], R10
+    0850 ST.E desc[UR10][R8.64+0x4], R13
+    between: 2 instructions
+== cal_alias_g_u64u32_sl_nfirst_hit (ptxas 12.9, sm_103a)
+    0300 STG.E desc[UR10][R10.64+0x4], R17
+    0310 LDG.E.64 R6, desc[UR10][R12.64]
+    between: 0 instructions
+== cal_plant_gen_g_v4v2_ss_nfirst_miss (ptxas 12.9, sm_103a)
+    0350 ST.E.64 desc[UR10][R8.64+0x8], R2
+    0380 ST.E.128 desc[UR10][R10.64], R12
+    between: 2 instructions
+== cal_plant_s_u64u32_ls_nfirst (ptxas 12.9, sm_103a)
+    07c0 LDS R9, [R17+UR5+0x4]
+    0870 STS.64 [R17+UR6], R12
+    between: 10 instructions
+    no read of the loaded registers before the store 
+== q_mp_g_ra_nfirst (ptxas 12.9, sm_103a)
+    0230 @!P0 STS [R12], RZ
+    0280 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02c0 @P1 LDG.E.64 R10, desc[UR6][R6.64]
+    02d0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0300 LDS R14, [R12]
+    0360 LDG.E.64 R6, desc[UR6][R6.64]
+    06f0 STG.E desc[UR6][R6.64+0x4], R9
+    0700 MEMBAR.ALL.CTA
+    0710 STS [R12], R11
+== cal_mp_g_rx_nfirst (ptxas 12.9, sm_103a)
+    0230 @!P0 STS [R12], RZ
+    0280 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02c0 @P1 LDG.E.64 R10, desc[UR6][R6.64]
+    02d0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0300 LDS R14, [R12]
+    0350 LDG.E.64 R6, desc[UR6][R6.64]
+    06d0 STS [R12], R11
+    06f0 STG.E desc[UR6][R6.64+0x4], R9
+== cal_mp_s_rx_nfirst (ptxas 12.9, sm_103a)
+    02d0 STS.64 [R10], R14
+    02e0 STS [R13], RZ
+    0310 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0350 @P1 LDS.64 R4, [R10]
+    0360 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0390 LDS R14, [R13]
+    0400 LDS.64 R12, [R10]
+    0770 STS [R10+0x4], R5
+    0780 STS [R13], R4

@@ -1,0 +1,153 @@
+Sun Dec  6 10:12:56 PM EST 2026
+TRIEDIT1 edited harness T740/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 29778 MiB, 0 %, 615.71.10
+== T740/test
+SANITY OK
+mbar-chain-async-relay (T083b harness) on NVIDIA B300 SXM6 AC (sm_103), 148 SMs, 74 two-CTA clusters, dynamic smem 120832 B, epochs/launch 20000, 2 launches per row
+flood warps 6 when flooded, late spin 40000 cycles, launch time limit 0.4 s, globaltimer step 32 ns, SM clock 2032 MHz
+
+== route DSM payload in C's shared memory (st.shared::cluster / ld.shared), store flood on ==
+[DSM flood 6 relay SYNC (relaxed .cta arrive)] 0 DIRECT     release.cluster; ACQUIRE phase 2i       (PTX: fresh, both meanings)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151531 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2368/2528/326176  to C's read p50/p90/min 1600/1760/832
+[DSM flood 6 relay TX (expect_tx + bulk complete_tx)] 0 DIRECT     release.cluster; ACQUIRE phase 2i       (PTX: fresh, both meanings)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2368/2528/2912  to C's read p50/p90/min 1760/1920/1024
+[DSM flood 6 relay CPA (cp.async.mbarrier.arrive.noinc)] 0 DIRECT     release.cluster; ACQUIRE phase 2i       (PTX: fresh, both meanings)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2400/2560/2912  to C's read p50/p90/min 1792/1952/1056
+[DSM flood 6 relay TC (tcgen05.commit arrive::one)] 0 DIRECT     release.cluster; ACQUIRE phase 2i       (PTX: fresh, both meanings)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2368/2528/2944  to C's read p50/p90/min 1600/1760/832
+[DSM flood 6 relay SYNC (relaxed .cta arrive)] 1 CHAIN      release.cluster; ACQUIRE phase 2i+1     (the question: cumulative fresh, phase-only free)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2368/2528/2848  to C's read p50/p90/min 1600/1760/832
+[DSM flood 6 relay TX (expect_tx + bulk complete_tx)] 1 CHAIN      release.cluster; ACQUIRE phase 2i+1     (the question: cumulative fresh, phase-only free)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151537 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2368/2528/978112  to C's read p50/p90/min 1728/1888/992
+[DSM flood 6 relay CPA (cp.async.mbarrier.arrive.noinc)] 1 CHAIN      release.cluster; ACQUIRE phase 2i+1     (the question: cumulative fresh, phase-only free)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151524 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2400/2560/319296  to C's read p50/p90/min 1792/1952/1024
+[DSM flood 6 relay TC (tcgen05.commit arrive::one)] 1 CHAIN      release.cluster; ACQUIRE phase 2i+1     (the question: cumulative fresh, phase-only free)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151527 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2368/2528/981280  to C's read p50/p90/min 1600/1760/928
+[DSM flood 6 relay SYNC (relaxed .cta arrive)] 2 CHAIN_RLX  release.cluster; relaxed waits only     (no acquire: stale allowed)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2368/2528/2944  to C's read p50/p90/min 1600/1760/928
+[DSM flood 6 relay TX (expect_tx + bulk complete_tx)] 2 CHAIN_RLX  release.cluster; relaxed waits only     (no acquire: stale allowed)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151549 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2368/2528/2880  to C's read p50/p90/min 1728/1888/1056
+[DSM flood 6 relay CPA (cp.async.mbarrier.arrive.noinc)] 2 CHAIN_RLX  release.cluster; relaxed waits only     (no acquire: stale allowed)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2400/2560/2912  to C's read p50/p90/min 1632/1824/896
+[DSM flood 6 relay TC (tcgen05.commit arrive::one)] 2 CHAIN_RLX  release.cluster; relaxed waits only     (no acquire: stale allowed)
+      epochs 2960000  words 23680000  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 2368/2528/2912  to C's read p50/p90/min 1600/1760/960
+[DSM flood 6 relay SYNC (relaxed .cta arrive)] 4 BARE       bare arrive (no release); ACQUIRE 2i+1  (chain minus release: window control)
+      epochs 2960000  words 23680000  stale words 22786727  epochs with stale 2958072 (99.9349%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 151523), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 1312/1440/1760  to C's read p50/p90/min 320/416/224
+[DSM flood 6 relay TX (expect_tx + bulk complete_tx)] 4 BARE       bare arrive (no release); ACQUIRE 2i+1  (chain minus release: window control)
+      epochs 2960000  words 23680000  stale words 17195715  epochs with stale 2922022 (98.7170%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 150109), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 1312/1440/1760  to C's read p50/p90/min 480/544/288
+[DSM flood 6 relay CPA (cp.async.mbarrier.arrive.noinc)] 4 BARE       bare arrive (no release); ACQUIRE 2i+1  (chain minus release: window control)
+      epochs 2960000  words 23680000  stale words 16955778  epochs with stale 2915588 (98.4996%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 149416), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 1344/1504/1824  to C's read p50/p90/min 480/544/288
+[DSM flood 6 relay TC (tcgen05.commit arrive::one)] 4 BARE       bare arrive (no release); ACQUIRE 2i+1  (chain minus release: window control)
+      epochs 2960000  words 23680000  stale words 22862793  epochs with stale 2958263 (99.9413%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 151498), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 1312/1440/1824  to C's read p50/p90/min 320/416/224
+[DSM flood 6 relay SYNC (relaxed .cta arrive)] 6 LATE       arrive first, stores after a spin       (detector: stale expected)
+      epochs 2727565  words 21820520  stale words 21820389  epochs with stale 2727551 (99.9995%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151550 (stale among them 151550), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 22080/22272/801152  to C's read p50/p90/min 1344/1472/800
+[DSM flood 6 relay TX (expect_tx + bulk complete_tx)] 6 LATE       arrive first, stores after a spin       (detector: stale expected)
+      epochs 2660561  words 21284488  stale words 21284055  epochs with stale 2660510 (99.9981%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151551 (stale among them 151550), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 22112/22304/1024544  to C's read p50/p90/min 1472/1600/896
+[DSM flood 6 relay CPA (cp.async.mbarrier.arrive.noinc)] 6 LATE       arrive first, stores after a spin       (detector: stale expected)
+      epochs 2719604  words 21756832  stale words 21756634  epochs with stale 2719580 (99.9991%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 151552), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 22144/22336/22688  to C's read p50/p90/min 1472/1600/928
+[DSM flood 6 relay TC (tcgen05.commit arrive::one)] 6 LATE       arrive first, stores after a spin       (detector: stale expected)
+      epochs 2641233  words 21129864  stale words 21129624  epochs with stale 2641205 (99.9989%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 151549), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 22080/22272/722048  to C's read p50/p90/min 1344/1472/736
+
+== route GLB global payload read with ld.cg (bypasses L1), store flood on ==
+[GLB flood 6 relay SYNC (relaxed .cta arrive)] 0 DIRECT     release.cluster; ACQUIRE phase 2i       (PTX: fresh, both meanings)
+      epochs 1876761  words 15014088  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151261 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 34144/41184/1262624  to C's read p50/p90/min 18368/22528/1440
+[GLB flood 6 relay TX (expect_tx + bulk complete_tx)] 0 DIRECT     release.cluster; ACQUIRE phase 2i       (PTX: fresh, both meanings)
+      epochs 1958262  words 15666096  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151529 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 34880/42176/60640  to C's read p50/p90/min 19040/23424/7200
+[GLB flood 6 relay CPA (cp.async.mbarrier.arrive.noinc)] 0 DIRECT     release.cluster; ACQUIRE phase 2i       (PTX: fresh, both meanings)
+      epochs 1887323  words 15098584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151274 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 35424/42656/1115456  to C's read p50/p90/min 19296/23648/2048
+[GLB flood 6 relay TC (tcgen05.commit arrive::one)] 0 DIRECT     release.cluster; ACQUIRE phase 2i       (PTX: fresh, both meanings)
+      epochs 1942090  words 15536720  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151211 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 34304/41792/1714272  to C's read p50/p90/min 18432/22816/1184
+[GLB flood 6 relay SYNC (relaxed .cta arrive)] 1 CHAIN      release.cluster; ACQUIRE phase 2i+1     (the question: cumulative fresh, phase-only free)
+      epochs 1935842  words 15486736  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151348 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 34656/41600/1067072  to C's read p50/p90/min 18624/22816/1600
+[GLB flood 6 relay TX (expect_tx + bulk complete_tx)] 1 CHAIN      release.cluster; ACQUIRE phase 2i+1     (the question: cumulative fresh, phase-only free)
+      epochs 1976008  words 15808064  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151529 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 34688/41760/62272  to C's read p50/p90/min 18912/23200/8192
+[GLB flood 6 relay CPA (cp.async.mbarrier.arrive.noinc)] 1 CHAIN      release.cluster; ACQUIRE phase 2i+1     (the question: cumulative fresh, phase-only free)
+      epochs 1846752  words 14774016  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151447 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 35712/42912/1692896  to C's read p50/p90/min 19456/23808/2080
+[GLB flood 6 relay TC (tcgen05.commit arrive::one)] 1 CHAIN      release.cluster; ACQUIRE phase 2i+1     (the question: cumulative fresh, phase-only free)
+      epochs 1920604  words 15364832  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151281 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 34208/41312/1161408  to C's read p50/p90/min 18400/22560/1312
+[GLB flood 6 relay SYNC (relaxed .cta arrive)] 2 CHAIN_RLX  release.cluster; relaxed waits only     (no acquire: stale allowed)
+      epochs 1982959  words 15863672  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151535 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 34464/41632/61280  to C's read p50/p90/min 18528/22784/7008
+[GLB flood 6 relay TX (expect_tx + bulk complete_tx)] 2 CHAIN_RLX  release.cluster; relaxed waits only     (no acquire: stale allowed)
+      epochs 1933244  words 15465952  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151299 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 34432/41536/976448  to C's read p50/p90/min 18848/23136/1728
+[GLB flood 6 relay CPA (cp.async.mbarrier.arrive.noinc)] 2 CHAIN_RLX  release.cluster; relaxed waits only     (no acquire: stale allowed)
+      epochs 1965300  words 15722400  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151515 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 35712/42848/63200  to C's read p50/p90/min 19168/23456/8000
+[GLB flood 6 relay TC (tcgen05.commit arrive::one)] 2 CHAIN_RLX  release.cluster; relaxed waits only     (no acquire: stale allowed)
+      epochs 1901175  words 15209400  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151462 (stale among them 0), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 34304/41440/1120864  to C's read p50/p90/min 18432/22624/1664
+[GLB flood 6 relay SYNC (relaxed .cta arrive)] 4 BARE       bare arrive (no release); ACQUIRE 2i+1  (chain minus release: window control)
+      epochs 2960000  words 23680000  stale words 23579600  epochs with stale 2950560 (99.6811%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151535 (stale among them 146297), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 19968/25056/1089344  to C's read p50/p90/min 1056/2048/224
+[GLB flood 6 relay TX (expect_tx + bulk complete_tx)] 4 BARE       bare arrive (no release); ACQUIRE 2i+1  (chain minus release: window control)
+      epochs 2960000  words 23680000  stale words 22970774  epochs with stale 2909745 (98.3022%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151547 (stale among them 143977), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 21056/26432/45888  to C's read p50/p90/min 1280/2656/288
+[GLB flood 6 relay CPA (cp.async.mbarrier.arrive.noinc)] 4 BARE       bare arrive (no release); ACQUIRE 2i+1  (chain minus release: window control)
+      epochs 2960000  words 23680000  stale words 22852288  epochs with stale 2897772 (97.8977%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151545 (stale among them 142982), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 21760/27712/53056  to C's read p50/p90/min 1312/2720/320
+[GLB flood 6 relay TC (tcgen05.commit arrive::one)] 4 BARE       bare arrive (no release); ACQUIRE 2i+1  (chain minus release: window control)
+      epochs 2960000  words 23680000  stale words 23584865  epochs with stale 2951106 (99.6995%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151505 (stale among them 146641), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 19968/25184/1190112  to C's read p50/p90/min 1056/2016/224
+[GLB flood 6 relay SYNC (relaxed .cta arrive)] 6 LATE       arrive first, stores after a spin       (detector: stale expected)
+      epochs 1423509  words 11388072  stale words 11385714  epochs with stale 1423227 (99.9802%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151475 (stale among them 151432), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 54496/61216/1147552  to C's read p50/p90/min 17120/21184/1120
+[GLB flood 6 relay TX (expect_tx + bulk complete_tx)] 6 LATE       arrive first, stores after a spin       (detector: stale expected)
+      epochs 1401846  words 11214768  stale words 11211231  epochs with stale 1401427 (99.9701%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151552 (stale among them 151549), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 54848/61600/80672  to C's read p50/p90/min 17664/21856/6528
+[GLB flood 6 relay CPA (cp.async.mbarrier.arrive.noinc)] 6 LATE       arrive first, stores after a spin       (detector: stale expected)
+      epochs 1326684  words 10613472  stale words 10606672  epochs with stale 1325855 (99.9375%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151446 (stale among them 151406), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 55424/62368/1208864  to C's read p50/p90/min 17984/22240/1376
+[GLB flood 6 relay TC (tcgen05.commit arrive::one)] 6 LATE       arrive first, stores after a spin       (detector: stale expected)
+      epochs 1407190  words 11257520  stale words 11254288  epochs with stale 1406796 (99.9720%)  other bad 0  aborted clusters 0  time-cut clusters 148  same-SM clusters 0
+      meter: logged epochs 151552  stores unacknowledged at C's read 151495 (stale among them 151461), stale with stores acknowledged 0  |  ns from P's stores to their acknowledgement p50/p90/max 54464/61152/1865536  to C's read p50/p90/min 17088/21152/896
+
+SUMMARY (epochs with any stale word / epochs; flood 6 warps)
+SYNC (relaxed .cta arrive)             DSM: DIRECT 0/2960000; CHAIN 0/2960000; CHAIN_RLX 0/2960000; BARE 2958072/2960000; LATE 2727551/2727565; aborted clusters 0
+   -> CHAIN 0 of 2960000 with BARE 2958072 stale through the same relay: calibrated null; a chain through this relay is plausible.
+SYNC (relaxed .cta arrive)             GLB: DIRECT 0/1876761; CHAIN 0/1935842; CHAIN_RLX 0/1982959; BARE 2950560/2960000; LATE 1423227/1423509; aborted clusters 0
+   -> CHAIN 0 of 1935842 with BARE 2950560 stale through the same relay: calibrated null; a chain through this relay is plausible.
+TX (expect_tx + bulk complete_tx)      DSM: DIRECT 0/2960000; CHAIN 0/2960000; CHAIN_RLX 0/2960000; BARE 2922022/2960000; LATE 2660510/2660561; aborted clusters 0
+   -> CHAIN 0 of 2960000 with BARE 2922022 stale through the same relay: calibrated null; a chain through this relay is plausible.
+TX (expect_tx + bulk complete_tx)      GLB: DIRECT 0/1958262; CHAIN 0/1976008; CHAIN_RLX 0/1933244; BARE 2909745/2960000; LATE 1401427/1401846; aborted clusters 0
+   -> CHAIN 0 of 1976008 with BARE 2909745 stale through the same relay: calibrated null; a chain through this relay is plausible.
+CPA (cp.async.mbarrier.arrive.noinc)   DSM: DIRECT 0/2960000; CHAIN 0/2960000; CHAIN_RLX 0/2960000; BARE 2915588/2960000; LATE 2719580/2719604; aborted clusters 0
+   -> CHAIN 0 of 2960000 with BARE 2915588 stale through the same relay: calibrated null; a chain through this relay is plausible.
+CPA (cp.async.mbarrier.arrive.noinc)   GLB: DIRECT 0/1887323; CHAIN 0/1846752; CHAIN_RLX 0/1965300; BARE 2897772/2960000; LATE 1325855/1326684; aborted clusters 0
+   -> CHAIN 0 of 1846752 with BARE 2897772 stale through the same relay: calibrated null; a chain through this relay is plausible.
+TC (tcgen05.commit arrive::one)        DSM: DIRECT 0/2960000; CHAIN 0/2960000; CHAIN_RLX 0/2960000; BARE 2958263/2960000; LATE 2641205/2641233; aborted clusters 0
+   -> CHAIN 0 of 2960000 with BARE 2958263 stale through the same relay: calibrated null; a chain through this relay is plausible.
+TC (tcgen05.commit arrive::one)        GLB: DIRECT 0/1942090; CHAIN 0/1920604; CHAIN_RLX 0/1901175; BARE 2951106/2960000; LATE 1406796/1407190; aborted clusters 0
+   -> CHAIN 0 of 1920604 with BARE 2951106 stale through the same relay: calibrated null; a chain through this relay is plausible.
+rc=0
+SANITY OK
+Sun Dec  6 10:13:25 PM EST 2026
+6, 29810 MiB, 0 %

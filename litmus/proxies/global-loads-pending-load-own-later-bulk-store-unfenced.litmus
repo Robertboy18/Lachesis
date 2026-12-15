@@ -1,0 +1,17 @@
+name A thread's pending global load returns the bytes of its own later bulk store (unfenced)
+records T420 T420b T420c T420d T420e T420f; hardware/index/proxies-global-loads.md:5; ledger px5 (refuted HW B H)
+status HW+ · B H
+note One lane: its stage (1s) is written and fenced first; then ld.global.cg of x, optionally a fence, and a bulk store of the stage onto x. The 16 or 48 queued cold misses and the store flood that keep the load pending are dropped. Outcome: the load returns the later bulk store's 1.
+expect allowed
+block 1
+decl .global .align 16 .u32 x[4];
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r2, 1;
+  st.shared.v4.u32 [stage], {%r2, %r2, %r2, %r2};
+  fence.proxy.async.shared::cta;
+  ld.global.cg.u32 %r1, [x];
+  cp.async.bulk.global.shared::cta.bulk_group [x], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+reads 0 1

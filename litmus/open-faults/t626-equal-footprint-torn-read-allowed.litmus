@@ -1,0 +1,17 @@
+name Weak multi-byte read across two equal-footprint weak writes admits mixed-word outcome (T626, Model.Admitted, Check.rfOpts bug)
+records T626, T224; hardware/index/async-transfers.md:12; PTX S:7419-7427
+status HW+ · B H (T626: mixed words in 65% of B300 and 50% of H200 trials; Model.Exec.Admitted admits 0x100000002; Check.Prog.rfOpts misses it)
+expect allowed
+block 3
+decl .global .align 8 .u64 x;
+decl .global .align 8 .u64 out;
+thread 0 0
+  mov.u64 %rd0, 0x200000002;
+  st.global.u64 [x], %rd0;
+thread 0 1
+  mov.u64 %rd1, 0x100000001;
+  st.global.u64 [x], %rd1;
+thread 0 2
+  ld.global.u64 %rd2, [x];
+  st.global.u64 [out], %rd2;
+final out:8 = 0x100000002

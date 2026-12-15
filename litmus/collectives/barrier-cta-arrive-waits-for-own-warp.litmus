@@ -1,0 +1,15 @@
+name Lane 0 cannot leave barrier.cta.arrive to signal its own warp's missing lane
+records PTX S:26702-26707 (arrive waits for live lanes of its own warp), S:7147-7179, S:7278-7281 (release and acquire)
+status PTX
+note Lane 1 reads flag once, then arrives even when it read 0. Lane 0 can then leave the arrive and publish 1. A read of 1 would synchronize with that publication before lane 1's arrival, which lane 0 is still waiting for.
+expect forbidden
+block 2
+decl .global .u32 flag;
+thread 0 0
+  barrier.cta.arrive 0, 32;
+  st.release.gpu.global.u32 [flag], 1;
+thread 0 1
+  ld.acquire.gpu.global.u32 %r1, [flag];
+  barrier.cta.arrive 0, 32;
+reads 1 1
+values 0 1

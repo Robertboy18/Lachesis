@@ -1,0 +1,36 @@
+name The issuing thread's fence.acq_rel.cta between its EMPTY wait and the refill (no relay) lets the refill overtake the consumer's outstanding read
+records T722 T723; hardware/index/proxies.md:13; ledger px1 (refuted HW B H)
+status HW+ (the fence alone) · B H
+note Placement kept: producer lane (warp 0) and consumer lane (warp 1) of one CTA; the ring is cut to one fill (src0 = 0) and one refill (src1 = 1) of a 16-byte stage, one read word; stress (64 or 16 pending reads per lane, floods, 148 CTAs) dropped; barrier.sync 0 publishes the inits; the producer waits for the refill before exiting. Outcome: the consumer's read returns the refill's 1.
+note Consumer arrive spelled .release.cta (the record's).
+expect allowed
+block 64
+decl .global .align 16 .u32 src0[4];
+decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 16 .b8 tile[16];
+
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src0], 16, [full];
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  fence.acq_rel.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src1], 16, [full];
+  LF2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 1;
+  @!%p2 bra LF2;
+thread 0 32
+  barrier.sync 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  ld.shared.u32 %r1, [tile];
+  mbarrier.arrive.release.cta.shared::cta.b64 %rd1, [empty];
+reads 1 1

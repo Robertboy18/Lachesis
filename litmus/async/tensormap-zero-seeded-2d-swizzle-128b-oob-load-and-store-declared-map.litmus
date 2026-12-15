@@ -1,0 +1,55 @@
+name Two 2D f16 128-byte-swizzled tensor maps load an upper-bound-crossing box with 128B swizzle and zero fill and store it back clipping out-of-bounds elements (the maps declared by the launch)
+records T715; hardware/index/tensor-maps.md:7
+status HW+ · B H (0 tile mismatches and 0 store mismatches across all 4 geometries, in-bounds and upper-bound-crossing, on B300 across ptxas 12.9 and 13.3 and on H200)
+note Twin of async/tensormap-zero-seeded-2d-swizzle-128b-oob-load-and-store with launch-declared maps: two 2D f16 128-byte-swizzled maps over src and dst with dims {16, 3}, strides {32}, box {16, 3}, and steps {1, 1}. Thread 0 primes shared tile words to 0xA55AA55A, fences to the async proxy, loads at upper-bound-crossing coordinate {8, 1} (96 logical bytes) into 1024-aligned tile, reads back the swizzled in-bounds and zero-filled out-of-bounds words, fences generic reads before the async read of tile with fence.proxy.async.shared::cta, and stores tile back through gmap_st at {8, 1}.
+note Simplifications: T715 built both maps on-device from zero bytes via tensormap.replace and tensormap.cp_fenceproxy; here they are declared by `tensormap` lines and taken by cvta.param, one thread runs, and T715's 96x80 / 64x128 tile at (64, 32) is scaled to 16x3 / 16x3 at (8, 1).
+note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
+expect allowed
+decl .param .align 64 .b8 gmap_ld[128];
+decl .param .align 64 .b8 gmap_st[128];
+decl .global .align 128 .u32 src[32] = {0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x33333333, 0x33333333, 0x33333333, 0x33333333, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999};
+decl .global .align 128 .u32 dst[32] = {0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5};
+decl .global .u32 t_r0c0;
+decl .global .u32 t_r0c1;
+decl .global .u32 t_r1c0;
+decl .global .u32 t_r1c1;
+tensormap gmap_ld = src .f16 dims {16, 3} strides {32} box {16, 3} steps {1, 1} swizzle 128
+tensormap gmap_st = dst .f16 dims {16, 3} strides {32} box {16, 3} steps {1, 1} swizzle 128
+local .shared .align 1024 .b8 tile[384];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.shared.u32 [tile], 0xA55AA55A;
+  st.shared.u32 [tile+16], 0xA55AA55A;
+  st.shared.u32 [tile+128], 0xA55AA55A;
+  st.shared.u32 [tile+144], 0xA55AA55A;
+  fence.proxy.async.shared::cta;
+  mov.u64 %rd4, gmap_ld;
+  cvta.param.u64 %rd5, %rd4;
+  mov.u64 %rd6, gmap_st;
+  cvta.param.u64 %rd7, %rd6;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 96;
+  cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [%rd5, {8, 1}], [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r10, [tile];
+  ld.shared.u32 %r11, [tile+16];
+  ld.shared.u32 %r12, [tile+144];
+  ld.shared.u32 %r13, [tile+128];
+  st.global.u32 [t_r0c0], %r10;
+  st.global.u32 [t_r0c1], %r11;
+  st.global.u32 [t_r1c0], %r12;
+  st.global.u32 [t_r1c1], %r13;
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd7, {8, 1}], [tile];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final t_r0c0 = 0x11111111
+final t_r0c1 = 0
+final t_r1c0 = 0x33333333
+final t_r1c1 = 0
+final dst+48 = 0x11111111
+final dst+64 = 0xA5A5A5A5
+final dst+80 = 0x33333333
+final dst+96 = 0xA5A5A5A5

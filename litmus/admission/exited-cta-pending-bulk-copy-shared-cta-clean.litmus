@@ -1,0 +1,33 @@
+name A CTA stamps its shared region, checks it, issues cp.async.bulk.shared::cta.global into its own shared memory, and every thread exits without waiting
+records T605 (test.cu, variant 0); hardware/index/admission-exit.md:7
+status HW+ (launch completes), HW0 (0 foreign words in 4.85G checked words per delay on B300 and H200, calibrated by T601 test-b) · B H
+note T605 (test.cu:28-52, variant 0): each CTA fills its shared region with 0x40000000 | blockIdx.x, synchronizes, checks the words via volatile shared loads, synchronizes, and thread 0 runs mbarrier.init.shared::cta.b64, fence.proxy.async.shared::cta, mbarrier.arrive.expect_tx.shared::cta.b64, and cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes of 0x5A5A0001 words into its own region, then every thread exits with no mbarrier wait. Simplifications: 1 CTA of 2 warps (threads 0 and 32) and one 16-byte copy stand for 29,600 128-thread CTAs issuing sixteen 4 KiB copies; the clock64 delay spin is omitted and done = 1 records completion (a litmus file cannot place a same-SM successor wave). Unlike T601, the destination and mbarrier qualifier is .shared::cta with no fence.mbarrier_init.
+note Source branch, commit bf96c0ed611271268eb6da0297dcd12c77de46cc.
+expect allowed
+block 64
+decl .global .align 16 .u32 src[4] = {0x5A5A0001, 0x5A5A0001, 0x5A5A0001, 0x5A5A0001};
+decl .global .u32 done;
+local .shared .align 128 .u32 region[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.shared.u32 [region], 0x40000000;
+  st.shared.u32 [region+4], 0x40000000;
+  bar.sync 0;
+  ld.volatile.shared.u32 %r1, [region];
+  bar.sync 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [region], [src], 16, [bar];
+  st.global.u32 [done], 1;
+  exit;
+thread 0 32
+  st.shared.u32 [region+8], 0x40000000;
+  st.shared.u32 [region+12], 0x40000000;
+  bar.sync 0;
+  ld.volatile.shared.u32 %r1, [region+8];
+  bar.sync 0;
+  exit;
+reads 0 0x40000000
+reads 1 0x40000000
+final done = 1

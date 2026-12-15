@@ -1,0 +1,72 @@
+name Paired cta_group::2 32-column allocation is not served from complementary 256-column holes [0, 256) and [256, 512) and waits for a common free range
+records T658 (row 32 columns, mode 2: A freed on rank 0, B freed on rank 1, 0/32 before rescue); hardware/index/tcgen05-alloc.md:8 (F-tcgen05-alloc-3, G6; PTX S:41445-41470)
+status HW0 cal. (refusal before rescue; HW+ grant after rescue) · B (0 of 32 pair-runs served before rescue across ptxas 12.9, 13.0-13.3 at 32, 64 and 128 columns, vs 32 of 32 when A freed on both CTAs)
+note Two-CTA cluster, two warps per CTA (tid 0 and tid 32). Warp 0 on both CTAs allocates paired 256-column blocks A at 0 and B at 256; rank 0's warp 0 frees A ([0, 256)) and rank 1's warp 0 frees B ([256, 512)), leaving 256 free columns on each SM in complementary ranges across barrier.cluster. Warp 1 on both CTAs then requests a paired 32-column block C (non-increasing after 256, S:41467-41470) while rank 0's warp 0 rescues B ([256, 512)) and rank 1 holds A ([0, 256)) until the post-C cluster barrier. Even a 32-column paired request requires a common free range on both SMs, so C cannot be granted inside [0, 256) (in_low = 1) while rank 1 holds A.
+note Unseen: T658's mode-2 refusal is bounded by the 500,000-cycle rescue window (0 of 32 before rescue, HW0 cal.), and no grant fell in [0, 256) while rank 1 held A.
+note Simplification: 32-column instance with two warps per CTA and one launched lane per warp (threads 0 and 32; other lanes unlisted, so not launched), rank 0's warp 0 rescuing B while rank 1 holds A until C completes.
+expect unseen
+grid 2
+cluster 2
+block 64
+decl .global .u32 in_low;
+local .shared .align 4 .b32 sA;
+local .shared .align 4 .b32 sB;
+local .shared .align 4 .b32 sC;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sA], 256;
+  ld.shared.u32 %r0, [sA];
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sB], 256;
+  ld.shared.u32 %r1, [sB];
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 256;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r1, 256;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sC], 32;
+  ld.shared.u32 %r4, [sC];
+  setp.lt.u32 %p1, %r4, 256;
+  selp.u32 %r5, 1, 0, %p1;
+  st.global.u32 [in_low], %r5;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r4, 32;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sA], 256;
+  ld.shared.u32 %r0, [sA];
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sB], 256;
+  ld.shared.u32 %r1, [sB];
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r1, 256;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 256;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sC], 32;
+  ld.shared.u32 %r4, [sC];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r4, 32;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final in_low = 1

@@ -1,0 +1,36 @@
+name Scalar f32 results carry IEEE signed zeros: mul.rn(-0,1) = mul.rn(+0,-1) = -0, mul.rn(-0,-1) = +0, add.rm(1,-1) = sub.rm(1,1) = -0, fma.rn(-0,1,-0) = -0, min(+0,-0) = -0, max(-0,+0) = +0
+records T426 (<hw-outputs>/b4/T426/test.cu:11-19, out.txt:5-12: observed 80000000 80000000 00000000 80000000 80000000 80000000 80000000 00000000); hardware/index/numerics.md:9
+status HW+ · B A H (B300 sm_103a ptxas 13.3; the A100 sm_80 ptxas 13.3 and the H200 returned identical bits for every word)
+note The record's eight instructions in its order, on its inputs +0 (0x00000000), -0 (0x80000000), 1 (0x3f800000), -1 (0xbf800000); its SASS has each as an explicit FMUL, FADD.RM, FFMA or FMNMX, nothing folded. Simplification: the record read the four inputs at run time from global memory (asm volatile on "r" operands, to stop ptxas folding them); here each is a mov.b32 of the same word. One thread stands for the record's lane 0 of a 32-thread CTA (the others returned).
+expect allowed
+block 1
+decl .global .u32 x[8];
+thread 0 0
+  mov.b32 %f1, 0x00000000;
+  mov.b32 %f2, 0x80000000;
+  mov.b32 %f3, 0x3f800000;
+  mov.b32 %f4, 0xbf800000;
+  mul.rn.f32 %f5, %f2, %f3;
+  st.global.u32 [x], %f5;
+  mul.rn.f32 %f5, %f1, %f4;
+  st.global.u32 [x+4], %f5;
+  mul.rn.f32 %f5, %f2, %f4;
+  st.global.u32 [x+8], %f5;
+  add.rm.f32 %f5, %f3, %f4;
+  st.global.u32 [x+12], %f5;
+  sub.rm.f32 %f5, %f3, %f3;
+  st.global.u32 [x+16], %f5;
+  fma.rn.f32 %f5, %f2, %f3, %f2;
+  st.global.u32 [x+20], %f5;
+  min.f32 %f5, %f1, %f2;
+  st.global.u32 [x+24], %f5;
+  max.f32 %f5, %f2, %f1;
+  st.global.u32 [x+28], %f5;
+final x = 0x80000000
+final x+4 = 0x80000000
+final x+8 = 0x00000000
+final x+12 = 0x80000000
+final x+16 = 0x80000000
+final x+20 = 0x80000000
+final x+24 = 0x80000000
+final x+28 = 0x00000000

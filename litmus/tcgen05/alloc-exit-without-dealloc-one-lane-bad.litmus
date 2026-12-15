@@ -1,0 +1,14 @@
+name One lane allocates 32 Tensor Memory columns and exits without deallocating: the program is bad
+records PTX S:41464-41465, S:38658-38659
+status PTX: "All of the Tensor Memory that was allocated using tcgen05.alloc instruction in a kernel, must be explicitly deallocated using tcgen05.dealloc before the kernel exits" (S:41464-41465)
+note The one-lane reduction of inherent/I13b-alloc-exit-without-dealloc-bad, whose 32 lanes make the search long. The wrong readings it separates: Tensor Memory still held at the end is no fault; it is one only when every column is held (32 of 512 columns are held here).
+note The lane stores out = 1 after reading the allocated address, as I13b does; the verdict that matters is the runner's clean or bad.
+expect bad
+block 1
+decl .global .u32 out;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r1, 1;
+  st.global.u32 [out], %r1;

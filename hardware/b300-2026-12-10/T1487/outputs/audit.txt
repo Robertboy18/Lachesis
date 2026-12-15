@@ -1,0 +1,72 @@
+test-13.3.sass ref_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=0470 read=04e0 between=6 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.3.sass q_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=0470 read=04c0 between=4 ordering=none
+test-13.3.sass cal_k4_r1: request=UGETNEXTWORKID.BROADCAST read=04f0 spin_before_read=True
+test-13.3.sass ref_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=0470 read=04f0 between=7 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.3.sass q_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=0470 read=04d0 between=5 ordering=none
+test-13.3.sass cal_k4_r0: request=UGETNEXTWORKID.BROADCAST read=04c0 spin_before_read=True
+test-13.3.sass ref_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=0470 read=04e0 between=6 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.3.sass q_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=0470 read=04c0 between=4 ordering=none
+test-13.3.sass cal_k2_r1: request=UGETNEXTWORKID.BROADCAST read=04f0 spin_before_read=True
+test-13.3.sass ref_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=0470 read=04f0 between=7 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.3.sass q_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=0470 read=04d0 between=5 ordering=none
+test-13.3.sass cal_k2_r0: request=UGETNEXTWORKID.BROADCAST read=04c0 spin_before_read=True
+test-12.9.sass ref_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=0450 read=04c0 between=6 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-12.9.sass q_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=0450 read=04a0 between=4 ordering=none
+test-12.9.sass cal_k4_r1: request=UGETNEXTWORKID.BROADCAST read=04e0 spin_before_read=True
+test-12.9.sass ref_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=0450 read=04d0 between=7 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-12.9.sass q_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=0450 read=04b0 between=5 ordering=none
+test-12.9.sass cal_k4_r0: request=UGETNEXTWORKID.BROADCAST read=04b0 spin_before_read=True
+test-12.9.sass ref_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=0450 read=04c0 between=6 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-12.9.sass q_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=0450 read=04a0 between=4 ordering=none
+test-12.9.sass cal_k2_r1: request=UGETNEXTWORKID.BROADCAST read=04e0 spin_before_read=True
+test-12.9.sass ref_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=0450 read=04d0 between=7 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-12.9.sass q_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=0450 read=04b0 between=5 ordering=none
+test-12.9.sass cal_k2_r0: request=UGETNEXTWORKID.BROADCAST read=04b0 spin_before_read=True
+test-13.0.sass ref_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04d0 between=6 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.0.sass q_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04b0 between=4 ordering=none
+test-13.0.sass cal_k4_r1: request=UGETNEXTWORKID.BROADCAST read=04e0 spin_before_read=True
+test-13.0.sass ref_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04e0 between=7 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.0.sass q_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04c0 between=5 ordering=none
+test-13.0.sass cal_k4_r0: request=UGETNEXTWORKID.BROADCAST read=04b0 spin_before_read=True
+test-13.0.sass ref_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04d0 between=6 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.0.sass q_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04b0 between=4 ordering=none
+test-13.0.sass cal_k2_r1: request=UGETNEXTWORKID.BROADCAST read=04e0 spin_before_read=True
+test-13.0.sass ref_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04e0 between=7 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.0.sass q_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04c0 between=5 ordering=none
+test-13.0.sass cal_k2_r0: request=UGETNEXTWORKID.BROADCAST read=04b0 spin_before_read=True
+test-13.1.sass ref_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04d0 between=6 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.1.sass q_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04b0 between=4 ordering=none
+test-13.1.sass cal_k4_r1: request=UGETNEXTWORKID.BROADCAST read=04e0 spin_before_read=True
+test-13.1.sass ref_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04e0 between=7 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.1.sass q_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04c0 between=5 ordering=none
+test-13.1.sass cal_k4_r0: request=UGETNEXTWORKID.BROADCAST read=04b0 spin_before_read=True
+test-13.1.sass ref_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04d0 between=6 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.1.sass q_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04b0 between=4 ordering=none
+test-13.1.sass cal_k2_r1: request=UGETNEXTWORKID.BROADCAST read=04e0 spin_before_read=True
+test-13.1.sass ref_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04e0 between=7 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.1.sass q_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04c0 between=5 ordering=none
+test-13.1.sass cal_k2_r0: request=UGETNEXTWORKID.BROADCAST read=04b0 spin_before_read=True
+test-13.2.sass ref_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04d0 between=6 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.2.sass q_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04b0 between=4 ordering=none
+test-13.2.sass cal_k4_r1: request=UGETNEXTWORKID.BROADCAST read=04e0 spin_before_read=True
+test-13.2.sass ref_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04e0 between=7 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.2.sass q_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04c0 between=5 ordering=none
+test-13.2.sass cal_k4_r0: request=UGETNEXTWORKID.BROADCAST read=04b0 spin_before_read=True
+test-13.2.sass ref_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04d0 between=6 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.2.sass q_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04b0 between=4 ordering=none
+test-13.2.sass cal_k2_r1: request=UGETNEXTWORKID.BROADCAST read=04e0 spin_before_read=True
+test-13.2.sass ref_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04e0 between=7 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-13.2.sass q_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=0460 read=04c0 between=5 ordering=none
+test-13.2.sass cal_k2_r0: request=UGETNEXTWORKID.BROADCAST read=04b0 spin_before_read=True
+test-jit.sass ref_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=04e0 read=0570 between=8 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-jit.sass q_k4_r1: request=UGETNEXTWORKID.BROADCAST wait=04e0 read=0550 between=6 ordering=none
+test-jit.sass cal_k4_r1: request=UGETNEXTWORKID.BROADCAST read=0570 spin_before_read=True
+test-jit.sass ref_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=04e0 read=0580 between=9 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-jit.sass q_k4_r0: request=UGETNEXTWORKID.BROADCAST wait=04e0 read=0560 between=7 ordering=none
+test-jit.sass cal_k4_r0: request=UGETNEXTWORKID.BROADCAST read=0540 spin_before_read=True
+test-jit.sass ref_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=04e0 read=0570 between=8 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-jit.sass q_k2_r1: request=UGETNEXTWORKID.BROADCAST wait=04e0 read=0550 between=6 ordering=none
+test-jit.sass cal_k2_r1: request=UGETNEXTWORKID.BROADCAST read=0570 spin_before_read=True
+test-jit.sass ref_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=04e0 read=0580 between=9 ordering=MEMBAR.ALL.CTA;FENCE.VIEW.ASYNC.S
+test-jit.sass q_k2_r0: request=UGETNEXTWORKID.BROADCAST wait=04e0 read=0560 between=7 ordering=none
+test-jit.sass cal_k2_r0: request=UGETNEXTWORKID.BROADCAST read=0540 spin_before_read=True

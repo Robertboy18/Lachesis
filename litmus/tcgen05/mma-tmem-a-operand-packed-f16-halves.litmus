@@ -1,0 +1,120 @@
+name A kind::f16 tcgen05.mma with A in Tensor Memory reads A[0][0] from the low 16-bit half and A[0][1] from the high 16-bit half of lane 0 column base
+records T1080; hardware/index/tcgen05.md:10 (L2126 DSS3414)
+status HW+ · B
+note Warp 0 allocates 64 Tensor Memory columns (D at [base], A at [base+32]), has every lane store 0x40003C00 (low half f16 1.0 = 0x3C00 for k=0, high half f16 2.0 = 0x4000 for k=1) to its own row's column base+32 and 0 to columns base+33..base+39 via tcgen05.st.32x32b.x8 + wait::st, so A rows 0-31 hold the pair (rows 32-127 are left unwritten where T1080 writes all four quarters; lane 0 reads D row 0, which sums A row 0 only). Shared B holds B[col 0, k=0] = 1.0 (0x3C00) and B[col 1, k=1] = 1.0 (0x3C00 at [b+18], high half of word [b+16]). Lane 0 issues tcgen05.mma.cta_group::1.kind::f16 [%r0], [%r5], %rd2, %r1, %p0 (M128 N16 K16, idesc 0x08040010) and commits. Outcome: lane 0 reads D[0][0] = 1.0 (0x3F800000) and D[0][1] = 2.0 (0x40000000); swapped halves would invert them.
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+note Every shared byte the MMA reads is written before it (A is in Tensor Memory). The unswizzled K-major B (instruction descriptor 0x08040010: N16; desc 0x0000401000080000: LBO 128, SBO 256) has canonical layout ((8,m),(T,2k)):((1T,SBO),(1,LBO)) (S:39614-39620), its 32 K bytes per column being two 16-byte core rows, so it spans bytes 0-511 (last byte 7*16 + 256 + 128 + 15 = 511). So bmat is 512 bytes, T1080's sB[512] (test.cu:24); lane t zeroes [bmat+16t], each lane fences its stores to the async proxy (fence.proxy.async.shared::cta) before bar.sync 0, and lane 0's marked stores follow the barrier, as T1080 test.cu:28 zeroes all of sB before marking. So every product the outcome's cells sum is a written byte's, and a wrong byte map that reads elsewhere in bmat reads zeros, not leftover contents (T651).
+expect allowed
+block 32
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .align 1024 .b8 bmat[512];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  mov.u32 %r26, 0;
+  shl.b32 %r27, %r31, 4;
+  mov.u32 %r28, bmat;
+  add.u32 %r28, %r28, %r27;
+  st.shared.v4.u32 [%r28], {%r26, %r26, %r26, %r26};
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 1;
+  @%p15 st.shared.u32 [bmat], 0x00003C00;
+  @%p15 st.shared.u32 [bmat+16], 0x3C000000;
+  @%p15 fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 64;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  add.u32 %r5, %r0, 32;
+  mov.u32 %r6, 0x40003C00;
+  tcgen05.st.sync.aligned.32x32b.x8.b32 [%r5], {%r6, 0, 0, 0, 0, 0, 0, 0};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r30, bmat;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd2, %r30;
+  or.b64 %rd2, %rd2, 0x0000401000080000;
+  mov.b32 %r1, 0x08040010;
+  setp.ne.u32 %p0, 0, 0;
+  @%p15 tcgen05.mma.cta_group::1.kind::f16 [%r0], [%r5], %rd2, %r1, %p0;
+  @%p15 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x2.b32 {%r12, %r13}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out0], %r12;
+  @%p15 st.global.u32 [out1], %r13;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 64;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+final out0 = 0x3F800000
+final out1 = 0x40000000

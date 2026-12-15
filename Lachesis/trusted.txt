@@ -1,0 +1,22 @@
+# The trusted modules: the relations PTX states (the model) and the decoding of PTX text (the front end), one module per line.
+# Everything else is untrusted: the checker (Tools/), decided programs and lemmas (Tests/).
+Model.Float
+Model.Syntax
+Model.Event
+Model.Model
+Model.Numerics
+Model.Approx
+Model.Step
+Front.Instr
+Front.Module
+Front.Layout
+Front.Decode
+Front.Kernel
+Front.Kit
+Front.Compute
+Front.Memory
+Front.Async
+Front.Table
+Front.Decl
+Front.Loop
+Front.Prog

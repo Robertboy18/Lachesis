@@ -1,0 +1,54 @@
+name Two CTAs of a cluster with no cluster-scope instructions each publish a global release flag, acquire both flags, and sample %smid at entry and after the handshake: equal peer %smid was never observed
+records T1188; hardware/index/admission.md:9
+status HW0 cal. · B (T1188 out-test.txt and the out-test-129..132 builds, row N, no tcgen05 instruction: clusters_with_shared_sm_entry 0 and exit 0 of 14,208, 7,104 and 3,552 clusters over 12 launches of 2,368 CTAs (16 per SM) in clusters of 2, 4 and 8, and of 888 and 444 over 12 launches of 148 CTAs in clusters of 2 and 4, handshake_timeouts 0; calibration: the plain row P and the dense N rows reached max_ctas_resident_per_sm 8, so an SM held 8 CTAs at once, in N from 8 different clusters; provisional in the index)
+note T1188 (test.cu:45-96, k<0>, launched with 32 threads and a runtime cluster dimension, no cluster directive): each CTA reads %cluster_ctarank and %clusterid.x and samples %smid at entry; thread 0 publishes st.release.gpu.global.u32 [flags+4*(cid*cs+rank)], epoch, then for each rank r of its cluster spins on ld.acquire.gpu.global.u32 [flags+4*(cid*cs+r)] until it reads epoch (a 2 ms %globaltimer bound counts a timeout), then holds 200 us; after __syncwarp, thread 0 samples %smid again and stores both samples with its rank and cluster id.
+note Simplifications: 1 two-CTA cluster of 1 thread per CTA stands for the rows' grids of 32-thread CTAs in clusters of 2, 4 and 8, so cid = 0 and the %clusterid.x read is dropped; this launch's epoch is written 1 and the flags start at 0, standing for an older epoch (every launch takes the next epoch from one counter, test.cu:136-143, and the flags are zeroed once, :133, so a row's launches find earlier epochs); the bound, the 200 us hold, __syncwarp and the time stamps are dropped, and only the %smid samples are stored. The outcome asks for both CTAs' exit samples equal, written 0, one value of the open %smid. PTX leaves it open: %smid is the SM the thread runs on, from 0 to %nsmid - 1 (S:46917-46926), and a cluster's CTAs run concurrently or in parallel (S:1664-1666), with no word on whether two may share an SM.
+note Source branch, commit 3e7f4dc698c494aa27371ca540609e8809d585da; corrected to the record: the branch's file had rank 0 wait for rank 1's flag before publishing its own (the record publishes first, then acquires every flag), quoted counts absent from the outputs, and added a .reqnctapercluster directive the record did not have.
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 flags[2];
+decl .global .u32 smids[4];
+thread 0 0
+  mov.u32 %r0, %smid;
+  mov.u32 %r5, %cluster_ctarank;
+  mul.wide.u32 %rd1, %r5, 4;
+  mov.u64 %rd0, flags;
+  add.u64 %rd2, %rd0, %rd1;
+  mov.u32 %r2, 1;
+  st.release.gpu.global.u32 [%rd2], %r2;
+  L_r0_f0:
+  ld.acquire.gpu.global.u32 %r1, [flags];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra L_r0_f0;
+  L_r0_f1:
+  ld.acquire.gpu.global.u32 %r4, [flags+4];
+  setp.ne.u32 %p2, %r4, 1;
+  @%p2 bra L_r0_f1;
+  mov.u32 %r3, %smid;
+  st.global.u32 [smids], %r0;
+  st.global.u32 [smids+4], %r3;
+thread 1 0
+  mov.u32 %r0, %smid;
+  mov.u32 %r5, %cluster_ctarank;
+  mul.wide.u32 %rd1, %r5, 4;
+  mov.u64 %rd0, flags;
+  add.u64 %rd2, %rd0, %rd1;
+  mov.u32 %r2, 1;
+  st.release.gpu.global.u32 [%rd2], %r2;
+  L_r1_f0:
+  ld.acquire.gpu.global.u32 %r1, [flags];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra L_r1_f0;
+  L_r1_f1:
+  ld.acquire.gpu.global.u32 %r4, [flags+4];
+  setp.ne.u32 %p2, %r4, 1;
+  @%p2 bra L_r1_f1;
+  mov.u32 %r3, %smid;
+  st.global.u32 [smids+8], %r0;
+  st.global.u32 [smids+12], %r3;
+reads 0 1 1
+reads 1 1 1
+values 0 1
+final smids+4 = 0
+final smids+12 = 0

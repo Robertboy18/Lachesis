@@ -1,0 +1,69 @@
+T1521 SASS excerpts (cuobjdump -sass; outputs/run1/audit.txt). Per kernel, the rows that run it, then the barrier
+instructions in program order and the builds that emit that form (ptxas 12.9, 13.0-13.3 for sm_103a; jit: the driver's
+JIT of nvcc 13.3's compute_103a PTX). Register numbers are written R, predicates dropped. BAR.SYNC 0x0 is the kernel's
+first __syncthreads; barrier 2 the round's end. BAR.SYNC 0x1, R: the count in a register, which every such instruction
+loads straight from the kernel parameter (LDC R, c[0x0][0x398]) in every build. BAR.SYNC R, R: the out-of-line copy of a
+non-aligned barrier.sync for a diverged warp, id and count packed in one register (count << 16 | id).
+
+  kq<R,R,R>        cal_r64_w3 cal_r96_w3 z_all_w3
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1, R | BAR.SYNC 0x1, R | BAR.SYNC 0x2, 0x60 | BAR.SYNC R, R | BAR.SYNC R, R | BAR.SYNC R, R
+  kq<RB,RB,RB>     cal_rb64_w3 zb_all_w3
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1, R | BAR.SYNC 0x1, R | BAR.SYNC 0x2, 0x60
+  kq<R,O,O>        zo_w3 fault_r96o_w3
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.SYNC 0x1 | BAR.SYNC 0x1, R | BAR.SYNC 0x2, 0x60 | BAR.SYNC R, R | BAR.SYNC R, R | BAR.SYNC R, R
+  kq<RB,OB,OB>     zob_w3 fault_rb96o_w3
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.SYNC 0x1 | BAR.SYNC 0x1, R | BAR.SYNC 0x2, 0x60
+  km<NONE,NONE>_g  cal_nobar_g
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0
+  km<NONE,NONE>_s  cal_nobar_s
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0
+  km<R,R>_g        cal_m_rr64_g m_zz_g
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1, R | BAR.SYNC R, R | BAR.SYNC R, R
+  km<R,R>_s        cal_m_rr64_s m_zz_s
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1, R | BAR.SYNC R, R | BAR.SYNC R, R
+  km<R,E>_g        cal_m_r64e_g m_ze_g
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1, 0x40 | BAR.SYNC R, R | BAR.SYNC R, R
+  km<R,E>_s        cal_m_r64e_s m_ze_s
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1, 0x40 | BAR.SYNC R, R | BAR.SYNC R, R
+  km<RB,EB>_g      cal_m_rb64e_g m_zeb_g
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1, 0x40
+  km<RB,EB>_s      cal_m_rb64e_s m_zeb_s
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1, 0x40
+  km<R,AR>_g       cal_m_ra64_g m_za_g
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, R | BAR.SYNC 0x1, R | BAR.SYNC 0x2, 0x40 | BAR.SYNC R, R | BAR.SYNC R, R
+  km<R,AR>_s       cal_m_ra64_s m_za_s
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, R | BAR.SYNC 0x1, R | BAR.SYNC 0x2, 0x40 | BAR.SYNC R, R | BAR.SYNC R, R
+  km<R,O>_g        m_zo_g fault_m_r64o_g
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1 | BAR.SYNC R, R | BAR.SYNC R, R
+  km<R,O>_s        m_zo_s fault_m_r64o_s
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1 | BAR.SYNC R, R | BAR.SYNC R, R
+  km<RB,OB>_g      m_zob_g fault_m_rb64o_g
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1
+  km<RB,OB>_s      m_zob_s fault_m_rb64o_s
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, R | BAR.SYNC 0x1
+  ko<R,O>          ord_zo ordc_r64o
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1, R | BAR.SYNC 0x1 | BAR.SYNC R, R | BAR.SYNC R, R
+  ko<O,R>          ord_oz
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1 | BAR.SYNC 0x1, R | BAR.SYNC R, R | BAR.SYNC R, R
+  ko<R,E>          ord_ze ordc_r64e
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1, R | BAR.SYNC 0x1, 0x40 | BAR.SYNC R, R | BAR.SYNC R, R
+  ko<E,R>          ord_ez
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1, 0x40 | BAR.SYNC 0x1, R | BAR.SYNC R, R | BAR.SYNC R, R
+  kl<RB>           lit_rb64_w2 c48_w2 c96_w2
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1, R | BAR.SYNC 0x2, 0x40
+  kl<RB,lone>      hang_lone_w2
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1, R | BAR.SYNC 0x2, 0x40
+  kl<E96B>         c96lit_w2
+      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1, 0x60 | BAR.SYNC 0x2, 0x40
+
+probe.ptx (bar.sync 1, 48 under .maxntid 64), every ptxas and the JIT:
+  "Number of threads participating in barrier must be in multiple of warp size" (outputs/run1/build.txt, jit.txt)
+probe-ok.ptx, every ptxas (outputs/run1/probe-ok.txt):
+  Function : c_reg
+  /*0020*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+  /*0030*/                   BAR.SYNC.DEFER_BLOCKING 0x1, R0 ;    /* 0x004000000000791d */
+  /*0040*/                   BAR.ARV 0x1, R0 ;                    /* 0x004000000000791d */
+  Function : c96_maxntid
+  /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */
+  Function : c96_reqntid
+  /*0010*/                   BAR.SYNC.DEFER_BLOCKING 0x1, 0x60 ;  /* 0x0041800000007b1d */

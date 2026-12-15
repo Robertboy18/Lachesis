@@ -1,0 +1,92 @@
+name Warp quadrant access restriction: warp 1 (quadrant 1, lanes 32-63) accessing lane 0 via tcgen05.st is undefined
+records PTX S:41647-41675 (a lane of Tensor Memory can be accessed by a single warp of the warpgroup: warp rank mod 4 == 1 may access only lanes 32-63)
+status PTX
+note Wrong reading it separates: allow any warp to access any Tensor Memory lane via taddr.
+note Warp-wide tcgen05 .sync.aligned instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091; a check X1).
+note bar.warp.sync 0xffffffff after tcgen05.alloc and before tcgen05.dealloc orders lane 32's grant and free against lanes 33-63's Tensor Memory accesses (S:26861-26863; D-TL, D-ORD), leaving the out-of-quadrant lane 0 access as the only fault.
+expect bad
+block 64
+decl .global .u32 out;
+local .shared .align 4 .b32 taddr;
+thread 0 32
+  WARP0_1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 32;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  bar.warp.sync 0xffffffff;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r3, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  bar.warp.sync 0xffffffff;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 33
+  bra WARP0_1;
+thread 0 34
+  bra WARP0_1;
+thread 0 35
+  bra WARP0_1;
+thread 0 36
+  bra WARP0_1;
+thread 0 37
+  bra WARP0_1;
+thread 0 38
+  bra WARP0_1;
+thread 0 39
+  bra WARP0_1;
+thread 0 40
+  bra WARP0_1;
+thread 0 41
+  bra WARP0_1;
+thread 0 42
+  bra WARP0_1;
+thread 0 43
+  bra WARP0_1;
+thread 0 44
+  bra WARP0_1;
+thread 0 45
+  bra WARP0_1;
+thread 0 46
+  bra WARP0_1;
+thread 0 47
+  bra WARP0_1;
+thread 0 48
+  bra WARP0_1;
+thread 0 49
+  bra WARP0_1;
+thread 0 50
+  bra WARP0_1;
+thread 0 51
+  bra WARP0_1;
+thread 0 52
+  bra WARP0_1;
+thread 0 53
+  bra WARP0_1;
+thread 0 54
+  bra WARP0_1;
+thread 0 55
+  bra WARP0_1;
+thread 0 56
+  bra WARP0_1;
+thread 0 57
+  bra WARP0_1;
+thread 0 58
+  bra WARP0_1;
+thread 0 59
+  bra WARP0_1;
+thread 0 60
+  bra WARP0_1;
+thread 0 61
+  bra WARP0_1;
+thread 0 62
+  bra WARP0_1;
+thread 0 63
+  bra WARP0_1;
+values 0 32 5
+final out = 5

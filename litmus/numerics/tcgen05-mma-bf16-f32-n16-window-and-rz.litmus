@@ -1,0 +1,153 @@
+name tcgen05.mma.cta_group::1.kind::f16 BF16 across two 8-column chunks (N = 16) truncates at F = 25 (col 0 keeps +0.5 -> 1.5, col 1 drops +0.25 -> 1.0) and converts toward zero (col 8: 1 + 1.5*2^-23 -> 0x3f800001)
+records T106 (hardware/b300-2026-11-03/T106/test.cu:120-210; out.txt:6-18 "kind=bf16 M=128 N=64 K=16 ... 0 mismatches vs MMA-Sim F=25 RZ across all columns and chunks"); hardware/index/numerics-mma.md:8; PTX S:43944-44189
+status HW+ · B (ptxas 13.3 on B300 sm_103a)
+note Starting from C = 1.0 (0x3f800000) across N = 16 columns (two 8-column core-matrix chunks, B stride = 256 bytes): column 0 sums +4096*4096 - 4096*4096 + 1.0*0.5 onto C = 1.0 (emax = 24, unit = 2^(24 - 25) = 0.5), keeping +0.5 -> 0x3fc00000; column 1 sums +4096*4096 - 4096*4096 + 1.0*0.25 onto C = 1.0, truncating +0.25 -> 0x3f800000; column 8 (second 8-column chunk) has zero at k = 0..2 (zero products do not raise emax) and adds 1.5 * 2^-23 * 1.0 (bf16 0x3440 * 0x3f80) onto C = 1.0, which RZ converts to 0x3f800001 (separating RZ from RN 0x3f800002).
+note Simplification: M = 64, N = 16 (idesc 0x04040490) on one 32-lane warp with unswizzled shared tiles, C = 1.0 initialized via tcgen05.st.32x32b.x16, and disable-output-lane {0xfffffffe, 0xffffffff, 0xffffffff, 0xffffffff} enabling lane 0 alone instead of M = 128, N = 64 across 4 warps.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+arch 103
+block 32
+decl .global .u32 out[3];
+local .shared .align 1024 .b8 sA[256];
+local .shared .align 1024 .b8 sB[512];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  mov.u32 %r0, 0;
+  shl.b32 %r29, %r31, 3;
+  mov.u32 %r28, sA;
+  add.u32 %r28, %r28, %r29;
+  st.shared.v2.u32 [%r28], {%r0, %r0};
+  shl.b32 %r29, %r31, 4;
+  mov.u32 %r28, sB;
+  add.u32 %r28, %r28, %r29;
+  st.shared.v4.u32 [%r28], {%r0, %r0, %r0, %r0};
+  bar.sync 0;
+  @!%p15 bra ALLOC;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r11, 0xc5804580;
+  st.shared.u32 [sA], %r11;
+  mov.u32 %r12, 0x34403f80;
+  st.shared.u32 [sA+4], %r12;
+  mov.u32 %r13, 0x45804580;
+  st.shared.u32 [sB], %r13;
+  mov.u32 %r14, 0x00003f00;
+  st.shared.u32 [sB+4], %r14;
+  st.shared.u32 [sB+16], %r13;
+  mov.u32 %r15, 0x00003e80;
+  st.shared.u32 [sB+20], %r15;
+  mov.u32 %r16, 0x3f800000;
+  st.shared.u32 [sB+260], %r16;
+  fence.proxy.async.shared::cta;
+  ALLOC:
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r1, [taddr];
+  add.u32 %r2, %r1, 8;
+  mov.u32 %r9, 0x3f800000;
+  tcgen05.st.sync.aligned.32x32b.x8.b32 [%r1], {%r9, %r9, %r9, %r9, %r9, %r9, %r9, %r9};
+  tcgen05.st.sync.aligned.32x32b.x8.b32 [%r2], {%r9, %r9, %r9, %r9, %r9, %r9, %r9, %r9};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  @!%p15 bra WAIT;
+  mov.u32 %r21, sA;
+  shr.u32 %r21, %r21, 4;
+  cvt.u64.u32 %rd2, %r21;
+  or.b64 %rd2, %rd2, 0x400000080000;
+  mov.u32 %r22, sB;
+  shr.u32 %r22, %r22, 4;
+  cvt.u64.u32 %rd3, %r22;
+  or.b64 %rd3, %rd3, 0x401000080000;
+  mov.b32 %r3, 0x04040490;
+  mov.b32 %r6, 0xfffffffe;
+  mov.b32 %r7, 0xffffffff;
+  setp.ne.u32 %p1, 1, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r1], %rd2, %rd3, %r3, {%r6, %r7, %r7, %r7}, %p1;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  WAIT:
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x2.b32 {%r4, %r5}, [%r1];
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r8}, [%r2];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  @%p15 st.global.u32 [out+4], %r5;
+  @%p15 st.global.u32 [out+8], %r8;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r1, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+final out = 0x3fc00000
+final out+4 = 0x3f800000
+final out+8 = 0x3f800001

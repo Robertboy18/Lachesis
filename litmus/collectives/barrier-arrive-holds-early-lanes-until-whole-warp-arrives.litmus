@@ -1,0 +1,149 @@
+name Non-aligned barrier.arrive returns only once all non-exited lanes of its warp have arrived
+records T064 (V1), T043; hardware/index/collectives.md:7; C-barriers-8
+status HW0 cal. · B: T064 V1 (lane 1 sets the flag after its non-aligned barrier.arrive 1, 32; lane 0 polls before its arrive) lane 0 saw the flag in 0 of 2,960 CTAs, while V0 (flag set before the arrive) was seen in 2,960 of 2,960; T043 (64-thread CTA, barrier.arrive 1, 64, lane 0 delayed) never let lanes 1-31 return before lane 0 arrived (10,240 rounds), its no-barrier control early every time. T064 ran count 32 in one-warp CTAs; T043 is this placement
+note Block 64 (warp 0 diverges into lane 0 vs lanes 1-31; warp 1 completes barrier.sync 1, 64): lanes 1-31 call barrier.arrive 1, 64 at once and lane 1 then stores after_arv = 1; lane 0 first initializes after_arv to 0 (so its read is never of a never-written word), reads it, and only then calls barrier.arrive 1, 64. Because barrier.arrive holds early lanes of its warp until lane 0 arrives (WARPSYNC.COLLECTIVE), lane 0 never reads after_arv = 1.
+expect unseen
+block 64
+local .shared .u32 after_arv;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p0, %r31, 0;
+  setp.eq.u32 %p1, %r31, 1;
+  @!%p0 bra EARLY;
+  st.volatile.shared.u32 [after_arv], 0;
+  ld.volatile.shared.u32 %r2, [after_arv];
+  barrier.arrive 1, 64;
+  bra DONE0;
+  EARLY:
+  barrier.arrive 1, 64;
+  @%p1 st.volatile.shared.u32 [after_arv], 1;
+  DONE0:
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 32
+  WARP1:
+  barrier.sync 1, 64;
+thread 0 33
+  bra WARP1;
+thread 0 34
+  bra WARP1;
+thread 0 35
+  bra WARP1;
+thread 0 36
+  bra WARP1;
+thread 0 37
+  bra WARP1;
+thread 0 38
+  bra WARP1;
+thread 0 39
+  bra WARP1;
+thread 0 40
+  bra WARP1;
+thread 0 41
+  bra WARP1;
+thread 0 42
+  bra WARP1;
+thread 0 43
+  bra WARP1;
+thread 0 44
+  bra WARP1;
+thread 0 45
+  bra WARP1;
+thread 0 46
+  bra WARP1;
+thread 0 47
+  bra WARP1;
+thread 0 48
+  bra WARP1;
+thread 0 49
+  bra WARP1;
+thread 0 50
+  bra WARP1;
+thread 0 51
+  bra WARP1;
+thread 0 52
+  bra WARP1;
+thread 0 53
+  bra WARP1;
+thread 0 54
+  bra WARP1;
+thread 0 55
+  bra WARP1;
+thread 0 56
+  bra WARP1;
+thread 0 57
+  bra WARP1;
+thread 0 58
+  bra WARP1;
+thread 0 59
+  bra WARP1;
+thread 0 60
+  bra WARP1;
+thread 0 61
+  bra WARP1;
+thread 0 62
+  bra WARP1;
+thread 0 63
+  bra WARP1;
+reads 0 1

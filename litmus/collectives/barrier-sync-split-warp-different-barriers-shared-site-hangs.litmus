@@ -1,0 +1,13 @@
+name Lanes 0 and 1 of one warp execute one shared non-aligned barrier.sync %r1, 32 instruction naming different barriers 1 and 2: faults
+records T047 (variant 2); hardware/index/collectives-aligned.md:5; PTX S:26702-26703
+status PTX (S:26702-26703: a barrier instruction causes the executing thread to wait for all non-exited threads of its warp; naming two barriers at one warp meeting faults, ArgOk). Shared-site register-id twin of collectives/barrier-sync-split-warp-different-barriers-hangs (whose immediate operands 1 and 2 keep T047 variant 2's two inline sites and so also fail D-WARP's MeetOk).
+note Block 2 (two lanes of warp 0) sharing one barrier.sync %r1, 32 site with %r1 = 1 in lane 0 and %r1 = 2 in lane 1: MeetOk holds, and ArgOk faults; with %r1 = 1 in both lanes the program is clean.
+expect bad
+block 2
+thread 0 0
+  W:
+  mov.u32 %r1, %laneid;
+  add.u32 %r1, %r1, 1;
+  barrier.sync %r1, 32;
+thread 0 1
+  bra W;

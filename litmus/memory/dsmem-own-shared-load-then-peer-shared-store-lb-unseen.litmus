@@ -1,0 +1,46 @@
+name Two-CTA cluster DSMEM load buffering: each CTA reads its own shared word (relaxed.cluster) then writes its peer's shared word (relaxed.cluster): both reading 1 unseen
+records T042b (variant 13: ld.relaxed.cluster.shared::cta of its own cell, then st.relaxed.cluster.shared::cluster to the peer's cell through mapa); hardware/index/dependencies.md:17; L880; PTX S:7506-7533
+status HW0 cal. · B (T042b README: plain relaxed distributed shared memory load buffering 0 of 60.6M under store flooding, while the global-memory control in the same harness, memory/lb-relaxed-gpu-global-two-cta-cluster.litmus, load-buffered 35,773 and 64,547 per 30.3M; the index line lists B H, its H200 output not among these records)
+note The DSMEM arm of T042b (variant 13), twin of memory/lb-relaxed-gpu-global-two-cta-cluster.litmus (its variant 14). The record's per-iteration rendezvous, skews, flood warps and fresh cells are dropped; each CTA primes its own s = 0, a release/acquire flag pair stands for the record's opening cluster barrier and a second pair for its closing one, so no CTA exits while its peer stores to its shared memory. Each CTA then runs ld.relaxed.cluster.shared::cta.u32 [s] and st.relaxed.cluster.shared::cluster.u32 [peer s], 1. Outcome: both loads read 1.
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 r0;
+decl .global .u32 r1;
+decl .global .u32 d0;
+decl .global .u32 d1;
+local .shared .u32 s;
+thread 0 0
+  st.shared.u32 [s], 0;
+  st.release.cluster.global.u32 [r0], 1;
+  S0:
+  ld.acquire.cluster.global.u32 %r5, [r1];
+  setp.eq.u32 %p0, %r5, 0;
+  @%p0 bra S0;
+  mov.u32 %r3, s;
+  mapa.shared::cluster.u32 %r4, %r3, 1;
+  ld.relaxed.cluster.shared::cta.u32 %r1, [s];
+  st.relaxed.cluster.shared::cluster.u32 [%r4], 1;
+  st.release.cluster.global.u32 [d0], 1;
+  E0:
+  ld.acquire.cluster.global.u32 %r6, [d1];
+  setp.eq.u32 %p1, %r6, 0;
+  @%p1 bra E0;
+thread 1 0
+  st.shared.u32 [s], 0;
+  st.release.cluster.global.u32 [r1], 1;
+  S1:
+  ld.acquire.cluster.global.u32 %r5, [r0];
+  setp.eq.u32 %p0, %r5, 0;
+  @%p0 bra S1;
+  mov.u32 %r3, s;
+  mapa.shared::cluster.u32 %r4, %r3, 0;
+  ld.relaxed.cluster.shared::cta.u32 %r1, [s];
+  st.relaxed.cluster.shared::cluster.u32 [%r4], 1;
+  st.release.cluster.global.u32 [d1], 1;
+  E1:
+  ld.acquire.cluster.global.u32 %r6, [d0];
+  setp.eq.u32 %p1, %r6, 0;
+  @%p1 bra E1;
+reads 0 1 1 1
+reads 1 1 1 1

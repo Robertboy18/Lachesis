@@ -1,0 +1,35 @@
+name A global store after a plain default try_wait retry loop was never performed before the phase the loop waits on completed: another CTA read it before relaying the release that completes the phase (T719 mode 2)
+records T719 mode 2 (<hw-outputs>/b4/T719/test.cu, out-test.txt, out-test-129.txt to -132.txt); hardware/index/query-loops.md:9; ledger qy10 (orders.md:85)
+status CO · B H (T719 mode 2: 0 early of 262,144 trials per repetition, three repetitions per build, under ptxas 12.9 and 13.0-13.3; the calibration, mode 1 with the store before the wait, early in 262,144 of 262,144; the H200 0 early of 262,144 per repetition, calibration 262,142-262,144, R88; mode 2 is a plain default try_wait loop, test.cu:44-48, and the STG follows its exit in every build)
+note T719's protocol, two CTAs, per trial: C (CTA 0, thread 0) waits on count-one bar, then stores flag = 1 (st.relaxed.gpu); P (CTA 0, thread 32) polls G with ld.acquire.gpu until set, runs fence.sc.gpu, then makes bar's only arrival (mbarrier.arrive.release.cta); O (CTA 1, thread 0) after a random delay reads flag (ld.relaxed.gpu), runs fence.sc.gpu, then stores G = 1 (st.relaxed.gpu). Outcome: O read flag = 1 (out = 1), so C's store was performed before the phase its wait needed completed.
+note Simplifications: one trial (the record's 4,096 per pair and 64 pairs, the per-trial done handshake and O's delay dropped); O's read stored to a global word.
+note Expectation unseen: the store follows the loop's exit as compiled; PTX gives no order from a lone wait (ledger qy10 grants the loop-exit gate as a reading, its evidence compiled).
+expect unseen
+grid 2
+block 64
+decl .global .u32 flag;
+decl .global .u32 G;
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.sync 0;
+  W:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra W;
+  st.relaxed.gpu.global.u32 [flag], 1;
+thread 0 32
+  barrier.sync 0;
+  LG:
+  ld.acquire.gpu.global.u32 %r1, [G];
+  setp.eq.u32 %p2, %r1, 0;
+  @%p2 bra LG;
+  fence.sc.gpu;
+  mbarrier.arrive.release.cta.shared::cta.b64 %rd5, [bar];
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [flag];
+  fence.sc.gpu;
+  st.relaxed.gpu.global.u32 [G], 1;
+  st.global.u32 [out], %r1;
+final out = 1

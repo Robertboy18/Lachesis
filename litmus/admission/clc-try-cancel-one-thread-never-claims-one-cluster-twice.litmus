@@ -1,0 +1,45 @@
+name one thread's two try_cancel successes never name one cluster
+records PTX S:30342-30344 ("no other successful response from other clusterlaunchcontrol.try_cancel operations from the same grid will contain that id"); context T1114 (successes cancel pending clusters, none of which then runs); from origin's (pair1-claim-dup-forbid)
+status PTX
+note Grid 2, cluster 1: CTA 0 requests twice in sequence, re-arming its mbarrier between. Outcome: both succeed naming CTA 1. A second record of the same thread cancelling the cluster again is no scheduled run (Prog.Scheduled). Its twin with the second request failing and CTA 1's store never run: clc-try-cancel-claimed-cluster-never-runs-its-store.
+expect forbidden
+grid 2
+cluster 1
+decl .global .u32 ok1;
+decl .global .u32 cta1;
+decl .global .u32 ok2;
+decl .global .u32 cta2;
+local .reg .b128 %rq<4>;
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [mbar];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW0;
+  ld.shared.b128 %rq0, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  selp.u32 %r1, 1, 2, %p2;
+  st.global.u32 [ok1], %r1;
+  mov.u32 %r2, 99;
+  @%p2 clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 %r2, %rq0;
+  st.global.u32 [cta1], %r2;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [mbar];
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p3, [mbar], 1;
+  @!%p3 bra LW1;
+  ld.shared.b128 %rq1, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p4, %rq1;
+  selp.u32 %r3, 1, 2, %p4;
+  st.global.u32 [ok2], %r3;
+  mov.u32 %r4, 99;
+  @%p4 clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 %r4, %rq1;
+  st.global.u32 [cta2], %r4;
+final ok1 = 1
+final cta1 = 1
+final ok2 = 1
+final cta2 = 1

@@ -1,0 +1,14 @@
+name A partial launched warp (block 48, warp 1 has 16 threads) arriving alone at barrier.sync 1, 32 contributes a full 32-count warp unit and completes
+records T054; hardware/index/collectives-exit.md:5; F-barriers-1; PTX S:26691-26703
+status HW+ · B (T054 variant 4 lone-partial-warp: 48-thread CTA where 16-thread warp 1 executes barrier.sync 1, 32 alone completed without rescue in 400 of 400 launches)
+note Block 48: warp 0 stays idle and never touches barrier 1; thread 0 32 represents partial warp 1 (threads 32..47) executing non-aligned barrier.sync 1, 32 and storing y = 1.
+note Simplification: lanes 33-47 are unlisted, so not launched, instead of executing the barrier as the record's 16 launched threads do (T054 test.cu:58-60), so warp 1 arrives with its one launched lane; a named barrier counts a warp as 32 once its non-exited lanes have arrived (hardware/index/collectives-exit.md:5; T054 variant 1, T064 V4 for exited lanes), and the record's decisive fact, 16 never-launched lanes not blocking the warp's 32-count, is kept. The record's warp 0 ran only its rescue watchdog, which never arrived.
+expect allowed
+block 48
+decl .global .u32 y;
+thread 0 0
+  mov.u32 %r0, 0;
+thread 0 32
+  barrier.sync 1, 32;
+  st.global.u32 [y], 1;
+final y = 1

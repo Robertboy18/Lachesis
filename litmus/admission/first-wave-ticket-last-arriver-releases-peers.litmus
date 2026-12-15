@@ -1,0 +1,79 @@
+name Two 2-warp CTAs touch per-thread volatile shared bytes, synchronize with bar.sync, take atomic first-wave tickets, and the last arriver releases all peers via st.release.gpu / ld.acquire.gpu
+records T256; hardware/index/admission.md:5
+status HW+ · B (T256 out.txt: one CTA per SM, B = 148, grids 592x1x1, 1x592x1, 7x85x1, 31x20x1, 8x8x10 and 16x4x10, 20 trials each: valid 120, timeout 0, violating_trials 0, max_id 147)
+note T256 (test.cu:26-49, first_wave, launched with 128 threads, test.cu:97): every thread writes reserved[tid] = tid through a volatile extern shared byte array (st.volatile.shared.u8) and joins __syncthreads (bar.sync 0); thread 0 takes rank = atomicAdd(count, 1) (atom.global.add.u32), stores ids[rank] = its linear CTA index when rank < B, stores reserved[0] to stamp when rank == 0, publishes st.release.gpu.global.u32 [release], 1 when rank == B - 1, and spins on ld.acquire.gpu.global.u32 [release] until nonzero (a 20 ms %globaltimer timeout aborts the trial); every thread then joins a closing bar.sync 0.
+note Simplifications: 2 CTAs with 2 warps each (tid 0 and tid 32 of block 64) stand for the record's first wave of B = 148 CTAs of 128 threads, so B = 2 and the rank < B guard always holds; the grid's later CTAs (at least 4B = 592 in all, test.cu:80-87), which take tickets past B and find release set, are dropped; the rank-0 store of reserved[0] to stamp (a data use keeping the shared array), the timeout path and the abort flag are dropped; reserved is a sized shared array instead of an extern one. The record checks that ids[0..B-1] are the first B CTAs (max_id 147 with B = 148, test.cu:107-113), not their order, so the outcome leaves which CTA takes ticket 0 open; whichever takes ticket 1 releases the other.
+note Source branch, commit 3e7f4dc698c494aa27371ca540609e8809d585da; status, note and index line corrected to the record (the branch's file quoted occupancy and cluster configurations, thread counts and an ids[0] == 0 check absent from the record); the ticket order unpinned, as the record never saw it.
+expect allowed
+grid 2
+block 64
+decl .global .u32 count;
+decl .global .u32 release;
+decl .global .u32 ids[2];
+local .shared .u8 reserved[64];
+thread 0 0
+  mov.u32 %r0, %tid.x;
+  mov.u64 %rd0, reserved;
+  cvt.u64.u32 %rd1, %r0;
+  add.u64 %rd2, %rd0, %rd1;
+  st.volatile.shared.u8 [%rd2], %r0;
+  bar.sync 0;
+  atom.global.add.u32 %r1, [count], 1;
+  mov.u32 %r2, %ctaid.x;
+  mul.lo.u32 %r3, %r1, 4;
+  mov.u64 %rd3, ids;
+  cvt.u64.u32 %rd4, %r3;
+  add.u64 %rd5, %rd3, %rd4;
+  st.global.u32 [%rd5], %r2;
+  setp.ne.u32 %p0, %r1, 1;
+  @%p0 bra L_c0_wait;
+  mov.u32 %r4, 1;
+  st.release.gpu.global.u32 [release], %r4;
+  L_c0_wait:
+  ld.acquire.gpu.global.u32 %r5, [release];
+  setp.eq.u32 %p1, %r5, 0;
+  @%p1 bra L_c0_wait;
+  bar.sync 0;
+thread 0 32
+  mov.u32 %r0, %tid.x;
+  mov.u64 %rd0, reserved;
+  cvt.u64.u32 %rd1, %r0;
+  add.u64 %rd2, %rd0, %rd1;
+  st.volatile.shared.u8 [%rd2], %r0;
+  bar.sync 0;
+  bar.sync 0;
+thread 1 0
+  mov.u32 %r0, %tid.x;
+  mov.u64 %rd0, reserved;
+  cvt.u64.u32 %rd1, %r0;
+  add.u64 %rd2, %rd0, %rd1;
+  st.volatile.shared.u8 [%rd2], %r0;
+  bar.sync 0;
+  atom.global.add.u32 %r1, [count], 1;
+  mov.u32 %r2, %ctaid.x;
+  mul.lo.u32 %r3, %r1, 4;
+  mov.u64 %rd3, ids;
+  cvt.u64.u32 %rd4, %r3;
+  add.u64 %rd5, %rd3, %rd4;
+  st.global.u32 [%rd5], %r2;
+  setp.ne.u32 %p0, %r1, 1;
+  @%p0 bra L_c1_wait;
+  mov.u32 %r4, 1;
+  st.release.gpu.global.u32 [release], %r4;
+  L_c1_wait:
+  ld.acquire.gpu.global.u32 %r5, [release];
+  setp.eq.u32 %p1, %r5, 0;
+  @%p1 bra L_c1_wait;
+  bar.sync 0;
+thread 1 32
+  mov.u32 %r0, %tid.x;
+  mov.u64 %rd0, reserved;
+  cvt.u64.u32 %rd1, %r0;
+  add.u64 %rd2, %rd0, %rd1;
+  st.volatile.shared.u8 [%rd2], %r0;
+  bar.sync 0;
+  bar.sync 0;
+reads 0 _ 1
+reads 2 _ 1
+final count = 2
+final release = 1

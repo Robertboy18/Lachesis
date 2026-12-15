@@ -1,0 +1,175 @@
+name A warp's ldmatrix reads outstanding at its later default .release.cta arrive are overwritten by the bulk refill the EMPTY wait releases
+records T468 T468b T164; hardware/index/proxies.md:6, :8; ledger px1 (refuted HW B H)
+status HW+ · B H
+note Warp 0's lane 0 issues one fill and one refill of a 512-byte stage holding four matrices. Warp 1 executes one full-warp ldmatrix.x4 for the record's 16 per round, then lane 0 arrives on EMPTY and records its first result word. The per-round stress and the remaining rounds are omitted. Outcome: that word is 1, from the refill.
+note Both warps meet at one bar.sync 0 site (the record's single __syncthreads; an aligned barrier reached at two sites is undefined, S:26734-26737), then warp 1 branches to its consumer code.
+note Prologue (suite convention): the record's fence.mbarrier_init.release.cluster and __syncthreads after mbarrier.init is bar.sync 0 here, ordering the init before every other thread's use in the CTA (S:26712-26716, S:28869).
+expect allowed
+block 64
+decl .global .align 16 .u32 src0[128];
+decl .global .align 16 .u32 src1[128] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+decl .global .u32 out;
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 16 .b8 tile[512];
+
+thread 0 0
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [full], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [empty], 1;
+  bar.sync 0;
+  setp.ge.u32 %p14, %r31, 32;
+  @%p14 bra CONSUMER;
+  @!%p15 exit;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 512;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src0], 512, [full];
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 512;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src1], 512, [full];
+  LF2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 1;
+  @!%p2 bra LF2;
+thread 0 1
+  bra START;
+thread 0 2
+  bra START;
+thread 0 3
+  bra START;
+thread 0 4
+  bra START;
+thread 0 5
+  bra START;
+thread 0 6
+  bra START;
+thread 0 7
+  bra START;
+thread 0 8
+  bra START;
+thread 0 9
+  bra START;
+thread 0 10
+  bra START;
+thread 0 11
+  bra START;
+thread 0 12
+  bra START;
+thread 0 13
+  bra START;
+thread 0 14
+  bra START;
+thread 0 15
+  bra START;
+thread 0 16
+  bra START;
+thread 0 17
+  bra START;
+thread 0 18
+  bra START;
+thread 0 19
+  bra START;
+thread 0 20
+  bra START;
+thread 0 21
+  bra START;
+thread 0 22
+  bra START;
+thread 0 23
+  bra START;
+thread 0 24
+  bra START;
+thread 0 25
+  bra START;
+thread 0 26
+  bra START;
+thread 0 27
+  bra START;
+thread 0 28
+  bra START;
+thread 0 29
+  bra START;
+thread 0 30
+  bra START;
+thread 0 31
+  bra START;
+thread 0 32
+  bra START;
+  CONSUMER:
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  mov.u32 %r3, %laneid;
+  mul.lo.u32 %r4, %r3, 16;
+  mov.u32 %r5, tile;
+  add.u32 %r5, %r5, %r4;
+  ldmatrix.sync.aligned.m8n8.x4.shared.b16 {%r1, %r6, %r7, %r8}, [%r5];
+  setp.eq.u32 %p15, %r3, 0;
+  @%p15 mbarrier.arrive.shared::cta.b64 %rd1, [empty];
+  @%p15 st.global.u32 [out], %r1;
+thread 0 33
+  bra START;
+thread 0 34
+  bra START;
+thread 0 35
+  bra START;
+thread 0 36
+  bra START;
+thread 0 37
+  bra START;
+thread 0 38
+  bra START;
+thread 0 39
+  bra START;
+thread 0 40
+  bra START;
+thread 0 41
+  bra START;
+thread 0 42
+  bra START;
+thread 0 43
+  bra START;
+thread 0 44
+  bra START;
+thread 0 45
+  bra START;
+thread 0 46
+  bra START;
+thread 0 47
+  bra START;
+thread 0 48
+  bra START;
+thread 0 49
+  bra START;
+thread 0 50
+  bra START;
+thread 0 51
+  bra START;
+thread 0 52
+  bra START;
+thread 0 53
+  bra START;
+thread 0 54
+  bra START;
+thread 0 55
+  bra START;
+thread 0 56
+  bra START;
+thread 0 57
+  bra START;
+thread 0 58
+  bra START;
+thread 0 59
+  bra START;
+thread 0 60
+  bra START;
+thread 0 61
+  bra START;
+thread 0 62
+  bra START;
+thread 0 63
+  bra START;
+final out = 1
+values 0 1

@@ -1,0 +1,17 @@
+name Two warps of one CTA reach aligned bar.sync 0 at two lines, one in each arm of a branch, and both pass it
+records T1506; PTX S:26734-26737, S:26739-26746, S:26755-26757
+status HW+ B300 (T1506: every round of every row completed, 2 to 8 warps, in six builds)
+note The witness of an open reading (MeetOk's doc, Model/Syntax.lean): the model reads "the same barrier instruction" (S:26734-26737) within each warp, since S:26739-26746 lets different warps execute different forms of one barrier (barrier{.cta}.sync and .arrive, which bar.sync and bar.arrive spell aligned, S:26755-26757), and never compares two warps' sites. In conditionally executed code PTX allows an aligned barrier only where "all threads in CTA evaluate the condition identically, otherwise behavior is undefined" (S:26735-26737), which these two warps do not. Under the CTA-wide reading the program is undefined; under the per-warp reading it is clean. It was `bad` until T1506 showed whole warps at two lines completing the barrier; lanes of one warp at two lines hang (T1506) or fault (hardware/index/collectives-aligned.md:5). Simplified from T1506's diamond rows: one lane a warp, one round, no memory.
+expect allowed
+block 64
+thread 0 0
+  B:
+  mov.u32 %r1, %tid.x;
+  setp.ge.u32 %p0, %r1, 32;
+  @%p0 bra W1;
+  bar.sync 0;
+  exit;
+  W1:
+  bar.sync 0;
+thread 0 32
+  bra B;

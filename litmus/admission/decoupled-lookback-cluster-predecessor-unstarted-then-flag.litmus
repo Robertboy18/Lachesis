@@ -1,0 +1,73 @@
+name Look-back chain over two 2-CTA clusters: each CTA publishes started, waits for its predecessor's started and flag, publishes its flag, and the last finisher sets stop; cluster 1's rank 0 first reads its predecessor unstarted
+records T108; hardware/index/admission.md:10
+status HW+ · B (T108b out-b.txt, row cluster2-foreign: a grid of 888 CTAs in 2-CTA clusters at one CTA per SM, capacity 148, beside foreign grids, 25 reps, timeouts 0, gaps>20us 9 and gaps>300us 6, none with a timer step over 50 us (not pauses), max_gap_us 3314.7: 9 look-backs on started[i-1] waited over 20 us, so their first read returned 0; the ctl-delayed-start calibration, every 16th CTA publishing started 1 ms late, gaps>300us 165. T108 out.txt: every chain row timeouts 0 but the over-capacity calibration ctl-overcapacity-waitup, timeouts 148)
+note T108b (test-b.cu:53-80, chain, 32 threads of which only thread 0 acts, back = 1, launched with a runtime cluster dimension, no cluster directive): each CTA i publishes st.release.gpu.global.u32 [started+4*i], 1 (:59); each CTA i > 0 spins on ld.acquire.gpu.global.u32 [started+4*(i-1)], timing the gap (:61-72); each CTA i > 0 spins on ld.acquire.gpu.global.u32 [flag+4*(i-1)] (:73-77); every CTA publishes st.release.gpu.global.u32 [flag+4*i], 1 and takes atomicAdd(finished, 1) (atom.global.add.u32), and the one returning N - 1 publishes st.release.gpu.global.u32 [stop], 1 (:78-79), which only the foreign grids wait on.
+note Simplifications: 4 CTAs in 2 two-CTA clusters, 1 thread each, stand for the row's 888 CTAs, with no foreign grid, so the foreignResident read and overlap count (:60) go; the gap and wait timing, its atomics and the time limits are dropped; the last finisher's branch is a predicated store. CTA 2's look-back has its first read written as a separate load before the loop, so the outcome can name its answer 0. The record does not log which i waited; CTA 2, whose predecessor is in the other cluster, is the plausible place, as a cluster's CTAs start together (T001: partial 0), an inference. PTX promises no co-residency: a grid's CTAs execute independently (S:1720-1722), so no program line is stated.
+note Source branch, commit 3e7f4dc698c494aa27371ca540609e8809d585da; corrected to the record: the branch's file quoted configurations and counts absent from out.txt and out-b.txt, had chain CTAs spin on stop (the record's chain never does), omitted the look-backs of CTAs 1 and 3, cited the try_cancel index line, and added a .reqnctapercluster directive the record did not have.
+expect allowed
+grid 4
+cluster 2
+decl .global .u32 started[4];
+decl .global .u32 flag[4];
+decl .global .u32 finished;
+decl .global .u32 stop;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started], %r1;
+  st.release.gpu.global.u32 [flag], %r1;
+  atom.global.add.u32 %r5, [finished], 1;
+  setp.eq.u32 %p5, %r5, 3;
+  @%p5 st.release.gpu.global.u32 [stop], %r1;
+thread 1 0
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started+4], %r1;
+  L_c1_st:
+  ld.acquire.gpu.global.u32 %r2, [started];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra L_c1_st;
+  L_c1_flag:
+  ld.acquire.gpu.global.u32 %r3, [flag];
+  setp.eq.u32 %p2, %r3, 0;
+  @%p2 bra L_c1_flag;
+  st.release.gpu.global.u32 [flag+4], %r1;
+  atom.global.add.u32 %r5, [finished], 1;
+  setp.eq.u32 %p5, %r5, 3;
+  @%p5 st.release.gpu.global.u32 [stop], %r1;
+thread 2 0
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started+8], %r1;
+  ld.acquire.gpu.global.u32 %r0, [started+4];
+  L_c2_st:
+  ld.acquire.gpu.global.u32 %r2, [started+4];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra L_c2_st;
+  L_c2_flag:
+  ld.acquire.gpu.global.u32 %r3, [flag+4];
+  setp.eq.u32 %p2, %r3, 0;
+  @%p2 bra L_c2_flag;
+  st.release.gpu.global.u32 [flag+8], %r1;
+  atom.global.add.u32 %r5, [finished], 1;
+  setp.eq.u32 %p5, %r5, 3;
+  @%p5 st.release.gpu.global.u32 [stop], %r1;
+thread 3 0
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started+12], %r1;
+  L_c3_st:
+  ld.acquire.gpu.global.u32 %r2, [started+8];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra L_c3_st;
+  L_c3_flag:
+  ld.acquire.gpu.global.u32 %r3, [flag+8];
+  setp.eq.u32 %p2, %r3, 0;
+  @%p2 bra L_c3_flag;
+  st.release.gpu.global.u32 [flag+12], %r1;
+  atom.global.add.u32 %r5, [finished], 1;
+  setp.eq.u32 %p5, %r5, 3;
+  @%p5 st.release.gpu.global.u32 [stop], %r1;
+reads 0 _
+reads 1 1 1 _
+reads 2 0 1 1 _
+reads 3 1 1 _
+final flag+12 = 1
+final finished = 4
+final stop = 1

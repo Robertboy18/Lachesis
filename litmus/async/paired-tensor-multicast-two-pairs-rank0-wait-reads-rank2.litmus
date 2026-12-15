@@ -1,0 +1,91 @@
+name After a four-CTA cta_group::2 tensor multicast (mask 15), rank 0's barrier completion and fence.acquire.cluster never left rank 2's destination stale
+records T616; hardware/index/async-multicast.md:7
+status HW0, weak · B only (0 stale of 73,728 words per row and build; 88-100% stale read before any wait)
+note .cta_group::2 is refused by name (D131); the test keeps T616's paired four-CTA multicast spelling. T616 test.cu mode 1 without pressure (row<1,false>, test.cu:117): every rank zeroes its destination opA (test.cu:46) and inits its shared barrier (test.cu:47-48); ranks 0 and 2 each arm theirs for their pair's two destinations, 2 * 256 = 512 bytes (test.cu:49-50); every rank runs fence.mbarrier_init.release.cluster and fence.proxy.async.shared::cta (test.cu:56) and meets the others at a cluster barrier (test.cu:57); rank 0 issues one cp.async.bulk.tensor.2d.cta_group::2...multicast::cluster with mask 15 (test.cu:60-61), waits .acquire.cluster on its own barrier (test.cu:75, 19), executes fence.acquire.cluster, and reads rank 2's opA over DSMEM with ld.relaxed.cluster.shared::cluster (test.cu:81-83, 31); rank 2 waits .acquire.cluster on its own barrier, executes fence.acquire.cluster and reads its own opA the same way (test.cu:76-78), so no CTA exits with its multicast bytes pending; all meet at a final cluster barrier (test.cu:86). Outcome: rank 0 loads the old 0 from rank 2's opA.
+note Simplifications: an 8 x 8 u32 tile (256 bytes) described by a tensormap.replace-built map in global memory (elemtype 2 is .u32, S:23200-23202) stands for the record's 128 x 32 u32 host-encoded CUtensorMap (16 KiB, test.cu:9, 112-113); of the record's host fill 0xa5000000|i (test.cu:108) only source word 0 is written (0xa5000000), the other 63 keep global memory's initial 0 (S:4179-4181); each CTA zeroes and each read covers word 0 only, where the record zeroes the whole destination (test.cu:46) and reads 16 words (test.cu:29-31); one lane per CTA stands for its 256 threads; the noise-barrier inits of warps 1-7 (test.cu:52-55) and the second pair's bulk-copy pressure (test.cu:63-73) are dropped.
+expect unseen
+grid 4
+cluster 4
+decl .global .align 128 .b8 gmap[128];
+decl .global .align 128 .u32 src[64];
+local .reg .b16 %rs0;
+local .shared .align 128 .b8 opA[256];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mov.u32 %r4, 0xa5000000;
+  st.global.u32 [src], %r4;
+  fence.proxy.async.global;
+  mov.u64 %rd1, src;
+  cvta.global.u64 %rd2, %rd1;
+  mov.u64 %rd3, 32;
+  tensormap.replace.tile.global_address.global.b1024.b64 [gmap], %rd2;
+  tensormap.replace.tile.rank.global.b1024.b32 [gmap], 1;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [gmap], 0, 8;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [gmap], 1, 8;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [gmap], 0, 8;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [gmap], 1, 8;
+  tensormap.replace.tile.global_stride.global.b1024.b64 [gmap], 0, %rd3;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [gmap], 0, 1;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [gmap], 1, 1;
+  tensormap.replace.tile.elemtype.global.b1024.b32 [gmap], 2;
+  tensormap.replace.tile.interleave_layout.global.b1024.b32 [gmap], 0;
+  tensormap.replace.tile.swizzle_mode.global.b1024.b32 [gmap], 0;
+  tensormap.replace.tile.fill_mode.global.b1024.b32 [gmap], 0;
+  fence.proxy.tensormap::generic.release.gpu;
+  mov.u64 %rd4, gmap;
+  cvta.global.u64 %rd5, %rd4;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd5], 128;
+  st.shared.u32 [opA], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 512;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.b16 %rs0, 15;
+  cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [opA], [%rd5, {0, 0}], [bar], %rs0;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  fence.acquire.cluster;
+  mov.u32 %r1, opA;
+  mapa.shared::cluster.u32 %r2, %r1, 2;
+  ld.relaxed.cluster.shared::cluster.u32 %r3, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  st.shared.u32 [opA], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 2 0
+  st.shared.u32 [opA], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 512;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LW2:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW2;
+  fence.acquire.cluster;
+  mov.u32 %r1, opA;
+  mapa.shared::cluster.u32 %r2, %r1, 2;
+  ld.relaxed.cluster.shared::cluster.u32 %r3, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 3 0
+  st.shared.u32 [opA], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 0 0

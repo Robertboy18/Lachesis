@@ -1,0 +1,162 @@
+T1506 SASS excerpts (cuobjdump -sass; ptxas builds for sm_103a unless named). Per shape, the barrier instructions after the kernel's first (its __syncthreads), from outputs/audit.txt, the same in every ptxas 12.9 and 13.0-13.3 build (register and predicate numbers vary):
+  onesite_w2_g           two  BAR.SYNC 0x0
+  onesite_w2_s           two  BAR.SYNC 0x0
+  onesite_w8_g           two  BAR.SYNC 0x0
+  onesite_w8_s           two  BAR.SYNC 0x0
+  popc_w2_g              two  @!P0 BAR.RED.POPC 0x0, P3  | @P0 BAR.RED.POPC 0x0, P3
+  popc_w2_s              two  @!P0 BAR.RED.POPC 0x0, P1  | @P0 BAR.RED.POPC 0x0, P1
+  popc_w8_g              two  @!P0 BAR.RED.POPC 0x0, P2  | @P0 BAR.RED.POPC 0x0, P2
+  popc_w8_s              two  @!P0 BAR.RED.POPC 0x0, P1  | @P0 BAR.RED.POPC 0x0, P1
+  popc_w8_one_g          two  @P0 BAR.RED.POPC 0x0, P3  | @!P0 BAR.RED.POPC 0x0, P3
+  popc_w8_one_s          two  @P0 BAR.RED.POPC 0x0, P1  | @!P0 BAR.RED.POPC 0x0, P1
+  cal_popcneg_w2_g       two  @!P0 BAR.RED.POPC 0x0, P3  | @P0 BAR.RED.POPC 0x0, !P3
+  cal_popcneg_w2_s       two  @!P0 BAR.RED.POPC 0x0, P1  | @P0 BAR.RED.POPC 0x0, !P1
+  cal_popcneg_w8_g       two  @!P0 BAR.RED.POPC 0x0, P2  | @P0 BAR.RED.POPC 0x0, !P2
+  cal_popcneg_w8_s       two  @!P0 BAR.RED.POPC 0x0, P1  | @P0 BAR.RED.POPC 0x0, !P1
+  cal_nobar_w2_g         two  
+  cal_nobar_w2_s         two  
+  cal_nobar_w8_g         two  
+  cal_nobar_w8_s         two  
+  cal_nobar_w8_one_g     two  
+  cal_nobar_w8_one_s     two  
+  cal_late_w2_g          two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  cal_late_w2_s          two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  cal_late_w8_g          two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  cal_late_w8_s          two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  diamond_w2_g           two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  diamond_w2_s           two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  diamond_w2_lanes_s     two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  diamond_w8_g           two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  diamond_w8_s           two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  diamond_w8_one_g       two  @P0 BAR.SYNC 0x0  | @!P0 BAR.SYNC 0x0
+  diamond_w8_one_s       two  @P0 BAR.SYNC 0x0  | @!P0 BAR.SYNC 0x0
+  far_w2_g               two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  far_w2_s               two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  far_w2_lanes_s         two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  far_w8_g               two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  far_w8_s               two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  call_w2_g              two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  call_w2_s              two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  call_w8_g              two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  call_w8_s              two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  guarded_w2_g           two  @P1 BAR.SYNC 0x0  | @!P1 BAR.SYNC 0x0
+  guarded_w2_s           two  @P0 BAR.SYNC 0x0  | @!P0 BAR.SYNC 0x0
+  guarded_w2_lanes_s     two  @P0 BAR.SYNC 0x0  | @!P0 BAR.SYNC 0x0
+  guarded_w8_g           two  @P1 BAR.SYNC 0x0  | @!P1 BAR.SYNC 0x0
+  guarded_w8_s           two  @P0 BAR.SYNC 0x0  | @!P0 BAR.SYNC 0x0
+  guarded_w8_one_g       two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  guarded_w8_one_s       two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  guardedx_w2_g          two  @P2 BAR.SYNC 0x0  | @!P2 BAR.SYNC 0x0
+  guardedx_w2_s          two  @P2 BAR.SYNC 0x0  | @!P2 BAR.SYNC 0x0
+  guardedx_w8_g          two  @P2 BAR.SYNC 0x0  | @!P2 BAR.SYNC 0x0
+  guardedx_w8_s          two  @P2 BAR.SYNC 0x0  | @!P2 BAR.SYNC 0x0
+  spell_w2_g             two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  spell_w2_s             two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  spell_w8_g             two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  spell_w8_s             two  @!P0 BAR.SYNC 0x0  | @P0 BAR.SYNC 0x0
+  spellna_w2_g           two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  spellna_w2_s           two  @!P0 BAR.SYNC 0x0  | BAR.SYNC 0x0
+  spellna_w8_g           two  BAR.SYNC 0x0  | BAR.SYNC 0x0
+  spellna_w8_s           two  @!P0 BAR.SYNC 0x0  | BAR.SYNC 0x0
+  arrive_w2_g            two  @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC 0x3, 0x40  | BAR.SYNC 0x2, 0x40  | BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC 0x1, 0x40  | BAR.SYNC 0x0, 0x40  | BAR.ARV 0x1, 0x40
+  arrive_w2_s            two  @!P0 BAR.ARV 0x2, 0x40  | @!P0 BAR.SYNC 0x3, 0x40  | @P0 BAR.SYNC 0x2, 0x40  | @P0 BAR.ARV 0x3, 0x40  | @!P0 BAR.ARV 0x0, 0x40  | @!P0 BAR.SYNC 0x1, 0x40  | @P0 BAR.SYNC 0x0, 0x40  | @P0 BAR.ARV 0x1, 0x40
+  arrive_w8_g            two  @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC 0x3, 0x100  | BAR.SYNC 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC 0x1, 0x100  | BAR.SYNC 0x0, 0x100  | BAR.ARV 0x1, 0x100
+  arrive_w8_s            two  @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC 0x3, 0x100  | @P0 BAR.SYNC 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC 0x1, 0x100  | @P0 BAR.SYNC 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100
+  arrive_w8_one_g        two  @!P3 BAR.ARV 0x2, 0x100  | @!P3 BAR.SYNC 0x3, 0x100  | BAR.SYNC 0x2, 0x100  | BAR.ARV 0x3, 0x100  | @!P3 BAR.ARV 0x0, 0x100  | @!P3 BAR.SYNC 0x1, 0x100  | BAR.SYNC 0x0, 0x100  | BAR.ARV 0x1, 0x100
+  arrive_w8_one_s        two  @!P0 BAR.ARV 0x2, 0x100  | @!P0 BAR.SYNC 0x3, 0x100  | @P0 BAR.SYNC 0x2, 0x100  | @P0 BAR.ARV 0x3, 0x100  | @!P0 BAR.ARV 0x0, 0x100  | @!P0 BAR.SYNC 0x1, 0x100  | @P0 BAR.SYNC 0x0, 0x100  | @P0 BAR.ARV 0x1, 0x100
+  counted_w4_g           two  @!P0 BAR.SYNC 0x1, 0x40  | @P0 BAR.SYNC 0x1, 0x40  | @!P0 BAR.SYNC 0x2, 0x40  | @P0 BAR.SYNC 0x2, 0x40
+  counted_w4_s           two  @!P0 BAR.SYNC 0x1, 0x40  | @P0 BAR.SYNC 0x1, 0x40  | @!P0 BAR.SYNC 0x2, 0x40  | @P0 BAR.SYNC 0x2, 0x40
+  counted_w8_g           two  @!P0 BAR.SYNC 0x1, 0x40  | @P0 BAR.SYNC 0x1, 0x40  | @!P0 BAR.SYNC 0x2, 0xc0  | @P0 BAR.SYNC 0x2, 0xc0
+  counted_w8_s           two  @!P0 BAR.SYNC 0x1, 0x40  | @P0 BAR.SYNC 0x1, 0x40  | @!P0 BAR.SYNC 0x2, 0xc0  | @P0 BAR.SYNC 0x2, 0xc0
+
+== diamond_w2_s (13.3, _Z4kbarILi1ELi2ELi0ELi1E): branches, warp syncs, barriers, shared stores and loads in the round loop
+ /*0120*/ BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*0130*/ @!P0 BRA 0x700 ;
+ /*0350*/ @P0 BRA 0x3f0 ;
+ /*03e0*/ @!P0 BRA 0x390 ;
+ /*04a0*/ STS [R5+UR4], R18 ;
+ /*04b0*/ @!P0 WARPSYNC.ALL ;
+ /*04c0*/ @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*0510*/ @P0 WARPSYNC.ALL ;
+ /*0530*/ @!P0 LDS R21, [R3+UR4] ;
+ /*0540*/ @P0 BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*0560*/ @P0 LDS R21, [R3+UR4] ;
+ /*0640*/ @P3 BRA 0x280 ;
+ /*08e0*/ BRA 0x8e0;
+
+== far_w2_s (13.3, _Z4kbarILi2ELi2ELi0ELi1E): branches, warp syncs, barriers, shared stores and loads in the round loop
+ /*0120*/ BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*0130*/ @!P0 BRA 0xf50 ;
+ /*0340*/ @P0 BRA 0x3e0 ;
+ /*03d0*/ @!P0 BRA 0x380 ;
+ /*0470*/ STS [R20+UR4], R17 ;
+ /*0490*/ @P0 BRA 0x910 ;
+ /*04b0*/ WARPSYNC.ALL ;
+ /*04d0*/ BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*0540*/ LDS R4, [R4+UR4] ;
+ /*0900*/ BRA 0xd80 ;
+ /*0920*/ WARPSYNC.ALL ;
+ /*0940*/ BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*09b0*/ LDS R4, [R4+UR4] ;
+ /*0e50*/ @P2 BRA 0x280 ;
+ /*1130*/ BRA 0x1130;
+
+== call_w2_s (13.3, _Z4kbarILi3ELi2ELi0ELi1E): branches, warp syncs, barriers, shared stores and loads in the round loop
+ /*0150*/ BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*0160*/ @!P0 BRA 0x7c0 ;
+ /*0380*/ @P0 BRA 0x420 ;
+ /*0410*/ @!P0 BRA 0x3c0 ;
+ /*0500*/ STS [R0], R19 ;
+ /*0510*/ @!P0 BRA 0x570 ;
+ /*0540*/ CALL.REL.NOINC 0x9c0 ;
+ /*0560*/ BRA 0x600 ;
+ /*0580*/ WARPSYNC.ALL ;
+ /*0590*/ BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*05a0*/ LDS R0, [R7] ;
+ /*06e0*/ @P2 BRA 0x2c0 ;
+ /*0a20*/ WARPSYNC.ALL ;
+ /*0a30*/ BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*0a50*/ LDS R7, [R7] ;
+ /*0ad0*/ RET.REL.NODEC R4 0x0 ;
+ /*0ae0*/ BRA 0xae0;
+
+== guarded_w2_s (13.3, _Z4kbarILi4ELi2ELi0ELi1E): branches, warp syncs, barriers, shared stores and loads in the round loop
+ /*0110*/ BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*0120*/ @!P0 BRA 0x670 ;
+ /*0330*/ @P0 BRA 0x3d0 ;
+ /*03c0*/ @!P0 BRA 0x370 ;
+ /*0480*/ STS [R5+UR4], R16 ;
+ /*0490*/ @P0 WARPSYNC.ALL ;
+ /*04a0*/ @P0 BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*04d0*/ @!P0 WARPSYNC.ALL ;
+ /*04f0*/ @!P0 BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*0500*/ LDS R3, [R3+UR4] ;
+ /*05d0*/ @P2 BRA 0x260 ;
+ /*0850*/ BRA 0x850;
+
+== arrive_w2_s (13.3, _Z4kbarILi8ELi2ELi0ELi1E): branches, warp syncs, barriers, shared stores and loads in the round loop
+ /*0120*/ BAR.SYNC.DEFER_BLOCKING 0x0 ;
+ /*0130*/ @!P0 BRA 0x7f0 ;
+ /*0330*/ @P0 BRA 0x3d0 ;
+ /*03c0*/ @!P0 BRA 0x370 ;
+ /*0470*/ @!P0 BRA 0x550 ;
+ /*0490*/ @!P0 STS [R5+UR4], R16 ;
+ /*04a0*/ @!P0 WARPSYNC.ALL ;
+ /*04c0*/ @!P0 BAR.ARV 0x2, 0x40 ;
+ /*04d0*/ @!P0 BAR.SYNC.DEFER_BLOCKING 0x3, 0x40 ;
+ /*04e0*/ @P0 WARPSYNC.ALL ;
+ /*04f0*/ @P0 BAR.SYNC.DEFER_BLOCKING 0x2, 0x40 ;
+ /*0500*/ @P0 LDS R21, [R3+UR4] ;
+ /*0510*/ @P0 BAR.ARV 0x3, 0x40 ;
+ /*0540*/ BRA 0x610 ;
+ /*0560*/ @!P0 STS [R5+UR4], R16 ;
+ /*0570*/ @!P0 WARPSYNC.ALL ;
+ /*0590*/ @!P0 BAR.ARV 0x0, 0x40 ;
+ /*05a0*/ @!P0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40 ;
+ /*05b0*/ @P0 WARPSYNC.ALL ;
+ /*05c0*/ @P0 BAR.SYNC.DEFER_BLOCKING 0x0, 0x40 ;
+ /*05d0*/ @P0 LDS R21, [R3+UR4] ;
+ /*05e0*/ @P0 BAR.ARV 0x1, 0x40 ;
+ /*0640*/ @!P0 BRA 0x700 ;
+ /*0740*/ @P0 BRA 0x270 ;
+ /*0950*/ BRA 0x950;

@@ -1,0 +1,112 @@
+
+== receipt-order/arrive_early.flood0 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/arrive_late.flood0 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/commit_arrive.flood0 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/plain_early.flood0 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/plain_late.flood0 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/commit_plain_arrive.flood0 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/pair_arrive_commit.flood0 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/pair_commit_arrive.flood0 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/arrive_early.flood1 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/arrive_late.flood1 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/commit_arrive.flood1 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/plain_early.flood1 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/plain_late.flood1 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/commit_plain_arrive.flood1 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/pair_arrive_commit.flood1 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+
+== receipt-order/pair_commit_arrive.flood1 target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0

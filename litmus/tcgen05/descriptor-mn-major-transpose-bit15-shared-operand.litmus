@@ -1,0 +1,136 @@
+name Instruction-descriptor transpose bit 15 selects MN-major shared addressing for tcgen05.mma's unswizzled A
+records T497 (MN-major unswizzled A arm, row 2: test.cu:16-82, out-test.txt:6, 12-13); hardware/index/tcgen05-descriptors.md:8 (F-tcgen05-layout-3)
+status HW+ · B (all 32 CTAs in every MN-major arm under ptxas 13.3 and 12.9)
+note T497's MN-major unswizzled A arm, row 2 (test.cu:49, 125): one M128 N16 K16 f16 tcgen05.mma, instruction descriptor 0x08040010 | (1 << 15) = 0x08048010, both shared descriptors desc(addr, LBO 128, SBO 256) with bit 46 (test.cu:12-15, 42-43; out-test.txt:12 desc=0000401000080040). T497's verified map (test.cu:89-92) puts MN-major unswizzled A[row, k] at (row%8)*2 + (row/8)*SBO + (k%8)*16 + (k/8)*LBO and K-major A[row, k] at (row%8)*16 + (row/8)*SBO + 2*(k%8) + (k/8)*LBO, so A[2, 0] is at byte 4 MN-major (out-test.txt:12, offsets (4,132)) and at byte 32 K-major (out-test.txt:6, offsets (32,160)). B is K-major with the record's basis b[0] = b[72] = 1.0 (test.cu:27: B[col 0, k 0] at byte 0, B[col 1, k 8] at byte 144), so D[2, 0] = A[2, 0]. The marked A bytes take the record's ramp values 1 + (byte/2)%1024 (test.cu:22): f16 3.0 (0x4200) at amat+4, f16 17.0 (0x4C40) at amat+32. Outcome: lane 2's D[2, 0] = f32 3.0 (0x40400000), the record's HW x for this arm (out-test.txt:12 HW=(3,67)); ignoring bit 15 reads 17.0, the K-major calibration's x (out-test.txt:6 HW=(17,81)).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+note Every byte the MMA reads is written before it: M128 K16 MN-major A with SBO 256 and LBO 128 spans bytes 0-4095 and N16 K16 K-major B bytes 0-511, so amat is 4,096 bytes and bmat 512; lane t zeroes [amat+16t+512j] for j = 0..7 and [bmat+16t], each lane fences its stores to the async proxy (fence.proxy.async.shared::cta) before bar.sync 0, and lane 0's marked stores follow the barrier, as T497 test.cu:22-23 fills all of a and b (8,704 halves each) before marking (test.cu:26-27). So every product the MMA sums is a written byte's, and a wrong byte map reads zeros or the other marker, not leftover contents (T651).
+note Simplifications: one warp of 32 threads where the record runs 128 (test.cu:16), the fill split accordingly; A is zero outside the two marked halves where the record fills a ramp (test.cu:22); one CTA where the record runs 32 (test.cu:99); the record's tcgen05.relinquish_alloc_permit, fence.mbarrier_init.release.cluster, globaltimer timeout, fence.acquire.cluster and the thread-sync fences around its last __syncthreads before dealloc (test.cu:32, 36, 56-64, 69, 78-80) are dropped, while the allocation's base is read after tcgen05.fence::before_thread_sync, the barrier and tcgen05.fence::after_thread_sync, as the record reads it (test.cu:38-41); only lane 2's column 0 is observed where the record's row lane loads x2 (test.cu:73-76).
+expect allowed
+block 32
+decl .global .u32 out;
+local .shared .align 1024 .b8 amat[4096];
+local .shared .align 1024 .b8 bmat[512];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  setp.eq.u32 %p14, %r31, 2;
+  mov.u32 %r26, 0;
+  shl.b32 %r27, %r31, 4;
+  mov.u32 %r28, amat;
+  add.u32 %r28, %r28, %r27;
+  st.shared.v4.u32 [%r28], {%r26, %r26, %r26, %r26};
+  st.shared.v4.u32 [%r28+512], {%r26, %r26, %r26, %r26};
+  st.shared.v4.u32 [%r28+1024], {%r26, %r26, %r26, %r26};
+  st.shared.v4.u32 [%r28+1536], {%r26, %r26, %r26, %r26};
+  st.shared.v4.u32 [%r28+2048], {%r26, %r26, %r26, %r26};
+  st.shared.v4.u32 [%r28+2560], {%r26, %r26, %r26, %r26};
+  st.shared.v4.u32 [%r28+3072], {%r26, %r26, %r26, %r26};
+  st.shared.v4.u32 [%r28+3584], {%r26, %r26, %r26, %r26};
+  mov.u32 %r28, bmat;
+  add.u32 %r28, %r28, %r27;
+  st.shared.v4.u32 [%r28], {%r26, %r26, %r26, %r26};
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  @!%p15 bra ALLOC0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [amat+4], 0x00004200;
+  st.shared.u32 [amat+32], 0x00004C40;
+  st.shared.u32 [bmat], 0x00003C00;
+  st.shared.u32 [bmat+144], 0x00003C00;
+  fence.proxy.async.shared::cta;
+  ALLOC0:
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  @!%p15 bra WAIT0;
+  mov.u32 %r20, amat;
+  and.b32 %r20, %r20, 0x3ffff;
+  shr.u32 %r20, %r20, 4;
+  cvt.u64.u32 %rd1, %r20;
+  or.b64 %rd1, %rd1, 0x0000401000080000;
+  mov.u32 %r21, bmat;
+  and.b32 %r21, %r21, 0x3ffff;
+  shr.u32 %r21, %r21, 4;
+  cvt.u64.u32 %rd2, %r21;
+  or.b64 %rd2, %rd2, 0x0000401000080000;
+  mov.b32 %r1, 0x08048010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd2, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  WAIT0:
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p14 st.global.u32 [out], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+final out = 0x40400000

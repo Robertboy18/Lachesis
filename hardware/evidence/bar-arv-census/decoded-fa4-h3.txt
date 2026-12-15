@@ -1,0 +1,70 @@
+== fa4.sass
+ - kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_tensor0000o11101213_tensorptrf32_gmem__0
+   01d0 FENCE.VIEW.ASYNC.S                                      wr=2 rd=- wait=000000
+   0200 NOP                                                     wr=- rd=- wait=000000
+   0260 FENCE.VIEW.ASYNC.S                                      wr=1 rd=- wait=000000
+   02c0 NOP                                                     wr=- rd=- wait=000000
+   03a0 FENCE.VIEW.ASYNC.S                                      wr=1 rd=- wait=000000
+   0440 NOP                                                     wr=- rd=- wait=000000
+   04e0 FENCE.VIEW.ASYNC.S                                      wr=1 rd=- wait=000000
+   0570 NOP                                                     wr=- rd=- wait=000000
+   05d0 FENCE.VIEW.ASYNC.S                                      wr=1 rd=- wait=000000
+   0670 FENCE.VIEW.ASYNC.S                                      wr=1 rd=- wait=000000
+   06a0 NOP                                                     wr=- rd=- wait=000000
+   06c0 NOP                                                     wr=- rd=- wait=000000
+   07b0 NOP                                                     wr=- rd=- wait=000000
+   0dd0 NOP                                                     wr=- rd=- wait=000000
+   0e00 NOP                                                     wr=- rd=- wait=000000
+   30f0 NOP                                                     wr=- rd=- wait=000000
+   32c0 NOP                                                     wr=- rd=- wait=000000
+   3340 NOP                                                     wr=- rd=- wait=000000
+   3370 NOP                                                     wr=- rd=- wait=000000
+   44a0 NOP                                                     wr=- rd=- wait=000000
+   5110 BAR.ARV R12, 0x40                                       wr=- rd=1 wait=000000
+   5f40 STTM.x16 tmem[UR5], R4                                  wr=- rd=2 wait=000000
+   65e0 STTM.x16 tmem[UR5], R4                                  wr=- rd=1 wait=000000
+   6ca0 STTM.x16 tmem[UR5], R4                                  wr=- rd=1 wait=000000
+   6cb0 FENCE.VIEW.ASYNC.T                                      wr=3 rd=- wait=000000
+   70c0 STTM.x16 tmem[UR4], R4                                  wr=- rd=1 wait=000000
+   70e0 FENCE.VIEW.ASYNC.T                                      wr=2 rd=- wait=000000
+   70f0 NOP                                                     wr=- rd=- wait=000100
+   7cd0 BAR.ARV R108, 0x40                                      wr=- rd=1 wait=000000
+   7e70 STTM.x16 tmem[UR5], R100                                wr=- rd=3 wait=000000
+   8450 STTM.x16 tmem[UR5], R4                                  wr=- rd=1 wait=000000
+   88f0 STTM.x16 tmem[UR5], R4                                  wr=- rd=1 wait=000000
+   8910 FENCE.VIEW.ASYNC.T                                      wr=2 rd=- wait=000000
+   8c10 STTM.x16 tmem[UR5], R4                                  wr=- rd=1 wait=000000
+   8c20 FENCE.VIEW.ASYNC.T                                      wr=2 rd=- wait=000000
+   8c30 NOP                                                     wr=- rd=- wait=000100
+   9150 BAR.ARV R4, 0x40                                        wr=- rd=1 wait=000000
+   91b0 BAR.ARV 0x2, 0x1a0                                      wr=- rd=- wait=000000
+   9210 NOP                                                     wr=- rd=- wait=000000
+   9940 STTM.x16 tmem[UR5+0x100], R20                           wr=- rd=- wait=000000
+   99e0 STTM.x16 tmem[UR5+0x110], R4                            wr=- rd=- wait=000000
+   9a80 STTM.x16 tmem[UR5+0x120], R20                           wr=- rd=- wait=000000
+   9b20 STTM.x16 tmem[UR5+0x130], R4                            wr=- rd=- wait=000000
+   9bc0 STTM.x16 tmem[UR5+0x140], R20                           wr=- rd=- wait=000000
+   9c60 STTM.x16 tmem[UR5+0x150], R4                            wr=- rd=- wait=000000
+   9d00 STTM.x16 tmem[UR5+0x160], R20                           wr=- rd=- wait=000000
+   9da0 STTM.x16 tmem[UR4+0x170], R4                            wr=- rd=2 wait=000000
+   9db0 FENCE.VIEW.ASYNC.T                                      wr=3 rd=- wait=000000
+   9f10 STTM.x16 tmem[UR5+0x180], R20                           wr=- rd=- wait=000000
+   9fb0 STTM.x16 tmem[UR5+0x190], R4                            wr=- rd=- wait=000000
+   a050 STTM.x16 tmem[UR5+0x1a0], R20                           wr=- rd=- wait=000000
+   a0f0 STTM.x16 tmem[UR5+0x1b0], R4                            wr=- rd=- wait=000000
+   a190 STTM.x16 tmem[UR5+0x1c0], R20                           wr=- rd=- wait=000000
+   a230 STTM.x16 tmem[UR5+0x1d0], R4                            wr=- rd=- wait=000000
+   a2d0 STTM.x16 tmem[UR5+0x1e0], R20                           wr=- rd=- wait=000000
+   a370 STTM.x16 tmem[UR4+0x1f0], R4                            wr=- rd=2 wait=000000
+   a380 FENCE.VIEW.ASYNC.T                                      wr=4 rd=- wait=000000
+   ae80 FENCE.VIEW.ASYNC.S                                      wr=1 rd=- wait=000010
+   bc10 FENCE.VIEW.ASYNC.S                                      wr=5 rd=- wait=100000
+   bd90 BAR.ARV 0x2, 0x1a0                                      wr=- rd=- wait=000000
+   cc00 NOP                                                     wr=- rd=- wait=000000
+   cc10 NOP                                                     wr=- rd=- wait=000000
+   cc20 NOP                                                     wr=- rd=- wait=000000
+   cc30 NOP                                                     wr=- rd=- wait=000000
+   cc40 NOP                                                     wr=- rd=- wait=000000
+   cc50 NOP                                                     wr=- rd=- wait=000000
+   cc60 NOP                                                     wr=- rd=- wait=000000
+   cc70 NOP                                                     wr=- rd=- wait=000000

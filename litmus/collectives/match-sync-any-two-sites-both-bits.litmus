@@ -1,0 +1,16 @@
+name match.sync.any.b32 (mask 0x3) by lane 0 and lane 1 at two different sites with equal values: lane 0 receives the mask of both lanes, 0x3
+records T101; hardware/index/collectives.md:6; C-barriers-5
+status HW+ · B H: completed as one instance across the two sites, 0 of 4,849,664 lane results wrong (T101 variant 4). PTX: match.sync waits for all non-exited threads in membermask to execute match.sync with the same qualifiers and membermask, and compares a across them (S:28456-28464); it names no site
+note The record runs a full warp per round, its two halves (16 lanes each) at two call sites A and B of the same instruction with the full mask, site A delayed 200-6200 cycles; here one lane per half, lanes 0 (site A) and 1 (site B), mask 0x3. The sites are kept as different lines: lane 0 copies its value through a second register first, so its collective is its body's third line and lane 1's its second (a site matters to the format only for aligned instructions).
+expect allowed
+block 2
+decl .global .u32 y;
+thread 0 0
+  mov.u32 %r0, 4;
+  mov.u32 %r1, %r0;
+  match.sync.any.b32 %r2, %r1, 0x3;
+  st.global.u32 [y], %r2;
+thread 0 1
+  mov.u32 %r1, 4;
+  match.sync.any.b32 %r2, %r1, 0x3;
+final y = 3

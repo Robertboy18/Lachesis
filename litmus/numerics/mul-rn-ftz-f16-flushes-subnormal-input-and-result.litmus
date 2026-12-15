@@ -1,0 +1,40 @@
+name mul.rn.ftz.f16 flushes subnormal inputs and results to a zero of their sign, mul.rn.f16 keeps them: 0001 x 7400 gives 0000 (1400 without .ftz), 8001 x 7400 gives 8000 (9400), 0400 x 2000 gives 0000 (0008); 3c00 x 4000 gives 4000 both ways
+records T552 (<hw-outputs>/b4/T552/test.cu:5-9, the instructions on .b16 registers; out-test.txt:7-10 "0001 7400 0000 1400", "8001 7400 8000 9400", "0400 2000 0000 0008", "3c00 4000 4000 4000"); hardware/index/numerics.md:13
+status HW+ · B A (B300 under ptxas 13.3 and 12.9, A100; HMUL2.FTZ against HMUL2)
+note PTX: .ftz flushes subnormal f16 inputs and results to sign-preserving zero (S:13868). Simplification: the record read its operands at run time ("h" operands from global arrays, four threads); here one thread runs the four rows on mov.b16 operands and stores each 16-bit result.
+expect allowed
+block 1
+decl .global .u16 h[8];
+local .reg .b16 %rs<8>;
+thread 0 0
+  mov.b16 %rs1, 0x0001;
+  mov.b16 %rs2, 0x7400;
+  mul.rn.ftz.f16 %rs3, %rs1, %rs2;
+  st.global.u16 [h], %rs3;
+  mul.rn.f16 %rs3, %rs1, %rs2;
+  st.global.u16 [h+2], %rs3;
+  mov.b16 %rs1, 0x8001;
+  mul.rn.ftz.f16 %rs3, %rs1, %rs2;
+  st.global.u16 [h+4], %rs3;
+  mul.rn.f16 %rs3, %rs1, %rs2;
+  st.global.u16 [h+6], %rs3;
+  mov.b16 %rs1, 0x0400;
+  mov.b16 %rs2, 0x2000;
+  mul.rn.ftz.f16 %rs3, %rs1, %rs2;
+  st.global.u16 [h+8], %rs3;
+  mul.rn.f16 %rs3, %rs1, %rs2;
+  st.global.u16 [h+10], %rs3;
+  mov.b16 %rs1, 0x3c00;
+  mov.b16 %rs2, 0x4000;
+  mul.rn.ftz.f16 %rs3, %rs1, %rs2;
+  st.global.u16 [h+12], %rs3;
+  mul.rn.f16 %rs3, %rs1, %rs2;
+  st.global.u16 [h+14], %rs3;
+final h:2 = 0x0000
+final h+2:2 = 0x1400
+final h+4:2 = 0x8000
+final h+6:2 = 0x9400
+final h+8:2 = 0x0000
+final h+10:2 = 0x0008
+final h+12:2 = 0x4000
+final h+14:2 = 0x4000

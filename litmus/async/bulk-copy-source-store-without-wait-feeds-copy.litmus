@@ -1,0 +1,26 @@
+name A store to a bulk copy's source issued without waiting on its completion can feed the copy
+records T650 (test-b.cu, R65); hardware/index/async-transfers.md:8; hardware/ledger/orders-async.md ac13
+status HW+ · B H (test-b: every trial)
+note T650: warp 0 copies a fresh 16-byte global slot (0s) into shared memory by a bulk copy on a barrier; warp 1 stores NEW (1) to the slot. The 128 KiB of queued copies (test-b's lever) are dropped. Outcome: the copy delivered NEW.
+note The calibration: the store without the wait.
+note Prologue (suite convention): the record's fence.mbarrier_init.release.cluster and __syncthreads, then its per-trial bar.sync 1, 64 (test-b.cu:39-48), after mbarrier.init is barrier.sync 0 here, ordering the init before every other thread's use in the CTA (S:26712-26716, S:28869).
+note Without the queue this is the record's unqueued calibration, which fired on the H200 but never on the B300 (R65, hardware/index/async-transfers.md:8); the B300's every-trial result is the queued test-b's.
+expect allowed
+block 64
+decl .global .align 16 .b8 slot[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [slot], 16, [bar];
+  LW0:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW0;
+  ld.shared.u32 %r1, [tile];
+thread 0 32
+  barrier.sync 0;
+
+  st.global.u32 [slot], 1;
+reads 0 1

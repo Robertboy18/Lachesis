@@ -1,0 +1,26 @@
+name Predicating @P mbarrier.arrive.relaxed.cta onto another barrier Y between a one-shot relaxed.cta query of X and an unconditional own cp.async.bulk completing X held the copy behind the query in compiled code (T617 test-c V1)
+records T617 (test-c.cu V1); hardware/index/query-gates-effects.md:12; PTX S:7227-7244
+status CO · B (T617 test-c.cu V1: 0 true of 606,208 per build, ptxas 12.9 and 13.0-13.3, the predicated arrive waiting on the answer and the copy issuing after it; the V0 calibration, nothing between, fired under 13.0 and 13.1, 2,597 and 58,524, barely under 12.9, 38, and not under 13.2 or 13.3; V2, the copy before the predicated arrive, 16, 20,134 and 93,935 under 12.9, 13.0 and 13.1; the H200 uncalibrated, query-gates-effects.md:12)
+note Single thread initializes count-1 barriers X (armed with expect_tx 16) and Y, runs one-shot mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [X], 0, executes @%p1 mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [Y], and issues unconditional cp.async.bulk completing X. Under reading (Y) of PTX S:7227-7244, the copy's complete-tx is ordered after the thread's earlier query: forbidden.
+note Simplifications of T617 (test-c.cu:28-46): one thread (tid 0), one trial, unbounded acquiring try_wait drain loop for the record's 1,000,000-step loop; threads 1-255 idle-barrier flood dropped.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect forbidden
+decl .global .align 16 .u32 src[4];
+decl .global .u32 out;
+local .shared .align 16 .u32 dst[4];
+local .shared .align 8 .b64 barX;
+local .shared .align 8 .b64 barY;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [barX], 1;
+  mbarrier.init.shared::cta.b64 [barY], 1;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [barX], 16;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [barX], 0;
+  @%p1 mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [barY];
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src], 16, [barX];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [barX], 0;
+  @!%p2 bra LW;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+final out = 1

@@ -1,0 +1,8 @@
+name an exchange over leftover contents stores its own constant
+status PTX S:27538
+expect forbidden
+block 1
+local .shared .u32 s;
+thread 0 0
+  atom.relaxed.cta.shared.exch.b32 %r0, [s], 42;
+final s = 99

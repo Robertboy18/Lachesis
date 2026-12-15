@@ -1,0 +1,10 @@
+name Executing mbarrier.complete_tx on an invalidated mbarrier object has undefined behavior
+records PTX S:29208-29209 (performing any mbarrier operation except mbarrier.init on a location without a valid mbarrier object is undefined)
+status PTX undefined
+note Refutes treating mbarrier.inval as a no-op that leaves the barrier live.
+expect bad
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.inval.shared::cta.b64 [bar];
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 16;

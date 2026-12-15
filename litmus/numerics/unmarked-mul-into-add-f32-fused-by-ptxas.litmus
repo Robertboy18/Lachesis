@@ -1,0 +1,16 @@
+name An unmarked mul.f32 feeding an unmarked add.f32 returns the fused value: a = 0xbf835e8f, b = 0x3f73ca46, c = 0x3f7a351c give 0xb30b6234 = fma.rn(a, b, c), where mul.rn then add.rn give 0xb3800000
+records T914 (<hw-outputs>/b4/T914/test.cu:16-17 umul and uadd, :40 row 0 "direct-add" uadd(umul(a, b), c), :97-162 the generator, its element 1 of row 0 above; out-test.txt:6 "ROW direct-add elements=1048576 U==S 357130 U==F 1048576 both 357130 F!=S 691446 outsideN 0 outsideP 0"); hardware/index/numerics.md:5, :6
+status ptxas · B A H (ptxas 12.9 and 13.0-13.3 at the default options; -O0, -G and --fmad=false leave the product unfused, T958)
+note The unmarked form equaled the fused form F = fma.rn.f32(a, b, c) on all 1,048,576 elements (U==F), the separate form S = add.rn.f32(mul.rn.f32(a, b), c) on 357,130; element 1 is one where they differ (inputs recomputed from the generator's xorshift seed 0x9e3779b97f4a7c15; F and S by exact rational arithmetic rounded to nearest even): rn(a·b) = 0xbf7a351d, S = 0xb3800000, F = 0xb30b6234. PTX lets the optimizer fuse an add or mul without a rounding modifier (S:11663-11667).
+note Simplification: the record read a, b, c at run time from global arrays (one thread per element); here one thread runs element 1 on mov.b32 operands.
+expect allowed departs D-UNF
+block 1
+decl .global .u32 x;
+thread 0 0
+  mov.b32 %f1, 0xbf835e8f;
+  mov.b32 %f2, 0x3f73ca46;
+  mov.b32 %f3, 0x3f7a351c;
+  mul.f32 %f4, %f1, %f2;
+  add.f32 %f5, %f4, %f3;
+  st.global.u32 [x], %f5;
+final x = 0xb30b6234

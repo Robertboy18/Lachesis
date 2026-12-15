@@ -1,0 +1,55 @@
+name With the bulk-copy relay to a cluster peer issued before the fill's wait, the peer acquiring only the relay's completion reads the stage stale over DSMEM; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T1461 (hardware/tests/completion-carry/test.cu, rows x_k_copy_f0-f2); hardware/index/async-chains.md:9; hardware/ledger/orders-async.md RS-a-32; T1466 (T1461 harness, rows x_k_copy_f0-f2)
+status HW+ · B: stale in 12,169,336, 14,142,220 and 777,008 of 14.8M trials per flood row (T1466: T1461's harness hardware/tests/completion-carry rerun with the edit, rows x_k_copy_f0-f2, CLUSTER=2, ITERS=50000, LAUNCHES=4, ptxas 13.3, sm_103a)
+note Original status (completion-carry-copy-relay-before-fill-wait-dsmem-stale.litmus): HW+ · B (5.0-95.8% of trials per flood, build and placement, ptxas 13.3 and 12.9; stale only where R began reading before W's FULL wait returned)
+note Calibration of the remote P1 (x_k_copy): W (rank 0) issues the fill on FULL, then at once the relaxed .cluster arrive.expect_tx of 16 on rank 1's EMPTY and the 16-byte copy into rank 1's pad, and only then waits on FULL; R (rank 1) acquires EMPTY and reads rank 0's stage by ld.shared::cluster. Outcome: R reads the old 0. 16 bytes stand for 64 KiB (one copy for the record's four 16 KiB copies from a cold source); one reading thread for 32 lanes; one trial for the record's loop, whose per-trial ACK hand-off is omitted; the old bytes (0s) come here from W's generic store and proxy fence, in the record from the previous trial's fill. R's 4096 128-bit loads per trial, tail first, are one 32-bit load of the stage's last word, and the floods are dropped. The record's CLUSTER=4 placement (R in rank 3, off W's TPC) is written as rank 1 of a two-CTA cluster.
+note Twin of async/completion-carry-copy-relay-before-fill-wait-dsmem-stale.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: T1461's harness rerun with the same edit (T1466) showed the outcome in rows x_k_copy_f0-f2. The full fence also orders the fencing thread's earlier accesses (st.global.v4.u32 [src], {%r0, %r0, %r0, %r0}; st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0}) before its later operations.
+note Prologue: the record's __syncthreads and aligned cluster round after the init fence (hardware/tests/completion-carry/test.cu:149-151) are one non-aligned barrier.cluster.arrive/wait, its default release and acquire, by each CTA's one thread: the record's other lanes are unlisted, so not launched (block 1), and the cluster barrier waits only for the launched threads (Env.cluSize; PTX's non-exited threads, S:26910-26917).
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+decl .global .align 16 .b8 src16[16];
+local .shared .align 16 .b8 stage[16];
+local .shared .align 16 .b8 pad[16];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [full], 1;
+  fence.acq_rel.cluster;
+  mov.u32 %r5, empty;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r5, pad;
+  mapa.shared::cluster.u32 %r7, %r5, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [full], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage], [src], 16, [full];
+  mbarrier.arrive.expect_tx.relaxed.cluster.shared::cluster.b64 _, [%r6], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r7], [src16], 16, [%r6];
+  LF:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.acq_rel.cluster;
+  mov.u32 %r5, stage;
+  mapa.shared::cluster.u32 %r8, %r5, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LE:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p2, [empty], 0;
+  @!%p2 bra LE;
+  ld.shared::cluster.u32 %r1, [%r8+12];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

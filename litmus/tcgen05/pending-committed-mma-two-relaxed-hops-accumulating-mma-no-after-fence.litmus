@@ -1,0 +1,342 @@
+name A committed tcgen05.mma accumulator write relayed over two relaxed mbarrier hops is never missed by another warp's accumulating MMA without tcgen05.fence::after_thread_sync
+records T5017, T1088; hardware/index/tcgen05-pending.md:14 (tc3, Lachesis)
+status HW0 cal. (MMA writer) · B (0 bad of 465,567,744 cells in every build vs 20,480-1,748,992 uncommitted)
+note T5017 row 10 (Q3_MMA_ACC_2HOP, test.cu:166, 233-237, 341-406), one trial: block 128 (warps 0-3, test.cu:35). All threads fill the matrix with f16 1.0 pairs and fence to the async proxy (test.cu:184-186, 209); warp 0 allocates Tensor Memory (test.cu:212-219); each warp resets its own lane quarter of the target columns 0-15 to 0.0 by tcgen05.st.32x32b.x16 and tcgen05.wait::st, then tcgen05.fence::before_thread_sync, a CTA barrier and tcgen05.fence::after_thread_sync (test.cu:241-254), so every accumulator cell either MMA reads is written. Warp 0 lane 0 issues the overwriting M128 N16 K16 tcgen05.mma (instruction descriptor 0x08040010, test.cu:48, 347; both operands sdesc(matrix, LBO 128, SBO 256), test.cu:226; D = 16.0) and commits to B0 (test.cu:360-361); thread 32 waits in a relaxed try_wait loop on B0 and arrives relaxed on B1 (test.cu:385-391); thread 64 waits in a relaxed try_wait loop on B1 and, WITH NO tcgen05.fence::after_thread_sync, issues the accumulating tcgen05.mma (16.0 + 16.0 = 32.0 = 0x42000000) and commits to B2 (test.cu:393-401); warp 0 waits on B2, fences and loads lane 0 column 0. PTX requires tcgen05.fence::after_thread_sync and an acquiring wait (S:41255-41265); hardware never showed the stale 16.0 (0x41800000), the value the consumer's MMA leaves when it reads the reset 0.0 or the writer's MMA lands after it.
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+note Simplifications: one trial where the record runs 64 per launch (test.cu:36, 240); the 8 queued M128 N256 MMAs (columns 256-511) that hold the writer's MMA in the record (queue8_n256, test.cu:148-153, 345) are dropped, a timing stress the model has no use for, so 32 columns are allocated where the record allocates 512 (test.cu:214); the matrix is 4,096 bytes, all an M128 N16 K16 MMA with these offsets reads, where the record's ones_f16 is 16 KiB (test.cu:52); the relaxed and acquiring waits loop unbounded where the record's time out (test.cu:98-128); only warp 0 waits on B2 and loads, and only lane 0 column 0 is observed, where the record has thread 0 wait and all four warps load 16 columns (test.cu:409-438); fence.mbarrier_init, the record's d2_ok and abort flags and the trial loop's closing barriers are dropped (test.cu:207, 251-255, 424-426, 452-453).
+expect unseen
+block 128
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[4096];
+local .shared .align 8 .b64 B0;
+local .shared .align 8 .b64 B1;
+local .shared .align 8 .b64 B2;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  BODY:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  shr.u32 %r29, %r31, 5;
+  shl.b32 %r27, %r31, 4;
+  mov.u32 %r28, matrix;
+  add.u32 %r28, %r28, %r27;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [%r28], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [%r28+2048], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  @!%p15 bra INIT0;
+  mbarrier.init.shared::cta.b64 [B0], 1;
+  mbarrier.init.shared::cta.b64 [B1], 1;
+  mbarrier.init.shared::cta.b64 [B2], 1;
+  INIT0:
+  bar.sync 0;
+  setp.ne.u32 %p14, %r29, 0;
+  @%p14 bra ALLOC0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  ALLOC0:
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  shl.b32 %r5, %r29, 21;
+  add.u32 %r5, %r0, %r5;
+  mov.u32 %r11, 0;
+  tcgen05.st.sync.aligned.32x32b.x16.b32 [%r5], {%r11, %r11, %r11, %r11, %r11, %r11, %r11, %r11, %r11, %r11, %r11, %r11, %r11, %r11, %r11, %r11};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r30, matrix;
+  and.b32 %r30, %r30, 0x3ffff;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x0000401000080000;
+  mov.b32 %r1, 0x08040010;
+  setp.eq.u32 %p13, %r31, 32;
+  @%p13 bra RELAY;
+  setp.eq.u32 %p13, %r31, 64;
+  @%p13 bra CONSUMER;
+  @%p14 bra DONE;
+  @!%p15 bra WAIT2;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [B0];
+  WAIT2:
+  LB2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [B2], 0;
+  @!%p2 bra LB2;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  bra DONE;
+  RELAY:
+  LB0:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [B0], 0;
+  @!%p1 bra LB0;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [B1];
+  bra DONE;
+  CONSUMER:
+  LB1:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [B1], 0;
+  @!%p1 bra LB1;
+  setp.eq.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [B2];
+  DONE:
+thread 0 1
+  bra BODY;
+thread 0 2
+  bra BODY;
+thread 0 3
+  bra BODY;
+thread 0 4
+  bra BODY;
+thread 0 5
+  bra BODY;
+thread 0 6
+  bra BODY;
+thread 0 7
+  bra BODY;
+thread 0 8
+  bra BODY;
+thread 0 9
+  bra BODY;
+thread 0 10
+  bra BODY;
+thread 0 11
+  bra BODY;
+thread 0 12
+  bra BODY;
+thread 0 13
+  bra BODY;
+thread 0 14
+  bra BODY;
+thread 0 15
+  bra BODY;
+thread 0 16
+  bra BODY;
+thread 0 17
+  bra BODY;
+thread 0 18
+  bra BODY;
+thread 0 19
+  bra BODY;
+thread 0 20
+  bra BODY;
+thread 0 21
+  bra BODY;
+thread 0 22
+  bra BODY;
+thread 0 23
+  bra BODY;
+thread 0 24
+  bra BODY;
+thread 0 25
+  bra BODY;
+thread 0 26
+  bra BODY;
+thread 0 27
+  bra BODY;
+thread 0 28
+  bra BODY;
+thread 0 29
+  bra BODY;
+thread 0 30
+  bra BODY;
+thread 0 31
+  bra BODY;
+thread 0 32
+  bra BODY;
+thread 0 33
+  bra BODY;
+thread 0 34
+  bra BODY;
+thread 0 35
+  bra BODY;
+thread 0 36
+  bra BODY;
+thread 0 37
+  bra BODY;
+thread 0 38
+  bra BODY;
+thread 0 39
+  bra BODY;
+thread 0 40
+  bra BODY;
+thread 0 41
+  bra BODY;
+thread 0 42
+  bra BODY;
+thread 0 43
+  bra BODY;
+thread 0 44
+  bra BODY;
+thread 0 45
+  bra BODY;
+thread 0 46
+  bra BODY;
+thread 0 47
+  bra BODY;
+thread 0 48
+  bra BODY;
+thread 0 49
+  bra BODY;
+thread 0 50
+  bra BODY;
+thread 0 51
+  bra BODY;
+thread 0 52
+  bra BODY;
+thread 0 53
+  bra BODY;
+thread 0 54
+  bra BODY;
+thread 0 55
+  bra BODY;
+thread 0 56
+  bra BODY;
+thread 0 57
+  bra BODY;
+thread 0 58
+  bra BODY;
+thread 0 59
+  bra BODY;
+thread 0 60
+  bra BODY;
+thread 0 61
+  bra BODY;
+thread 0 62
+  bra BODY;
+thread 0 63
+  bra BODY;
+thread 0 64
+  bra BODY;
+thread 0 65
+  bra BODY;
+thread 0 66
+  bra BODY;
+thread 0 67
+  bra BODY;
+thread 0 68
+  bra BODY;
+thread 0 69
+  bra BODY;
+thread 0 70
+  bra BODY;
+thread 0 71
+  bra BODY;
+thread 0 72
+  bra BODY;
+thread 0 73
+  bra BODY;
+thread 0 74
+  bra BODY;
+thread 0 75
+  bra BODY;
+thread 0 76
+  bra BODY;
+thread 0 77
+  bra BODY;
+thread 0 78
+  bra BODY;
+thread 0 79
+  bra BODY;
+thread 0 80
+  bra BODY;
+thread 0 81
+  bra BODY;
+thread 0 82
+  bra BODY;
+thread 0 83
+  bra BODY;
+thread 0 84
+  bra BODY;
+thread 0 85
+  bra BODY;
+thread 0 86
+  bra BODY;
+thread 0 87
+  bra BODY;
+thread 0 88
+  bra BODY;
+thread 0 89
+  bra BODY;
+thread 0 90
+  bra BODY;
+thread 0 91
+  bra BODY;
+thread 0 92
+  bra BODY;
+thread 0 93
+  bra BODY;
+thread 0 94
+  bra BODY;
+thread 0 95
+  bra BODY;
+thread 0 96
+  bra BODY;
+thread 0 97
+  bra BODY;
+thread 0 98
+  bra BODY;
+thread 0 99
+  bra BODY;
+thread 0 100
+  bra BODY;
+thread 0 101
+  bra BODY;
+thread 0 102
+  bra BODY;
+thread 0 103
+  bra BODY;
+thread 0 104
+  bra BODY;
+thread 0 105
+  bra BODY;
+thread 0 106
+  bra BODY;
+thread 0 107
+  bra BODY;
+thread 0 108
+  bra BODY;
+thread 0 109
+  bra BODY;
+thread 0 110
+  bra BODY;
+thread 0 111
+  bra BODY;
+thread 0 112
+  bra BODY;
+thread 0 113
+  bra BODY;
+thread 0 114
+  bra BODY;
+thread 0 115
+  bra BODY;
+thread 0 116
+  bra BODY;
+thread 0 117
+  bra BODY;
+thread 0 118
+  bra BODY;
+thread 0 119
+  bra BODY;
+thread 0 120
+  bra BODY;
+thread 0 121
+  bra BODY;
+thread 0 122
+  bra BODY;
+thread 0 123
+  bra BODY;
+thread 0 124
+  bra BODY;
+thread 0 125
+  bra BODY;
+thread 0 126
+  bra BODY;
+thread 0 127
+  bra BODY;
+final out = 0x41800000

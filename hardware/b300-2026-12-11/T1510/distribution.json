@@ -1,0 +1,161 @@
+{
+ "seed": 20261211,
+ "count": 1100,
+ "DIST": {
+  "placement": {
+   "grid": 0.38,
+   "cluster": 0.28,
+   "cta": 0.26,
+   "warp": 0.08
+  },
+  "threads": {
+   "2": 0.65,
+   "3": 0.35
+  },
+  "com": {
+   "rf": 0.45,
+   "fr": 0.4,
+   "co": 0.15
+  },
+  "single_access_thread0_if_3": 0.3,
+  "space": {
+   "grid": {
+    "global": 1.0
+   },
+   "cluster": {
+    "global": 0.5,
+    "dsmem": 0.3,
+    "mbar": 0.2
+   },
+   "cta": {
+    "global": 0.4,
+    "shared": 0.4,
+    "mbar": 0.2
+   },
+   "warp": {
+    "global": 0.4,
+    "shared": 0.4,
+    "mbar": 0.2
+   }
+  },
+  "write_impl": {
+   "st": 0.72,
+   "atomx": 0.12,
+   "red": 0.1,
+   "bstore": 0.06
+  },
+  "read_impl": {
+   "ld": 0.78,
+   "atoma": 0.12,
+   "bload": 0.06,
+   "cpa": 0.04
+  },
+  "sem": {
+   "relaxed": 0.93,
+   "volatile": 0.05,
+   "weak": 0.02
+  },
+  "scope_covering": 0.8,
+  "scope_wider": 0.18,
+  "scope_narrower": 0.02,
+  "collective": {
+   "grid": {
+    "none": 1.0
+   },
+   "cluster": {
+    "none": 0.6,
+    "clusterbar": 0.4
+   },
+   "cta": {
+    "none": 0.55,
+    "ctabar": 0.45
+   },
+   "warp": {
+    "none": 0.4,
+    "ctabar": 0.2,
+    "bws": 0.12,
+    "shfl": 0.12,
+    "elect": 0.1,
+    "vote": 0.06
+   }
+  },
+  "edge": {
+   "fence": 0.4,
+   "rel": 0.18,
+   "acq": 0.18,
+   "coll": 0.24
+  },
+  "fence_kind": {
+   "fence.acq_rel": 0.45,
+   "fence.sc": 0.3,
+   "membar": 0.25
+  },
+  "fence_scope": {
+   "grid": {
+    "cta": 0.1,
+    "cluster": 0.1,
+    "gpu": 0.6,
+    "sys": 0.2
+   },
+   "cluster": {
+    "cta": 0.15,
+    "cluster": 0.45,
+    "gpu": 0.3,
+    "sys": 0.1
+   },
+   "cta": {
+    "cta": 0.5,
+    "cluster": 0.1,
+    "gpu": 0.3,
+    "sys": 0.1
+   },
+   "warp": {
+    "cta": 0.5,
+    "cluster": 0.1,
+    "gpu": 0.3,
+    "sys": 0.1
+   }
+  },
+  "proxy_fence_if_async": 0.45,
+  "mbar_phases": {
+   "0": 0.6,
+   "1": 0.25,
+   "2": 0.15
+  },
+  "bstore_wait": {
+   "wait_group 0": 0.7,
+   "wait_group.read 0": 0.3
+  },
+  "bload_arm": {
+   "arrive.expect_tx": 0.7,
+   "expect_tx+arrive": 0.3
+  },
+  "bload_dst": {
+   "shared::cta": 0.6,
+   "shared::cluster": 0.4
+  },
+  "cpa_done": {
+   "mbarrier": 0.5,
+   "group": 0.5
+  },
+  "shared_spelling": {
+   ".shared": 0.7,
+   ".shared::cta": 0.3
+  },
+  "ctabar_spelling": {
+   "bar": 0.7,
+   "barrier": 0.3
+  },
+  "aligned_cluster_barrier": 0.5,
+  "ctabar_post_arrive": 0.5,
+  "mbar_sem": {
+   "": 0.5,
+   "relaxed": 0.5
+  },
+  "mbar_scope": {
+   "": 0.4,
+   "cta": 0.3,
+   "cluster": 0.3
+  }
+ }
+}

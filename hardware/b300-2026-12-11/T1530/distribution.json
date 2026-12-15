@@ -1,0 +1,134 @@
+{
+ "seed": 20261212,
+ "count": 300,
+ "floor": 20,
+ "drawn": 319,
+ "programs per edge kind": {
+  "acq": 162,
+  "complete:bload": 102,
+  "complete:bstore": 39,
+  "complete:bstore.read": 22,
+  "complete:cpa": 64,
+  "complete:tld": 20,
+  "complete:tst": 28,
+  "done:noinc": 29,
+  "fence": 152,
+  "proxy:C": 93,
+  "proxy:P": 101,
+  "proxy:gsrc": 64,
+  "proxy:src": 64,
+  "rel": 184,
+  "rel:cbar": 22,
+  "tcfence:after": 48,
+  "tcfence:before": 48
+ },
+ "DIST": {
+  "placement": {
+   "cta": 0.2,
+   "grid": 0.55,
+   "cluster": 0.25
+  },
+  "relay": 0.25,
+  "combo": {
+   "mp global st bload": 0.06,
+   "mp global st cpa": 0.04,
+   "mp global bstore ld": 0.07,
+   "mp global bstore bload": 0.04,
+   "mp global bstore cpa": 0.02,
+   "mp shared st bstore": 0.07,
+   "mp shared bload ld": 0.06,
+   "mp shared bload+done ld": 0.06,
+   "mp shared bload bstore": 0.03,
+   "mp shared cpa ld": 0.03,
+   "mp shared cpa+done ld": 0.08,
+   "mp tmem tst tld": 0.09,
+   "war shared bstore st": 0.07,
+   "war shared ld bload": 0.07,
+   "war shared ld cpa": 0.03,
+   "war shared bstore bload": 0.04,
+   "war global bload st": 0.05,
+   "war global bload bstore": 0.03,
+   "war global cpa st": 0.03,
+   "war global ld bstore": 0.04,
+   "war tmem tld tst": 0.09
+  },
+  "signal": {
+   "flag": 0.35,
+   "mbar": 0.3,
+   "bar": 0.15,
+   "cbar": 0.6
+  },
+  "flag_space": {
+   "global": 0.6,
+   "shared": 0.4
+  },
+  "release": {
+   "rel": 0.55,
+   "fence": 0.3,
+   "red": 0.15
+  },
+  "acquire": {
+   "acq": 0.65,
+   "fence": 0.35
+  },
+  "fence_kind": {
+   "fence.acq_rel": 0.5,
+   "fence.sc": 0.3,
+   "membar": 0.2
+  },
+  "scope_wider": 0.2,
+  "proxy_side": {
+   "P": 0.35,
+   "C": 0.35,
+   "both": 0.3
+  },
+  "proxy_after_async_write": 0.6,
+  "proxy_spelling": {
+   "space": 0.75,
+   "plain": 0.2,
+   "other": 0.05
+  },
+  "arm": {
+   "issuer": 0.6,
+   "owner": 0.4
+  },
+  "phases": {
+   "0": 0.6,
+   "1": 0.25,
+   "2": 0.15
+  },
+  "cpa_size": {
+   "4": 0.25,
+   "8": 0.25,
+   "16": 0.5
+  },
+  "cpa_done": {
+   "group": 0.5,
+   "mbar": 0.5
+  },
+  "width": {
+   "4": 0.5,
+   "8": 0.2,
+   "16": 0.3
+  },
+  "Sm": {
+   "16": 0.6,
+   "32": 0.25,
+   "64": 0.15
+  },
+  "Sr": {
+   "4096": 0.4,
+   "8192": 0.3,
+   "16384": 0.3
+  },
+  "pad": {
+   "0": 0.4,
+   "32768": 0.3,
+   "131072": 0.3
+  },
+  "shared_spelling": {
+   ".shared": 0.6,
+   ".shared::cta": 0.4
+  }
+ }
+}

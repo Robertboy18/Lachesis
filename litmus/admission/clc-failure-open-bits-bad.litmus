@@ -1,0 +1,22 @@
+name Search.choices on clusterlaunchcontrol.try_cancel tries only 0 :: dom failure words and misses open failure bits
+records PTX S:30373-30376
+status PTX
+note Grid 1, cluster 1 has no pending cluster to cancel, so Front/Decode.lean clcResponse admits every 128-bit failure word with bit 64 = 0, including low word 3 where mul.lo = 9 triggers trap. Tools/Search.lean Search.choices filters only 0 :: dom = [0, 1, 9, 16] with opened = false, missing 3 and certifying clean (#1199).
+note `values 3` supplies the failure response whose low word is 3 (bit 64 clear, so admitted; 3 * 3 = 9 reaches the trap): a response bit pattern this test needs tried, since the search tries a response's open bits only over the program's values (Tools/Search.lean, Search.choices; the verdict's "an open value tried over the written values only"). Added as witness runs did (both files bad [undefined], undefined checked); a test completion, not an expectation change.
+expect bad
+grid 1
+cluster 1
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [resp];
+  mul.lo.u32 %r2, %r1, %r1;
+  setp.eq.u32 %p2, %r2, 9;
+  @%p2 trap;
+values 3

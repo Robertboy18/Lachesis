@@ -1,0 +1,140 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+// Dynamic shared layout and descriptors follow gluon-blocked-matmul.
+// The host passes row-major A and column-major B, each with 16 packed halfwords per row/column.
+.extern .shared .align 1024 .b8 smem[];
+
+#define D32 d0,d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13,d14,d15,d16,d17,d18,d19,d20,d21,d22,d23,d24,d25,d26,d27,d28,d29,d30,d31
+#define LOAD4(a,b,c,d,o) ld.global.v4.b32 {a,b,c,d}, [cin+o];
+#define STORE4(a,b,c,d,o) @!upper st.global.v4.b32 [dout+o], {a,b,c,d};
+#define ROW32(op) op(d0,d1,d2,d3,0) op(d4,d5,d6,d7,16) op(d8,d9,d10,d11,32) op(d12,d13,d14,d15,48) \
+                  op(d16,d17,d18,d19,64) op(d20,d21,d22,d23,80) op(d24,d25,d26,d27,96) op(d28,d29,d30,d31,112)
+#define SYNC tcgen05.fence::before_thread_sync; bar.sync 0; tcgen05.fence::after_thread_sync;
+
+.visible .entry probe(.param .u64 ab, .param .u64 c, .param .u64 output,
+                     .param .u32 inst, .param .u32 accum, .param .u32 passes)
+.reqntid 128
+{
+    .reg .pred warp0, issuer, use_d, more, upper, ready;
+    .reg .b32 tid, lane, warp, row, cta, nacc, count, pass, parity, sm, idx, j, x,
+              s, full, slot, off, phase, addr, ii, base, tm, tm32;
+    .reg .b32 d<32>;
+    .reg .b64 g, p, cin, dout, ad, bd, output_base, tile_offset, header;
+
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    and.b32 lane, tid, 31;
+    setp.eq.u32 warp0, warp, 0;
+    setp.eq.u32 issuer, tid, 0;
+    setp.ge.u32 upper, lane, 16;
+    mov.u32 cta, %ctaid.x;
+    mov.u32 s, smem;
+    add.u32 full, s, 16384;
+    add.u32 slot, s, 16392;
+    ld.param.u32 ii, [inst];
+    ld.param.u32 nacc, [accum];
+    setp.ne.u32 use_d, nacc, 0;
+    ld.param.u32 count, [passes];
+
+    ld.param.u64 g, [ab];
+    cvta.to.global.u64 g, g;
+    mov.u32 idx, tid;
+fill:
+    // Each row has two 16-byte chunks at its swizzled positions (R29, f=0).
+    shr.u32 j, idx, 3;
+    shl.b32 off, j, 7;
+    and.b32 phase, j, 7;
+    shl.b32 phase, phase, 4;
+    and.b32 addr, idx, 7;
+    shl.b32 addr, addr, 2;
+    xor.b32 addr, addr, phase;
+    add.u32 addr, addr, off;
+    add.u32 addr, addr, s;
+    mul.wide.u32 p, idx, 4;
+    add.u64 p, p, g;
+    ld.global.b32 x, [p];
+    st.shared.b32 [addr], x;
+    add.u32 idx, idx, 128;
+    setp.lt.u32 more, idx, 1024;
+    @more bra.uni fill;
+    fence.proxy.async.shared::cta;
+    @issuer mbarrier.init.shared::cta.b64 [full], 1;
+    fence.mbarrier_init.release.cluster;
+    @warp0 tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 64;
+    SYNC
+    ld.shared.u32 base, [slot];
+    @warp0 tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+
+    // K-major 128B swizzle, 8 rows per 1024B stride, both starts aligned to 1024.
+    shr.u32 addr, s, 4;
+    and.b32 addr, addr, 0x3fff;
+    cvt.u64.u32 ad, addr;
+    add.u64 bd, ad, 512;
+    or.b64 ad, ad, 0x4000404000000000;
+    or.b64 bd, bd, 0x4000404000000000;
+
+    // M=64 is split into the lower 16 lanes of each warp's 32-lane TMEM quarter.
+    // Upper lanes participate in the aligned st and ld, but their cells are outside D.
+    shl.b32 row, warp, 4;
+    and.b32 x, lane, 15;
+    add.u32 row, row, x;
+    shl.b32 tm, warp, 21;
+    add.u32 tm, tm, base;
+    add.u32 tm32, tm, 32;
+    ld.param.u64 cin, [c];
+    cvta.to.global.u64 cin, cin;
+    mul.wide.u32 p, row, 256;
+    add.u64 cin, cin, p;
+    ld.param.u64 output_base, [output];
+    cvta.to.global.u64 output_base, output_base;
+    // Header is (smid, TMEM base) padded to four words per CTA, then all D tiles.
+    mul.wide.u32 header, cta, 16;
+    add.u64 header, output_base, header;
+    mov.u32 sm, %smid;
+    @issuer st.global.v2.b32 [header], {sm, base};
+    mov.u32 x, %nctaid.x;
+    mul.wide.u32 tile_offset, x, 16;
+    add.u64 output_base, output_base, tile_offset;
+    mul.lo.u32 x, cta, count;
+    mul.wide.u32 tile_offset, x, 16384;
+    add.u64 output_base, output_base, tile_offset;
+    add.u64 dout, output_base, p;
+
+    mov.u32 pass, 0;
+repeat:
+    // Reload C word for word even when the MMA predicate clears it.
+    ROW32(LOAD4)
+    tcgen05.st.sync.aligned.32x32b.x32.b32 [tm], {D32};
+    add.u64 cin, cin, 128;
+    ROW32(LOAD4)
+    tcgen05.st.sync.aligned.32x32b.x32.b32 [tm32], {D32};
+    sub.u64 cin, cin, 128;
+    tcgen05.wait::st.sync.aligned;
+    SYNC
+
+    @issuer tcgen05.mma.cta_group::1.kind::f16 [base], ad, bd, ii, use_d;
+    @issuer tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [full];
+    and.b32 parity, pass, 1;
+wait_full:
+    mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 ready, [full], parity;
+    @!ready bra wait_full;
+    tcgen05.fence::after_thread_sync;
+    tcgen05.ld.sync.aligned.32x32b.x32.b32 {D32}, [tm];
+    tcgen05.wait::ld.sync.aligned;
+    ROW32(STORE4)
+    tcgen05.ld.sync.aligned.32x32b.x32.b32 {D32}, [tm32];
+    tcgen05.wait::ld.sync.aligned;
+    add.u64 dout, dout, 128;
+    ROW32(STORE4)
+    sub.u64 dout, dout, 128;
+    SYNC
+    add.u64 dout, dout, 16384;
+    add.u32 pass, pass, 1;
+    setp.lt.u32 more, pass, count;
+    @more bra.uni repeat;
+    @issuer mbarrier.inval.shared::cta.b64 [full];
+    @warp0 tcgen05.dealloc.cta_group::1.sync.aligned.b32 base, 64;
+    ret;
+}

@@ -1,0 +1,50 @@
+configurations 9 O words 409600 checked 409600
+| class | words | fraction | max | p99.99 | p99 | p50 | rigorous max in |
+|---|---:|---:|---:|---:|---:|---:|---|
+| all | 409600 | 1 | 1 | 1 | 1 | 0.0009407 |  |
+| normal | 262144 | 0.64 | 1 | 1 | 1 | 0.002557 | [1, 1] |
+| subnormal | 16384 | 0.04 | 1 | 1 | 0.3333 | 0.007752 | [1, 1] |
+| below | 0 | 0 | nan | nan | nan | nan | [0, 0] |
+| zero | 131072 | 0.32 | 0 | 0 | 0 | 0 | [0, 0] |
+| big | 245760 | 0.6 | 1 | 1 | 0.05783 | 0.002082 | [1, 1] |
+| calm | 245760 | 0.6 | 1 | 1 | 0.05783 | 0.002082 | [1, 1] |
+| normal&calm | 229376 | 0.56 | 0.0584178 | 0.05842 | 0.05756 | 0.001836 |  |
+class normal n 262144 undetermined (|ref| <= refT) 0 on a class edge (class rests on the reference error) 0
+class subnormal n 16384 undetermined (|ref| <= refT) 0 on a class edge (class rests on the reference error) 128
+class below n 0 undetermined (|ref| <= refT) 0 on a class edge (class rests on the reference error) 0
+class zero n 131072 undetermined (|ref| <= refT) 0 on a class edge (class rests on the reference error) 0
+class big n 245760 undetermined (|ref| <= refT) 0 on a class edge (class rests on the reference error) 128
+class calm n 245760 undetermined (|ref| <= refT) 0 on a class edge (class rests on the reference error) 128
+
+worst word per class (relcheck rel.txt fields; cancellation = A/|attnO|):
+subnormal abs-q128-k2-h1-b1-s0 n=16384 undetermined=0 edge=128 max_lo=1 max_hi=1 worst_rel=1 lo=1 hi=1 b=0 h=0 i=0 e=0 ref=2.980232239e-08 got=0 err=2.980232239e-08 A=2.980232239e-08 M=5.960464478e-08 kappa=0 refT=4.638833514e-23 A/|attnO|=1 M/|attnO|=2
+big abs-q128-k2-h1-b1-s0 n=16384 undetermined=0 edge=128 max_lo=1 max_hi=1 worst_rel=1 lo=1 hi=1 b=0 h=0 i=0 e=0 ref=2.980232239e-08 got=0 err=2.980232239e-08 A=2.980232239e-08 M=5.960464478e-08 kappa=0 refT=4.638833514e-23 A/|attnO|=1 M/|attnO|=2
+calm abs-q128-k2-h1-b1-s0 n=16384 undetermined=0 edge=128 max_lo=1 max_hi=1 worst_rel=1 lo=1 hi=1 b=0 h=0 i=0 e=0 ref=2.980232239e-08 got=0 err=2.980232239e-08 A=2.980232239e-08 M=5.960464478e-08 kappa=0 refT=4.638833514e-23 A/|attnO|=1 M/|attnO|=2
+normal okappa-q128-k2-h2-b1-s0 n=32768 undetermined=0 edge=0 max_lo=0.9999999993 max_hi=1.000000001 worst_rel=1 lo=0.9999999993 hi=1.000000001 b=0 h=0 i=5 e=0 ref=0.0007495100233 got=0 err=0.0007495100233 A=0.5 M=0.5 kappa=522.3137507 refT=2.501289599e-13 A/|attnO|=667.1 M/|attnO|=667.1
+zero len-k1048576-p1-q128-k1048576-h4-b1-s0 n=16384 undetermined=0 edge=0 max_lo=0 max_hi=0 worst_rel=0 lo=0 hi=0 b=0 h=2 i=61 e=0 ref=0 got=0 err=0 A=0 M=0 kappa=15.26167253 refT=0 A/|attnO|=inf M/|attnO|=inf
+
+per family; normal: |attnO| >= 2^-14, big: |attnO| >= M/100, calm: A <= 2|attnO| (little cancellation): max, p99.99, p99, p50; worst word
+abs normal n=0 max=nan p99.99=nan p99=nan p50=nan | 
+abs big n=16384 max=1 p99.99=1 p99=0.3333 p50=0.007752 | abs-q128-k2-h1-b1-s0 b0 h0 i0 e0 ref=2.980232239e-08 got=0 A=2.980232239e-08 M=5.960464478e-08 kappa=0
+abs calm n=16384 max=1 p99.99=1 p99=0.3333 p50=0.007752 | abs-q128-k2-h1-b1-s0 b0 h0 i0 e0 ref=2.980232239e-08 got=0 A=2.980232239e-08 M=5.960464478e-08 kappa=0
+floor normal n=32768 max=0.0009699 p99.99=0.0009699 p99=0.000969 p50=0.0009132 | floor-q128-k129-h2-b1-s0 b0 h1 i0 e6 ref=1.006835938 got=1.005859375 A=1.006835938 M=1.006835938 kappa=0.500603841
+floor big n=32768 max=0.0009699 p99.99=0.0009699 p99=0.000969 p50=0.0009132 | floor-q128-k129-h2-b1-s0 b0 h1 i0 e6 ref=1.006835938 got=1.005859375 A=1.006835938 M=1.006835938 kappa=0.500603841
+floor calm n=32768 max=0.0009699 p99.99=0.0009699 p99=0.000969 p50=0.0009132 | floor-q128-k129-h2-b1-s0 b0 h1 i0 e6 ref=1.006835938 got=1.005859375 A=1.006835938 M=1.006835938 kappa=0.500603841
+len normal n=196608 max=0.05842 p99.99=0.05842 p99=0.05764 p50=0.002557 | len-k1048576-p1-q128-k1048576-h4-b1-s0 b0 h3 i65 e124 ref=1.385633192 got=1.3046875 A=1.385633192 M=1.499023438 kappa=15.28655907
+len big n=196608 max=0.05842 p99.99=0.05842 p99=0.05764 p50=0.002557 | len-k1048576-p1-q128-k1048576-h4-b1-s0 b0 h3 i65 e124 ref=1.385633192 got=1.3046875 A=1.385633192 M=1.499023438 kappa=15.28655907
+len calm n=196608 max=0.05842 p99.99=0.05842 p99=0.05764 p50=0.002557 | len-k1048576-p1-q128-k1048576-h4-b1-s0 b0 h3 i65 e124 ref=1.385633192 got=1.3046875 A=1.385633192 M=1.499023438 kappa=15.28655907
+lfloor normal n=0 max=nan p99.99=nan p99=nan p50=nan | 
+lfloor big n=0 max=nan p99.99=nan p99=nan p50=nan | 
+lfloor calm n=0 max=nan p99.99=nan p99=nan p50=nan | 
+lkappa normal n=0 max=nan p99.99=nan p99=nan p50=nan | 
+lkappa big n=0 max=nan p99.99=nan p99=nan p50=nan | 
+lkappa calm n=0 max=nan p99.99=nan p99=nan p50=nan | 
+okappa normal n=32768 max=1 p99.99=1 p99=1 p50=1 | okappa-q128-k2-h2-b1-s0 b0 h0 i5 e0 ref=0.0007495100233 got=0 A=0.5 M=0.5 kappa=522.3137507
+okappa big n=0 max=nan p99.99=nan p99=nan p50=nan | 
+okappa calm n=0 max=nan p99.99=nan p99=nan p50=nan | 
+
+correctly rounded (O == attnO rounded to .f16, decided with the reference error): 148992 / 409600 = 0.363750 ; undecided 16384 ; float64 point estimate (check.cpp o_rounded) 165376 = 0.403750
+  rounded fraction among normal 0.068359
+  rounded fraction among subnormal 0.000000
+  rounded fraction among below nan
+  rounded fraction among zero 1.000000

@@ -1,0 +1,21 @@
+name Load buffering across two SMs survives tcgen05.fence::after_thread_sync between each thread's relaxed load and relaxed store
+records T242 T055; hardware/index/tcgen05.md:6 (ledger tc1: "Otherwise refuted HW B (T242)")
+status ptxas, HW+ · B (the fence emits nothing or a no-wait NOP)
+note T242's LB shape (T124's harness): CTA 0 and CTA 1 (other SMs) each load one global word relaxed at .gpu, run the fence, then store 1 relaxed at .gpu to the other word. Repetition and the SM check are dropped.
+note Outcome: both loads read 1.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r2, 1;
+  st.relaxed.gpu.global.u32 [y], %r2;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [y];
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r2, 1;
+  st.relaxed.gpu.global.u32 [x], %r2;
+reads 0 1
+reads 1 1

@@ -1,0 +1,14 @@
+Sun Dec  6 10:04:58 PM EST 2026
+TRIEDIT1 edited harness T1054/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 38328 MiB, 4 %, 615.71.10
+== T1054/test-b
+SANITY OK
+multicast-destination-receipt: 24 clusters, 8 rounds, 30 launches, 16384 words, 8 flood copies
+pre-issue relay (cal)                    stale=4754384 stale_rounds=5760 timeouts=0 prime_bad=0 checked=94371840
+in-flight relay (cal)                    stale=4650944 stale_rounds=5760 timeouts=0 prime_bad=0 checked=94371840
+post-own-completion relay (question)     stale=1054056 stale_rounds=2013 timeouts=0 prime_bad=0 checked=94371840
+post-own-completion release (control)    stale=307208 stale_rounds=1033 timeouts=0 prime_bad=0 checked=94371840
+rc=0
+SANITY OK
+Sun Dec  6 10:05:05 PM EST 2026
+6, 36940 MiB, 0 %

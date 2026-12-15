@@ -1,0 +1,24 @@
+seed 0x4857414444310001
+pairs 17047552
+class ties 65536
+class overflow 32768
+class subnormal 65536
+class cancel_zero 16384
+class zero_operand 16384
+class opposite_close 65536
+class infinities 4096
+class nan 4096
+class hashed_near 8388608
+class hashed_uniform 8388608
+cumsum L=4 rows=128 ctas=2
+cumsum L=8 rows=128 ctas=2
+cumsum L=12 rows=128 ctas=2
+cumsum L=16 rows=128 ctas=2
+cumsum L=28 rows=128 ctas=2
+cumsum L=16 rows=512 ctas=2
+cumsum L=1024 rows=128 ctas=2
+cumsum L=65536 rows=16 ctas=2
+sha256 pairs.bin ee9e223ef6da0d5dc86e8d82d72251d2109589508a6d20056a8125b4b7028488
+sha256 pairs.cls e75fd06d1ca6592907bab95a4dd5aad87673570490852435b2966a556bdf18eb
+sha256 pairs.names e8deaa7b03416ecd83f6228affce0143d1f284c76c28b088aa662ec53af73ef0
+sha256 cumsum.bin d5b448ebeda2912a889ab74d51c6591983b844f07b05f201b34460fe8c867c56

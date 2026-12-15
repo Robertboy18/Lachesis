@@ -1,0 +1,27 @@
+name A thread's mbarrier.inval and re-init of a count-1 barrier after its own default try_wait loop on the barrier, a peer's one arrive the only arrival: the fresh object's phase 0 is complete at the thread's later test
+records T622 (test-b.cu); hardware/index/query-loops.md:19; PTX S:28873-28876, S:29201-29209, S:29940-29942; kernel K:gluon-blocked-matmul:230-236,266 and K:triton-descriptor-sm100:797-813
+status CO · B H
+note PTX: the loop's true answer observed the peer's arrive on the old object (its phase 0 complete), so the fresh object's phase 0, which nothing else arrives on, cannot be complete (S:28873–28876, S:29203–29209).
+note T622 places the arriving lane in warp 1 and uses .relaxed.cta for the try_wait loop, the final test_wait and the arrive (test-b.cu:5-6,23,29,97). This test keeps the arriving lane in warp 1 with barrier.sync 0 after init. The queries use the default .acquire.cta and the arrive uses the default .release.cta. The record's flood and calibration loop are dropped.
+note The production kernels drain the barrier before invalidation at teardown. The fresh init and readout distinguish an arrival drained before inval from an arrival that reached the new object. The existing bad twin queries once without a retry loop (queries/loops-inval-reinit-one-shot-then-fresh-phase-complete).
+expect forbidden
+program clean
+note Program clean (PTX): barrier.sync publishes the first init to the arriving lane (S:26712-26716). The successful acquiring loop observes that lane's only release arrive, before inval and the new init (S:29940-29942, S:29201-29209). The final test reads the fresh object, and only thread 0 writes out.
+block 64
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  mbarrier.inval.shared::cta.b64 [bar];
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+thread 0 32
+  barrier.sync 0;
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+final out = 1

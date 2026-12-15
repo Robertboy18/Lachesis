@@ -1,0 +1,21 @@
+name Empty committed bulk groups count: cp.async.bulk.wait_group.read 1 after a group of bulk stores and one empty bulk group covers the stores' source reads
+records T912; hardware/index/async-transfers.md:14; PTX S:23033-23043, S:23078-23081, S:23095-23100; hardware/ledger/orders-async.md ac7
+status PTX (the committed-ordinal rule); HW0 cal., beyond delay · B H
+note T912: a thread bulk-stores its shared tile (1s) to global in one group, commits an empty bulk group, waits cp.async.bulk.wait_group.read 1, then overwrites the tile with 2s (tail first in the record). One store for eight 16 KiB stores. Outcome: the stored copy holds the overwrite's 2.
+note FA4 commits two consecutive nonempty bulk store groups and returns the older shared tile after .read 1 (K:fa4-1cta:251-254,266-272). c70 uses .read 1 in its epilogue (K:c70-blackwell-gemm:3136-3157). The second group is empty as in T912, which still puts the measured group outside the newest one. The single-group calibration remains represented by async/bulk-store-read-1-handback-dsmem-overwrite-reaches.
+expect forbidden
+note No program line: PTX's text does not decide this program beyond doubt, so the old `program clean` line and its "Program clean (PTX)" note are dropped. The empty group counts (S:23042-23043), so .read 1 waits until the older group's source reads complete (S:23078-23081, S:23095-23100); but the overwrite, generic, and the copy's source read, async, are not morally strong (S:7106), and no proxy fence lies between them (S:7345-7354; S:20837-20839): the implicit generic-async fence follows the copy's completion (S:20841-20843), which a .read wait does not wait for (S:23095-23100), and modifying a copy's source before the operation completes is undefined (S:20644-20647). Read literally the two race (S:7116-7119); the model's reading crosses proxies at the .read completion (Lachesis/SURFACE.md:21, item 9, disputed). T912 overwrites with no proxy fence (<hw-outputs>/b4/T912/test.cu:26, :37-40), as this program does; FA4 fences at this point (K:fa4-1cta:269-270). Raised by the other side's audit (issue #1075, 1075.md:26-27).
+decl .global .align 16 .b8 out[16];
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 1;
+  mov.u32 %r0, 2;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  cp.async.bulk.wait_group 0;
+final out = 2

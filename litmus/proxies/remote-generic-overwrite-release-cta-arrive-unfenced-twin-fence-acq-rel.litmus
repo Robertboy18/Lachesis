@@ -1,0 +1,36 @@
+name A peer's generic overwrite (st.shared::cluster) after a bare .release.cta remote arrive overtakes the reader's earlier shared read; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T691; hardware/index/proxies-remote.md:7; T1466 (T691 test-b.cu arm C (release.cta arrive, no fence), reps 0-3)
+status HW+ · B: 0 C 47360000 0 47360000 0 0 ;; 1 C 47356642 0 47360000 0 0 ;; 2 C 47360000 0 47360000 0 0 ;; 3 C 47354665 0 47360000 0 0 (T1466: T691 test-b.cu arm C (release.cta arrive, no fence), reps 0-3, rerun with the edit, ptxas 13.3, sm_103a); calibration T691 test-b.cu arm R (relaxed.cluster arrive, no fence, calibration), reps 0-3: 0 R 4448 0 47360000 0 0 ;; 1 R 2368 0 47360000 0 0 ;; 2 R 32169 0 47360000 0 0 ;; 3 R 49158 0 47360000 0 0
+note Original status (remote-generic-overwrite-release-cta-arrive-unfenced.litmus): HW+ (unfenced) · B H
+note Placement kept: two CTAs of one cluster, one lane each. Rank 1's lane reads its word (2, its own store before the cluster barrier) and remote-arrives on rank 0's barrier; rank 0's lane waits and overwrites the word with 1 by st.shared::cluster. Flood and 32-way conflicts dropped. Both lanes then meet at an exit cluster barrier (the record's cluster_sync, non-aligned), so rank 1 does not exit while rank 0 still writes its shared memory. Outcome: the read returns the peer's later 1. No asynchronous unit: decidable.
+note Twin of proxies/remote-generic-overwrite-release-cta-arrive-unfenced.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T691 test-b.cu arm C (release.cta arrive, no fence), reps 0-3: 0 C 47360000 0 47360000 0 0 ;; 1 C 47356642 0 47360000 0 0 ;; 2 C 47360000 0 47360000 0 0 ;; 3 C 47354665 0 47360000 0 0). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 2
+cluster 2
+local .shared .align 8 .b64 empty;
+local .shared .align 4 .u32 word;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r7, word;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  st.shared::cluster.u32 [%r8], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  st.shared.u32 [word], 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, empty;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  ld.shared.u32 %r1, [word];
+  mbarrier.arrive.release.cta.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 1

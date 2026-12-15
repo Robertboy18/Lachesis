@@ -1,0 +1,42 @@
+name The asynchronous bulk-copy hand-off kernel (text) at one CTA of 2 threads: thread 0 arms an mbarrier for 16 bytes and copies 16 bytes from global src to shared slot; both threads wait for its phase 0, load their word of slot and store it to dst[%tid.x], dst = {1, 2}
+records none: PTX's text; the kernel is `CopyHandoff.text`; T1505 (this program 0 wrong of 10,000 launches; `CopyHandoff.text` itself: 0 wrong of 811,185,000 words in 4,715,000 launches, blocks 1–1,024)
+status PTX
+note kernel, one body for both threads (thread 0 runs it from ENTRY, thread 1 branches there): thread 0 initializes the shared mbarrier flag with count 1 and both meet at bar.sync 0; thread 0 arrives on flag expecting 16 transaction bytes (mbarrier.arrive.expect_tx, .release.cta by default, S:29489-29491, S:29497-29499) and issues cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [slot], [src], 16, [flag]; both threads wait for phase 0 of flag in a try_wait.parity retry loop (.acquire.cta by default, S:29944-29946, S:29949-29951), load the word of slot at 4 * (%tid.x % 4) and store it to dst + 4 * %tid.x.
+note Simplifications against the proved text: the module header and the entry's .reg lines are dropped (the litmus format declares the registers) and its two .shared variables are `local` lines; the parameters are gone: ld.param.u64 %rd1, [src] and ld.param.u64 %rd2, [dst] read as mov.u64 %rd1, src and mov.u64 %rd2, dst (src a 16-byte-aligned global of four words 1, 2, 3, 4; dst a global of one word per thread); thread 1 enters by bra ENTRY. Every other line is the kernel's, in its order.
+note The smallest launch that shows the hand-off: 2 threads, the issuer and one thread that only waits, so a thread other than the issuer reads the copy; 16 bytes is the kernel's size, the least a bulk copy moves (a multiple of 16, S:21219-21221).
+note Expectation by PTX's text: no run races, since the copy's writes to slot are made visible to the generic proxy once its completion is observed (S:20841-20843) and each thread's acquiring wait observes the phase the copy's complete_tx completes, ordering its load after them; and flag's init is ordered before thread 1's accesses by bar.sync 0. In every complete run dst = {1, 2} (`output`, with `no_fault` and `no_hang`, for every launch of one CTA). `allowed` stands for the output PTX gives every complete run (no machine ran this file); program clean.
+note Twins, each one change from this file: async/copy-kernel-no-wait, copy-kernel-expect-tx-32, copy-kernel-no-barrier-after-init, copy-kernel-wait-parity-1, copy-kernel-relaxed-wait, copy-kernel-no-arrive. Related tests: the async/peer-bulk-copy-* files (one-thread hand-offs in other spellings).
+expect allowed
+program clean
+block 2
+decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
+decl .global .align 4 .u32 dst[2];
+local .shared .align 8 .b64 flag;
+local .shared .align 16 .b8 slot[16];
+thread 0 0
+  ENTRY:
+  mov.u64 %rd1, src;
+  mov.u64 %rd2, dst;
+  mov.u32 %r0, %tid.x;
+  setp.ne.u32 %p1, %r0, 0;
+  @!%p1 mbarrier.init.shared::cta.b64 [flag], 1;
+  bar.sync 0;
+  @%p1 bra WAIT;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd3, [flag], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [slot], [%rd1], 16, [flag];
+  WAIT:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [flag], 0;
+  @!%p2 bra WAIT;
+  and.b32 %r1, %r0, 3;
+  shl.b32 %r2, %r1, 2;
+  mov.u32 %r3, slot;
+  add.u32 %r4, %r3, %r2;
+  ld.shared.u32 %r5, [%r4];
+  mul.wide.u32 %rd4, %r0, 4;
+  add.s64 %rd5, %rd2, %rd4;
+  st.global.u32 [%rd5], %r5;
+  ret;
+thread 0 1
+  bra ENTRY;
+final dst = 1
+final dst+4 = 2

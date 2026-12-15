@@ -1,0 +1,37 @@
+name A bulk copy's observed completion does not carry its issuer's earlier store to the peer observer (two-CTA cluster)
+records T300 (store arm); hardware/index/async.md:7
+status HW+ · B (T300: 48% missed)
+note T300's rank 0 stores a fresh line then issues a 16-byte global-to-peer bulk copy completing on rank 1's barrier; rank 1 waits .acquire.cluster and reads the line with ld.relaxed.gpu. One word; the load flood of warps 1-7 is dropped.
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+note The record's receiver runs fence.acq_rel.cluster after its successful wait (T300 test.cu:136-144); dropped here: a reader with fewer fences admits at least the stale read the fenced reader showed.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+decl .global .u32 d;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.relaxed.gpu.global.u32 [d], 1;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.relaxed.gpu.global.u32 %r1, [d];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

@@ -1,0 +1,75 @@
+name Both CTAs of a 2-CTA cluster allocate all 512 tcgen05 Tensor Memory columns at base 0, complete a global release-acquire handshake while holding them, and deallocate
+records T1188; hardware/index/admission.md:9
+status HW+ · B (T1188 out-test.txt and the out-test-129..132 builds, row T512 cs 2: 296 two-CTA clusters (592 CTAs) per launch, 12 launches, clusters_with_shared_sm_entry 0 exit 0 of 3,552, max_ctas_resident_per_sm 1, handshake_timeouts 0, nonzero_tmem_base 0)
+note T1188 (test.cu:45-96, k<512>, launched with 32 threads and a runtime cluster dimension, no cluster directive): thread 0 sets the shared slot to 0xFFFFFFFF and the warp runs __syncwarp; the warp allocates 512 columns with tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512, then tcgen05.fence::before_thread_sync, __syncthreads (bar.sync 0), tcgen05.fence::after_thread_sync, and reads the base from slot through a volatile shared load; thread 0 publishes st.release.gpu.global.u32 [flags+4*(cid*cs+rank)], epoch and spins on ld.acquire.gpu.global.u32 for every rank's flag of its cluster to read epoch, then holds 200 us; after __syncwarp the warp runs tcgen05.fence::before_thread_sync, bar.sync 0, tcgen05.fence::after_thread_sync, tcgen05.dealloc.cta_group::1.sync.aligned.b32 base, 512 and tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned; thread 0 then stores the base with its record.
+note Simplifications: 1 two-CTA cluster with block 1, the one thread standing for the warp (as in tcgen05/alloc-fenced-dealloc-clean), stands for the row's 296 clusters of 32-thread CTAs, so cid = 0, the %clusterid.x read is dropped and both __syncwarp calls are dropped; this launch's epoch is written 1 and the flags start at 0, standing for an older epoch (every launch takes the next epoch from one counter, test.cu:136-143, and the flags are zeroed once, :133, so a row's launches find earlier epochs); the 2 ms handshake bound, the 200 us hold, the %smid samples and the time stamps are dropped. 512 columns are a CTA's whole Tensor Memory (S:38618-38619); tcgen05.alloc writes the allocation's address to the shared slot (S:41445-41451), so the sentinel shows base 0 came from the allocation, not from leftover shared memory.
+note Source branch, commit 3e7f4dc698c494aa27371ca540609e8809d585da; corrected to the record: the branch's file had rank 0 wait for rank 1's flag before publishing its own (the record publishes first, then acquires every flag), dropped the slot's sentinel, stored the base before the handshake, quoted counts absent from the outputs, and added a .reqnctapercluster directive the record did not have.
+expect allowed
+grid 2
+cluster 2
+block 1
+decl .global .u32 bases[2];
+decl .global .u32 flags[2];
+local .shared .align 4 .b32 slot;
+thread 0 0
+  mov.u32 %r6, 0xffffffff;
+  st.shared.u32 [slot], %r6;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.volatile.shared.u32 %r2, [slot];
+  mov.u32 %r5, %cluster_ctarank;
+  mul.wide.u32 %rd1, %r5, 4;
+  mov.u64 %rd0, flags;
+  add.u64 %rd2, %rd0, %rd1;
+  mov.u32 %r4, 1;
+  st.release.gpu.global.u32 [%rd2], %r4;
+  L_r0_f0:
+  ld.acquire.gpu.global.u32 %r3, [flags];
+  setp.ne.u32 %p1, %r3, 1;
+  @%p1 bra L_r0_f0;
+  L_r0_f1:
+  ld.acquire.gpu.global.u32 %r7, [flags+4];
+  setp.ne.u32 %p2, %r7, 1;
+  @%p2 bra L_r0_f1;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r2, 512;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  st.global.u32 [bases], %r2;
+thread 1 0
+  mov.u32 %r6, 0xffffffff;
+  st.shared.u32 [slot], %r6;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.volatile.shared.u32 %r2, [slot];
+  mov.u32 %r5, %cluster_ctarank;
+  mul.wide.u32 %rd1, %r5, 4;
+  mov.u64 %rd0, flags;
+  add.u64 %rd2, %rd0, %rd1;
+  mov.u32 %r4, 1;
+  st.release.gpu.global.u32 [%rd2], %r4;
+  L_r1_f0:
+  ld.acquire.gpu.global.u32 %r3, [flags];
+  setp.ne.u32 %p1, %r3, 1;
+  @%p1 bra L_r1_f0;
+  L_r1_f1:
+  ld.acquire.gpu.global.u32 %r7, [flags+4];
+  setp.ne.u32 %p2, %r7, 1;
+  @%p2 bra L_r1_f1;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r2, 512;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  st.global.u32 [bases+4], %r2;
+reads 0 0 1 1
+reads 1 0 1 1
+final bases = 0
+final bases+4 = 0
+final flags = 1
+final flags+4 = 1

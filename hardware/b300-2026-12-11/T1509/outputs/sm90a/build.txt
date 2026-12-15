@@ -1,0 +1,20 @@
+== test 12.9: /usr/local/cuda-12.9/bin/nvcc -O3 -std=c++17 -gencode arch=compute_90a,code=sm_90a -o test-12.9 test.cu -lcuda
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+== probe 12.9: ptxas -arch=sm_90a probe.ptx
+exit 0
+== probe-arrive 12.9: ptxas -arch=sm_90a probe-arrive.ptx
+ptxas probe-arrive.ptx, line 9; error   : Instruction 'barrier.arrive' requires a non-zero thread count argument
+ptxas probe-arrive.ptx, line 14; error   : Instruction 'bar.arrive' requires a non-zero thread count argument
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+== test 13.3: /usr/local/cuda-13.3/bin/nvcc -O3 -std=c++17 -gencode arch=compute_90a,code=sm_90a -o test-13.3 test.cu -lcuda
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+== probe 13.3: ptxas -arch=sm_90a probe.ptx
+exit 0
+== probe-arrive 13.3: ptxas -arch=sm_90a probe-arrive.ptx
+ptxas probe-arrive.ptx, line 9; error   : Arguments mismatch for instruction 'barrier.arrive'
+ptxas probe-arrive.ptx, line 14; error   : Arguments mismatch for instruction 'bar.arrive'
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255

@@ -1,0 +1,90 @@
+name Two 2-CTA clusters take atomic tickets and record %clusterid.x by ticket, spin on ld.relaxed.gpu.global.u32 until both arrive, and synchronize with bar.warp.sync and barrier.cluster.aligned
+records T283; hardware/index/admission.md:5
+status HW+ · B (T283 out.txt: one CTA per SM, cluster sizes 1, 2 and 4, release modes in-order and random, 6 launches each, aborted 0, 24,000 handoffs per row, displaced 0, max|order-t| 0, first-wave non-prefix 0; "RESULT: all 144000 one-slot starts in valid launches went to the lowest pending cluster")
+note T283 (test.cu:50-65, chain, launched with 32 threads and a runtime cluster dimension, no cluster directive): each cluster's rank-0 thread 0 (%cluster_ctarank == 0, tid == 0) stores pad[0] = 0 to shared memory, takes t = atomicAdd(counters[0], 1) (atom.global.add.u32), stores order[t] = %clusterid.x, and spins on ld.relaxed.gpu.global.u32 [counters[0]] with __nanosleep(100) until the count reaches the host-fixed release step rel[t] (a 200 ms %globaltimer limit aborts the launch); every thread then runs __syncwarp (bar.warp.sync 0xffffffff, WARPSYNC.ALL in test.sass) and barrier.cluster.arrive.aligned / barrier.cluster.wait.aligned.
+note Simplifications: 2 two-CTA clusters of 1 thread per CTA (grid 4, cluster 2) stand for the record's grids of 32-thread CTAs; both clusters are in the first wave, so both release steps are n = 2 (releases() gives every ticket rel = n when n <= cap, test.cu:77-89); the pad[0] store, the __nanosleep, the abort counter and the time limit are dropped. The record checks order[t] = t for tickets past the first wave and that the first wave's order[] is a permutation of the first clusters (first-wave non-prefix 0); the outcome leaves which cluster takes ticket 0 open.
+note Source branch, commit 3e7f4dc698c494aa27371ca540609e8809d585da; status, note, launch and index line corrected to the record (the branch's file quoted cluster sizes 8 and 16, 8 launches and thread counts absent from the record, and added a .reqnctapercluster directive the record did not have); the first wave's order unpinned, as the record never saw it.
+expect allowed
+grid 4
+cluster 2
+decl .global .u32 arrived;
+decl .global .u32 order[2];
+thread 0 0
+  mov.u32 %r0, %cluster_ctarank;
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra L_c0_sync;
+  atom.global.add.u32 %r1, [arrived], 1;
+  mov.u32 %r2, %clusterid.x;
+  mul.lo.u32 %r3, %r1, 4;
+  mov.u64 %rd0, order;
+  cvt.u64.u32 %rd1, %r3;
+  add.u64 %rd2, %rd0, %rd1;
+  st.global.u32 [%rd2], %r2;
+  L_c0_spin:
+  ld.relaxed.gpu.global.u32 %r4, [arrived];
+  setp.lt.u32 %p1, %r4, 2;
+  @%p1 bra L_c0_spin;
+  L_c0_sync:
+  bar.warp.sync 0xffffffff;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+thread 1 0
+  mov.u32 %r0, %cluster_ctarank;
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra L_c1_sync;
+  atom.global.add.u32 %r1, [arrived], 1;
+  mov.u32 %r2, %clusterid.x;
+  mul.lo.u32 %r3, %r1, 4;
+  mov.u64 %rd0, order;
+  cvt.u64.u32 %rd1, %r3;
+  add.u64 %rd2, %rd0, %rd1;
+  st.global.u32 [%rd2], %r2;
+  L_c1_spin:
+  ld.relaxed.gpu.global.u32 %r4, [arrived];
+  setp.lt.u32 %p1, %r4, 2;
+  @%p1 bra L_c1_spin;
+  L_c1_sync:
+  bar.warp.sync 0xffffffff;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+thread 2 0
+  mov.u32 %r0, %cluster_ctarank;
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra L_c2_sync;
+  atom.global.add.u32 %r1, [arrived], 1;
+  mov.u32 %r2, %clusterid.x;
+  mul.lo.u32 %r3, %r1, 4;
+  mov.u64 %rd0, order;
+  cvt.u64.u32 %rd1, %r3;
+  add.u64 %rd2, %rd0, %rd1;
+  st.global.u32 [%rd2], %r2;
+  L_c2_spin:
+  ld.relaxed.gpu.global.u32 %r4, [arrived];
+  setp.lt.u32 %p1, %r4, 2;
+  @%p1 bra L_c2_spin;
+  L_c2_sync:
+  bar.warp.sync 0xffffffff;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+thread 3 0
+  mov.u32 %r0, %cluster_ctarank;
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra L_c3_sync;
+  atom.global.add.u32 %r1, [arrived], 1;
+  mov.u32 %r2, %clusterid.x;
+  mul.lo.u32 %r3, %r1, 4;
+  mov.u64 %rd0, order;
+  cvt.u64.u32 %rd1, %r3;
+  add.u64 %rd2, %rd0, %rd1;
+  st.global.u32 [%rd2], %r2;
+  L_c3_spin:
+  ld.relaxed.gpu.global.u32 %r4, [arrived];
+  setp.lt.u32 %p1, %r4, 2;
+  @%p1 bra L_c3_spin;
+  L_c3_sync:
+  bar.warp.sync 0xffffffff;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+reads 0 _ 2
+reads 2 _ 2
+final arrived = 2

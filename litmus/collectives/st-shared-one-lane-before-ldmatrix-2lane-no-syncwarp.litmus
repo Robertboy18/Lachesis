@@ -1,0 +1,27 @@
+name Lane 1's st.shared before its warp's ldmatrix.sync.aligned.m8n8.x1.shared.b16 without bar.warp.sync (2-lane twin)
+records R26 (row 0), T269 (mode 0); hardware/index/collectives-warp.md:8 (L1106, br3); PTX S:34854-34959
+status PTX S:34854-34855, S:34959, S:7115-7121 (2-lane evtchk-decidable twin of st-shared-one-lane-before-warp-ldmatrix-no-syncwarp, paired with st-shared-one-lane-bar-warp-sync-before-ldmatrix)
+note Cut to two lanes (block 2: lanes 0 and 1, closed on supplier lane 0 under non-.trans matrixCoord): lane 1 zeroes row 0 [tile+0..7], both lanes synchronize with bar.warp.sync 0xffffffff, then lane 1 writes 0x00030002 to [tile+0..7] and without bar.warp.sync both lanes execute ldmatrix.sync.aligned.m8n8.x1.shared.b16; lane 0 stores its fragment to out0. Bad: ldmatrix is a weak shared read (S:34959) whose .sync orders no memory across lanes (S:34854-34855), so lane 1's weak st.shared and lane 0's ldmatrix read conflict unordered (S:7115-7121), admitting the old 0.
+expect bad
+block 2
+decl .global .u32 out0;
+local .shared .align 16 .b8 tile[128];
+thread 0 0
+  W:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p0, %r31, 0;
+  setp.eq.u32 %p1, %r31, 1;
+  @%p1 st.shared.u32 [tile+0], 0;
+  @%p1 st.shared.u32 [tile+4], 0;
+  bar.warp.sync 0xffffffff;
+  @%p1 st.shared.u32 [tile+0], 0x00030002;
+  @%p1 st.shared.u32 [tile+4], 0x00030002;
+  shl.b32 %r2, %r31, 4;
+  mov.u32 %r3, tile;
+  add.u32 %r3, %r3, %r2;
+  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r4}, [%r3];
+  @%p0 st.global.u32 [out0], %r4;
+thread 0 1
+  bra W;
+final out0 = 0
+values 0 0x00030002

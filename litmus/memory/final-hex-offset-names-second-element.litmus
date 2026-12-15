@@ -1,0 +1,9 @@
+name final x+0x4 = 1 names x[1], which keeps its initializer's 2 (nothing writes x), so the outcome is forbidden; a final line whose hex offset is dropped would name x[0] = 1 and admit it
+status PTX S:2418 (hexadecimal literal), S:4160-4167 (initializers)
+note A check of the litmus parser: a final offset written in hex is the offset's value. Witness kept from, where EVT's old text parser dropped +0x4.
+expect forbidden
+block 1
+decl .global .u32 x[2] = { 1, 2 };
+thread 0 0
+  ret;
+final x+0x4 = 1

@@ -1,0 +1,75 @@
+name tensormap.cp_fenceproxy.sync.aligned under a condition the warp's lanes evaluate differently (lane 0 true, lanes 1-31 false) is undefined behavior in PTX (S:30287-30290)
+records PTX S:30283-30290 (".aligned ... all threads in the warp must execute the same tensormap.cp_fenceproxy instruction. In conditionally executed code, an aligned tensormap.cp_fenceproxy instruction should only be used if it is known that all threads in the warp evaluate the condition identically, otherwise behavior is undefined.")
+status PTX undefined behavior
+note All 32 lanes run one body: lane 0's guard is true and the other 31 lanes' false, so the warp evaluates the condition differently. Every lane is listed so that no lane returns at entry, which would leave the instruction unexecuted by an exited lane and decide the expectation another way.
+expect bad
+block 32
+decl .global .align 128 .b8 gmap[128];
+local .shared .align 128 .u32 desc[32];
+thread 0 0
+  W0:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.cta.sync.aligned [gmap], [desc], 128;
+thread 0 1
+  bra W0;
+thread 0 2
+  bra W0;
+thread 0 3
+  bra W0;
+thread 0 4
+  bra W0;
+thread 0 5
+  bra W0;
+thread 0 6
+  bra W0;
+thread 0 7
+  bra W0;
+thread 0 8
+  bra W0;
+thread 0 9
+  bra W0;
+thread 0 10
+  bra W0;
+thread 0 11
+  bra W0;
+thread 0 12
+  bra W0;
+thread 0 13
+  bra W0;
+thread 0 14
+  bra W0;
+thread 0 15
+  bra W0;
+thread 0 16
+  bra W0;
+thread 0 17
+  bra W0;
+thread 0 18
+  bra W0;
+thread 0 19
+  bra W0;
+thread 0 20
+  bra W0;
+thread 0 21
+  bra W0;
+thread 0 22
+  bra W0;
+thread 0 23
+  bra W0;
+thread 0 24
+  bra W0;
+thread 0 25
+  bra W0;
+thread 0 26
+  bra W0;
+thread 0 27
+  bra W0;
+thread 0 28
+  bra W0;
+thread 0 29
+  bra W0;
+thread 0 30
+  bra W0;
+thread 0 31
+  bra W0;

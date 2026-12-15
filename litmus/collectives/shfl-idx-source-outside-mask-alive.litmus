@@ -1,0 +1,23 @@
+name Lane 0's shfl.sync.idx.b32 with mask 0x1 sourcing lane 1 (outside the mask, alive): it completes with p = 1 and lane 0's store lands
+records T433; hardware/index/collectives-warp.md:6
+status HW+ · B A H: completed in every lane (1,184 per row, predicate true); the value is not to be relied on. PTX: a value sourced from a thread not in membermask is undefined (S:17343-17344); the shuffle itself completes once the mask's threads have run it (S:17324-17326)
+note Lane 1 is alive and runs no shuffle: it spins on a flag lane 0 sets (release, acquire) after its shuffle, so it has not exited when lane 0 shuffles; lane 0 stores the shuffled word to z, unconstrained (PTX leaves it undefined, S:17343-17344).
+expect allowed
+block 2
+decl .global .u32 y;
+decl .global .u32 z;
+decl .global .u32 f;
+thread 0 0
+  mov.u32 %r1, 1;
+  shfl.sync.idx.b32 %r2|%p1, %r1, 1, 0x1f, 0x1;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [y], %r3;
+  st.global.u32 [z], %r2;
+  st.release.cta.global.u32 [f], 1;
+thread 0 1
+  LA:
+  ld.acquire.cta.global.u32 %r4, [f];
+  setp.ne.u32 %p2, %r4, 1;
+  @%p2 bra LA;
+reads 1 1
+final y = 1

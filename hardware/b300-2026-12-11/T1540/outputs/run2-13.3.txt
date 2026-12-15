@@ -1,0 +1,51 @@
+device NVIDIA B300 SXM6 AC sms 148 PERSM 24 NMMA 128 MMAU 1 SPIN 1500
+row st_q launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 0 tmem_fire_after_spin 0 (of 3404000 successors, 64 words each read twice) first_bad 0x0 nonzero_base 0
+  grant before predecessor's t2: 0; started (first clock) before predecessor's t2: 3404000
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 238 p1 252 p10 354 p50 415 p90 438 max 500
+  grant - predecessor t2, cycles: n 3404000 min 65 p1 78 p10 181 p50 242 p90 265 max 327
+row st_nw launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 0 tmem_fire_after_spin 0 (of 3404000 successors, 64 words each read twice) first_bad 0x0 nonzero_base 0
+  grant before predecessor's t2: 0; started (first clock) before predecessor's t2: 3404000
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 239 p1 294 p10 365 p50 387 p90 405 max 500
+  grant - predecessor t2, cycles: n 3404000 min 44 p1 102 p10 172 p50 195 p90 213 max 308
+row mma_q launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 0 tmem_fire_after_spin 0 (of 3404000 successors, 64 words each read twice) first_bad 0x0 nonzero_base 0
+  grant before predecessor's t2: 0; started (first clock) before predecessor's t2: 3404000
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 236 p1 238 p10 250 p50 296 p90 454 max 493
+  grant - predecessor t2, cycles: n 3404000 min 65 p1 67 p10 79 p50 125 p90 283 max 322
+row mma_nw launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 406554 tmem_fire_after_spin 406554 (of 3404000 successors, 64 words each read twice) first_bad 0x41800000 nonzero_base 0
+  grant before predecessor's t2: 2172584; started (first clock) before predecessor's t2: 3404000
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 244 p1 246 p10 265 p50 439 p90 541 max 577
+  grant - predecessor t2, cycles: n 3404000 min -237 p1 -235 p10 -216 p50 -42 p90 60 max 96
+row gl_q launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 0 tmem_fire_after_spin 0 (of 3404000 successors, 64 words each read twice) first_bad 0x0 nonzero_base 0
+  global: fresh 3404000 stale 0
+  grant before predecessor's t2: 0; started (first clock) before predecessor's t2: 3404000
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 238 p1 240 p10 263 p50 365 p90 464 max 502
+  grant - predecessor t2, cycles: n 3404000 min 65 p1 67 p10 90 p50 192 p90 290 max 329
+row gl_late launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 0 tmem_fire_after_spin 0 (of 3404000 successors, 64 words each read twice) first_bad 0x0 nonzero_base 0
+  global: fresh 0 stale 3404000
+  grant before predecessor's t2: 3404000; started (first clock) before predecessor's t2: 3404000
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 238 p1 241 p10 274 p50 350 p90 433 max 501
+  grant - predecessor t2, cycles: n 3404000 min -3937 p1 -2389 p10 -1965 p50 -1523 p90 -1103 max -584
+row gl_late0 launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 0 tmem_fire_after_spin 0 (of 3404000 successors, 64 words each read twice) first_bad 0x0 nonzero_base 0
+  global: fresh 3404000 stale 0
+  grant before predecessor's t2: 0; started (first clock) before predecessor's t2: 3404000
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 238 p1 274 p10 325 p50 349 p90 366 max 501
+  grant - predecessor t2, cycles: n 3404000 min 46 p1 82 p10 133 p50 157 p90 174 max 309
+row rq_q launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 0 tmem_fire_after_spin 0 (of 3404000 successors, 64 words each read twice) first_bad 0x0 nonzero_base 0
+  global: fresh 3404000 stale 0
+  grant before predecessor's t2: 0; started (first clock) before predecessor's t2: 0
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 3115 p1 3728 p10 4152 p50 4749 p90 5407 max 9830
+  grant - predecessor t2, cycles: n 3404000 min 947 p1 963 p10 973 p50 1149 p90 1180 max 1244
+row rq_early launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 0 tmem_fire_after_spin 0 (of 3404000 successors, 64 words each read twice) first_bad 0x0 nonzero_base 0
+  global: fresh 0 stale 3404000
+  grant before predecessor's t2: 3404000; started (first clock) before predecessor's t2: 3404000
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 238 p1 244 p10 290 p50 347 p90 406 max 500
+  grant - predecessor t2, cycles: n 3404000 min -5921 p1 -4455 p10 -3941 p50 -3267 p90 -2723 max -1751
+row st_q_m launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 0 tmem_fire_after_spin 0 (of 3404000 successors, 64 words each read twice) first_bad 0x0 nonzero_base 0
+  grant before predecessor's t2: 0; started (first clock) before predecessor's t2: 3404000
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 223 p1 229 p10 409 p50 437 p90 454 max 476
+  grant - predecessor t2, cycles: n 3404000 min 52 p1 58 p10 237 p50 266 p90 283 max 305
+row st_nw_m launches 1000 ctas 3552000 successors 3404000  tmem_fire_first 0 tmem_fire_after_spin 0 (of 3404000 successors, 64 words each read twice) first_bad 0x0 nonzero_base 0
+  grant before predecessor's t2: 0; started (first clock) before predecessor's t2: 3404000
+  grant - predecessor t1 (pre-dealloc stamp), cycles: n 3404000 min 223 p1 235 p10 408 p50 427 p90 447 max 480
+  grant - predecessor t2, cycles: n 3404000 min 41 p1 53 p10 226 p50 245 p90 265 max 298
+done

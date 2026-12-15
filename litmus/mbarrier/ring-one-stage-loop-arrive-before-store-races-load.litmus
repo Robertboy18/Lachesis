@@ -1,0 +1,47 @@
+name As mbarrier/ring-one-stage-loop-parity-flips-each-wrap-load-not-previous-use, but the producer arrives on FULL before its store: the store races with the consumer's load, which can return the slot's previous use
+records T1473 (hardware/b300-2026-12-09/T1473/README.md: calibration rows st_late_d0 and st_late_d2000, the FULL arrive moved before the store); PTX S:29489-29491, S:7278-7280, data race (S:7116-7119); twin of mbarrier/ring-one-stage-loop-parity-flips-each-wrap-load-not-previous-use
+status HW+ · B (T1473 st_late_d0 and st_late_d2000: with the FULL arrive before the store, the consumer read the stage's previous use in 32,260,920-38,667,759 and 38,797,028-38,797,174 of 38,797,312 iterations per toolchain, ptxas 13.3, ptxas 12.9 and the driver JIT; two stages, the litmus file one)
+note As the twin, with each iteration's store after the producer's FULL arrive. The consumer's wait observes the arrive, which follows nothing the store does: the store and the consumer's load of the same iteration conflict, are weak and unordered, a data race (S:7116-7119). Bad. The outcome shown: the second load returns 1, the slot's previous use. The wrong reading this file separates: a phase's completion orders the producer's whole iteration, accesses after its arrive included.
+note Simplifications as in the twin.
+note Put back T1473's zeroing of the stage's observed word before the CTA barrier (hardware/tests/mbar-pipe/probe.ptx.in:60–61, before bar.sync 0 at :70; README Program, Barriers): with every store after its arrive, the consumer's first load could otherwise take the slot's unknown initial value (S:6873–6876).
+expect bad
+block 64
+decl .global .u32 n[1] = {2};
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 4 .u32 slot;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  st.shared.u32 [slot], 0;
+  barrier.sync 0;
+  ld.global.u32 %r5, [n];
+  mov.u32 %r3, 0;
+  P:
+  and.b32 %r6, %r3, 1;
+  xor.b32 %r7, %r6, 1;
+  add.u32 %r4, %r3, 1;
+  E:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], %r7;
+  @!%p1 bra E;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [full];
+  st.shared.u32 [slot], %r4;
+  add.u32 %r3, %r3, 1;
+  setp.lt.u32 %p2, %r3, %r5;
+  @%p2 bra P;
+thread 0 32
+  barrier.sync 0;
+  ld.global.u32 %r5, [n];
+  mov.u32 %r3, 0;
+  C:
+  and.b32 %r6, %r3, 1;
+  F:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], %r6;
+  @!%p1 bra F;
+  ld.shared.u32 %r0, [slot];
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [empty];
+  add.u32 %r3, %r3, 1;
+  setp.lt.u32 %p2, %r3, %r5;
+  @%p2 bra C;
+reads 1 2 1 1
+values 1 2

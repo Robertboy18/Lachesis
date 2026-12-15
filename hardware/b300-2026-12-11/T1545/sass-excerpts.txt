@@ -1,0 +1,30 @@
+T1545 SASS excerpts (Function _Z6kernel6ParamsPjS0_S0_... target sm_103a; addresses kept, encodings elided).
+
+== alloc_store_dpa.cu (model's RELAXED store), ptxas 13.3.73: REAL-path order ==
+The even's tagged store (@!P1 = rank 0), the paired-alloc find-and-set and arrive, the odd's
+pickup try_wait, and the odd's load of X (LDS [R17]), in program order:
+        /*0350*/              @!P1 ST.E.STRONG.GPU [R18], R14 ;
+        /*0430*/                   UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4 ;
+        /*0490*/                   UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4 ;
+        /*0500*/                   SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R16+URZ+0x8], R17 ;
+        /*0520*/                   SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R16+URZ+0x8], R17 ;
+        /*05c0*/                   SYNCS.ARRIVE.TRANS64.RED RZ, [R23+URZ], R24 ;
+        /*06b0*/                   SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R16+URZ+0x8], R17 ;
+        /*06d0*/                   SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R16+URZ+0x8], R17 ;
+        /*0790*/                   SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R21+URZ], RZ ;
+        /*0810*/                   LDS R17, [R17] ;
+        /*0b40*/                   UTCATOMSWS.AND URZ, UR4 ;
+
+Note: st.relaxed.cluster.shared::cluster.u32 lowers to ST.E.STRONG.GPU (a GPU-scope strong,
+self-draining store) under both ptxas 13.3.73 and 12.9.86. The even's store (addr 0x350) precedes
+its UTCATOMSWS.2CTA.FIND_AND_SET (0x430) and the hand-over SYNCS.ARRIVE (0x5c0); the odd's load
+(LDS, 0x810) follows the hand-over pickup SYNCS.PHASECHK.TRANS64.TRYWAIT (0x6b0). So the allocation
+hand-over edge sits between the store and the load, as the test requires.
+
+== alloc_store_dpa_v2.cu (WEAK store st.weak.shared::cluster), ptxas 13.3.73 ==
+st.weak.shared::cluster.u32 lowers to plain ST.E (no STRONG/GPU qualifier):
+        /*0450*/                   ST.E [R22], R15 ;
+        /*0610*/                   ST.E [R22], R15 ;
+        /*0620*/                   ST.E [R24], R15 ;
+count ST.E (weak) in v2: 72  ; ST.E.STRONG in v2: 0
+count ST.E.STRONG.GPU in v1 (relaxed): 2

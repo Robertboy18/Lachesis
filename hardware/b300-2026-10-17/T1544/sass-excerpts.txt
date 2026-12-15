@@ -1,0 +1,83 @@
+T1544 SASS excerpts — paired tcgen05 lowering, Function _Z6kernel6ParamsPjS0_S0_, target sm_103a.
+Original October binary: ptxas 13.0.88 (cuobjdump 13.3.73). Recompiled: ptxas 13.3.73 (nvcc -gencode arch=compute_103a,code=sm_103a).
+Encodings and addresses elided. Instruction-class counts in both builds:
+  UTCHMMA.2CTA                             13.0.88=29  13.3.73=29
+  UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN       13.0.88=2   13.3.73=2
+  UTCATOMSWS.AND                           13.0.88=1   13.3.73=1
+  SYNCS.ARRIVE.TRANS64                     13.0.88=2   13.3.73=2
+  SYNCS.PHASECHK.TRANS64.TRYWAIT           13.0.88=7   13.3.73=7
+  STTM.x8                                  13.0.88=65  13.3.73=65
+  LDTM                                     13.0.88=4   13.3.73=4
+  ELECT                                    13.0.88=33  13.3.73=33
+  WARPSYNC.ALL                             13.0.88=6   13.3.73=6
+  BAR.SYNC                                 13.0.88=4   13.3.73=4
+
+== Paired allocation (even CTA): 13.0.88 ==
+                           ELECT P0, URZ, PT ;
+                           UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4 ;
+                           UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4 ;
+                           SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R5+URZ+0x8], R10 ;
+                           SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R5+URZ+0x8], R10 ;
+                           SYNCS.ARRIVE.TRANS64.RED RZ, [R3+URZ], R18 ;
+                           ELECT P0, URZ, PT ;
+                           SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R5+URZ+0x8], R2 ;
+                           SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R5+URZ+0x8], R2 ;
+                           SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R7+URZ], RZ ;
+                           ELECT P0, URZ, PT ;
+                       @P2 ELECT P0, URZ, PT ;
+== Paired allocation (even CTA): 13.3.73 ==
+                           ELECT P0, URZ, PT ;
+                           UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR6, UR6 ;
+                           UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR6, UR6 ;
+                           SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R0+URZ+0x8], R5 ;
+                           SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R0+URZ+0x8], R5 ;
+                           SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R8 ;
+                           ELECT P0, URZ, PT ;
+                           SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R0+URZ+0x8], R5 ;
+                           SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R0+URZ+0x8], R5 ;
+                           SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R2+URZ], RZ ;
+                           ELECT P0, URZ, PT ;
+                       @P1 ELECT P0, URZ, PT ;
+
+== every distinct UTCHMMA.2CTA operand form (registers normalized), 13.0.88 ==
+      1 UTCHMMA.2CTA gdesc[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP0 
+      2 UTCHMMA.2CTA gdesc[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP1 
+      2 UTCHMMA.2CTA gdesc[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP2 
+      2 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP0 
+      4 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP1 
+      4 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP2 
+      2 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], !UPT 
+     12 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], UPT 
+== same, 13.3.73 ==
+      1 UTCHMMA.2CTA gdesc[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP1 
+      1 UTCHMMA.2CTA gdesc[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP2 
+      1 UTCHMMA.2CTA gdesc[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP3 
+      2 UTCHMMA.2CTA gdesc[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP4 
+      2 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP1 
+      2 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP2 
+      2 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP3 
+      4 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], UP4 
+      2 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], !UPT 
+     12 UTCHMMA.2CTA tmem[R], gdesc[R], tmem[R], tmem[R], idesc[R], UPT 
+
+== multicast commit (tcgen05.commit.cta_group::2...multicast::cluster): both builds ==
+13.0.88:
+                           SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R7+URZ], RZ ;
+13.3.73:
+                           SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R2+URZ], RZ ;
+
+== paired dealloc (tcgen05.dealloc.cta_group::2): both builds ==
+13.0.88:
+                           UTCATOMSWS.AND URZ, UR5 ;
+13.3.73:
+                           UTCATOMSWS.AND URZ, UR5 ;
+
+== Whole-kernel note ==
+The two builds are NOT byte-identical as whole kernels: register allocation and generic
+scheduling differ. Total instructions 2232 (13.0.88) vs 2168 (13.3.73). Non-MMA differences:
+ - one handshake TRYWAIT addresses [R7+URZ] under 13.0 vs [UR24] under 13.3 (the other six
+   TRYWAITs are [R5+URZ+0x8] vs [R0+URZ+0x8], identical up to register renaming);
+ - the generic barrier preamble emits SYNCS.CCTL.IVALL ×1 under 13.0 where 13.3 emits
+   SYNCS.EXCH.64 ×1 (after a FENCE.VIEW.ASYNC.S).
+None of these touch the UTCHMMA.2CTA operands, the idesc, or the alloc/commit/dealloc opcodes:
+a normalized diff of the 29 UTCHMMA.2CTA lines is identical in both builds.

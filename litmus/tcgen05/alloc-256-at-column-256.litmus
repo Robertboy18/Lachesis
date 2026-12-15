@@ -1,0 +1,15 @@
+name One thread allocates 256 columns from a free allocator and stores the address it reads: 256
+records PTX S:41445-41451 (tcgen05.alloc allocates the columns; PTX names no base), S:41469-41470
+status PTX
+note Moved from Tests/Tmem.lean (alloc_upper): its search takes about 5 s since a grant covers its cells (Env.span), past the 2 s a Lean test may take. Wrong reading separated: the lowest base only (the B300's choice, which PTX does not state), under which out = 256 is never admitted.
+expect allowed
+program clean
+block 1
+decl .global .u32 out;
+local .shared .align 4 .b32 a;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 256;
+  ld.shared.u32 %r0, [a];
+  st.global.u32 [out], %r0;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 256;
+final out = 256

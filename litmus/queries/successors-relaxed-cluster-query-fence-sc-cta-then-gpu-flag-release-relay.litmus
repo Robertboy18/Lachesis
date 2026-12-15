@@ -1,0 +1,37 @@
+name Rank 0's relaxed .cluster one-shot test_wait of its own fresh count-1 barrier, then fence.sc.cta, then a st.relaxed.gpu flag; rank 1 polls the flag with ld.acquire.gpu and only then makes the barrier's only arrive, remotely and .release.cluster: the query answers true
+records T519 (test-b.cu row G19); hardware/index/query-successors.md:5; D373, DSC1993
+status HW+ (driver 610.57.04) · B only
+note A relaxed query orders nothing (S:29946–29947) and a .cta step holds nothing against another CTA, so PTX permits the true answer. The record's 74 two-CTA clusters and flood are dropped; one trial.
+note Holds kept and dropped from G19: the record's closing cluster_sync is dropped, since rank 0's wait loop on its barrier keeps it alive until rank 1's remote arrive lands and rank 1's memory is never addressed; the record's rank-0 drain is a 4M-cycle bounded relaxed try_wait loop, here an unbounded acquiring one; rank 1's 4M-cycle bounded poll is unbounded here.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 flag;
+decl .global .u32 w;
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  fence.sc.cta;
+  st.relaxed.gpu.global.u32 [flag], 1;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  LF:
+  ld.acquire.gpu.global.u32 %r3, [flag];
+  setp.eq.u32 %p1, %r3, 0;
+  @%p1 bra LF;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r2];
+reads 1 1
+final out = 1

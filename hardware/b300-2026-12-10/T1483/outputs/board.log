@@ -1,0 +1,5 @@
+bus: backfill: preemptible by any authorized request and by any standing booking's start
+bus: entry user-20261210-034727-small-litmus-kernels-ordering- run e57b0afbd6a3cabe0616d2abe91a6600
+== JIT
+bus: backfill: preemptible by any authorized request and by any standing booking's start
+bus: entry user-20261210-040456-small-litmus-kernels-ordering- run 5d4c9b7ea85cc60d04edca717faebba5

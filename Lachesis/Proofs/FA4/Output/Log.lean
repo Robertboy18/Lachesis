@@ -1,0 +1,89 @@
+import Proofs.FA4.Output.Log.Store
+import Proofs.FA4.Output.Ends
+import Proofs.FA4.Output.Statistics.Path
+import Proofs.FA4.Output.Normalize.Lane
+
+/-! # The LSE word
+
+The executed write exists before imposing a numerical hypothesis on
+the sum. With a positive finite sum, its nonzero predicate selects the
+product of the scalar FMA and the binary32 constant for ln 2.
+A zero sum selects negative infinity even if the scale is finite.
+-/
+
+namespace Lachesis.FA4.Out
+
+open Lachesis.Front Lachesis.FA4.Matrix
+open Lachesis.Flow
+open Lachesis.Float (f32)
+open Origin (Gives Refines)
+
+variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc)}
+  {u : Thread ℓ} {x : ThreadTape d runs u} {f : Profile ℓ runs}
+  {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E} {c : Nat} {b : Block ℓ c}
+  {i j d₁ d₂ sum m : Nat} {addr₁ addr₂ : Src Reg} {rows : List Cut.Row} {ls : List Loc}
+
+private theorem Log.arithmetic {a p q : Origin} {n z scale : Nat}
+    (h : Gives x n (Log.value a p q) z) (ha : Refines x n a {sum}) (hp : Refines x n p {m})
+    (hq : Refines x n q {scale}) :
+    ∃ g y w, Float.Holds .lg2 true [sum] g ∧ (Softmax.single .fma).gives [scale,m,g] y ∧
+      (Softmax.single .mul).gives [y,0x3f317218] w ∧
+      z%2^32 = if Normalize.nonzero.apply [sum,0] = 0 then 0xff800000 else w := by
+  unfold Log.value at h
+  obtain ⟨w,_,t,hw,hneg,ht,hs⟩ := h.ternary
+  have ht' : t = Normalize.nonzero.apply [sum,0] :=
+    Refines.binary (o := Normalize.nonzero) rfl ha (Refines.imm 0) ht
+  obtain ⟨y,_,hy,hc,hmul⟩ := hw.binary
+  obtain ⟨s,r,g,hs',hr,hg,hfma⟩ := hy.ternary
+  rw [show s = scale from hq hs',show r = m from hp hr] at hfma
+  rw [hc.imm] at hmul
+  refine ⟨g,y,w,ha.approx hg,hfma,hmul,?_⟩
+  rw [Origin.determined rfl hs,ht',hneg.imm,AluOp.apply]
+  split
+  · rfl
+  · exact Nat.mod_eq_of_lt (AluOp.gives_f32_lt hmul)
+
+theorem History.log_store (H : History d f G) (ht : Matrix.Correction c u)
+    (hz : b.z+1 = keys ℓ)
+    (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
+    (hi : i < (runs u).length) (hpos : f.pos u i = b.afterKey (Normalize.start b.g))
+    (hl : d.body[Normalize.start b.g]? = some (none,.ld .weak (.sp .shared) 4 [d₁] addr₁))
+    (hs : (x.st (i+1)).regs d₁ = some sum)
+    (hj : j < (runs u).length) (hpos' : f.pos u j = b.afterKey (Normalize.start b.g+1))
+    (hl' : d.body[Normalize.start b.g+1]? = some (none,.ld .weak (.sp .shared) 4 [d₂] addr₂))
+    (hm : (x.st (j+1)).regs d₂ = some m)
+    (hq : seqQ ℓ < 2^31)
+    (hrow : 256*query ℓ (work ℓ c b.tile)+(128*b.g+u.2.val%128) < seqQ ℓ)
+    (hbytes : bytesAt ℓ (lseAt ℓ (256*query ℓ (work ℓ c b.tile)+(128*b.g+u.2.val%128))
+        (head ℓ (work ℓ c b.tile)) (batch ℓ (work ℓ c b.tile))) 4 = some ls) :
+    ∃ z < 2^32, (∀ v, Ends G ls v ↔ v = z) ∧
+      ∃ g y w, Float.Holds .lg2 true [sum] g ∧
+        (Softmax.single .fma).gives [arg ℓ 9 0 4,m,g] y ∧
+        (Softmax.single .mul).gives [y,0x3f317218] w ∧
+        z = if Normalize.nonzero.apply [sum,0] = 0 then 0xff800000 else w := by
+  have tile : b.tile < passes ℓ u.1 := by rw [ht.cta]; exact b.ht
+  rw [show work ℓ c b.tile = work ℓ u.1 b.tile by rw [ht.cta]] at hrow hbytes
+  have hm' : f.pos u i = Log.mark ℓ b.g b.tile := by rw [hpos]; simp [Log.mark,Block.afterKey,hz]
+  obtain ⟨n,hn,seg,hb⟩ := Log.path H ht hp b.hg hl hi hm' tile hq hrow
+  have hd := H.book.input.decode
+  obtain ⟨hscale,r,z,hr,hw⟩ := Log.record hd H.book.input.contract ht b.hg tile hq hrow hbytes seg hb
+  obtain ⟨ev,hev⟩ := H.matrix.events.own_of hr hw
+  obtain ⟨v,hv,rfl⟩ := seg.store (Log.stored hd b.hg hl hl') hr hw
+  refine ⟨v%2^32,Nat.mod_lt _ (by decide),
+    H.whole (w := ev) hbytes ?_ ?_ ?_ ?_ (Nat.mod_lt _ (by decide)),?_⟩
+  · simp [Exec.IsInit,hev]
+  · rw [Exec.Writes,hev,Exec.acc?,hev]; rfl
+  · rw [Exec.fp,hev]; rfl
+  · simp [Exec.wv,Exec.acc?,hev]
+  · apply Log.arithmetic hv _ _ hscale
+    · intro w hw
+      rw [Origin.gives_source,← Nat.add_assoc,hn] at hw
+      exact Option.some.inj (hw.symm.trans hs)
+    · intro w hw
+      rw [Origin.gives_source,← Nat.add_assoc,← Nat.add_assoc,hn,
+        Block.adjacent hi hj hpos hpos'] at hw
+      exact Option.some.inj (hw.symm.trans hm)
+
+#print axioms History.log_store
+
+end Lachesis.FA4.Out

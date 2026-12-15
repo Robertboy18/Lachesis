@@ -1,0 +1,35 @@
+name A cp.async.cg of run-time source size 0 and its .noinc arrive-on are serviced, zero-filling the destination, while the issuer only spins on a flag
+records T868 (R164); hardware/index/async-service.md:5
+status HW+ · B H A (every trial)
+note The issuer (warp 0 lane 0) issues an asynchronous body that completes the count-one mbarrier bar, then never waits on it: it spins on a flag the observer sets only after seeing the phase. Warp 1's observer waits on bar. Six flooding warps are dropped. Outcome: a finished run in which the observer saw the phase.
+note T868: one cp.async.cg for 64, its source size 0 loaded at run time (the global sz holds 0); the observer reads the destination's zero.
+expect allowed
+block 64
+decl .global .align 16 .b8 src[16];
+decl .global .u32 sz;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 flag;
+local .shared .align 16 .b8 tile[16];
+
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [flag], 0;
+  barrier.sync 0;
+  ld.global.u32 %r6, [sz];
+  cp.async.cg.shared.global [tile], [src], 16, %r6;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  LS:
+  ld.relaxed.cta.shared::cta.u32 %r1, [flag];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LS;
+thread 0 32
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  barrier.sync 0;
+  LW:
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  ld.shared.u32 %r2, [tile];
+  st.relaxed.cta.shared::cta.u32 [flag], 1;
+reads 0 0 1
+reads 1 0

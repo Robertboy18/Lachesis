@@ -1,0 +1,59 @@
+name A partial bulk store completed by wait_group.read 0 and fence.proxy.async.shared::cta before a .release.cta hand-back leaves no old fill word in the unread tail after refill
+records T349; hardware/index/async.md:22
+status inc · B (T349 out.txt: variant=0 unread_tail_wrong=0 early_stale=0 timeouts=0 rounds=65536; variant=1 unread_tail_wrong=0 early_stale=0 timeouts=0 rounds=65536; variant=2 unread_tail_wrong=0 early_stale=4192256 timeouts=0 rounds=65536)
+note T349 (test.cu:18-67, probe<0>, 64 blocks of 128 threads, no cluster): setup zeroes tile and initializes full and empty to count 1 with fence.mbarrier_init.release.cluster before __syncthreads (bar.sync 0). Thread 0 bulk-copies fill 1 (0x11111111) into tile completing on full, waits on empty phase 0 (mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 loop + fence.acquire.cta), bulk-copies refill 2 (0x22222222) into tile completing on full, and waits on empty phase 1 before closing bar.sync 0. Consumer warp 1 (thread 0 32) waits on full phase 0 (.acquire.cta try_wait loop + two fence.acquire.cta, test.cu:12,46), bulk-stores only the first 16 bytes via cp.async.bulk.global.shared::cta.bulk_group + commit_group + wait_group.read 0, runs bar.warp.sync 0xffffffff, fence.proxy.async.shared::cta, bar.warp.sync 0xffffffff, arrives on empty via mbarrier.arrive.release.cta.shared::cta.b64, then in it = 1 waits on full phase 1, loads the unread tail [tile+16] via ld.volatile.shared.u32, and runs the same warp-fenced hand-back on empty before closing bar.sync 0.
+note Simplifications: one thread zeroes the tile (every thread in test.cu:24), 1 CTA and one round pair (it = 0 and it = 1; timeout stop flag and __ballot_sync guard dropped), 32-byte tile (16-byte stored prefix + 16-byte unread tail) in place of 16384 bytes (16 + 16368), one consumer lane (thread 0 32) in warp 1 (warps 2 and 3 are idle in test.cu). Outcome: thread 0 32 reads the stale fill-1 value 0x11111111 in the unread tail [tile+16].
+expect unseen
+block 128
+decl .global .align 16 .u32 src0[8] = {0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111};
+decl .global .align 16 .u32 src1[8] = {0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222};
+decl .global .align 16 .b8 scratch[16];
+local .shared .align 128 .b8 tile[32];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+thread 0 0
+  st.shared.v4.u32 [tile], {0, 0, 0, 0};
+  st.shared.v4.u32 [tile+16], {0, 0, 0, 0};
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  bar.sync 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 32;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src0], 32, [full];
+  LE0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [empty], 0;
+  @!%p0 bra LE0;
+  fence.acquire.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 32;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src1], 32, [full];
+  LE1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [empty], 1;
+  @!%p1 bra LE1;
+  fence.acquire.cta;
+  bar.sync 0;
+thread 0 32
+  bar.sync 0;
+  LF0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [full], 0;
+  @!%p0 bra LF0;
+  fence.acquire.cta;
+  fence.acquire.cta;
+  cp.async.bulk.global.shared::cta.bulk_group [scratch], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+  bar.warp.sync 0xffffffff;
+  fence.proxy.async.shared::cta;
+  bar.warp.sync 0xffffffff;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [empty];
+  LF1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 1;
+  @!%p1 bra LF1;
+  fence.acquire.cta;
+  fence.acquire.cta;
+  ld.volatile.shared.u32 %r0, [tile+16];
+  bar.warp.sync 0xffffffff;
+  fence.proxy.async.shared::cta;
+  bar.warp.sync 0xffffffff;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [empty];
+  bar.sync 0;
+reads 1 0x11111111

@@ -1,0 +1,41 @@
+name A remote mbarrier arrive after a relaxed .cluster try_wait loop never landed before the loop's exiting query was answered
+records T573 (test-b, arm 1); hardware/index/query-loops.md:15
+status CO · B H (0 of 6,600,000 per looped arm and repetition under ptxas 12.9-13.3; calibration, the arrive before the loop, 41-49% on B and 65% on H)
+note Two-CTA cluster, one thread per CTA, T573's arm 1: W (rank 0) waits on its count-1 M1 in a .relaxed.cluster try_wait loop, then arrives remotely (default spelling) on rank 1's count-1 M2; Q (rank 1) queries M2 once with a default test_wait.parity, then arrives remotely on M1 at an address its answer selects between two runtime-equal values (the record's same[0], here same). Outcome: Q's query answers true, so W's arrive landed before its loop's exiting query was answered. The arrive is reached only through exits waiting on the query in every build (T573 SASS); relaxed .cluster loops keep the remote arrive after the exit at -O1 and -O0 too (T1027). Simplified: one trial; the record's per-trial handshake and Q's end-of-trial wait are dropped.
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 out;
+decl .global .u32 same = 0;
+local .shared .align 8 .b64 M1;
+local .shared .align 8 .b64 M2;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [M1], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  LM1:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [M1], 0;
+  @!%p1 bra LM1;
+  mov.u32 %r1, M2;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mbarrier.arrive.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [M2], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+  mov.u32 %r3, M1;
+  mapa.shared::cluster.u32 %r4, %r3, 0;
+  ld.global.u32 %r6, [same];
+  add.u32 %r7, %r4, %r6;
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [M2], 0;
+  selp.u32 %r8, %r7, %r4, %p2;
+  mbarrier.arrive.shared::cluster.b64 _, [%r8];
+  selp.u32 %r5, 1, 2, %p2;
+  st.global.u32 [out], %r5;
+  barrier.cluster.arrive.aligned;
+  barrier.cluster.wait.aligned;
+final out = 1

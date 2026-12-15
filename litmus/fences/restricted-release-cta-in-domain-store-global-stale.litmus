@@ -1,0 +1,29 @@
+name T840 row 2: a global store, then an in-domain st.shared store, fence.release.sync_restrict::shared::cta.cluster and a relaxed cluster barrier arrive; the peer's acquiring cluster wait reads the global word stale
+records T840 (row 2); hardware/index/fences.md:16; L1848 L1849 L1851
+status HW+ · B H (B: 9.15% stale under flood 1 across ptxas 12.9-13.3, 10.7% under flood 2 with 13.3; H: 82.0-87.6% stale, R150)
+note Placement kept: two-CTA cluster (grid 2, cluster 2), lane 0 of each CTA (the record's 4 warps and global/shared store floods dropped; aligned cluster barrier forms made non-aligned for one thread per CTA; one round of 100,000). Rank 1 stores 1 to global x, then 1 to its own shared word ys, runs fence.release.sync_restrict::shared::cta.cluster, and joins a relaxed-arrive / default-wait cluster barrier round; rank 0 joins the same round and reads x with ld.global.ca. PTX: with .sync_restrict::shared::cta the release applies only to operations on .shared::cta objects (S:27046-27050), so it does not order the earlier global store even with an in-domain store between (refuting C1' composition on the release side); the global store and load race, and the stale read 0 was observed.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 x;
+local .shared .align 4 .u32 ys;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  ld.global.ca.u32 %r0, [x];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  st.shared.u32 [ys], 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.global.u32 [x], 1;
+  st.shared.u32 [ys], 1;
+  fence.release.sync_restrict::shared::cta.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0

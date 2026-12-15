@@ -1,0 +1,55 @@
+name A tcgen05.commit issued by lane 1 tracks none of lane 0's MMA, so the load of D after the barrier's wait races with the MMA's write
+records PTX S:45128-45134 (tcgen05.commit tracks "all the prior asynchronous tcgen05 operations ... initiated by the executing thread"), S:45137-45139, S:7116-7119 (data race)
+status PTX
+note One warp, lanes 0 and 1 running one body (lane 1 branches to W0). Lane 0 fills the shared operands, fences the proxy, allocates, and issues one tcgen05.mma (cta_group::1, kind::f16) into the allocation; lane 1 issues the tcgen05.commit to bar (count 1); both wait on bar, run the after-fence and tcgen05.ld D. Lane 1's commit tracks no operation of lane 0's, so bar's phase may complete before the MMA writes D: lane 0's load races with the MMA (S:45128-45134).
+note Judged bad [race] at ccab04622 (helper h5, progs/h5/u01, 3.7 s). Its twin (lane 0 commits) is not claimed: the checker did not decide it within 600 s.
+note Teardown: bar.warp.sync 0xffffffff after tcgen05.wait::ld orders lane 1's completed tcgen05.ld before lane 0's tcgen05.dealloc (S:26861-26863; D-TL).
+expect bad
+block 32
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  W0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  setp.eq.u32 %p14, %r31, 1;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0x3C003C00;
+  @%p15 st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  @%p15 fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  bar.warp.sync 0xffffffff;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x04020010;
+  setp.ne.u32 %p0, 0, 0;
+  @%p15 tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  @%p14 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  bar.warp.sync 0xffffffff;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra W0;
+reads 0 0
+values 0 1 1006648320 16 32 48 64 80 96 112 70368744177728 67239952 2097152 5

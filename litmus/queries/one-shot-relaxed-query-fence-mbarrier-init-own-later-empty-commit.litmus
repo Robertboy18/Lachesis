@@ -1,0 +1,19 @@
+name A one-shot relaxed query, then fence.mbarrier_init.release.cluster, answers true from the phase only its own thread's later empty tcgen05.commit completes
+records T350 (variant 4); hardware/index/queries.md:6
+status HW+ · B only (T350 variant 4: 4,849,664 of 4,849,664 early true in mode 1, 20,292 in mode 2; the fence lowers to a NOP the commit does not wait behind)
+note fence.mbarrier_init.release.cluster is a release fence whose synchronizing effect applies only to the prior mbarrier.init operations (S:27046-27050): it does not order the earlier query before the later commit, as a full release fence would. Twin of queries/one-shot-relaxed-query-true-from-own-later-empty-commit.litmus (T350 variant 0) with the fence between.
+note Simplifications of T350 (test.cu variant 4): one thread, one trial; the record's re-initialization per trial, 512-cycle spin and flood warps are dropped; the drain is an unbounded default try_wait loop, as in the twin.
+expect allowed
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  fence.mbarrier_init.release.cluster;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+final out = 1

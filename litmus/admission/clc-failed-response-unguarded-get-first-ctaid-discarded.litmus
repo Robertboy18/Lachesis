@@ -1,0 +1,33 @@
+name A failed try_cancel response decoded with unpredicated get_first_ctaid::x and ::y on the failed path, the coordinates then discarded: PTX leaves the query undefined after a failure
+records NVIDIA/cutlass#3937 (CuTeDSL clc_response's decode: the NVVM queries are not guarded by is_canceled); S:30511-30512 (get_first_ctaid after a failed request undefined), S:30500-30501 (is_canceled), S:30336-30344 (try_cancel); related admission/clc-failed-response-ctaid-names-running-tile-races (the coordinates used as a tile index)
+status PTX undefined (S:30511-30512); no machine run (the report: latent, found in generated PTX)
+note The CuTeDSL CLC GEMM's decode as compiled (dense_gemm_persistent_dynamic.py, sm_100a, the report's second decode site): the scheduler thread arms the response barrier and issues try_cancel; after its acquiring wait it loads the 16-byte response with ld.shared.v2.b64, packs it with mov.b128, queries is_canceled, executes fence.proxy.async.shared::cta, branches to the canceled path when the request succeeded, and on the fall-through (failed) path queries get_first_ctaid::x and ::y, adding an offset to x as the compiled code does. Placement: grid 1, one cluster of one CTA, so no cluster is left to cancel and the request fails; one thread (the decode is per thread). Simplifications: the canceled path's tile processing is one store to out; on the failed path the coordinates are discarded, as the kernel's callers ignore them when is_valid is 0.
+note Bad (PTX): the request fails in every run, and the thread then executes get_first_ctaid, whose behavior after a failed request is undefined (S:30511-30512): not an unspecified value, which the same section grants only the .v4 form's 4th element (S:30505-30506). Twin: admission/clc-failed-response-unguarded-get-first-ctaid-discarded-twin-predicated-v4.
+expect bad
+grid 1
+cluster 1
+decl .global .u32 out;
+local .reg .b128 %rq<2>;
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mov.u32 %r5, 3;
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  W0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra W0;
+  ld.shared.v2.b64 {%rd6, %rd7}, [resp];
+  mov.b128 %rq0, {%rd6, %rd7};
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  fence.proxy.async.shared::cta;
+  @%p2 bra CANCELED;
+  clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 %r0, %rq0;
+  add.s32 %r2, %r0, %r5;
+  clusterlaunchcontrol.query_cancel.get_first_ctaid::y.b32.b128 %r3, %rq0;
+  bra DONE;
+  CANCELED:
+  st.global.u32 [out], 1;
+  DONE:
+final out = 0

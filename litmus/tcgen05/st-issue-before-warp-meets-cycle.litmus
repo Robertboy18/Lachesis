@@ -1,0 +1,52 @@
+name Lane 1's tcgen05.st issues before lane 0 reaches it; another warp's load of lane 1's cell, seeing the store, releases the flag lane 0 waits for before its own tcgen05.st
+records PTX S:42083-42091 (tcgen05.st .sync.aligned: the executing thread waits until all threads in the warp execute the same tcgen05.st), S:41652-41675 (warp 4 reaches lanes 0-31)
+status PTX
+note open lead (`<work>/final.md` §2, item 4), written, not fixed: `Step.tcIssue` issues a lane's part of a `tcgen05.st` (its unit's write) before the lane's rendezvous at its warp's instance, so lane 1's store can be performed and seen before lane 0 arrives. Warp 0 allocates all 512 columns (base 0), writes 0 to both lanes' cells and meets warp 4 at barrier 1; lane 1 then goes to the second `tcgen05.st` (1) while lane 0 first waits for `flag`; warp 4's lane 129 loads lane 1's cell (lane 1 of the Tensor Memory, warp 4 being warpgroup 1's first warp) and releases `flag` if it reads 1. Under PTX the warp executes the store once all its lanes are there, so lane 1's 1 cannot be read before lane 0 arrives, lane 0 never gets `flag`, and every run hangs (the outcome `flag = 1` is not reached); the load and lane 1's store are unordered by causality either way, a data race. The model's steps allow a run where lane 1's write is read before lane 0 arrives (`Step.tcIssue`: the issue is the record's first event, before the rendezvous); checker did not decide the program in 600 s (the grant's 65,536 cells), so the outcome is not yet shown admitted.
+expect bad
+block 160
+decl .global .u32 flag;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  W0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p1, %r31, 1;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  mov.u32 %r0, 0;
+  mov.u32 %r2, 0;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r2};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 1, 64;
+  @%p1 bra ST;
+  LOOP:
+  ld.acquire.cta.global.u32 %r3, [flag];
+  setp.ne.u32 %p2, %r3, 1;
+  @%p2 bra LOOP;
+  ST:
+  mov.u32 %r4, 1;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r4};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 2, 64;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+thread 0 1
+  bra W0;
+thread 0 128
+  W4:
+  mov.u32 %r31, %tid.x;
+  setp.ne.u32 %p1, %r31, 129;
+  bar.sync 1, 64;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r5}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p1 bra SKIP;
+  setp.eq.u32 %p3, %r5, 1;
+  @%p3 st.release.cta.global.u32 [flag], 1;
+  SKIP:
+  tcgen05.fence::before_thread_sync;
+  bar.sync 2, 64;
+thread 0 129
+  bra W4;
+final flag = 1

@@ -1,0 +1,44 @@
+name Mixed .cta- and .cluster-scoped arrives, expect_tx, st.async and remote bulk complete_tx racing on one mbarrier word complete the phase with no lost update
+records T745; hardware/index/mbarrier.md:5
+status HW+ · B H (the phase completed in every round: no stuck, early or drifted phase, HW0 cal., in 6.9e8 rounds / 7.1e11 updates on B and 2.0e8 rounds on H; skip and duplicate controls 100%)
+note Two-CTA cluster racing mixed-scope updates on CTA 0's count-2 barrier bar: CTA 0 warp 0 arrives locally with .relaxed.cta and expect_tx 32 (16 bulk + 16 st.async), while CTA 1 arrives remotely with .relaxed.cluster, issues a 16-byte cp.async.bulk.shared::cluster.shared::cta from its own shared memory and a 16-byte st.async.shared::cluster.mbarrier::complete_tx::bytes.v4.u32, both completing on CTA 0's bar (the record's spellings, test.cu:111,115); CTA 0 waits on bar and stores out = 1. Simplifications: 2 CTAs and 4 updates stand for 8 CTAs and 1,024 participants. Outcome: phase 0 completes (out = 1).
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 buf[16];
+local .shared .align 16 .u32 word[4];
+local .shared .align 16 .u32 srcs[4];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 32;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  st.global.u32 [out], 1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mov.u32 %r7, 1;
+  st.shared.v4.u32 [srcs], {%r7, %r7, %r7, %r7};
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mov.u32 %r3, buf;
+  mapa.shared::cluster.u32 %r4, %r3, 0;
+  mov.u32 %r5, word;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [%r4], [srcs], 16, [%r2];
+  mov.u32 %r8, 9;
+  st.async.shared::cluster.mbarrier::complete_tx::bytes.v4.u32 [%r6], {%r8, %r8, %r8, %r8}, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 1

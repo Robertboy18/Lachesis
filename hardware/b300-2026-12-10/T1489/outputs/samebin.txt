@@ -1,0 +1,12 @@
+run-12.9.txt q: trials 1212416, in calibrated bins 942315, observed fresh 0, same-bin prediction 81100
+run-12.9.txt c70: trials 1212416, in calibrated bins 0, observed fresh 0, same-bin prediction 0
+run-13.0.txt q: trials 1212416, in calibrated bins 942129, observed fresh 0, same-bin prediction 81273
+run-13.0.txt c70: trials 1212416, in calibrated bins 0, observed fresh 0, same-bin prediction 0
+run-13.1.txt q: trials 1212416, in calibrated bins 943263, observed fresh 0, same-bin prediction 74170
+run-13.1.txt c70: trials 1212416, in calibrated bins 0, observed fresh 0, same-bin prediction 0
+run-13.2.txt q: trials 1212416, in calibrated bins 939710, observed fresh 0, same-bin prediction 73935
+run-13.2.txt c70: trials 1212416, in calibrated bins 0, observed fresh 0, same-bin prediction 0
+run-13.3.txt q: trials 1212416, in calibrated bins 940001, observed fresh 0, same-bin prediction 73179
+run-13.3.txt c70: trials 1212416, in calibrated bins 0, observed fresh 0, same-bin prediction 0
+run-jit.txt q: trials 1212416, in calibrated bins 940317, observed fresh 0, same-bin prediction 68727
+run-jit.txt c70: trials 1212416, in calibrated bins 0, observed fresh 0, same-bin prediction 0

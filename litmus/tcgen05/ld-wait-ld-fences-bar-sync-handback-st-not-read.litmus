@@ -1,0 +1,37 @@
+name Completed tcgen05.ld (wait::ld) followed by tcgen05.fence::before_thread_sync, bar.sync and tcgen05.fence::after_thread_sync never reads a same-quadrant warp's later tcgen05.st
+records T646 (MODE 1); hardware/index/tcgen05-pending.md:10, hardware/index/tcgen05-handoffs.md:6 (PTX S:26702-26716, S:41255-41265, S:41343-41361, S:42137-42141)
+status CO · B (0 future reads across 539.75M cell checks per build; unfenced calibration 0 in same geometry)
+note Warp 0 (lane 0) allocates 32 Tensor Memory columns and hands the address to same-quadrant warp 4 (lane 128, lane quarter 0-31, S:41652-41675) across tcgen05.fence::before_thread_sync and barrier.sync 0. Warp 4 primes lane 0 column 0 to 0 (tcgen05.st; wait::st), loads it with tcgen05.ld, executes tcgen05.wait::ld and tcgen05.fence::before_thread_sync, and meets warp 0 at barrier.sync 0; warp 0 executes tcgen05.fence::after_thread_sync, writes 1 to lane 0 column 0 with tcgen05.st and wait::st, meets warp 4 at barrier.sync 0, fences and deallocates. Outcome: warp 4's load reads 1.
+note Program clean, forbidden (PTX): the allocation's address is handed over by barrier.sync 0 with the fences (S:41255-41265); warp 4's tcgen05.st of 0 completes by wait::st before its tcgen05.ld (S:42137-42141); wait::ld completes the load before warp 4's before-fence and barrier.sync 0, which orders it before warp 0's after-fence and tcgen05.st of 1 (S:26702-26716, S:41255-41265, S:41343-41361); the final barrier.sync 0 and after-fence order warp 0's completed store before dealloc (S:41464-41465, S:7116-7119).
+note Simplification: bar.sync twin of tcgen05/ld-wait-ld-fences-handback-later-st-one-lane-not-read: one launched lane per participating warp (threads 0 and 128; other lanes unlisted, so not launched), 32 columns, values 0 and 1, .x1 in place of .x4, and one trial.
+expect forbidden
+block 160
+decl .global .u32 out;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 32;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  ld.shared.u32 %r0, [slot];
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r3, 1;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 128
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [slot];
+  mov.u32 %r3, 0;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  st.global.u32 [out], %r4;
+  barrier.sync 0;
+final out = 1

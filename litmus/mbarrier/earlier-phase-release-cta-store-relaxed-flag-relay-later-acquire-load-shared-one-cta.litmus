@@ -1,0 +1,36 @@
+name A shared store issued before mbarrier.arrive.release.cta completing phase 0 was never read stale by a load another warp made after acquiring phase 1, which a third warp completed by a relaxed arrive after the loader's relaxed flag (one CTA)
+records T1485 (row q_cta_ds_raw_q64; calibration cal_pre_cta_ds_raw_q64); hardware/index/release-acquire.md (T1485)
+status HW0 cal. · B300 only (sm_103a): 0 stale of 38,797,312 trials under each of ptxas 13.3, 12.9, 13.0, 13.1, 13.2 and the driver JIT (run 3), while the calibration cal_pre_cta_ds_raw_q64 (A's arrive moved before its flood and store) was read stale in 38,796,847-38,797,312 of 38,797,312 in the same processes; the machine decides it (SASS of every build: flood, STS, SYNCS.ARRIVE.TRANS64.A1T0 in written order, no fence between, at most one flood load drained before the store)
+note Placement kept: block 128; A is warp 0, B warp 1, C warp 2, and lane 0 of each acts as listed (in the record all of A's lanes run the flood). Omitted: A's flood of 64 shared loads per lane (8 bytes apart on one bank) and the bit 63 of a %clock64 read added to the store's address (always 0); the per-trial values, cut to one; the bounded retry counts of the waits; the trial-ending barrier.sync 2, 128. The record's phases 2t and 2t+1 are phases 0 and 1 of a fresh barrier here. Outcome: C's load returns 0, the value before A's store.
+note PTX: an acquiring wait orders the accesses before release arrivals "during the completed phase" (S:29956-29961); B's arrive completing phase 1 is relaxed, so read per phase PTX's text does not order A's store before C's load, while D-OBJ (Model.lean, Obs) does. As T1460 and T083 (store then load), the outcome is left unseen; the record's part rows, which PTX orders, gave the same zeros.
+expect unseen
+block 128
+local .shared .u32 x;
+local .shared .align 8 .b64 F;
+local .shared .u32 flag;
+thread 0 0
+  st.shared.u32 [x], 0;
+  st.shared.u32 [flag], 0;
+  mbarrier.init.shared::cta.b64 [F], 1;
+  barrier.sync 0;
+  st.shared.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [F];
+thread 0 32
+  barrier.sync 0;
+  LB:
+  ld.relaxed.cta.shared.u32 %r1, [flag];
+  setp.ne.u32 %p1, %r1, 0;
+  @!%p1 bra LB;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [F];
+thread 0 64
+  barrier.sync 0;
+  L0:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p0, [F], 0;
+  @!%p0 bra L0;
+  st.relaxed.cta.shared.u32 [flag], 1;
+  L1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [F], 1;
+  @!%p1 bra L1;
+  ld.shared.u32 %r1, [x];
+reads 2 0
+values 0 1

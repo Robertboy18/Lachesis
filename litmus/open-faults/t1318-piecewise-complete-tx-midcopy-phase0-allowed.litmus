@@ -1,0 +1,25 @@
+name A 256-byte bulk copy under arrive.expect_tx 128 completes phase 0 mid-copy: a later relaxed query reads phase 0 complete (T1318, mode 0)
+records T1318 (<hw-outputs>/b4/T1318: test-b.cu, probe mode 0, row run<0, 256, 128>; relaxed-test-b-a1-run.txt and relaxed-test-b-{129,130,131,132,134}-a1-run.txt, rows "mode=0 bytes=256 expect=128": first_true 4,397 to 4,608 of 9,472 trials in each of the 12 rows, two rounds of six builds; the row "mode=0 bytes=32 expect=16" gave 0 in every row); PTX S:21276-21283; open-fault list item 38 (origin/, notes/open-faults.md)
+status HW+ · B (T1318: B300 SXM6, 148 CTAs × 16 trials × 4 launches a row, one thread running the trials)
+note The question (test-b.cu:9-21): is a bulk copy's complete-tx applied to its barrier as one update of the copy's byte count (S:21276-21283), so that the query reads phase 0 incomplete (tx = 128 - 256 after landing, or 128 before), or in pieces as its bytes land, so that phase 0, with no arrival pending, completes when 128 bytes have landed? The 1 answers show the second.
+note Simplifications: the record's 20,000-cycle delay between the copy and the query, its poisoning of the tile before each trial (stores and fence.proxy.async.shared::cta) and its 0x35 source bytes are left out, the outcome reading only the query's answer; one thread (the record's block is one warp, lanes 1-31 returning after the barrier's setup, so its __syncthreads is dropped); one trial on one barrier; the answer is stored to out where the record counts it. The final wait keeps the record's wait_phase(barrier, target) with the target parity the query's answer, as an acquiring test_wait loop.
+expect allowed
+block 1
+decl .global .align 16 .b8 src[256];
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 128 .b8 dst[256];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [bar], 128;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src], 256, [bar];
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r0, 1, 0, %p1;
+  st.global.u32 [out], %r0;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 128;
+  @%p1 mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  LW:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], %r0;
+  @!%p2 bra LW;
+final out = 1

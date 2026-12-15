@@ -1,0 +1,22 @@
+name A default cp.async.mbarrier.arrive after the thread's own arrive completed a count-1 phase lands in the next phase: the thread's query between them answers true
+records T034 R17; hardware/index/mbarrier.md:11
+status PTX S:29758-29760, S:28893-28899; T034 R17 HW+ (a thread's own arrive on a count-1 barrier visible to its next query, 0 false of 2.3e10)
+note The thread's arrive completes phase 0 (count 1), so the one-shot query after it answers true: out = 1 forbidden. The form's two updates then land in phase 1 after a true answer for phase 0 (S:28897-28899): by PTX's counts the increment and the arrive-on (S:29758-29760), in the model (D-CPTX) the transaction and its complete-tx, in either order; neither completes phase 1, and the program is clean. The wait loop before the copy is the true answer the phase window reads before the signal, and it orders the copy, so the complete-tx, after phase 0's completion: a one-shot query reaches the issue but is before no later unit's signal in the model (`BaseOrBefore`, finding 9), so without the loop the model judges the signal outside its window (bad [window], stricter than PTX), and the complete-tx may land before the thread's arrive and hold phase 0 open, the false answer admitted (`Tests/Async.lean`, `cp_arrive_inc_signal_first`). Separates the reading that increments the pending count with no order to the arrive-on (a a check probe: bad [window], the arrive-on completing phase 1 alone and the increment landing in phase 2), here in a later phase than in cpasync-mbarrier-arrive-inc-then-arrive-count1-sees-copy. The design's one-shot form separated a reading that tracks outstanding arrive-ons in a fourth field of the object, absent from PTX's object (S:28791-28800); not run on this form, which is not claimed to separate it.
+expect forbidden
+program clean
+decl .global .u32 g = 5;
+decl .global .u32 out;
+local .shared .align 4 .u32 s;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.shared::cta.b64 %p0, [bar], 0;
+  selp.u32 %r0, 0, 1, %p0;
+  st.global.u32 [out], %r0;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  cp.async.ca.shared.global [s], [g], 4;
+  cp.async.mbarrier.arrive.shared::cta.b64 [bar];
+final out = 1

@@ -1,0 +1,9 @@
+name mbarrier.arrive.release.cta.shared::cluster.b64 with a register destination: the .shared::cluster form takes only the sink '_' (S:29441, S:29485-29487), so the program is ill-formed and must be refused
+status PTX S:29441, S:29443, S:29485-29487; ptxas 13.3 sm_100a rejects it: "Sink '_' is expected as a destination operand for instruction 'mbarrier.arrive' with '.shared::cluster'" (ptxas)
+note Ill-formed: no execution exists to judge. Expectation bad only so that a clean verdict fails; the model must refuse the program (chk-sound6 expectations study, December 9). Witness kept from
+expect bad
+block 1
+local .shared .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.release.cta.shared::cluster.b64 %rd1, [bar];

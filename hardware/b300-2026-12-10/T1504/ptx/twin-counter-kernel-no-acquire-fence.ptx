@@ -1,0 +1,46 @@
+.version 9.0
+.target sm_90
+.address_size 64
+
+.visible .entry last_arriver(.param .u64 la_param_0, .param .u64 la_param_1, .param .u64 la_param_2, .param .u64 la_param_3)
+{
+	.reg .pred 	%p<4>;
+	.reg .f32 	%f<4>;
+	.reg .b32 	%r<7>;
+	.reg .b64 	%rd<10>;
+
+	mov.u32 	%r1, %tid.x;
+	setp.ne.s32 	%p1, %r1, 0;
+	@%p1 bra 	$L__BB0_4;
+	ld.param.u64 	%rd1, [la_param_0];
+	ld.param.u64 	%rd2, [la_param_1];
+	ld.param.u64 	%rd3, [la_param_2];
+	ld.param.u64 	%rd4, [la_param_3];
+	mov.u32 	%r2, %ctaid.x;
+	mul.wide.u32 	%rd5, %r2, 4;
+	add.s64 	%rd6, %rd1, %rd5;
+	ld.global.f32 	%f1, [%rd6];
+	add.s64 	%rd7, %rd2, %rd5;
+	st.global.f32 	[%rd7], %f1;
+	fence.acq_rel.gpu;
+	atom.relaxed.gpu.global.add.s32 	%r3, [%rd3], 1;
+	mov.u32 	%r4, %nctaid.x;
+	add.s32 	%r5, %r4, -1;
+	setp.ne.s32 	%p2, %r3, %r5;
+	@%p2 bra 	$L__BB0_4;
+	mov.f32 	%f2, 0f00000000;
+	mov.u32 	%r6, 0;
+$L__BB0_2:
+	setp.ge.u32 	%p3, %r6, %r4;
+	@%p3 bra 	$L__BB0_3;
+	mul.wide.u32 	%rd8, %r6, 4;
+	add.s64 	%rd9, %rd2, %rd8;
+	ld.global.f32 	%f3, [%rd9];
+	add.rn.f32 	%f2, %f2, %f3;
+	add.s32 	%r6, %r6, 1;
+	bra 	$L__BB0_2;
+$L__BB0_3:
+	st.global.f32 	[%rd4], %f2;
+$L__BB0_4:
+	ret;
+}

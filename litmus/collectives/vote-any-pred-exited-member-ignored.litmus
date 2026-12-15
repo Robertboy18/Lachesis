@@ -1,0 +1,25 @@
+name After lane 2 exits, lanes 0 and 1 run vote.sync.any.pred with mask 0x7: mixed predicates give 1 and all-false live predicates give 0
+records PTX S:28390-28404; hardware/index/collectives-warp.md:7
+status PTX (S:28390-28404: the mode form reduces the predicate over the non-exited threads of membermask). No hardware record ran this mode with an exited member: T1170 ran only vote.sync.ballot after an exit (mode 3), and T679 used vote.sync.all incidentally in a query test
+note Block 3 (lane 2 exits at once). Encounter 1: lane 0 passes true and lane 1 passes false, so .any returns 1. Encounter 2: both live lanes pass false, so .any returns 0.
+expect allowed
+block 3
+decl .global .u32 any_mix;
+decl .global .u32 any_false;
+thread 0 0
+  setp.eq.u32 %p1, 1, 1;
+  setp.eq.u32 %p0, 0, 1;
+  vote.sync.any.pred %p2, %p1, 0x7;
+  vote.sync.any.pred %p3, %p0, 0x7;
+  selp.u32 %r2, 1, 0, %p2;
+  selp.u32 %r3, 1, 0, %p3;
+  st.global.u32 [any_mix], %r2;
+  st.global.u32 [any_false], %r3;
+thread 0 1
+  setp.eq.u32 %p0, 0, 1;
+  vote.sync.any.pred %p2, %p0, 0x7;
+  vote.sync.any.pred %p3, %p0, 0x7;
+thread 0 2
+  exit;
+final any_mix = 1
+final any_false = 0

@@ -1,0 +1,40 @@
+name IRIW on two mbarriers in one CTA: two release.cta arrivers complete count-1 barriers X and Y, and two observer warps of the same CTA query them in opposite orders; each sees its first barrier complete and its second not
+records T808, T809; hardware/index/mbarrier-query-pairs.md:12
+status HW0 cal. · B H (0 JOINT of 786,432 trials per row in T808 and 524,288 in T809 across local, remote and mixed arrivers; same-order controls 26-100%)
+note Four warps in CTA 0: warp 0 completes count-1 barrier X with mbarrier.arrive.release.cta; warp 1 completes count-1 barrier Y with mbarrier.arrive.release.cta; warp 2 queries X then Y back to back; warp 3 queries Y then X back to back (1 true, 2 false). Outcome: IRIW — warp 2 sees X=1, Y=2 while warp 3 sees Y=1, X=2.
+expect unseen
+block 128
+decl .global .u32 w2_x;
+decl .global .u32 w2_y;
+decl .global .u32 w3_y;
+decl .global .u32 w3_x;
+local .shared .align 8 .b64 X;
+local .shared .align 8 .b64 Y;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [X], 1;
+  mbarrier.init.shared::cta.b64 [Y], 1;
+  barrier.sync 0, 128;
+  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [X];
+thread 0 32
+  barrier.sync 0, 128;
+  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [Y];
+thread 0 64
+  barrier.sync 0, 128;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [X], 0;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [Y], 0;
+  selp.u32 %r1, 1, 2, %p1;
+  selp.u32 %r2, 1, 2, %p2;
+  st.global.u32 [w2_x], %r1;
+  st.global.u32 [w2_y], %r2;
+thread 0 96
+  barrier.sync 0, 128;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [Y], 0;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [X], 0;
+  selp.u32 %r1, 1, 2, %p1;
+  selp.u32 %r2, 1, 2, %p2;
+  st.global.u32 [w3_y], %r1;
+  st.global.u32 [w3_x], %r2;
+final w2_x = 1
+final w2_y = 2
+final w3_y = 1
+final w3_x = 2

@@ -1,0 +1,38 @@
+name A bulk copy's completion issued after the fill's acquire: a reader acquiring only that completion never read the stage stale (P1)
+records T1461 (hardware/tests/completion-carry/test.cu, rows l_q_copy_f0-f2); hardware/index/async-chains.md:9; hardware/ledger/orders-async.md RS-a-32
+status HW0 cal. · B (0 of 177.6M trials, 2.9e12 words, three floods, ptxas 13.3 and 12.9; calibration l_k_copy 77.5-95.8% per flood and build; reads begun after W's FULL return with no chain from it, all local k_ rows: 0 of 365.3M)
+note P1 (CRITO3 must-fix 1). W (warp 0) fills the stage (0s before, 1s after) by a bulk copy on FULL and acquires FULL; it then signals EMPTY only by a relaxed arrive.expect_tx of 16 and a 16-byte bulk copy into a pad completing on EMPTY; R (warp 1) acquires EMPTY and reads the stage. PTX gives no order: the copy's complete-tx orders only its own writes, not W's prior instructions (S:7240-7244). The zero is the fill's finality once observed, not the relay's carriage (T1461's k_ rows). Outcome: R reads the old 0. 16 bytes stand for 64 KiB (one copy for the record's four 16 KiB copies from a cold source); one reading thread for 32 lanes; one trial for the record's loop, whose per-trial ACK hand-off is omitted; the old bytes (0s) come here from W's generic store and proxy fence, in the record from the previous trial's fill. R's 4096 128-bit loads per trial, tail first, are one 32-bit load of the stage's last word, and the floods are dropped.
+note Races: under PTX's text nothing orders the fill's write of the stage before R's weak load, since the fill reaches R only through W's relay, which carries nothing of it (above), and the fill's async-proxy write and R's generic load are not morally strong; so the program races (S:7118-7119). The expectation is unseen, not forbidden: never observed, with calibrations firing in the same processes. A model may admit R = 0, or forbid it by taking the order from hardware for the class the records cannot refute: an asynchronous write whose completion a thread observed is final for every later read causally after that observation, whatever relays it (T1461: reads begun after W's FULL return with no chain from it, 0 of 365.3M local and 277.2M remote trials; T1443 for later writes), marked as a looser departure, B300 only, provisional.
+note Prologue (suite convention): the record's fence.mbarrier_init.release.cluster, __syncthreads and aligned cluster round (hardware/tests/completion-carry/test.cu:140-151) after mbarrier.init is barrier.sync 0 here, ordering the init before every other thread's use in the CTA (S:26712-26716, S:28869).
+expect unseen
+block 64
+decl .global .align 16 .b8 src[16];
+decl .global .align 16 .b8 src16[16];
+local .shared .align 16 .b8 stage[16];
+local .shared .align 16 .b8 pad[16];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [full], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage], [src], 16, [full];
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [empty], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [pad], [src16], 16, [empty];
+thread 0 32
+  barrier.sync 0;
+  LE:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [empty], 0;
+  @!%p2 bra LE;
+  ld.shared.u32 %r1, [stage+12];
+reads 1 0

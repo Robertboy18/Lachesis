@@ -1,0 +1,24 @@
+name One-shot mbarrier.test_wait.parity.relaxed.cta before fence.release.cta answers true for the phase completed only by the thread's own later cp.async.bulk complete_tx
+records T478 (ARM 4, fence.release.cta); hardware/index/tcgen05.md:14 (PTX S:29940-29947: a .relaxed query provides no memory ordering)
+status HW+ · B (97.3-99.0% true under flood across ptxas 12.9, 13.0-13.3, vs 0/606,208 behind fence.release.cluster/.gpu)
+note T478 test.cu ARM 4 (lines 21-29, 60-66): thread 0 initializes count-one mbarrier bar, opens phase 0 with mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16 (pending reaches 0, tx-count 16), executes mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0, fence.release.cta, and cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src], 16, [bar] (whose complete_tx is the only step completing phase 0), stores %p1 to out and waits on bar before exit. Outcome: out = 1.
+note Simplification: one trial on one thread; the 7 SYNCS-flooding warps, dummy tokbar arrive and runtime zero offset are dropped.
+expect allowed
+block 1
+decl .global .align 16 .b8 src[16];
+decl .global .u32 out;
+local .shared .align 16 .b8 dst[16];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  fence.release.cta;
+  mov.u64 %rd1, src;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [%rd1], 16, [bar];
+  selp.u32 %r1, 1, 0, %p1;
+  st.global.u32 [out], %r1;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+final out = 1

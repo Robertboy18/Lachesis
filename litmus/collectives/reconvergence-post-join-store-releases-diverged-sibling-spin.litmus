@@ -1,0 +1,27 @@
+name A lane's store at a reconvergence point is not held behind a sibling lane spinning inside the divergence region for that store
+records T1042 (mode 0, test-b.cu:8-35), T1048 (the question: a store after the join releases the sibling's spin); hardware/index/collectives-warp.md:10 (DSS3328, DSS3340); context: T1038 (an mbarrier.arrive at the join), T1045 (an observer warp)
+status HW+, as compiled · B H A (T1042 mode 0: timeout=0 gate=1 done=1 in every B300 build, ptxas 12.9 and 13.0-13.3, on the H200 and on the A100; T1048 256 of 256 launches on all three)
+note Block 2 (one warp): lanes 0 and 1 diverge on %tid.x == 1; lane 1 spins inside the divergence branch waiting for flag == 1, while lane 0 skips the branch to the reconvergence label RECON and writes flag = 1, releasing lane 1, which then writes done = 1.
+note T1042's mode 0 with lanes 0 and 1: thread 0 zeroes flag before a warp barrier, as the record's thread 0 zeroes gate before __syncwarp (test-b.cu:9-10); the record's nanosleep in the spin, its timeout and result words are dropped, and lane 1's store of done stands for the record's completion report.
+expect allowed
+block 2
+decl .global .u32 done;
+local .shared .u32 flag;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p0, %r31, 0;
+  @%p0 st.volatile.shared.u32 [flag], 0;
+  bar.warp.sync 3;
+  setp.eq.u32 %p1, %r31, 1;
+  @!%p1 bra RECON;
+  SPIN1:
+  ld.volatile.shared.u32 %r1, [flag];
+  setp.ne.u32 %p2, %r1, 0;
+  @!%p2 bra SPIN1;
+  st.global.u32 [done], 1;
+  RECON:
+  @!%p1 st.volatile.shared.u32 [flag], 1;
+thread 0 1
+  bra WARP0;
+final done = 1

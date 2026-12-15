@@ -1,0 +1,40 @@
+name A peer CTA's st.async into this CTA's word, completing on this CTA's barrier: the default .cta wait, then ld.shared of the word, never reads the old value
+records T1477 (hardware/tests/peer-engine-cta-wait/st-red.cu, rows OP=st R=ld mode=q); hardware/b300-2026-12-09/T1477/README.md
+status HW0 cal. · B
+note Record: rows OP=st W=def R=ld read 0 stale of 79,920,000 buffers (1, 32 and 1,024 words, three floods, ptxas 12.9, 13.0-13.3 and the JIT), and every st.async row of the second pass (the hinted wait, 4- to 16-CTA clusters) 0 of 492,480,000; the rows' own calibrations fired in the same processes, after the writes only under network contention (T1477 README, Result).
+note Rank 0 stores 1 into rank 1's word with st.async.shared::cluster.mbarrier::complete_tx::bytes.u32, completing on rank 1's barrier; rank 1 waits with the default mbarrier.try_wait.parity (.acquire.cta) loop and loads the word. Outcome: the load returns the word's old 5.
+note Simplifications: one word for the record's 1, 32 and 1,024 (stored by the issuer warp's lanes, last first); one trial for the record's loop with its free-barrier handback; the old value comes from rank 1's store here, the previous trial's st.async in the record; the flood warps are dropped.
+note PTX: st.async is a weak store in the generic proxy whose completion performs a complete-tx on the barrier (S:18568-18572, S:18602-18606, S:18612-18616); the text gives that complete-tx no release semantics, unlike the bulk copies' (S:21326-21328) and red.async's (S:28152-28157), and S:20688-20691 (a complete phase lets all participating threads access the results) is stated for the completion mechanisms of asynchronous copy operations (S:20642-20653), a section st.async (9.7.10.12) is outside. Never observed, calibrations firing in the same processes: unseen.
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 w;
+thread 0 0
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, w;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r9, 1;
+  st.async.shared::cluster.mbarrier::complete_tx::bytes.u32 [%r8], %r9, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 5;
+  st.shared.u32 [w], %r0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 4;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [w];
+  st.global.u32 [out], %r1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final out = 5

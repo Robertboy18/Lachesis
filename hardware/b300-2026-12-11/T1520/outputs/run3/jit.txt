@@ -1,0 +1,21 @@
+== jit jit-in.ptx
+driver 13050
+jit CUDA_SUCCESS
+error log: 
+info log: 
+cubin 716746 bytes
+exit 0
+== jit probe-jit.ptx
+driver 13050
+jit CUDA_SUCCESS
+error log: 
+info log: 
+cubin 102254 bytes
+exit 0
+== jit litmus.ptx
+driver 13050
+jit CUDA_SUCCESS
+error log: 
+info log: 
+cubin 12026 bytes
+exit 0

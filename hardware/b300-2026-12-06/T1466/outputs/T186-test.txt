@@ -1,0 +1,58 @@
+Sun Dec  6 10:08:40 PM EST 2026
+TRIEDIT1 edited harness T186/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T186/test
+SANITY OK
+device SMs=148 clusters=74 iters/launch=2000 launches/arm=8 loads/instance=8 dynSmem=122880 delay<=2048 cycles
+  arm 2 launch 0: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 1: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 2: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 3: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 4: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 5: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 6: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 2 launch 7: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+
+ARRIVE (positive control, T116/T118/T129c): 8 ld.relaxed.gpu; mbarrier.arrive.relaxed.cluster on peer barrier
+  instances valid: 1184000  invalid: 0  clusters with both CTAs on one SM: 0
+  issuer loads returning the observer's later store: 6093937 of 9472000 words; instances with any: 1184000
+  arm 0 launch 0: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 1: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 2: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 3: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 4: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 5: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 6: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 0 launch 7: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+
+COMMIT (question): 8 ld.relaxed.gpu; tcgen05.commit (nothing tracked), arrive::one multicast to the peer barrier
+  instances valid: 1184000  invalid: 0  clusters with both CTAs on one SM: 0
+  issuer loads returning the observer's later store: 5975714 of 9472000 words; instances with any: 1183999
+  arm 1 launch 0: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 1: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 2: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 3: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 4: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 5: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 6: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 1 launch 7: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+
+COMMIT_DEP (negative control): as COMMIT, but the commit's ctaMask depends on the loaded values
+  instances valid: 1184000  invalid: 0  clusters with both CTAs on one SM: 0
+  issuer loads returning the observer's later store: 0 of 9472000 words; instances with any: 0
+  arm 3 launch 0: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 1: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 2: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 3: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 4: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 5: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 6: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+  arm 3 launch 7: bad 0; clusters failed by rendezvous timeout seen by rank 0: 0, rank 1: 0; by observer wait timeout: 0; earliest failing iteration -1
+
+COPY (reference, T129c): 8 ld.relaxed.gpu; cp.async.bulk 16 B to peer smem, complete_tx on peer barrier
+  instances valid: 1184000  invalid: 0  clusters with both CTAs on one SM: 0
+  issuer loads returning the observer's later store: 4108208 of 9472000 words; instances with any: 1169289
+rc=0
+SANITY OK
+Sun Dec  6 10:08:51 PM EST 2026
+3, 2 MiB, 0 %

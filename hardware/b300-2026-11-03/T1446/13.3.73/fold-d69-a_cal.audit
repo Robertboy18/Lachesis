@@ -1,0 +1,26 @@
+sass_check=PASS
+  ok   some path writer op -> flag store avoids DEPBAR.LE SBn, 0x0
+  ok   some path flag store -> DEPBAR.LE SBn, 0x0 (the wait after the flag)
+  ok   some path writer op -> flag store passes no MEMBAR
+  ok   some path poll -> reader copy avoids CCTL.IVALL
+  ok   some path poll -> reader copy passes no FENCE.VIEW.ASYNC.G and no MEMBAR
+instructions (ordering and the ops checked):
+  0360 FENCE.VIEW.ASYNC.S
+  0380 MEMBAR.ALL.CTA
+  0390 FENCE.VIEW.ASYNC.S
+  03c0 MEMBAR.ALL.CTA
+  03d0 FENCE.VIEW.ASYNC.S
+  0470 UBLKCP.S.G [UR8], [UR4], UR6
+  0480 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ], R4
+  1b10 LDG.E.STRONG.GPU R5, desc[UR10][R26.64+0x4080]
+  1c50 UBLKCP.S.G [UR8], [UR4], UR7
+  1c60 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ], R4
+  4a50 MEMBAR.ALL.CTA
+  4a60 FENCE.VIEW.ASYNC.S
+  4c20 UBLKCP.G.S [UR4], [UR8], UR12
+  4c30 UBLKCP.G.S [UR6], [UR8], UR13
+  4c50 STG.E.STRONG.GPU desc[UR10][R26.64+0x4080], R15
+  4c60 DEPBAR.LE SB0, 0x0
+  4c70 CCTL.IVALL
+  4f80 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ], R4
+  4fb0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ], R4

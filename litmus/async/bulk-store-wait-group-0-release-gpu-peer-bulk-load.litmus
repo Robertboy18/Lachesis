@@ -1,0 +1,42 @@
+name A bulk store completed by wait_group 0 and published by st.release.gpu was never read stale by another CTA's bulk read after ld.acquire.gpu
+records T484 (T484b test-b.cu row 0; T484c test-c.cu row 4, the relaxed-flag calibration); hardware/index/proxies-global.md:9
+status HW0 cal. (weak), delay? · B H
+note T484b test-b.cu row 0, one lane per CTA, two CTAs on separate SMs (cluster 1, test-b.cu:29): every CTA inits its mbarrier and runs fence.mbarrier_init.release.cluster and fence.proxy.async.shared::cta (test-b.cu:41-43). CTA 0 stores the trial's value 1 to every word of its shared stage (test-b.cu:61-62), runs fence.proxy.async.shared::cta (test-b.cu:63), bulk-stores 16 bytes to global x (test-b.cu:65), commits and completes it by cp.async.bulk.wait_group 0 (test-b.cu:67-68), and publishes flag = 1 with st.release.gpu (test-b.cu:69). CTA 1 polls flag with ld.acquire.gpu (test-b.cu:73), arms bfull with the default expect_tx (test-b.cu:81), bulk-copies x into its shared tile (test-b.cu:83), waits with the default (.acquire.cta) try_wait (test-b.cu:86), runs fence.acquire.cluster (test-b.cu:88) and loads tile (test-b.cu:91). Outcome: CTA 1's load of tile reads the stale 0.
+note Simplifications: one 16-byte chunk stands for the record's eight chunks 4 KiB apart (test-b.cu:10-11, 64-65, 82-83), and CTA 1 loads word 0 of the four (test-b.cu:90-91); one trial for 4,000 (test-b.cu:12); the flood warps (test-b.cu:46-50), the writer's second wait_group 0 and ack handshake (test-b.cu:70-71, 99) and the reader's closing proxy fence (test-b.cu:92) are dropped; 74 distant CTA pairs become one pair. CTA 1's zeroing of tile is the litmus's own, so no read depends on shared bytes no thread writes.
+expect unseen
+grid 2
+decl .global .align 16 .u32 x[4];
+decl .global .u32 flag;
+local .shared .align 8 .b64 bfull;
+local .shared .align 16 .b8 tile[16];
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bfull], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  st.shared.u32 [stage], 1;
+  st.shared.u32 [stage+4], 1;
+  st.shared.u32 [stage+8], 1;
+  st.shared.u32 [stage+12], 1;
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [x], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  st.release.gpu.global.u32 [flag], 1;
+thread 1 0
+  st.shared.u32 [tile], 0;
+  mbarrier.init.shared::cta.b64 [bfull], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  LP:
+  ld.acquire.gpu.global.u32 %r2, [flag];
+  setp.eq.u32 %p3, %r2, 0;
+  @%p3 bra LP;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bfull], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [x], 16, [bfull];
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bfull], 0;
+  @!%p2 bra LB;
+  fence.acquire.cluster;
+  ld.shared.u32 %r1, [tile];
+reads 1 1 0

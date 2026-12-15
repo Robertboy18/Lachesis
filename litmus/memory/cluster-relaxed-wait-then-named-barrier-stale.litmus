@@ -1,0 +1,33 @@
+name A peer CTA's global store and arrive.release.cluster; one thread's relaxed wait, then a named barrier with another thread, whose reload of x is stale
+records T657; hardware/index/release-acquire.md:20; Latch
+status HW+ · B H (99.89-99.90% stale; H 100%)
+note The record's CTA 0 threads Q and R are lane 0 of warps 0 and 1 joining bar.sync 1, 64; here threads 0 and 32 of a 64-thread CTA joining barrier.sync 1, 64 (non-aligned: each warp's other lanes are unlisted, so not launched, and a warp's arrival waits only for its launched lanes, Env.peers; PTX's non-exited threads, S:26700-26706). The record's per-trial cluster barrier is the default barrier.cluster.arrive and wait, kept here, so fence.mbarrier_init.release.cluster and the arrive publish the init (S:27198-27201). R's prime loop (ld.global.ca repeated while Q waits) is one load here, the outcome taking it old as the record counts only trials whose last prime was old; ld.global.ca is plain ld.global here (a cache operator does not change memory consistency behavior, S:16856-16858). The wait loop is shaped exiting at its first answer; the writer's random delay is dropped.
+expect allowed
+grid 2
+block 64
+cluster 2
+local .shared .b64 bar;
+decl .global .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  barrier.sync 1, 64;
+thread 0 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.global.u32 %r0, [x];
+  barrier.sync 1, 64;
+  ld.global.u32 %r1, [x];
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.relaxed.gpu.global.u32 [x], 1;
+  mov.u32 %r6, bar;
+  mapa.shared::cluster.u32 %r7, %r6, 0;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r7];
+reads 1 0 0

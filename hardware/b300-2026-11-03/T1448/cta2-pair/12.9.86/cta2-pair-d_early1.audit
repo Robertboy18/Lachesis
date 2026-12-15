@@ -1,0 +1,35 @@
+sass_check=PASS
+  ok   some path publishing BAR -> dealloc passes no wait, arrive or UCGABAR
+  ok   every path publishing BAR -> dealloc passes a later BAR (the users are done)
+  ok   every path STTM -> LDTM passes FENCE.VIEW.ASYNC.T (wait::st before the read-back)
+instructions (ordering and the ops checked):
+  0180 FENCE.VIEW.ASYNC.S
+  0290 MEMBAR.ALL.CTA
+  02a0 MEMBAR.ALL.GPU
+  02d0 UCGABAR_ARV
+  0310 UCGABAR_WAIT
+  0320 CCTL.IVALL
+  0340 BAR.SYNC.DEFER_BLOCKING 0x0
+  0530 UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4
+  05c0 UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4
+  0a60 BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0
+  0ad0 MEMBAR.ALL.CTA
+  0ae0 MEMBAR.ALL.GPU
+  0da0 UTCATOMSWS.AND URZ, UR4
+  32e0 FENCE.VIEW.ASYNC.T
+  3300 LDTM.x32 R28, tmem[UR6]
+  3a20 LDTM.x32 R24, tmem[UR6+0x20]
+  4120 LDTM.x32 R20, tmem[UR6+0x40]
+  4740 LDTM.x32 R16, tmem[UR6+0x60]
+  4d60 LDTM.x32 R12, tmem[UR6+0x80]
+  5380 LDTM.x32 R8, tmem[UR6+0xa0]
+  5a00 LDTM.x32 R4, tmem[UR6+0xc0]
+  5da0 LDTM.x32 R36, tmem[UR6+0xe0]
+  6680 LDTM.x32 R32, tmem[UR6+0x100]
+  6d20 LDTM.x32 R28, tmem[UR6+0x120]
+  73c0 LDTM.x32 R24, tmem[UR6+0x140]
+  7a60 LDTM.x32 R20, tmem[UR6+0x160]
+  8100 LDTM.x32 R16, tmem[UR6+0x180]
+  8750 LDTM.x32 R12, tmem[UR6+0x1a0]
+  8da0 LDTM.x32 R8, tmem[UR6+0x1c0]
+  9410 LDTM.x32 R4, tmem[UR6+0x1e0]

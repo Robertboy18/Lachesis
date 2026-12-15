@@ -1,0 +1,45 @@
+name A peer CTA's multicast bulk copy into both CTAs' tiles, completing on each CTA's own barrier: the receiving CTA's default .cta wait on its own barrier, then ld.shared of its tile, never reads the old word
+records T1476 (hardware/tests/peer-engine-cta-wait/test.cu, rows C=m R=ld mode=q); hardware/b300-2026-12-09/T1476/README.md
+status PTX (S:20688-20691); HW0 cal. · B
+note Record: rows C=m W=def R=ld read 0 stale of 133,200,000 tiles (16 B to 64 KiB, three floods, ptxas 12.9, 13.0-13.3 and the JIT), and every multicast row, all readers and waits, 0 of 1,198,800,000, and of the second pass (the hinted wait; 4- to 16-CTA clusters, the multicast to the issuer and its mirror rank) 0 of 1,231,200,000; the rows' own calibrations fired in the same processes (T1476 README, Result).
+note Rank 0 arms its own barrier and issues a 16-byte cp.async.bulk.shared::cluster.global.multicast::cluster with mask 0b11 into the tile of both CTAs, each copy completing on its own CTA's barrier (the same offset); rank 1, the receiver, waits with the default mbarrier.try_wait.parity (.acquire.cta) loop on its own barrier and loads the tile's last word. Outcome: the load returns the tile's old 5.
+note Simplifications: 16 bytes stand for the record's 16 B to 64 KiB, read last word first; one trial for the record's loop with its free-barrier handback; the old bytes come from rank 1's store and proxy fence here, the previous trial's copy in the record; the flood warps are dropped.
+note PTX: a completed phase of the barrier implies the asynchronous operations it tracks are complete, and all threads participating in the barrier can access their results, with no scope named (S:20688-20691), in the completion mechanisms of every asynchronous copy (S:20642-20653); a multicast copy's data and complete-tx go to the same offsets in each destination CTA (S:21290-21297), so each destination's barrier tracks the bytes in its own CTA; the default wait is .acquire (S:29944-29946); the copy's complete-tx is a release at .cluster scope (S:21326-21328), and a .cta acquire is morally strong with it only if the completing side's thread lies in the waiter's CTA (S:7101-7103), which the text does not settle, so S:20688-20691 decides the case. The record never saw the outcome, its calibrations firing in the same processes (HW0 cal.). Forbidden, as inherent/I8a and I14a and async/fill-other-warp-default-wait-loop-reads-fill expect from the same lines.
+expect forbidden
+grid 2
+cluster 2
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+local .reg .b16 %rs<4>;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u16 %rs0, 3;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [tile], [src], 16, [bar], %rs0;
+  LW0:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 5;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile+12];
+  st.global.u32 [out], %r1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final out = 5

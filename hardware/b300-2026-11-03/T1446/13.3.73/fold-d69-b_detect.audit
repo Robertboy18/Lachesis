@@ -1,0 +1,28 @@
+sass_check=PASS
+  ok   every path entry or load -> load passes UTMACCTL.IV (the acquire)
+  ok   every path overwrite -> load passes DEPBAR.LE SBn, 0x0
+  ok   every path overwrite -> load passes FENCE.VIEW.ASYNC.G
+  ok   every path overwrite -> load passes UTMACCTL.IV
+  ok   every path overwrite -> FENCE.VIEW.ASYNC.G passes DEPBAR.LE SBn, 0x0
+  ok   every path overwrite -> UTMACCTL.IV passes FENCE.VIEW.ASYNC.G
+instructions (ordering and the ops checked):
+  0370 MEMBAR.ALL.CTA
+  0380 FENCE.VIEW.ASYNC.S
+  0390 FENCE.VIEW.ASYNC.S
+  03b0 MEMBAR.ALL.CTA
+  03c0 FENCE.VIEW.ASYNC.S
+  0400 MEMBAR.ALL.CTA
+  0410 FENCE.VIEW.ASYNC.S
+  0490 UTMACCTL.IV [UR8]
+  04c0 UBLKCP.G.S [UR8], [UR13], UR15
+  04e0 DEPBAR.LE SB0, 0x0
+  04f0 CCTL.IVALL
+  0500 FENCE.VIEW.ASYNC.G
+  0510 MEMBAR.ALL.CTA
+  0520 MEMBAR.ALL.GPU
+  0570 UTMACCTL.IV [UR8]
+  0620 UTMALDG.1D [UR16], [UR8]
+  0630 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR17], R0
+  0690 DEPBAR.LE SB0, 0x0
+  06a0 CCTL.IVALL
+  1a00 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR17], R0

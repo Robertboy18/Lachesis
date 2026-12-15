@@ -1,0 +1,19 @@
+# T1545 artifact hashes (sha256).
+# Committed with the record (paths relative to the Lachesis repo root):
+fc1c1b63584214aa7c7ef57b4f83f2d592aea0cb5b65893178e1426960a0d310  hardware/tests/alloc-store-dpa/alloc_store_dpa.cu
+bb4f1e79564f0d653cd70a9df977d9b74ba06ea7039860d464392eed5c568242  hardware/tests/alloc-store-dpa/alloc_store_dpa_v2.cu
+50e9a3d47a5f9b94c55f825f12059a14815843392049f7a1173da0dc3705b62d  hardware/tests/alloc-store-dpa/drive.sh
+134578d8b155ddbc5abf349141c04102c79637c8703a9fa1518df4744e9c7c93  hardware/tests/alloc-store-dpa/README.md
+26986d527cf9e707483307c73e5dcf7b35281af935d01c52902aa2f4915952ef  hardware/b300-2026-12-11/T1545/outputs/run-13.3.txt
+e69e5d9e2423c86888c461e945a6f778cfadcfba476038c10f8085c750fc387f  hardware/b300-2026-12-11/T1545/outputs/run-12.9.txt
+87c0dbe5cbb299c679e6828401cbfa4cad242ffd6b0919b11c5a495a30283c5b  hardware/b300-2026-12-11/T1545/outputs/v2.txt
+f68e8f3d68a6f0bf1fa064f13d130bcf50cc1a7a371df6cbd4745a2cc305cb3e  hardware/b300-2026-12-11/T1545/outputs/gpu-13.3.txt
+7a3ab1f43ce308618a3ba1e322a1e2c15338e31506740fa2a2055debd916eff1  hardware/b300-2026-12-11/T1545/outputs/gpu-12.9.txt
+9bf884fb1e7ec681a9ad706ee9ea33750e6a6656835ccb296e28b764a76bf198  hardware/b300-2026-12-11/T1545/sass-excerpts.txt
+# Kept with the job's raw outputs on our B300 node (jobs/TRIHW2C1/raw/T1545/), not committed:
+ae67be09941e793cf7dcecab490ca1e5a2cac7b87266cceaccb77623e2daf5d5  alloc_store_dpa.bin
+1a13b03454b04bd4324fb8098a9506198fdace8e14e51d7a521e3403855f057d  alloc_store_dpa.12.9.bin
+6b2c833a2054d4f49cb14385ffa8b246d0bc3e9b4c6add8ada0d4d24f6e4f0c1  alloc_store_dpa_v2.bin
+31a375b491d999bbe9f8bf74b9c0f4ec9dfbf8b8129b7f359cc3aa28d5babb3d  r5.sass
+7aa4340b794c565f25a36ce34222939cbc368f19804cbb92640a07ff17dbe105  r5.12.9.sass
+aaf60f480271e67846025569a28381af3b02e19fac02f41419dce952fa953698  v2.sass

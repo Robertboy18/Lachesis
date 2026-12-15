@@ -1,0 +1,52 @@
+name Rank 0 stores x = 1 and bulk-copies x into rank 1's shared memory; rank 1's try_wait.acquire.cta on the copy's barrier, the copy holds 1, rank 1's plain reload of x (primed 0) returns 0; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T153; hardware/index/release-acquire.md:10; L914 L1026; T1466 (T153 test.cu overlap-source-cta-ca)
+status HW+ · B: overlap-source-cta-ca launches=4063 checked=2080256 stale=2080254 other=0 bad_prime=0 bad_copy=0 timeouts=0 sm=142,143 (T1466: T153 test.cu overlap-source-cta-ca, rerun with the edit, ptxas 13.3, sm_103a); calibration T153 test.cu disjoint-source-cta-ca: disjoint-source-cta-ca launches=4159 checked=2129408 stale=2129407 other=0 bad_prime=0 bad_copy=0 timeouts=0 sm=142,143
+note Original status (bulk-copy-overlap-source-try-wait-acquire-cta-ca-reload-stale-plain.litmus): HW+ · B: stale in every trial (2,128,896 of 2,128,896; T153 row overlap-source-cta-ca, B300, ptxas 12.9). PTX: the complete-tx is ordered only with the copy's own accesses, not the issuer's earlier store (S:7240-7244), and the copy's read of x and the reload are in different proxies, outside proxy-preserved causality (S:7343-7354)
+note Two CTAs of a cluster on different SMs (the record pads shared memory to force it), thread 0 of each. Rank 1 inits full (count 1, its expect_tx 16 arrive made at init), rank 0 inits ready; both fence the inits and meet at barrier.cluster (release/acquire, aligned). Rank 1 primes x, and if the prime read 0 arrives (release.cluster) on rank 0's ready; rank 0 waits on ready (acquire.cluster), stores x = 1 (relaxed .gpu), runs fence.proxy.async and bulk-copies 16 bytes from x itself into rank 1's dst with complete_tx on rank 1's full. Rank 1 waits on full (acquire.cta), reads the copied word, then reloads x (ld.global). Waits are shaped exiting at their first true answer; the record's 512 trials per launch are one here. A cache operator does not change memory consistency behavior (S:16856-16858), so the record's ld.global.ca prime and reload are plain ld.global here (the record's .cg row has the same plain form as its .ca row and has no twin).
+note Twin of memory/bulk-copy-overlap-source-try-wait-acquire-cta-ca-reload-stale-plain.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T153 test.cu overlap-source-cta-ca: overlap-source-cta-ca launches=4063 checked=2080256 stale=2080254 other=0 bad_prime=0 bad_copy=0 timeouts=0 sm=142,143). The full fence also orders the fencing thread's earlier accesses (mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 16) before its later operations.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .u32 x[4];
+decl .global .align 16 .u32 imm[4] = {1, 1, 1, 1};
+local .shared .b64 full;
+local .shared .b64 ready;
+local .shared .align 16 .u32 dst[4];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [ready], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  LW0:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [ready], 0;
+  @!%p1 bra LW0;
+  mov.u32 %r1, 1;
+  st.relaxed.gpu.global.u32 [x], %r1;
+  mov.u32 %r2, dst;
+  mapa.shared::cluster.u32 %r3, %r2, 1;
+  mov.u32 %r4, full;
+  mapa.shared::cluster.u32 %r5, %r4, 1;
+  fence.proxy.async;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r3], [x], 16, [%r5];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 16;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  ld.global.u32 %r1, [x];
+  setp.eq.u32 %p3, %r1, 0;
+  mov.u32 %r2, ready;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  @%p3 mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r3];
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LW1;
+  ld.shared.u32 %r4, [dst];
+  ld.global.u32 %r5, [x];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+reads 1 0 1 0

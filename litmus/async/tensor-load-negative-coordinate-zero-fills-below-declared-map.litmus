@@ -1,0 +1,30 @@
+name A 1D cp.async.bulk.tensor load at a negative coordinate zero-fills samples below 0 and loads samples >= 0
+records T1189 (crossings of the lower bound at signed coordinates zero-filled), T1434 (row c3.low: a 1D load below the tensor completed, its low samples zero); hardware/index/tensor-maps.md:11-12
+status HW+ · B (T1189, T1434 c3.low completed with the low samples zero-filled and the in-bounds ones loaded)
+note A 1D u32 load at coordinate -4 of a box of 8 over g[8]: samples -4 to -1 are zero, samples 0 to 3 load g's first four words. The box starts 16 bytes below the tensor, as the box's address must be 16-byte aligned (S:4488-4489). Signed coordinates (S:22305-22308) and no sign premise on loads, unlike stores (T1434). Simplification: the record's extents scaled to 8 elements.
+expect allowed
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[8] = {11, 22, 33, 44, 55, 66, 77, 88};
+decl .global .u32 low;
+decl .global .u32 hit;
+tensormap m = g .u32 dims {8} strides {} box {8} steps {1} swizzle none
+local .shared .align 1024 .b8 tile[256];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.shared.v4.u32 [tile], {77, 77, 77, 77};
+  st.shared.v4.u32 [tile+16], {77, 77, 77, 77};
+  fence.proxy.async.shared::cta;
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;
+  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {-4}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile];
+  ld.shared.u32 %r2, [tile+16];
+  st.global.u32 [low], %r1;
+  st.global.u32 [hit], %r2;
+final low = 0
+final hit = 11

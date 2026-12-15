@@ -1,0 +1,26 @@
+name T974 row A3 with plain loads: the reader's early ld.global of the data line, a relaxed poll, then ld.global of the data reads stale
+records T974; hardware/index/accesses.md:9; DSS3197
+status HW+ · B A H (as the .ca form: 10,668 of 16,384 stale quiet); racy by PTX
+note Two CTAs on different SMs (T974's harness: 16,384 trials, quiet and flooded, a random delay before each access group, not kept). As in the record, the data, flag and ready words each sit on their own 128-byte line. The reader stores ready, then its early access of the data line, then polls the flag, then reloads the data; the writer waits for ready, stores the data relaxed and releases the flag. The record's generic accesses to global memory are written with .global here, and its polls are shaped exiting at their first read. Plain twin of the record's ld.global.ca: a cache operator changes no memory consistency behavior (S:16856-16858).
+expect allowed
+grid 2
+decl .global .align 128 .u32 d[32];
+decl .global .align 128 .u32 f[32];
+decl .global .align 128 .u32 ready[32];
+thread 0 0
+  LW:
+  ld.relaxed.gpu.global.u32 %r0, [ready];
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 bra LW;
+  st.relaxed.gpu.global.u32 [d], 1;
+  st.release.gpu.global.u32 [f], 1;
+thread 1 0
+  st.relaxed.gpu.global.u32 [ready], 1;
+  ld.global.u32 %r0, [d];
+  LR:
+  ld.relaxed.gpu.global.u32 %r1, [f];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LR;
+  ld.global.u32 %r2, [d];
+reads 0 1
+reads 1 0 1 0

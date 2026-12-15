@@ -1,0 +1,48 @@
+name A FULL/EMPTY mbarrier ring in a loop, K:c70-blackwell-gemm:715-791 and :1455-1646's shape at one stage, its trip count read from memory and the wait parity computed from the iteration: the producer waits EMPTY, stores the iteration's value to the slot and arrives on FULL; the consumer waits FULL, loads the slot and arrives on EMPTY: the second iteration's load does not return the first iteration's value
+records T1473 (hardware/b300-2026-12-09/T1473/README.md: rows st_q, st_q_pd2000, st_qr_d2000 (two stages, a plain store and a release arrive), bulk_q, bulk_q_pd2000, bulk_qr_d2000 (arrive.expect_tx and a bulk copy); calibrations st_late_d0, st_late_d2000, bulk_split, st_early_pd2000, bulk_early_pd2000 (stale), st_war_d2000 and bulk_war_d2000 (newer, the qr_d2000 rows' twins with the EMPTY block before the delay) and st_war_d0 (newer, never fired)); PTX S:29899-29906 (the parity operand names the current or the immediately preceding phase; the .parity wait tests that phase's completion), S:29489-29491 (an arrive is .release, by default too), S:29944-29946 (a default try_wait is .acquire), S:7278-7280 (a release pattern synchronizes with an acquire pattern observing it); kernel K:c70-blackwell-gemm:715-791 (:716 nounroll, :727 the EMPTY wait by parity %r2536, :739 arrive.expect_tx on FULL, :765 elect.sync, :780 and :784 the stage's copies completing on FULL, :791 the back edge on the runtime count %r46), :1455-1646 (:1466 the FULL wait by parity %r2571, :1638 tcgen05.commit arriving on EMPTY), K:triton-descriptor-sm100:947-950 (the parity flips when the stage index wraps)
+status HW0 cal. · B (T1473: 0 stale and 0 newer of 38,797,312 iterations in each question row, st_q, st_q_pd2000, st_qr_d2000, bulk_q, bulk_q_pd2000 and bulk_qr_d2000, a two-stage ring, under ptxas 13.3, ptxas 12.9 and the driver JIT; in the same run st_late_d2000, bulk_split and the early_pd2000 rows read stale in all but at most 284 iterations). The order program clean also rests on, the EMPTY arrive holding the refill behind the load, is HW0 cal., delay? in T1473: st_war_d2000 and bulk_war_d2000, the EMPTY block moved before the consumer's 2,000-cycle delay, read newer in all but 38,191-38,957, but in every question row the load issues before the arrive, and with the arrive before the load and no delay, st_war_d0, none was newer: the refill's round trip alone may explain the zero
+note Iteration k uses phase k of each barrier (one stage: every iteration wraps, and the parity flips each time). The producer's EMPTY wait takes parity (k & 1) ^ 1, which a fresh barrier answers true at k = 0 (S:29899-29906, read as mbarrier/fresh-parity-zero-debt records: HW+). Iteration k (value k + 1): the producer's store precedes its .release.cta arrive on FULL, which completes phase k, which the consumer's default (.acquire.cta) wait on parity k & 1 observes (S:7278-7280), then the consumer loads; the consumer's load precedes its EMPTY arrive, which the producer's wait of iteration k + 1 observes before it stores k + 2. So the second load reads 2, never 1 (the slot's previous use). Forbidden. The wrong readings this file separates: a wait that a phase of the wrong parity, or an earlier completed phase, satisfies (a parity taken as a phase count, or a wait matched with its own iteration's site once); an arrive's release ordering only the first use of the slot.
+note Simplifications against the kernel and the record: one stage, where the record and the kernels ring two (c70's ring is deeper: index.json notes 6/2/4), so the stage's previous use is the previous iteration; a st.shared of the iteration's value and a .release.cta arrive (the record's spelling) for the kernel's arrive.expect_tx and tensor copies (the record's st arm; its bulk arm keeps the copy), and the consumer's ld.shared and .release.cta arrive for c70's tcgen05.mma reads and tcgen05.commit; the producer and consumer are one lane each (the kernel elects one lane of each warp: collectives/elect-sync-loop-elected-store-bar-warp-sync-other-lane-sees-each-iteration); the barriers' fence.mbarrier_init is replaced by the CTA barrier after the inits (as mbarrier/ring-handback-own-cta-mapa-default-arrive-overwrite-not-read does); the trip count read from memory (n = 2) stands for the kernel's runtime k-tile count.
+note Needed, not only allowed: the trip count is a loaded value and the wait parity a computed one, so no fixed unrolling is this program without a value analysis; its two-iteration copy is mbarrier/ring-one-stage-two-iterations-unrolled-second-load-not-first-use.
+expect forbidden
+program clean
+note Program clean (PTX): the producer's stores and the consumer's loads of the slot, the only conflicting accesses, are ordered both ways through FULL and EMPTY as above; the barriers' inits precede their uses through the CTA barrier (S:26702-26716); n is only read (S:7116-7119).
+block 64
+decl .global .u32 n[1] = {2};
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 4 .u32 slot;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  barrier.sync 0;
+  ld.global.u32 %r5, [n];
+  mov.u32 %r3, 0;
+  P:
+  and.b32 %r6, %r3, 1;
+  xor.b32 %r7, %r6, 1;
+  add.u32 %r4, %r3, 1;
+  E:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], %r7;
+  @!%p1 bra E;
+  st.shared.u32 [slot], %r4;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [full];
+  add.u32 %r3, %r3, 1;
+  setp.lt.u32 %p2, %r3, %r5;
+  @%p2 bra P;
+thread 0 32
+  barrier.sync 0;
+  ld.global.u32 %r5, [n];
+  mov.u32 %r3, 0;
+  C:
+  and.b32 %r6, %r3, 1;
+  F:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], %r6;
+  @!%p1 bra F;
+  ld.shared.u32 %r0, [slot];
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [empty];
+  add.u32 %r3, %r3, 1;
+  setp.lt.u32 %p2, %r3, %r5;
+  @%p2 bra C;
+reads 1 2 1 1
+values 1 2

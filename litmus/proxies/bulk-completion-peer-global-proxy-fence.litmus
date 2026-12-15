@@ -1,0 +1,36 @@
+name A full bulk-store wait, GPU flag and peer global proxy fence publish the store to the peer's bulk read
+records T1446 a_main (hardware/index/proxies-global.md:17; hardware/b300-2026-11-03/T1446/README.md); PTX S:20834-20844 (completion crosses into generic), S:27085-27102 (peer fence crosses back), S:7278-7280 (flag synchronization), S:23074-23091 (full bulk wait)
+status PTX; HW0 cal., delay? · B (sm_103a, ptxas 13.3.73 and 12.9.86), 0 stale in 556,195,840 and 557,711,360 a_main trials
+note The writer's global bulk store and full wait cross to the generic proxy. The release/acquire flag carries that order into the peer CTA, where fence.proxy.async.global covers the source of its async bulk read. The forbidden outcome is the old payload after the peer reads flag = 1.
+note One lane in each of two CTAs, one 16-byte line initially zero. T1446 uses separate SMs (the runner selects CTA placement only), primes the line, queues a 96 KiB bulk store before the 512-byte payload, and repeats with flood and start handshake. Those are omitted here. The fence qualifier and the payload instructions and order are kept.
+note Forbidden reads PTX's crossings as composing: the full wait's observed completion is followed by an implicit generic-async proxy fence (S:20841–20843), the release/acquire flag carries the store into the peer CTA (S:7278–7280), and the peer's fence.proxy.async.global orders it before its async bulk read (S:27099–27102). A stricter reading, under which the writer's and the reader's async-proxy accesses, in different CTAs, are not proxy-preserved (S:7345–7351) and so race, is not refuted by T1446's zeros (T1446 README:39); the model's `Fenced` does not compose the two crossings for this pair (Lachesis/SURFACE.md, the rows for S:7345–7350 and S:20841–20843), so the checker admits the outcome with a race.
+expect forbidden
+grid 2
+decl .global .align 16 .u32 x[4];
+decl .global .u32 flag;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 stage[16];
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.v4.u32 [stage], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [x], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  st.release.gpu.global.u32 [flag], %r1;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  LP:
+  ld.acquire.gpu.global.u32 %r1, [flag];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LP;
+  fence.proxy.async.global;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [x], 16, [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  ld.shared.u32 %r2, [tile];
+reads 1 1 0
+values 0 1

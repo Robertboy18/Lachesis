@@ -1,0 +1,63 @@
+sass_check=PASS
+  ok   every path publishing BAR -> dealloc passes a wait (both sides wait on HS)
+  ok   every path MMA -> arrive passes a wait (the leader arrives on the follower's HS after its last MMA's MB)
+  ok   every path publishing BAR -> MMA passes a wait (the leader's HS wait)
+  ok   every path MMA -> dealloc passes a wait (the leader's MB wait)
+  ok   every path STTM -> LDTM passes FENCE.VIEW.ASYNC.T (wait::st before the read-back)
+  ok   holder: every path STTM -> LDTM passes FENCE.VIEW.ASYNC.T
+instructions (ordering and the ops checked):
+  0530 MEMBAR.ALL.CTA
+  0540 FENCE.VIEW.ASYNC.S
+  0560 MEMBAR.ALL.CTA
+  0570 MEMBAR.ALL.GPU
+  05a0 UCGABAR_ARV
+  05e0 UCGABAR_WAIT
+  05f0 CCTL.IVALL
+  0610 BAR.SYNC.DEFER_BLOCKING 0x0
+  0720 UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP1, UR5, UR5
+  0780 UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP1, UR5, UR5
+  0ad0 BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0
+  0b40 MEMBAR.ALL.CTA
+  0b50 MEMBAR.ALL.GPU
+  0c20 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  0c50 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R5+URZ], R0
+  0c70 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R5+URZ], R0   [guarded]
+  0cb0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10], R0
+  0db0 UTCHMMA.2CTA gdesc[UR4], gdesc[UR12], tmem[UR6], tmem[UR18], idesc[UR19], !UPT
+  0dc0 UTCBAR.2CTA [UR17], URZ
+  0dd0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x10], R4
+  0ed0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ
+  1080 UTCATOMSWS.AND URZ, UR4
+  11b0 MEMBAR.ALL.CTA
+  11c0 MEMBAR.ALL.GPU
+  11f0 UCGABAR_ARV
+  1230 UCGABAR_WAIT
+  1240 CCTL.IVALL
+  1260 BAR.SYNC.DEFER_BLOCKING 0x0
+  3a50 FENCE.VIEW.ASYNC.T
+  3a70 LDTM.x32 R16, tmem[UR12]
+  40b0 LDTM.x32 R12, tmem[UR12+0x20]
+  46d0 LDTM.x32 R8, tmem[UR12+0x40]
+  4cf0 LDTM.x32 R4, tmem[UR12+0x60]
+  5380 LDTM.x32 R4, tmem[UR12+0x80]
+  5a60 LDTM.x32 R20, tmem[UR12+0xa0]
+  6320 LDTM.x32 R16, tmem[UR12+0xc0]
+  69d0 LDTM.x32 R12, tmem[UR12+0xe0]
+  7050 LDTM.x32 R8, tmem[UR12+0x100]
+  76d0 LDTM.x32 R4, tmem[UR12+0x120]
+  7d60 LDTM.x32 R4, tmem[UR12+0x140]
+  84c0 LDTM.x32 R20, tmem[UR12+0x160]
+  8da0 LDTM.x32 R16, tmem[UR12+0x180]
+  9420 LDTM.x32 R12, tmem[UR12+0x1a0]
+  9aa0 LDTM.x32 R8, tmem[UR12+0x1c0]
+  a0f0 LDTM.x32 R4, tmem[UR12+0x1e0]
+  ab80 MEMBAR.ALL.CTA
+  ab90 MEMBAR.ALL.GPU
+  abc0 UCGABAR_ARV
+  ac00 UCGABAR_WAIT
+  ac10 CCTL.IVALL
+  ac30 BAR.SYNC.DEFER_BLOCKING 0x0
+  ad30 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R5+URZ], R0
+  ad50 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R5+URZ], R0   [guarded]
+  ad90 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R5+URZ+0x10], R4
+  adb0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R5+URZ+0x10], R4   [guarded]

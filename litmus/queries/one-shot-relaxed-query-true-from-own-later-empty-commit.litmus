@@ -1,0 +1,17 @@
+name A one-shot relaxed query of a phase that only the thread's own later empty tcgen05.commit completes answers true
+records T352, T679 (calibration), T1416 (query_commit, mode 0: true in 3,072 of 3,072, quiet and flooded; calibration query_native, mode 1, false in all); hardware/index/queries.md:6, :8
+status HW+ · B only
+note The empty-commit form keeps its HW+ class until it is settled whether reading (Y) of S:7227–7244 covers tcgen05.commit (queries.md:6). The commit names .shared::cluster as in T1416. As in T1416's row, thread 0 of a one-thread run initializes, queries, commits and then drains (here an unbounded default try_wait loop for the record's drain loop, so the commit's arrival lands before exit); the flood, the clock reads and the trial loop are dropped.
+expect allowed
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+final out = 1

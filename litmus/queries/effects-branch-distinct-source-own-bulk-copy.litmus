@@ -1,0 +1,28 @@
+name Branching on a one-shot relaxed.cta query between two own cp.async.bulk copies from distinct global sources never let the query answer true (T592 Q1)
+records T592 (test.cu Q1; Q2-Q4 with a false-arm spin or live ld.shared likewise 0); T726 (test.cu Q3, the same distinct-source branch, and Q4, its complementary-predicate form @p copy A; @!p copy B, likewise 0 on B and H); hardware/index/query-gates-effects.md:7; PTX S:7227-7244
+status CO · B H (T592 Q1: 0 early true of 2,424,832 per mode and build, ptxas 12.9 and 13.0-13.3, against the Q0 calibration's 2,424,755 and 2,424,090 under 13.3; T592 on the H200 likewise, R50; T726 Q3 and Q4 likewise 0, the H200 0 of 2,162,688, R97; every copy behind the branch or a SEL waiting on the query, query-gates-effects.md:7)
+note Single thread arms count-1 bar with expect_tx 16, queries bar once (relaxed.cta), and branches on @!%p1 between two 16-byte cp.async.bulk copies from distinct sources src1 and src2 completing bar. Under reading (Y) of PTX S:7227-7244, whichever copy runs is ordered after the thread's earlier query: forbidden. Predication and a branch on the answer guard alike, so T726 Q4's predicated form is cited here rather than as a file.
+note Simplifications of T592 (test.cu:94-116): one thread (warp 0 lane 0), one trial, unbounded acquiring try_wait drain loop for the record's 32,768-step loop; warps 1-7 flood dropped; the record's bra.uni written bra.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect forbidden
+decl .global .align 16 .u32 src1[4];
+decl .global .align 16 .u32 src2[4];
+decl .global .u32 out;
+local .shared .align 16 .u32 dst[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra ALT;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src1], 16, [bar];
+  bra JOIN;
+  ALT:
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src2], 16, [bar];
+  JOIN:
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+final out = 1

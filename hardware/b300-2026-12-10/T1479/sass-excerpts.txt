@@ -1,0 +1,26 @@
+== 13.3-p8-f0 test.sass, probe<7> (q_peer): V's .acquire.cta wait on P (+0x8020), no CCTL.IVALL, then its release.cluster arrive on rank 0's R; encodings dropped
+ /*1b70*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x8020], R5 ;
+ /*1b80*/ @P0 BRA 0x1be0 ;
+ /*1b90*/ SHF.L.U32 R9, R9, 0x1f, RZ ;
+ /*1ba0*/ YIELD ;
+ /*1bb0*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x8020], R9 ;
+ /*1bc0*/ VIADD R4, R4, 0x1 ;
+ /*1bd0*/ @!P0 BRA 0x1ba0 ;
+ /*1be0*/ BSYNC B1 ;
+ /*1bf0*/ MEMBAR.ALL.CTA ;
+ /*1c00*/ MEMBAR.ALL.GPU ;
+ /*1c10*/ ERRBAR;
+ /*1c20*/ CGAERRBAR ;
+== 12.9-p8-f0 test.sass, probe<7> (q_peer): V's .acquire.cta wait on P (+0x8020), no CCTL.IVALL, then its release.cluster arrive on rank 0's R; encodings dropped
+ /*1cc0*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR11+0x8020], R4 ;
+ /*1cd0*/ @P0 BRA 0x1d30 ;
+ /*1ce0*/ IMAD.U32 R8, R8, -0x80000000, RZ ;
+ /*1cf0*/ YIELD ;
+ /*1d00*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR11+0x8020], R8 ;
+ /*1d10*/ VIADD R0, R0, 0x1 ;
+ /*1d20*/ @!P0 BRA 0x1cf0 ;
+ /*1d30*/ BSYNC B1 ;
+ /*1d40*/ MEMBAR.ALL.CTA;
+ /*1d50*/ MEMBAR.ALL.GPU ;
+ /*1d60*/ ERRBAR;
+ /*1d70*/ CGAERRBAR ;

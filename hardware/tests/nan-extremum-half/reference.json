@@ -1,0 +1,34 @@
+{
+  "files": {
+    "inputs.bin": "25322aa4cd409d05ceaac5a2ab4e5b59a51fbf2203c97c85864debe492153893",
+    "kernel.ptx": "2cce4d69b5fa5be992862850e67959553d58ec5a94dede8afe7f798743c55384"
+  },
+  "cases": {
+    "min_nan_f16": 441,
+    "max_nan_f16": 441,
+    "min_nan_bf16": 441,
+    "max_nan_bf16": 441,
+    "min_nan_f16x2": 2646,
+    "max_nan_f16x2": 2646,
+    "min_nan_bf16x2": 2646,
+    "max_nan_bf16x2": 2646,
+    "min_ftz_nan_f16": 441,
+    "min_ftz_nan_f16x2": 2646,
+    "ctl_min_nan_f32": 441,
+    "ctl_max_nan_f32": 441,
+    "ctl_min_f16": 441,
+    "ctl_max_bf16x2": 2646,
+    "fold_min_nan_f16": 16,
+    "fold_max_nan_f16": 16,
+    "fold_min_nan_bf16": 16,
+    "fold_max_nan_bf16": 16,
+    "fold_min_nan_f16x2": 32,
+    "fold_max_nan_f16x2": 32,
+    "fold_min_nan_bf16x2": 32,
+    "fold_max_nan_bf16x2": 32,
+    "fold_min_ftz_nan_f16": 16,
+    "fold_min_ftz_nan_f16x2": 32,
+    "fold_ctl_min_nan_f32": 16,
+    "fold_ctl_max_nan_f32": 16
+  }
+}

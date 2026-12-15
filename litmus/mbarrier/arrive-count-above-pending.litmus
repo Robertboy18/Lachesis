@@ -1,0 +1,9 @@
+name One arrive whose count exceeds the pending count (count 2 on a fresh count-1 barrier)
+records T464 (one 32-lane arrive on a count-16 barrier faulted the launch), T1022; hardware/index/mbarrier.md:7–8; ledger decided.md (Faults, never Safe: an arrive beyond the pending count)
+status HW+ · B H A (the launch faulted)
+note Simplification: the record's 32 lanes of one arrive instruction on a count-16 barrier are one thread's arrive with count operand 2 on a count-1 barrier (both exceed the pending count in one update).
+expect bad
+local .shared .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.shared::cta.b64 _, [bar], 2;

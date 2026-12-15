@@ -1,0 +1,27 @@
+name Thread S arrives .relaxed.cta on B, waits on B with a relaxed test_wait loop and then arrives on F; thread T queries B once (relaxed test_wait) and then waits on F with a relaxed test_wait loop: T's query of B answers false
+records T922 (Early row); hardware/index/query-gates.md:14; ledger qy10; Lachesis, D496
+status HW+ (missed in every trial: the window was open) · B H
+note PTX gives no order through relaxed arrives and relaxed queries (S:29946–29947), so it is silent on T's query of B. The record's threads are lane 0 of warps 0 and 1; here two lanes of one warp, joined by barrier.sync 0 for __syncthreads; S's delay and the trial loop are dropped. T stores its query's answer after its loop on F exits, as the record counts a miss only then: 1 true, 2 false (out starts 0, so a run that never stores cannot pass as a miss).
+expect allowed
+block 2
+decl .global .u32 out;
+local .shared .align 8 .b64 b;
+local .shared .align 8 .b64 f;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [b], 1;
+  mbarrier.init.shared::cta.b64 [f], 1;
+  barrier.sync 0;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [b], 0;
+  WF:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [f], 0;
+  @!%p2 bra WF;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+thread 0 1
+  barrier.sync 0;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [b];
+  WB:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p3, [b], 0;
+  @!%p3 bra WB;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [f];
+final out = 2

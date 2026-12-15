@@ -1,0 +1,221 @@
+12.9.86 bar_dealloc swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 bar_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+12.9.86 bar_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+12.9.86 bar_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+12.9.86 bar_dealloc_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 bar_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+12.9.86 bar_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+12.9.86 bar_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+12.9.86 cluster_dealloc swap UCGABAR_WAIT: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 cluster_dealloc swap BAR.SYNC 0x0: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 cluster_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+12.9.86 cluster_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+12.9.86 cluster_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+12.9.86 cluster_dealloc_fenced swap UCGABAR_WAIT: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 cluster_dealloc_fenced swap BAR.SYNC 0x0: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 cluster_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+12.9.86 cluster_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+12.9.86 cluster_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+12.9.86 mbar_dealloc swap before PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 mbar_dealloc clobber PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 mbar_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+12.9.86 mbar_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+12.9.86 mbar_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+12.9.86 mbar_dealloc_fenced swap before PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 mbar_dealloc_fenced clobber PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 mbar_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+12.9.86 mbar_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+12.9.86 mbar_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+12.9.86 bar_alloc swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 bar_alloc guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 bar_alloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+12.9.86 bar_alloc control: exit=0 expected=0 order=kept ldtm_wait=before
+12.9.86 bar_alloc_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 bar_alloc_fenced guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 bar_alloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+12.9.86 bar_alloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+12.9.86 bar_relinquish swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 bar_relinquish guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 bar_relinquish callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+12.9.86 bar_relinquish control: exit=0 expected=0 order=kept ldtm_wait=before
+12.9.86 bar_relinquish_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 bar_relinquish_fenced guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+12.9.86 bar_relinquish_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+12.9.86 bar_relinquish_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.0.88 bar_dealloc swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 bar_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.0.88 bar_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.0.88 bar_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.0.88 bar_dealloc_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 bar_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.0.88 bar_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.0.88 bar_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.0.88 cluster_dealloc swap UCGABAR_WAIT: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 cluster_dealloc swap BAR.SYNC 0x0: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 cluster_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.0.88 cluster_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.0.88 cluster_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.0.88 cluster_dealloc_fenced swap UCGABAR_WAIT: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 cluster_dealloc_fenced swap BAR.SYNC 0x0: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 cluster_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.0.88 cluster_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.0.88 cluster_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.0.88 mbar_dealloc swap before PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 mbar_dealloc clobber PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 mbar_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.0.88 mbar_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.0.88 mbar_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.0.88 mbar_dealloc_fenced swap before PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 mbar_dealloc_fenced clobber PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 mbar_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.0.88 mbar_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.0.88 mbar_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.0.88 bar_alloc swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 bar_alloc guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 bar_alloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.0.88 bar_alloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.0.88 bar_alloc_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 bar_alloc_fenced guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 bar_alloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.0.88 bar_alloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.0.88 bar_relinquish swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 bar_relinquish guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 bar_relinquish callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.0.88 bar_relinquish control: exit=0 expected=0 order=kept ldtm_wait=before
+13.0.88 bar_relinquish_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 bar_relinquish_fenced guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.0.88 bar_relinquish_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.0.88 bar_relinquish_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.1.115 bar_dealloc swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 bar_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.1.115 bar_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.1.115 bar_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.1.115 bar_dealloc_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 bar_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.1.115 bar_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.1.115 bar_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.1.115 cluster_dealloc swap UCGABAR_WAIT: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 cluster_dealloc swap BAR.SYNC 0x0: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 cluster_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.1.115 cluster_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.1.115 cluster_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.1.115 cluster_dealloc_fenced swap UCGABAR_WAIT: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 cluster_dealloc_fenced swap BAR.SYNC 0x0: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 cluster_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.1.115 cluster_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.1.115 cluster_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.1.115 mbar_dealloc swap before PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 mbar_dealloc clobber PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 mbar_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.1.115 mbar_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.1.115 mbar_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.1.115 mbar_dealloc_fenced swap before PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 mbar_dealloc_fenced clobber PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 mbar_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.1.115 mbar_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.1.115 mbar_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.1.115 bar_alloc swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 bar_alloc guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 bar_alloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.1.115 bar_alloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.1.115 bar_alloc_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 bar_alloc_fenced guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 bar_alloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.1.115 bar_alloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.1.115 bar_relinquish swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 bar_relinquish guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 bar_relinquish callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.1.115 bar_relinquish control: exit=0 expected=0 order=kept ldtm_wait=before
+13.1.115 bar_relinquish_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 bar_relinquish_fenced guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.1.115 bar_relinquish_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.1.115 bar_relinquish_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.2.78 bar_dealloc swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 bar_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.2.78 bar_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.2.78 bar_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.2.78 bar_dealloc_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 bar_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.2.78 bar_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.2.78 bar_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.2.78 cluster_dealloc swap UCGABAR_WAIT: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 cluster_dealloc swap BAR.SYNC 0x0: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 cluster_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.2.78 cluster_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.2.78 cluster_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.2.78 cluster_dealloc_fenced swap UCGABAR_WAIT: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 cluster_dealloc_fenced swap BAR.SYNC 0x0: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 cluster_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.2.78 cluster_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.2.78 cluster_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.2.78 mbar_dealloc swap before PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 mbar_dealloc clobber PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 mbar_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.2.78 mbar_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.2.78 mbar_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.2.78 mbar_dealloc_fenced swap before PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 mbar_dealloc_fenced clobber PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 mbar_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.2.78 mbar_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.2.78 mbar_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.2.78 bar_alloc swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 bar_alloc guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 bar_alloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.2.78 bar_alloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.2.78 bar_alloc_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 bar_alloc_fenced guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 bar_alloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.2.78 bar_alloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.2.78 bar_relinquish swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 bar_relinquish guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 bar_relinquish callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.2.78 bar_relinquish control: exit=0 expected=0 order=kept ldtm_wait=before
+13.2.78 bar_relinquish_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 bar_relinquish_fenced guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.2.78 bar_relinquish_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.2.78 bar_relinquish_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.3.73 bar_dealloc swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 bar_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.3.73 bar_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.3.73 bar_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.3.73 bar_dealloc_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 bar_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.3.73 bar_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.3.73 bar_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.3.73 cluster_dealloc swap UCGABAR_WAIT: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 cluster_dealloc swap BAR.SYNC 0x0: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 cluster_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.3.73 cluster_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.3.73 cluster_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.3.73 cluster_dealloc_fenced swap UCGABAR_WAIT: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 cluster_dealloc_fenced swap BAR.SYNC 0x0: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 cluster_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.3.73 cluster_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.3.73 cluster_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.3.73 mbar_dealloc swap before PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 mbar_dealloc clobber PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 mbar_dealloc nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.3.73 mbar_dealloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.3.73 mbar_dealloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.3.73 mbar_dealloc_fenced swap before PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 mbar_dealloc_fenced clobber PHASECHK: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 mbar_dealloc_fenced nowait LDTM: exit=1 expected=1 order=kept ldtm_wait=after
+13.3.73 mbar_dealloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.3.73 mbar_dealloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.3.73 bar_alloc swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 bar_alloc guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 bar_alloc callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.3.73 bar_alloc control: exit=0 expected=0 order=kept ldtm_wait=before
+13.3.73 bar_alloc_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 bar_alloc_fenced guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 bar_alloc_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.3.73 bar_alloc_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+13.3.73 bar_relinquish swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 bar_relinquish guarded BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 bar_relinquish callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.3.73 bar_relinquish control: exit=0 expected=0 order=kept ldtm_wait=before
+13.3.73 bar_relinquish_fenced swap BAR.SYNC 5: exit=1 expected=1 order=crossed ldtm_wait=before
+13.3.73 bar_relinquish_fenced guarded BAR.SYNC 5: not applicable
+13.3.73 bar_relinquish_fenced callee: exit=3 expected=3 order=UNDECIDED ldtm_wait=-
+13.3.73 bar_relinquish_fenced control: exit=0 expected=0 order=kept ldtm_wait=before
+mutate failures=0

@@ -1,0 +1,45 @@
+name A thread's load before its own bulk copy is not ordered before the peer's overwrite that the copy's completion releases; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T749 T750 T752 (R104 R106); hardware/index/async.md:8; T1466 (T749 test.cu arm 0 (R; own lane issues C, calibration), reps 0 and 1)
+status HW+ · B: rep 0 arm 0 R; own lane issues C (calibration)                             lane0 late 15242231 of 94720000 | other lanes late 327954229 of 2936320000 | timeouts 0 | clusters on one SM 0 ;; rep 1 arm 0 R; own lane issues C (calibration)                             lane0 late 15104555 of 94720000 | other lanes late 322858047 of 2936320000 | timeouts 0 | clusters on one SM 0 (T1466: T749 test.cu arm 0 (R; own lane issues C, calibration), reps 0 and 1, rerun with the edit, ptxas 13.3, sm_103a); calibration T749 test.cu arm 5 (C first, pause, then R: detector), reps 0 and 1: rep 0 arm 5 C first, pause, then R (detector)                              lane0 late 47216067 of 47360000 | other lanes late 1463816730 of 1468160000 | timeouts 0 | clusters on one SM 0 ;; rep 1 arm 5 C first, pause, then R (detector)                              lane0 late 47343308 of 47360000 | other lanes late 1467669610 of 1468160000 | timeouts 0 | clusters on one SM 0
+note Original status (bulk-complete-tx-not-after-own-load.litmus): HW+ · B H (15-17%)
+note T749: CTA 0 warp 1 loads x (ld.global.cg); a 16-byte DSMEM bulk copy from CTA 0 into CTA 1 completes CTA 1's barrier (armed by CTA 1 for 16 bytes); CTA 1 waits .acquire.cluster, then overwrites x with a weak store. The DSMEM copy is the record's spelling; this is the record's arm 0 (test.cu:56-57: warp 1 lane 0 loads, then issues the copy itself, with no CTA barrier); the load-path pressure warps, the 32 loads per lane and the stores keeping them pending are dropped.
+note Arm 0: the loading lane issues the copy itself.
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+note Twin of async/bulk-complete-tx-not-after-own-load.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T749 test.cu arm 0 (R; own lane issues C, calibration), reps 0 and 1: rep 0 arm 0 R; own lane issues C (calibration)                             lane0 late 15242231 of 94720000 | other lanes late 327954229 of 2936320000 | timeouts 0 | clusters on one SM 0 ;; rep 1 arm 0 R; own lane issues C (calibration)                             lane0 late 15104555 of 94720000 | other lanes late 322858047 of 2936320000 | timeouts 0 | clusters on one SM 0). The full fence also orders the fencing thread's earlier accesses (mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bar], 16) before its later operations.
+expect allowed
+grid 2
+cluster 2
+block 64
+decl .global .u32 x;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 srcs[16];
+local .shared .align 16 .b8 tile[16];
+thread 0 32
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [srcs], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.global.cg.u32 %r1, [x];
+
+  cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [%r8], [srcs], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bar], 16;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  st.global.u32 [x], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 1

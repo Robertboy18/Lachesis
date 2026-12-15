@@ -1,0 +1,107 @@
+Sun Dec  6 10:03:15 PM EST 2026
+TRIEDIT1 edited harness 20261104-T045b/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 42132 MiB, 0 %, 615.71.10
+== 20261104-T045b/test
+SANITY OK
+T045b on NVIDIA B300 SXM6 AC, 148 SMs, 74 two-CTA clusters, 1 CTA(s) per SM by occupancy (must be 1), dynamic smem 151552 B
+globaltimer step 32 ns, 2.032 SM cycles per ns; handoff rows 1.2 s each, 24 rows (20,000 iterations per cluster per launch, 32 words per lane per iteration)
+
+== CURVE rows: writer burst + arrive at a deadline; reader probes at deadline + o ==
+curve P0 contiguous                    aborted-sides 0 same-SM clusters 0
+      o(cycles):P(arrive seen)/P(last row new)  0:0.604/1.000  64:0.999/0.999  128:0.998/0.999  192:0.998/0.998  256:0.998/0.998  320:0.998/0.998  384:0.998/0.998  512:0.998/0.998  640:0.998/0.998  768:0.998/0.998  1024:0.998/0.998  2048:0.998/0.999  4096:0.999/0.999  8192:1.000/1.000
+      midpoints: arrive <=0 cycles, data <=0 cycles; data minus arrive: not computable (positive: the arrive is seen before the last row is)
+curve P1 conflicted burst              aborted-sides 0 same-SM clusters 0
+      o(cycles):P(arrive seen)/P(last row new)  0:0.019/0.000  64:0.671/0.000  128:1.000/0.000  192:1.000/0.000  256:1.000/0.000  320:1.000/0.000  384:1.000/0.000  512:1.000/0.000  640:1.000/0.000  768:1.000/0.000  1024:1.000/0.000  2048:1.000/1.000  4096:1.000/1.000  8192:1.000/1.000
+      midpoints: arrive 47 cycles, data 1536 cycles; data minus arrive: 1489 cycles = 732 ns (positive: the arrive is seen before the last row is)
+curve P2 P1 + writer smem hammer       aborted-sides 0 same-SM clusters 0
+      o(cycles):P(arrive seen)/P(last row new)  0:0.000/0.000  64:0.000/0.000  128:0.000/0.000  192:0.000/0.000  256:0.000/0.000  320:0.000/0.000  384:0.000/0.000  512:0.000/0.000  640:0.000/0.000  768:0.000/0.000  1024:0.000/0.000  2048:0.000/0.000  4096:0.406/0.000  8192:1.000/1.000
+      midpoints: arrive 4742 cycles, data 6144 cycles; data minus arrive: 1402 cycles = 690 ns (positive: the arrive is seen before the last row is)
+curve P3 P2 + reader hammers writer smem aborted-sides 0 same-SM clusters 0
+      o(cycles):P(arrive seen)/P(last row new)  0:0.000/0.007  64:0.000/0.011  128:0.000/0.017  192:0.000/0.018  256:0.000/0.011  320:0.000/0.016  384:0.000/0.016  512:0.000/0.017  640:0.000/0.022  768:0.000/0.026  1024:0.000/0.036  2048:0.000/0.132  4096:0.379/0.525  8192:0.980/0.982
+      midpoints: arrive 4922 cycles, data 3967 cycles; data minus arrive: -954 cycles = -470 ns (positive: the arrive is seen before the last row is)
+
+== HANDOFF rows ==
+arm 0 own data, rel.cta/acq.cta (the question)                     P0 contiguous                    iterations 62609076 words 64111693824 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 272 same-SM clusters 0 launches 43
+      stale = 0: 95% upper bound 4.7e-11 per word
+arm 2 own data, relaxed/relaxed (unordered control)                P0 contiguous                    iterations 64009754 words 65545988096 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 222 same-SM clusters 0 launches 44
+      stale = 0: 95% upper bound 4.6e-11 per word
+arm 0 own data, rel.cta/acq.cta (the question)           (repeat)  P0 contiguous                    iterations 71008863 words 72713075712 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 16 same-SM clusters 0 launches 48
+      stale = 0: 95% upper bound 4.1e-11 per word
+arm 1 own data, rel.cluster/acq.cluster (ordered)                  P0 contiguous                    iterations 61357237 words 62829810688 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 158 same-SM clusters 0 launches 42
+      stale = 0: 95% upper bound 4.8e-11 per word
+arm 3 remote-stored data, rel.cta/acq.cta (T114b shape)            P0 contiguous                    iterations 51383283 words 52616481792 | STALE words 15975922095 (iterations with any 51381923) | ahead 0 other 0 | aborted CTAs 404 same-SM clusters 0 launches 36
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 9876 35800956 282978850 923860114 1579573062 1644202072 1644204849 1644207784 1644210091 1644215572 1644217470 1644219998 1644221397
+arm 4 remote-stored, rel.cluster/acq.cluster (ordered)             P0 contiguous                    iterations 64850566 words 66406979584 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 48 same-SM clusters 0 launches 44
+      stale = 0: 95% upper bound 4.5e-11 per word
+arm 0 own data, rel.cta/acq.cta (the question)                     P1 conflicted burst              iterations 34975234 words 35814639616 | STALE words 15668488973 (iterations with any 34974526) | ahead 0 other 0 | aborted CTAs 120 same-SM clusters 0 launches 24
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1119152760 1119169367 1119173286 1119176521 1119178010 1119178974 1119179842 1119180936 1119181540 1119182309 1119183001 1119183535 1119184099 1119184793
+arm 2 own data, relaxed/relaxed (unordered control)                P1 conflicted burst              iterations 34302318 words 35125573632 | STALE words 15367101199 (iterations with any 34301740) | ahead 0 other 0 | aborted CTAs 206 same-SM clusters 0 launches 24
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1097627154 1097646765 1097647933 1097649258 1097650106 1097650818 1097651649 1097652045 1097652641 1097653335 1097654016 1097654731 1097655130 1097655618
+arm 0 own data, rel.cta/acq.cta (the question)           (repeat)  P1 conflicted burst              iterations 38059424 words 38972850176 | STALE words 17050488299 (iterations with any 38059196) | ahead 0 other 0 | aborted CTAs 52 same-SM clusters 0 launches 26
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1217882812 1217889717 1217890901 1217891870 1217892305 1217892620 1217892843 1217893083 1217893216 1217893344 1217893568 1217893757 1217893991 1217894272
+arm 1 own data, rel.cluster/acq.cluster (ordered)                  P1 conflicted burst              iterations 27484264 words 28143886336 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 148 same-SM clusters 0 launches 19
+      stale = 0: 95% upper bound 1.1e-10 per word
+arm 3 remote-stored data, rel.cta/acq.cta (T114b shape)            P1 conflicted burst              iterations 30150280 words 30873886720 | STALE words 11465666123 (iterations with any 30149660) | ahead 0 other 0 | aborted CTAs 400 same-SM clusters 0 launches 22
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 853080344 964760839 964774930 964777214 964779457 964780578 964782004 964783493 964785116 964786023 964787303 964788822
+arm 4 remote-stored, rel.cluster/acq.cluster (ordered)             P1 conflicted burst              iterations 27475333 words 28134740992 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 164 same-SM clusters 0 launches 19
+      stale = 0: 95% upper bound 1.1e-10 per word
+arm 0 own data, rel.cta/acq.cta (the question)                     P2 P1 + writer smem hammer       iterations 17760000 words 18186240000 | STALE words 5043448496 (iterations with any 17759735) | ahead 0 other 0 | aborted CTAs 0 same-SM clusters 0 launches 12
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 24 32 70189693 456656325 538534563 568249264 568276374 568299390 568310048 568310510 568310889 568311384
+arm 2 own data, relaxed/relaxed (unordered control)                P2 P1 + writer smem hammer       iterations 16112706 words 16499410944 | STALE words 4570701544 (iterations with any 16109858) | ahead 0 other 0 | aborted CTAs 46 same-SM clusters 0 launches 11
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 32 32 67 352 63459967 412143796 486923746 515298423 515384272 515472309 515495338 515501090 515507426 515514694
+arm 0 own data, rel.cta/acq.cta (the question)           (repeat)  P2 P1 + writer smem hammer       iterations 16075814 words 16461633536 | STALE words 4560381781 (iterations with any 16072832) | ahead 0 other 0 | aborted CTAs 38 same-SM clusters 0 launches 11
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 68 256 421 606 63433431 411241657 485830248 514113870 514195220 514285185 514310671 514316950 514323377 514329821
+arm 1 own data, rel.cluster/acq.cluster (ordered)                  P2 P1 + writer smem hammer       iterations 12962541 words 13273641984 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 76 same-SM clusters 0 launches 9
+      stale = 0: 95% upper bound 2.3e-10 per word
+arm 3 remote-stored data, rel.cta/acq.cta (T114b shape)            P2 P1 + writer smem hammer       iterations 19202158 words 19663009792 | STALE words 5922310426 (iterations with any 19201788) | ahead 0 other 0 | aborted CTAs 8 same-SM clusters 0 launches 13
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 373058 21007097 174459630 405575068 499518712 549354531 588479328 611270720 614451100 614453469 614454731 614455909 614457073
+arm 4 remote-stored, rel.cluster/acq.cluster (ordered)             P2 P1 + writer smem hammer       iterations 14771017 words 15125521408 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 6 same-SM clusters 0 launches 10
+      stale = 0: 95% upper bound 2.0e-10 per word
+arm 0 own data, rel.cta/acq.cta (the question)                     P3 P2 + reader hammers writer smem iterations 5758867 words 5897079808 | STALE words 166476 (iterations with any 5715) | ahead 0 other 0 | aborted CTAs 236 same-SM clusters 0 launches 5
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 64 3123 163289
+arm 2 own data, relaxed/relaxed (unordered control)                P3 P2 + reader hammers writer smem iterations 4753769 words 4867859456 | STALE words 134054 (iterations with any 4615) | ahead 0 other 0 | aborted CTAs 390 same-SM clusters 0 launches 5
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 13 57 64 67 2795 131058
+arm 0 own data, rel.cta/acq.cta (the question)           (repeat)  P3 P2 + reader hammers writer smem iterations 6365296 words 6518063104 | STALE words 182111 (iterations with any 6238) | ahead 0 other 0 | aborted CTAs 168 same-SM clusters 0 launches 5
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 32 32 32 32 56 3514 178413
+arm 1 own data, rel.cluster/acq.cluster (ordered)                  P3 P2 + reader hammers writer smem iterations 4430581 words 4536914944 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 326 same-SM clusters 0 launches 4
+      stale = 0: 95% upper bound 6.6e-10 per word
+arm 3 remote-stored data, rel.cta/acq.cta (T114b shape)            P3 P2 + reader hammers writer smem iterations 6051978 words 6197225472 | STALE words 81000603 (iterations with any 2059803) | ahead 0 other 0 | aborted CTAs 258 same-SM clusters 0 launches 5
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 92 366 6269 144929 2588365 19949570 58311012
+arm 4 remote-stored, rel.cluster/acq.cluster (ordered)             P3 P2 + reader hammers writer smem iterations 6385405 words 6538654720 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 192 same-SM clusters 0 launches 5
+      stale = 0: 95% upper bound 4.6e-10 per word
+
+== SUMMARY (one line per row) ==
+curve P0 contiguous                    midpoint arrive <=0, data <=0 cycles (data - arrive not computable)
+curve P1 conflicted burst              midpoint arrive 47, data 1536 cycles (data - arrive 1489 cycles = 732 ns)
+curve P2 P1 + writer smem hammer       midpoint arrive 4742, data 6144 cycles (data - arrive 1402 cycles = 690 ns)
+curve P3 P2 + reader hammers writer smem midpoint arrive 4922, data 3967 cycles (data - arrive -954 cycles = -470 ns)
+arm 0 own data, rel.cta/acq.cta (the question)                     P0 contiguous                    stale 0 of 64111693824 words
+arm 2 own data, relaxed/relaxed (unordered control)                P0 contiguous                    stale 0 of 65545988096 words
+arm 0 own data, rel.cta/acq.cta (the question)           (repeat)  P0 contiguous                    stale 0 of 72713075712 words
+arm 1 own data, rel.cluster/acq.cluster (ordered)                  P0 contiguous                    stale 0 of 62829810688 words
+arm 3 remote-stored data, rel.cta/acq.cta (T114b shape)            P0 contiguous                    stale 15975922095 of 52616481792 words
+arm 4 remote-stored, rel.cluster/acq.cluster (ordered)             P0 contiguous                    stale 0 of 66406979584 words
+arm 0 own data, rel.cta/acq.cta (the question)                     P1 conflicted burst              stale 15668488973 of 35814639616 words
+arm 2 own data, relaxed/relaxed (unordered control)                P1 conflicted burst              stale 15367101199 of 35125573632 words
+arm 0 own data, rel.cta/acq.cta (the question)           (repeat)  P1 conflicted burst              stale 17050488299 of 38972850176 words
+arm 1 own data, rel.cluster/acq.cluster (ordered)                  P1 conflicted burst              stale 0 of 28143886336 words
+arm 3 remote-stored data, rel.cta/acq.cta (T114b shape)            P1 conflicted burst              stale 11465666123 of 30873886720 words
+arm 4 remote-stored, rel.cluster/acq.cluster (ordered)             P1 conflicted burst              stale 0 of 28134740992 words
+arm 0 own data, rel.cta/acq.cta (the question)                     P2 P1 + writer smem hammer       stale 5043448496 of 18186240000 words
+arm 2 own data, relaxed/relaxed (unordered control)                P2 P1 + writer smem hammer       stale 4570701544 of 16499410944 words
+arm 0 own data, rel.cta/acq.cta (the question)           (repeat)  P2 P1 + writer smem hammer       stale 4560381781 of 16461633536 words
+arm 1 own data, rel.cluster/acq.cluster (ordered)                  P2 P1 + writer smem hammer       stale 0 of 13273641984 words
+arm 3 remote-stored data, rel.cta/acq.cta (T114b shape)            P2 P1 + writer smem hammer       stale 5922310426 of 19663009792 words
+arm 4 remote-stored, rel.cluster/acq.cluster (ordered)             P2 P1 + writer smem hammer       stale 0 of 15125521408 words
+arm 0 own data, rel.cta/acq.cta (the question)                     P3 P2 + reader hammers writer smem stale 166476 of 5897079808 words
+arm 2 own data, relaxed/relaxed (unordered control)                P3 P2 + reader hammers writer smem stale 134054 of 4867859456 words
+arm 0 own data, rel.cta/acq.cta (the question)           (repeat)  P3 P2 + reader hammers writer smem stale 182111 of 6518063104 words
+arm 1 own data, rel.cluster/acq.cluster (ordered)                  P3 P2 + reader hammers writer smem stale 0 of 4536914944 words
+arm 3 remote-stored data, rel.cta/acq.cta (T114b shape)            P3 P2 + reader hammers writer smem stale 81000603 of 6197225472 words
+arm 4 remote-stored, rel.cluster/acq.cluster (ordered)             P3 P2 + reader hammers writer smem stale 0 of 6538654720 words
+
+DONE
+rc=0
+SANITY OK
+Sun Dec  6 10:03:55 PM EST 2026
+6, 40744 MiB, 19 %

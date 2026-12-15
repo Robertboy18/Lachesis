@@ -1,0 +1,42 @@
+name Back-to-back acquiring parity and token test_wait queries of one barrier under a remote bulk copy's complete_tx never regressed
+records T748 (mode 3: parity / token, acquire.cta, README:18); hardware/index/mbarrier-query-pairs.md:10
+status HW0 cal. · B H (mode 3: 0 regressions of 131,072 pairs on B in every build 12.9-13.3 and on H; 175-204 forward windows per B build, 179 on H, T748 README:18)
+note T748 mode 3 (test.cu:31-33, 62-101), two-CTA cluster: rank 0 initializes count-1 bar, arms it with mbarrier.arrive.expect_tx.shared::cta.b64 saving token %rd0 for 16 bytes (test.cu:68, 73), runs fence.mbarrier_init.release.cluster (test.cu:75) and the cluster barrier (test.cu:77); rank 1 then completes phase 0 by a 16-byte cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes into rank 0's dst on rank 0's bar, both mapped by mapa (test.cu:79, 86-88), while rank 0 issues back-to-back mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 (parity 0) then mbarrier.test_wait.acquire.cta.shared::cta.b64 (%rd0) (test.cu:32-33), materializes both predicates afterwards (1 true, 2 false; test.cu:22), and drains with a relaxed try_wait loop (test.cu:99); both ranks end at the cluster barrier (test.cu:101). Outcome: parity query true (out0 = 1) and later token query false (out1 = 2), a regression (test.cu:96).
+note Simplifications: one barrier and one query pair (the record: 16 barriers per cluster, 64 pairs per barrier, 16 clusters, 8 launches, test.cu:9, 61, 93); rank 1's random delay before the copy (test.cu:80-82) is dropped; cg cluster.sync() (test.cu:77, 101) is the non-aligned barrier.cluster.arrive.release and barrier.cluster.wait.acquire run by the one role thread of each CTA, one thread standing for its CTA; the counters are two stores. src holds the record's memset byte 0x5a (test.cu:134).
+expect unseen
+grid 2
+cluster 2
+decl .global .align 16 .u32 src[4] = {1515870810, 1515870810, 1515870810, 1515870810};
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .align 128 .b8 dst[16];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.test_wait.acquire.cta.shared::cta.b64 %p2, [bar], %rd0;
+  selp.u32 %r1, 1, 2, %p1;
+  selp.u32 %r2, 1, 2, %p2;
+  st.global.u32 [out0], %r1;
+  st.global.u32 [out1], %r2;
+  LD:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p3, [bar], 0;
+  @!%p3 bra LD;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mov.u32 %r3, dst;
+  mapa.shared::cluster.u32 %r4, %r3, 0;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r4], [src], 16, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out0 = 1
+final out1 = 2

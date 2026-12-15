@@ -1,0 +1,20 @@
+name MP release/acquire .gpu flag across CTAs, the payload a u32 store to the upper half of a u64 read by one u64 load: stale
+records T1480; PTX S:7345-7354, S:7360-7365, S:7574-7577, S:6819-6827, S:7116-7128
+status HW0 cal. · B
+note T1480's global_xcta narrow_first release_acquire: 0 stale of 545,587,200 reads in each of ptxas 12.9, ptxas 13.3 and the driver JIT, while the relaxed twin (mp-narrow-store-wide-load-relaxed-gpu) was stale in 1,251,308,028 of 1,636,761,600 in the same runs.
+note Unseen, not forbidden: the flag puts the payload store before the load in base causality order (S:7277-7279), but Causality (S:7574-7577) asks causality order, which comes from proxy-preserved base causality (S:7360-7365), whose clauses ask two operations "performed to the same address" (S:7348, S:7350). An operation's address is where its location starts (S:6819-6827), and these differ (x and x+4). Read so, the two accesses are also a mixed-size race (S:7116-7119), where "The axioms in the memory consistency model do not apply" (S:7127-7128). D160 (Model/Model.lean, ProxyPreserved) reads the clauses per overlapping byte, which forbids the outcome. No `program` line for the same reason: the text decides neither clean nor bad.
+note Two CTAs on two SMs, payload and flag on their own 128-byte lines, the record's accesses and scopes. Left out: the reader's load of the old payload before the threads meet, which puts the old line in its L1, and the relaxed counter they meet on, which leaves that load racing with the store; the writer's random delay; the helper warps; the poll's bound of 65,536 reads.
+expect unseen
+grid 2
+decl .global .align 128 .u64 x;
+decl .global .align 128 .u32 flag;
+thread 0 0
+  st.global.u32 [x+4], 0x11223344;
+  st.release.gpu.global.u32 [flag], 1;
+thread 1 0
+  LP:
+  ld.acquire.gpu.global.u32 %r0, [flag];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u64 %rd0, [x];
+reads 1 1 0

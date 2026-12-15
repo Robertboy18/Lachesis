@@ -1,0 +1,1815 @@
+
+== tmem-inplace/bar_dealloc target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0940*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000100
+
+== tmem-inplace/bar_dealloc_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0950*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000000
+
+== tmem-inplace/bar_dealloc_split target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0970*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000010
+
+== tmem-inplace/bar_dealloc_loop target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0980*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000100
+
+== tmem-inplace/bar_dealloc_crossed target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0b20 witness=01b0F 0210F 0230T 04e0T 0750F 07e0T 0930F 0940F 0a50F 0aa0F fences=FENCE.VIEW.ASYNC.T:1
+    /*0ac0*/         VOTEU.ANY UR5, UPT, PT wb=- wait=000000
+
+== tmem-inplace/bar_dealloc_st target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0950*/         STTM tmem[UR4+0x20], R36 wb=- wait=000100
+
+== tmem-inplace/bar_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0950*/         STTM tmem[UR4+0x20], R36 wb=- wait=000100
+
+== tmem-inplace/cluster_dealloc target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0970*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0980*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_split target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0980*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_loop target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*09a0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_crossed target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=cluster cal=1 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0b20 witness=01b0F 0210F 0230T 04e0T 0750F 07e0T 0930F 0940F 0a50F 0aa0F fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0ac0*/         VOTEU.ANY UR5, UPT, PT wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_st target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:2,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0980*/         FENCE.VIEW.ASYNC.T  wb=4 wait=000000
+
+== tmem-inplace/cluster_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:2,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*09b0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0940*/ @P2     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000100
+
+== tmem-inplace/mbar_dealloc_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0960*/         SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc_split target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0950*/ @P3     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000010
+
+== tmem-inplace/mbar_dealloc_loop target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0970*/ @P2     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000100
+
+== tmem-inplace/mbar_dealloc_crossed target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=mbar cal=1 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0b20 witness=01b0F 0210F 0230T 04e0T 0750F 07e0T 0930F 0940F 0a50F 0aa0F fences=FENCE.VIEW.ASYNC.T:1
+    /*0ac0*/         VOTEU.ANY UR5, UPT, PT wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc_st target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0950*/         STTM tmem[UR4+0x20], R36 wb=- wait=000100
+
+== tmem-inplace/mbar_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0950*/         STTM tmem[UR4+0x20], R36 wb=- wait=000100
+
+== tmem-inplace/bar_alloc target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_split target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_loop target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_crossed target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=alloc barrier=bar cal=1 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=yes ldtm_wait=before crossing=0290,0320 witness=01c0F 0220F 0240F fences=FENCE.VIEW.ASYNC.T:1
+    /*0190*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0 wb=- wait=000100
+
+== tmem-inplace/bar_alloc_ld target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_ld_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_st target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_st_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0730*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*06d0*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_split target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*07a0*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_loop target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0790*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_crossed target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=relinquish barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=yes ldtm_wait=before crossing=07b0 witness=0760F fences=FENCE.VIEW.ASYNC.T:1
+    /*06f0*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_ld target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*06d0*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_ld_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*06d0*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_st target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0730*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_st_fenced target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0730*/         ELECT P0, URZ, PT wb=- wait=000000
+bar_dealloc_fenced: 14 opcode lines differ from bar_dealloc
+bar_dealloc_st_fenced: 4 opcode lines differ from bar_dealloc_st
+cluster_dealloc_fenced: 18 opcode lines differ from cluster_dealloc
+cluster_dealloc_st_fenced: 4 opcode lines differ from cluster_dealloc_st
+mbar_dealloc_fenced: 28 opcode lines differ from mbar_dealloc
+mbar_dealloc_st_fenced: 28 opcode lines differ from mbar_dealloc_st
+bar_alloc_fenced: 14 opcode lines differ from bar_alloc
+bar_alloc_ld_fenced: 188 opcode lines differ from bar_alloc_ld
+bar_alloc_st_fenced: 22 opcode lines differ from bar_alloc_st
+bar_relinquish_fenced: 6 opcode lines differ from bar_relinquish
+bar_relinquish_ld_fenced: 178 opcode lines differ from bar_relinquish_ld
+bar_relinquish_st_fenced: 12 opcode lines differ from bar_relinquish_st
+
+== tmem-inplace/bar_dealloc target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08a0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000100
+
+== tmem-inplace/bar_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08b0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000000
+
+== tmem-inplace/bar_dealloc_split target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08d0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000010
+
+== tmem-inplace/bar_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08e0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000100
+
+== tmem-inplace/bar_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0a60 witness=01b0F 0210F 0230T 0440T 06b0F 0740T 0890F 08d0F 0980F 09c0F fences=FENCE.VIEW.ASYNC.T:1
+OP  /*0a60*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/bar_dealloc_st target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08c0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000100
+
+== tmem-inplace/bar_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08c0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000100
+
+== tmem-inplace/cluster_dealloc target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08d0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08e0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_split target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08e0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0900*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=cluster cal=1 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0a60 witness=01b0F 0210F 0230T 0440T 06b0F 0740T 0890F 08d0F 0980F 09c0F fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+OP  /*0a60*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_st target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:2,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08e0*/         FENCE.VIEW.ASYNC.T  wb=4 wait=000000
+
+== tmem-inplace/cluster_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:2,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0910*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08b0*/ @P2     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000100
+
+== tmem-inplace/mbar_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08d0*/         SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc_split target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08b0*/ @P3     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000010
+
+== tmem-inplace/mbar_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08d0*/ @P2     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000100
+
+== tmem-inplace/mbar_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=mbar cal=1 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0a60 witness=01b0F 0210F 0230T 0440T 06b0F 0740T 0890F 08d0F 0980F 09c0F fences=FENCE.VIEW.ASYNC.T:1
+OP  /*0a60*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc_st target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08c0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000100
+
+== tmem-inplace/mbar_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08c0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000100
+
+== tmem-inplace/bar_alloc target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_split target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_loop target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_crossed target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=alloc barrier=bar cal=1 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=yes ldtm_wait=before crossing=0290,02f0 witness=01c0F 0220F 0240F fences=FENCE.VIEW.ASYNC.T:1
+    /*0190*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0 wb=- wait=000010
+
+== tmem-inplace/bar_alloc_ld target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_ld_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_st target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0690*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0630*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_split target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0700*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_loop target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*06f0*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_crossed target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=relinquish barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=yes ldtm_wait=before crossing=0710 witness=06c0F fences=FENCE.VIEW.ASYNC.T:1
+    /*0650*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_ld target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0630*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_ld_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0630*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_st target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0690*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_st_fenced target=sm_103a backend=/usr/local/cuda-13.0/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Wed_Aug_20_01:55:12_PM_PDT_2025
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0690*/         ELECT P0, URZ, PT wb=- wait=000000
+bar_dealloc_fenced: 76 opcode lines differ from bar_dealloc
+bar_dealloc_st_fenced: 12 opcode lines differ from bar_dealloc_st
+cluster_dealloc_fenced: 72 opcode lines differ from cluster_dealloc
+cluster_dealloc_st_fenced: 16 opcode lines differ from cluster_dealloc_st
+mbar_dealloc_fenced: 70 opcode lines differ from mbar_dealloc
+mbar_dealloc_st_fenced: 68 opcode lines differ from mbar_dealloc_st
+bar_alloc_fenced: 18 opcode lines differ from bar_alloc
+bar_alloc_ld_fenced: 210 opcode lines differ from bar_alloc_ld
+bar_alloc_st_fenced: 72 opcode lines differ from bar_alloc_st
+bar_relinquish_fenced: 6 opcode lines differ from bar_relinquish
+bar_relinquish_ld_fenced: 186 opcode lines differ from bar_relinquish_ld
+bar_relinquish_st_fenced: 12 opcode lines differ from bar_relinquish_st
+
+== tmem-inplace/bar_dealloc target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08a0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08b0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000000
+
+== tmem-inplace/bar_dealloc_split target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08d0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08e0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0a60 witness=01b0F 0210F 0230T 0440T 06b0F 0740T 0890F 08d0F 0980F 09c0F fences=FENCE.VIEW.ASYNC.T:1
+OP  /*0a60*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/bar_dealloc_st target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08c0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08c0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/cluster_dealloc target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08d0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08e0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_split target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08e0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0900*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=cluster cal=1 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0a60 witness=01b0F 0210F 0230T 0440T 06b0F 0740T 0890F 08d0F 0980F 09c0F fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+OP  /*0a60*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_st target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:2,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08e0*/         FENCE.VIEW.ASYNC.T  wb=3 wait=000000
+
+== tmem-inplace/cluster_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:2,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0910*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08b0*/ @P2     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08d0*/         SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc_split target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08b0*/ @P3     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08d0*/ @P2     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=mbar cal=1 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0a60 witness=01b0F 0210F 0230T 0440T 06b0F 0740T 0890F 08d0F 0980F 09c0F fences=FENCE.VIEW.ASYNC.T:1
+OP  /*0a60*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc_st target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08c0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08c0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/bar_alloc target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_split target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_loop target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_crossed target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=alloc barrier=bar cal=1 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=yes ldtm_wait=before crossing=0290,02f0 witness=01c0F 0220F 0240F fences=FENCE.VIEW.ASYNC.T:1
+    /*0190*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0 wb=- wait=000010
+
+== tmem-inplace/bar_alloc_ld target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_ld_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_st target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0230*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0690*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0630*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_split target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0700*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_loop target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*06f0*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_crossed target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=relinquish barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=yes ldtm_wait=before crossing=0710 witness=06c0F fences=FENCE.VIEW.ASYNC.T:1
+    /*0650*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_ld target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0630*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_ld_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0630*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_st target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0690*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_st_fenced target=sm_103a backend=/usr/local/cuda-13.1/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_Dec_16_07:22:11_PM_PST_2025
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0690*/         ELECT P0, URZ, PT wb=- wait=000000
+bar_dealloc_fenced: 76 opcode lines differ from bar_dealloc
+bar_dealloc_st_fenced: 12 opcode lines differ from bar_dealloc_st
+cluster_dealloc_fenced: 72 opcode lines differ from cluster_dealloc
+cluster_dealloc_st_fenced: 16 opcode lines differ from cluster_dealloc_st
+mbar_dealloc_fenced: 70 opcode lines differ from mbar_dealloc
+mbar_dealloc_st_fenced: 68 opcode lines differ from mbar_dealloc_st
+bar_alloc_fenced: 18 opcode lines differ from bar_alloc
+bar_alloc_ld_fenced: 210 opcode lines differ from bar_alloc_ld
+bar_alloc_st_fenced: 72 opcode lines differ from bar_alloc_st
+bar_relinquish_fenced: 6 opcode lines differ from bar_relinquish
+bar_relinquish_ld_fenced: 186 opcode lines differ from bar_relinquish_ld
+bar_relinquish_st_fenced: 12 opcode lines differ from bar_relinquish_st
+
+== tmem-inplace/bar_dealloc target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0890*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08a0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000000
+
+== tmem-inplace/bar_dealloc_split target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08c0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08d0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0a50 witness=01a0F 0200F 0220T 0430T 06a0F 0730T 0880F 0890F 0970F 09b0F fences=FENCE.VIEW.ASYNC.T:1
+OP  /*0a50*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/bar_dealloc_st target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08a0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08a0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/cluster_dealloc target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08c0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08d0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_split target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08d0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08f0*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=cluster cal=1 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0a50 witness=01a0F 0200F 0220T 0430T 06a0F 0730T 0880F 0890F 0970F 09b0F fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+OP  /*0a50*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_st target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:2,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*08d0*/         FENCE.VIEW.ASYNC.T  wb=3 wait=000000
+
+== tmem-inplace/cluster_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:2,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0900*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0890*/ @P2     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08b0*/         SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc_split target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08a0*/ @P3     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*08c0*/ @P2     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=mbar cal=1 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=0a50 witness=01a0F 0200F 0220T 0430T 06a0F 0730T 0880F 0890F 0970F 09b0F fences=FENCE.VIEW.ASYNC.T:1
+OP  /*0a50*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc_st target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08a0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*08a0*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/bar_alloc target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0210*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0210*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_split target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_loop target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0210*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_crossed target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=alloc barrier=bar cal=1 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=yes ldtm_wait=before crossing=0280,02e0 witness=01b0F 0210F 0230F fences=FENCE.VIEW.ASYNC.T:1
+    /*0180*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0 wb=- wait=000010
+
+== tmem-inplace/bar_alloc_ld target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_ld_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_st target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_alloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0220*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0680*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0620*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_split target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*06f0*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_loop target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*06e0*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_crossed target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=relinquish barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=yes ldtm_wait=before crossing=0700 witness=06b0F fences=FENCE.VIEW.ASYNC.T:1
+    /*0640*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_ld target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0620*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_ld_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0620*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_st target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0680*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_st_fenced target=sm_103a backend=/usr/local/cuda-13.2/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Mar_19_11:12:51_PM_PDT_2026
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0680*/         ELECT P0, URZ, PT wb=- wait=000000
+bar_dealloc_fenced: 16 opcode lines differ from bar_dealloc
+bar_dealloc_st_fenced: 6 opcode lines differ from bar_dealloc_st
+cluster_dealloc_fenced: 16 opcode lines differ from cluster_dealloc
+cluster_dealloc_st_fenced: 10 opcode lines differ from cluster_dealloc_st
+mbar_dealloc_fenced: 76 opcode lines differ from mbar_dealloc
+mbar_dealloc_st_fenced: 78 opcode lines differ from mbar_dealloc_st
+bar_alloc_fenced: 14 opcode lines differ from bar_alloc
+bar_alloc_ld_fenced: 210 opcode lines differ from bar_alloc_ld
+bar_alloc_st_fenced: 72 opcode lines differ from bar_alloc_st
+bar_relinquish_fenced: 6 opcode lines differ from bar_relinquish
+bar_relinquish_ld_fenced: 186 opcode lines differ from bar_relinquish_ld
+bar_relinquish_st_fenced: 12 opcode lines differ from bar_relinquish_st
+
+== tmem-inplace/bar_dealloc target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0800*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0850*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000000
+
+== tmem-inplace/bar_dealloc_split target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0830*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0840*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=09b0 witness=01a0F 01d0T 03b0T 0620F 06a0T 07f0F 0800F 08d0F 0910F fences=FENCE.VIEW.ASYNC.T:1
+OP  /*09b0*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/bar_dealloc_st target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0810*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/bar_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0810*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/cluster_dealloc target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0830*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0840*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_split target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0840*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0860*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=cluster cal=1 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=09b0 witness=01a0F 01d0T 03b0T 0620F 06a0T 07f0F 0800F 08d0F 0910F fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:1,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+OP  /*09b0*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/cluster_dealloc_st target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:2,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0840*/         FENCE.VIEW.ASYNC.T  wb=3 wait=000000
+
+== tmem-inplace/cluster_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=cluster cal=0 ops=1 UCGABAR:arrives=1,waits=1 BAR.SYNC0:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=CGAERRBAR:1,ERRBAR:1,FENCE.VIEW.ASYNC.T:2,MEMBAR.ALL.CTA:1,MEMBAR.ALL.GPU:1
+    /*0870*/         MEMBAR.ALL.CTA  wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0800*/ @P2     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0820*/         SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc_split target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0810*/ @P3     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_loop target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0830*/ @P2     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_crossed target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=mbar cal=1 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=09b0 witness=01a0F 01d0T 03b0T 0620F 06a0T 07f0F 0800F 08d0F 0910F fences=FENCE.VIEW.ASYNC.T:1
+OP  /*09b0*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+
+== tmem-inplace/mbar_dealloc_st target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0810*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/mbar_dealloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0810*/         STTM tmem[UR4+0x20], R36 wb=- wait=000001
+
+== tmem-inplace/bar_alloc target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         DEPBAR.LE SB0, 0x36 wb=- wait=000000
+
+== tmem-inplace/bar_alloc_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         DEPBAR.LE SB1, 0x36 wb=- wait=000000
+
+== tmem-inplace/bar_alloc_split target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0240*/         DEPBAR.LE SB0, 0x36 wb=- wait=000000
+
+== tmem-inplace/bar_alloc_loop target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0230*/         DEPBAR.LE SB0, 0x36 wb=- wait=000000
+
+== tmem-inplace/bar_alloc_crossed target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=alloc barrier=bar cal=1 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=yes ldtm_wait=before crossing=0250,02b0 witness=01b0F 01e0F fences=FENCE.VIEW.ASYNC.T:1
+    /*0180*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0 wb=- wait=000010
+
+== tmem-inplace/bar_alloc_ld target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0240*/         DEPBAR.LE SB0, 0x36 wb=- wait=000000
+
+== tmem-inplace/bar_alloc_ld_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0240*/         DEPBAR.LE SB0, 0x36 wb=- wait=000000
+
+== tmem-inplace/bar_alloc_st target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0240*/         DEPBAR.LE SB1, 0x36 wb=- wait=000000
+
+== tmem-inplace/bar_alloc_st_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0240*/         DEPBAR.LE SB1, 0x36 wb=- wait=000000
+
+== tmem-inplace/bar_relinquish target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*05c0*/         BAR.SYNC.DEFER_BLOCKING 0x1, 0xa0 wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0590*/         STTM. x32 tmem[UR4], R36 wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_split target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0660*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_loop target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0650*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_crossed target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=relinquish barrier=bar cal=1 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=crossed reconverge=yes ldtm_wait=before crossing=0670 witness=0630F fences=FENCE.VIEW.ASYNC.T:1
+    /*05c0*/         FENCE.VIEW.ASYNC.T  wb=2 wait=000000
+
+== tmem-inplace/bar_relinquish_ld target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0590*/         STTM. x32 tmem[UR4], R36 wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_ld_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0590*/         STTM. x32 tmem[UR4], R36 wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_st target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0660*/         ELECT P0, URZ, PT wb=- wait=000000
+
+== tmem-inplace/bar_relinquish_st_fenced target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass op=relinquish barrier=bar cal=0 ops=1 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:2
+    /*0660*/         ELECT P0, URZ, PT wb=- wait=000000
+bar_dealloc_fenced: 74 opcode lines differ from bar_dealloc
+bar_dealloc_st_fenced: 10 opcode lines differ from bar_dealloc_st
+cluster_dealloc_fenced: 20 opcode lines differ from cluster_dealloc
+cluster_dealloc_st_fenced: 10 opcode lines differ from cluster_dealloc_st
+mbar_dealloc_fenced: 64 opcode lines differ from mbar_dealloc
+mbar_dealloc_st_fenced: 64 opcode lines differ from mbar_dealloc_st
+bar_alloc_fenced: 70 opcode lines differ from bar_alloc
+bar_alloc_ld_fenced: 212 opcode lines differ from bar_alloc_ld
+bar_alloc_st_fenced: 76 opcode lines differ from bar_alloc_st
+bar_relinquish_fenced: 6 opcode lines differ from bar_relinquish
+bar_relinquish_ld_fenced: 190 opcode lines differ from bar_relinquish_ld
+bar_relinquish_st_fenced: 62 opcode lines differ from bar_relinquish_st

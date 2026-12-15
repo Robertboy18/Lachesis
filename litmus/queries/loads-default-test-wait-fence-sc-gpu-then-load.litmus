@@ -1,0 +1,27 @@
+name A one-shot default (.acquire.cta) test_wait, then fence.sc.gpu, then a weak ld.shared of the word another warp stored before the default (.release.cta) arrive that completes the phase: the query true and the load old (T733 arm 3)
+records T733 arm 3, shared space (<hw-outputs>/b4/T733/test.cu, T443b's test-b.cu harness; out-test.txt, out-test-129.txt to -132.txt); hardware/index/query-loads.md:7; ledger orders.md:66 (ra5)
+status HW0 cal., delay? · B H (T733 arm 3 under ptxas 13.3, lever 1: 0 stale of 32,120 true answers, the unfenced calibration stale 86,594 of 832,931 true answers in the same run; query-loads.md:7: 0 behind fence.sc at every scope under ptxas 12.9 and 13.0-13.3, 22,934-1,671,784 true answers per arm and build, the H200 514,655-627,676, R99, against 8.1-52.3% unfenced; but a 4,096-cycle spin, about the wider fences' cost, was 0 too, so the wider scopes are not separated from delay)
+note PTX forbids val = 0 with out = 1: a true default (.acquire.cta) test_wait forms an acquire pattern synchronizing with the completed phase's default (.release.cta) arrive, performing x = 1 before ld.shared (S:29940-29961, S:7278-7280; ra5, ledger orders.md:66). Under D-Q1 (December 7 rule; SURFACE.md), a single query outside a retry loop orders nothing (expect unseen: order not granted). Twin at .cta: queries/loads-acquire-test-wait-fence-sc-cta-then-load.
+note Simplifications of T733 (test.cu, SPACE 1): one trial (parity 0), x's old value 0 and new 1; warps 2-7's flood of private arrives and queries and the trial loop are dropped; the barrier is initialized before a barrier.sync both threads join. The record's spellings are kept: mbarrier.arrive.shared.b64 with a token, mbarrier.test_wait.parity.shared.b64 (both default semantics).
+expect unseen
+block 64
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [x], 0;
+  barrier.sync 1, 64;
+  st.shared.u32 [x], 1;
+  mbarrier.arrive.shared.b64 %rd1, [bar];
+thread 0 32
+  barrier.sync 1, 64;
+  mbarrier.test_wait.parity.shared.b64 %p1, [bar], 0;
+  fence.sc.gpu;
+  ld.shared.u32 %r1, [x];
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+final out = 1
+final val = 0

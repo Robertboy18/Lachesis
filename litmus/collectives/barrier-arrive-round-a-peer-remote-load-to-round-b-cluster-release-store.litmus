@@ -1,0 +1,66 @@
+name A cluster peer's remote load from a CTA's shared memory, made before barrier.arrive 1, 64 in round A, never returned the CTA's own store made after a cluster-scope acquire of a release that warp 2 made after round B, the rounds relayed by warp 1's relaxed flag (weakly calibrated)
+records T1486 (row sq_ld_q64_f2s, run 2; calibrations scal_pre_ld_q64_f2s, scal_spin_ld_q64_f2s); hardware/index/admission-exit.md and collectives.md (T1486)
+status HW0 cal., weak · B300 only (sm_103a): 0 overtaken of 19,398,656 trials under each of ptxas 13.3, 12.9, 13.0, 13.1, 13.2 and the driver JIT, in each of two runs; in run 2, with the load queued behind its flood, the calibration with rank 1's arrive moved before its flood and load (scal_pre_ld_q64_f2s) never fired, and only the same with a 2,000-cycle spin after the arrive (scal_spin_ld_q64_f2s) did, in 3,048-6,053 of 19,398,656 (FLAG2 global, scal_spin_ld_q64_f2g: 13,275-25,683); run 1's 12-30%, with the flood drained before the load, were not of the question's shape; the machine decides it (SASS of every build: flood, LD.E through the cluster window, BAR.ARV 0x1, 0x40 in written order, no fence or wait between)
+note Placement kept: two-CTA clusters, block 192; rank 1's threads 0, 32, 64 and 96 are lane 0 of the record's A (warp 0), warp 1, warp 2 and warp 3 in its separated shape (ksep) (in the record every lane runs the barrier operations and flag polls, A's lanes the flood, and warps 4-5 a helper flood); rank 0's lane 0 is R, FLAG2 its own shared word written over DSMEM. Omitted: A's 64 remote ld.shared::cluster per lane and the helpers' floods, and the bit 63 of a %clock64 read added to S's address (always 0); the per-trial values, cut to one; the record's trial-ending cluster barrier is the closing one here. Outcome: A's remote load of S returns R's 1.
+note PTX: as the store direction (barrier-arrive-round-a-peer-remote-store-to-round-b-cluster-release-load.litmus): read per round nothing orders A's load before warp 2's release; D-BAR does. The outcome is left unseen; the record's window for loads opened in about one trial in a thousand, so this zero is weak evidence.
+expect unseen
+grid 2
+cluster 2
+block 192
+local .shared .u32 s;
+local .shared .u32 flag;
+local .shared .u32 flag2;
+thread 0 0
+  st.shared.u32 [s], 0;
+  st.shared.u32 [flag2], 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  W2:
+  ld.acquire.cluster.shared.u32 %r0, [flag2];
+  setp.ne.u32 %p0, %r0, 0;
+  @!%p0 bra W2;
+  st.shared.u32 [s], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  st.shared.u32 [flag], 0;
+  mov.u32 %r4, s;
+  mapa.shared::cluster.u32 %r5, %r4, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.shared::cluster.u32 %r1, [%r5];
+  barrier.arrive 1, 64;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.sync 1, 64;
+  st.relaxed.cta.shared.u32 [flag], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 64
+  mov.u32 %r4, flag2;
+  mapa.shared::cluster.u32 %r5, %r4, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  W1:
+  ld.relaxed.cta.shared.u32 %r0, [flag];
+  setp.ne.u32 %p0, %r0, 0;
+  @!%p0 bra W1;
+  barrier.sync 1, 64;
+  st.release.cluster.shared::cluster.u32 [%r5], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 96
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  W3:
+  ld.relaxed.cta.shared.u32 %r0, [flag];
+  setp.ne.u32 %p0, %r0, 0;
+  @!%p0 bra W3;
+  barrier.arrive 1, 64;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 1
+values 0 1

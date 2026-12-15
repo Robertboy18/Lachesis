@@ -1,0 +1,39 @@
+name Acquire observes a local participant's tracked cp.async when a remote relaxed arrival completes the phase
+records PTX S:28989-28994, S:29956-29965, S:29751-29769
+status PTX
+note Phase 0 needs the local cp.async arrive-on and a remote relaxed .cta arrival. The CTA 0 waiter must see the copy made before the local cp.async.mbarrier.arrive, regardless of which contribution completes the phase. Cluster barriers bracket the lifetime of the shared word and tile.
+note Kept from probe The model at merged head: MISS: bad [race], outcome admitted. Open corner (SURFACE.md, S:29963-29965): observation order needs moral strength at each hop (Hop), so the remote .cta arrival that completes the phase hides the local cp.async.mbarrier.arrive's copy from the waiter.
+expect forbidden
+grid 2
+cluster 2
+block 2
+decl .global .u32 src = 1;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 tile;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  st.shared.u32 [tile], 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.ca.shared.global [tile], [src], 4;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 1
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r2, bar;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r3];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

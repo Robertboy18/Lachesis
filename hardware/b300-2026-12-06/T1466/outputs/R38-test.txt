@@ -1,0 +1,17 @@
+Sun Dec  6 10:28:15 PM EST 2026
+TRIEDIT1 edited harness R38/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=5, ptxas 13.3 sm_103a
+5, 2 MiB, 0 %, 615.71.10
+== R38/test
+SANITY OK
+flood 1 arm 0 st; arrive.release.cta (calibration)         stale 1479926 of 1480000 copies, mean trial 630.8 cycles, pairs on one SM 0, no error
+flood 1 arm 1 st; proxy; arrive.release.cta (T495)         stale 343823 of 1480000 copies, mean trial 1038.5 cycles, pairs on one SM 0, no error
+flood 1 arm 10 st; arrive.release.cta / reader proxy fence  stale 1479926 of 1480000 copies, mean trial 653.0 cycles, pairs on one SM 0, no error
+flood 1 arm 11 st; proxy; arrive.release.cta / reader proxy fence stale 224954 of 1480000 copies, mean trial 1071.1 cycles, pairs on one SM 0, no error
+flood 1 arm 12 st; arrive.cta / reader acq_rel.cluster; proxy stale 284782 of 1480000 copies, mean trial 1254.6 cycles, pairs on one SM 0, no error
+flood 1 arm 5 st; arrive.release.cluster (compiled reference) stale 0 of 1480000 copies, mean trial 2303.5 cycles, pairs on one SM 0, no error
+flood 1 arm 10 reader proxy fence (repeat)                  stale 1479926 of 1480000 copies, mean trial 653.0 cycles, pairs on one SM 0, no error
+flood 1 arm 11 both proxy fences (repeat)                   stale 219536 of 1480000 copies, mean trial 1071.5 cycles, pairs on one SM 0, no error
+rc=0
+SANITY OK
+Sun Dec  6 10:28:24 PM EST 2026
+5, 2 MiB, 0 %

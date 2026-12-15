@@ -1,0 +1,31 @@
+Sun Dec  6 10:14:30 PM EST 2026
+TRIEDIT1 edited harness T602/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T602/test
+SANITY OK
+variant name launch stale_words words_checked mean_writer_interval_cycles
+0 "wait_group 0" 0 0 202752000 197
+1 "wait_group.read 0" 0 0 202752000 186
+2 "no wait (calibration)" 0 0 202752000 80
+3 "spin 1x mean" 0 0 202752000 232
+4 "spin 2x mean" 0 0 202752000 466
+0 "wait_group 0" 1 0 202752000 197
+1 "wait_group.read 0" 1 0 202752000 186
+2 "no wait (calibration)" 1 0 202752000 80
+3 "spin 1x mean" 1 0 202752000 232
+4 "spin 2x mean" 1 0 202752000 466
+0 "wait_group 0" 2 0 202752000 197
+1 "wait_group.read 0" 2 0 202752000 186
+2 "no wait (calibration)" 2 0 202752000 80
+3 "spin 1x mean" 2 0 202752000 232
+4 "spin 2x mean" 2 0 202752000 466
+0 "wait_group 0" 3 0 202752000 197
+1 "wait_group.read 0" 3 0 202752000 186
+2 "no wait (calibration)" 3 0 202752000 80
+3 "spin 1x mean" 3 0 202752000 232
+4 "spin 2x mean" 3 0 202752000 466
+SUMMARY: Gate predicts 0 stale for variant 0; variant 2 calibrates (stale > 0 expected); variants 3-4 separate delay.
+rc=0
+SANITY OK
+Sun Dec  6 10:14:36 PM EST 2026
+3, 2 MiB, 0 %

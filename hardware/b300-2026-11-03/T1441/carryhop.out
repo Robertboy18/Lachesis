@@ -1,0 +1,111 @@
+
+== carry-hop/cal_mma target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=5465267736 other=0 checked=9932111872 trials=1212416 hop_mean=240 hop_max=428
+row_exit=0
+
+== carry-hop/observed target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=0 other=0 checked=9932111872 trials=1212416 hop_mean=2053 hop_max=8323
+row_exit=0
+
+== carry-hop/q_mma target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=0 other=0 checked=9932111872 trials=1212416 hop_mean=2658 hop_max=8794
+row_exit=0
+
+== carry-hop/q_empty target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=0 other=0 checked=9932111872 trials=1212416 hop_mean=2094 hop_max=8326
+row_exit=0
+
+== carry-hop/q_bulk target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=0 other=0 checked=9932111872 trials=1212416 hop_mean=2461 hop_max=8346
+row_exit=0
+
+== carry-hop/cal_xcta target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=24208544 other=0 checked=4966055936 trials=606208 hop_mean=0 hop_max=0
+row_exit=0
+
+== carry-hop/q_xcta target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=0 other=0 checked=4966055936 trials=606208 hop_mean=0 hop_max=0
+row_exit=0
+
+== carry-hop/delay2000 target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=124762896 other=0 checked=9932111872 trials=1212416 hop_mean=2045 hop_max=2046
+row_exit=0
+
+== carry-hop/delay4000 target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=7156600 other=0 checked=9932111872 trials=1212416 hop_mean=4034 hop_max=4035
+row_exit=0
+
+== carry-hop/delay8000 target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=0 other=0 checked=9932111872 trials=1212416 hop_mean=8051 hop_max=8052
+row_exit=0
+
+== carry-hop/delay16000 target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=0 other=0 checked=9932111872 trials=1212416 hop_mean=16046 hop_max=16047
+row_exit=0
+DONE rc=0

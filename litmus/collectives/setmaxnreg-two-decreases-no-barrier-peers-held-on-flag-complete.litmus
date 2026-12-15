@@ -1,0 +1,299 @@
+name One warpgroup CTA makes two successive setmaxnreg decreases (64, then 32) at common sites with no barrier between: warp 0 finishes both and then sets a shared flag that warps 1-3 wait for before their first, and every warp completes
+records T532 (<hw-outputs>/b4/T532/test.cu:11-24, V2; out-test.txt, out-test-129.txt); hardware/index/registers.md:11; hardware/ledger/decided.md:10 (successive decreases need no barrier between them, PTX asks for one)
+status HW+ · B H: V2 completed 4,736 of 4,736 CTAs, peers saw the flag 14,208, missed 0 (ptxas 13.3 and 12.9 read here; the index: every build, the H200 likewise, R44); SASS keeps exactly two USETMAXREG.DEALLOC (0x40, 0x20)
+note One CTA of 128 threads (one warpgroup) under .maxnreg 128 (the record's __maxnreg__(128)). tid 0 zeroes the flag, then the CTA barrier (__syncthreads). Warps 1-3 wait for warp 0's st.relaxed.cta.shared flag (written after warp 0's second setmaxnreg) with ld.relaxed.cta.shared polls, then __syncwarp (bar.warp.sync); every warp then runs setmaxnreg.dec.sync.aligned.u32 64 and setmaxnreg.dec.sync.aligned.u32 32 with nothing between; lane 0 of each warp stores 1 to done[warp].
+note Outcome: done[0..3] = 1, a finished run, which needs warp 0 through both decreases before its peers make any. PTX: after a setmaxnreg all warps of the warpgroup must synchronize explicitly before executing subsequent setmaxnreg instructions (S:46453-46457), which this program does not do; the record shows no fault or hold. Whether PTX makes the program undefined is left to the reader of S:46453-46457 (its undefined clause names only a setmaxnreg not executed by all warps), so no program line is written. The model reads the "must" as its twin collectives/setmaxnreg-consecutive-without-warpgroup-barrier-undefined does (a program PTX clearly calls undefined is bad, harm shown or not (approved)): warp 0's second setmaxnreg joins the warpgroup's round still open at the first line, undefined (bad [invalid, leak]), and the outcome stays admitted, a faulting realization.
+note Simplifications: only lane 0 of warps 1-3 polls (the record: every lane polls until the flag or a 2,000,000-cycle timeout) and the warp's other lanes wait at bar.warp.sync; the record's vote and counters dropped; 16 launches of 296 CTAs become one CTA.
+note Warp-wide .sync.aligned setmaxnreg uses one shared site per instruction reached by all 128 lanes.
+expect allowed
+block 128
+directive .maxnreg 128
+directive .reqntid 128, 1, 1
+decl .global .u32 done[4];
+local .shared .align 4 .u32 flag;
+thread 0 0
+  WG:
+  mov.u32 %r31, %tid.x;
+  shr.u32 %r30, %r31, 5;
+  and.b32 %r29, %r31, 31;
+  setp.eq.u32 %p15, %r31, 0;
+  mov.u32 %r0, 0;
+  @%p15 st.shared.u32 [flag], %r0;
+  barrier.sync 0;
+  setp.ne.u32 %p14, %r30, 0;
+  setp.eq.u32 %p13, %r29, 0;
+  and.pred %p12, %p14, %p13;
+  @!%p12 bra SITE;
+  POLL:
+  ld.relaxed.cta.shared.u32 %r1, [flag];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra POLL;
+  SITE:
+  bar.warp.sync 0xffffffff;
+  setmaxnreg.dec.sync.aligned.u32 64;
+  setmaxnreg.dec.sync.aligned.u32 32;
+  mov.u32 %r2, 1;
+  @%p15 st.relaxed.cta.shared.u32 [flag], %r2;
+  mov.u64 %rd1, done;
+  mul.wide.u32 %rd2, %r30, 4;
+  add.u64 %rd1, %rd1, %rd2;
+  @%p13 st.global.u32 [%rd1], %r2;
+thread 0 1
+  bra WG;
+thread 0 2
+  bra WG;
+thread 0 3
+  bra WG;
+thread 0 4
+  bra WG;
+thread 0 5
+  bra WG;
+thread 0 6
+  bra WG;
+thread 0 7
+  bra WG;
+thread 0 8
+  bra WG;
+thread 0 9
+  bra WG;
+thread 0 10
+  bra WG;
+thread 0 11
+  bra WG;
+thread 0 12
+  bra WG;
+thread 0 13
+  bra WG;
+thread 0 14
+  bra WG;
+thread 0 15
+  bra WG;
+thread 0 16
+  bra WG;
+thread 0 17
+  bra WG;
+thread 0 18
+  bra WG;
+thread 0 19
+  bra WG;
+thread 0 20
+  bra WG;
+thread 0 21
+  bra WG;
+thread 0 22
+  bra WG;
+thread 0 23
+  bra WG;
+thread 0 24
+  bra WG;
+thread 0 25
+  bra WG;
+thread 0 26
+  bra WG;
+thread 0 27
+  bra WG;
+thread 0 28
+  bra WG;
+thread 0 29
+  bra WG;
+thread 0 30
+  bra WG;
+thread 0 31
+  bra WG;
+thread 0 32
+  bra WG;
+thread 0 33
+  bra WG;
+thread 0 34
+  bra WG;
+thread 0 35
+  bra WG;
+thread 0 36
+  bra WG;
+thread 0 37
+  bra WG;
+thread 0 38
+  bra WG;
+thread 0 39
+  bra WG;
+thread 0 40
+  bra WG;
+thread 0 41
+  bra WG;
+thread 0 42
+  bra WG;
+thread 0 43
+  bra WG;
+thread 0 44
+  bra WG;
+thread 0 45
+  bra WG;
+thread 0 46
+  bra WG;
+thread 0 47
+  bra WG;
+thread 0 48
+  bra WG;
+thread 0 49
+  bra WG;
+thread 0 50
+  bra WG;
+thread 0 51
+  bra WG;
+thread 0 52
+  bra WG;
+thread 0 53
+  bra WG;
+thread 0 54
+  bra WG;
+thread 0 55
+  bra WG;
+thread 0 56
+  bra WG;
+thread 0 57
+  bra WG;
+thread 0 58
+  bra WG;
+thread 0 59
+  bra WG;
+thread 0 60
+  bra WG;
+thread 0 61
+  bra WG;
+thread 0 62
+  bra WG;
+thread 0 63
+  bra WG;
+thread 0 64
+  bra WG;
+thread 0 65
+  bra WG;
+thread 0 66
+  bra WG;
+thread 0 67
+  bra WG;
+thread 0 68
+  bra WG;
+thread 0 69
+  bra WG;
+thread 0 70
+  bra WG;
+thread 0 71
+  bra WG;
+thread 0 72
+  bra WG;
+thread 0 73
+  bra WG;
+thread 0 74
+  bra WG;
+thread 0 75
+  bra WG;
+thread 0 76
+  bra WG;
+thread 0 77
+  bra WG;
+thread 0 78
+  bra WG;
+thread 0 79
+  bra WG;
+thread 0 80
+  bra WG;
+thread 0 81
+  bra WG;
+thread 0 82
+  bra WG;
+thread 0 83
+  bra WG;
+thread 0 84
+  bra WG;
+thread 0 85
+  bra WG;
+thread 0 86
+  bra WG;
+thread 0 87
+  bra WG;
+thread 0 88
+  bra WG;
+thread 0 89
+  bra WG;
+thread 0 90
+  bra WG;
+thread 0 91
+  bra WG;
+thread 0 92
+  bra WG;
+thread 0 93
+  bra WG;
+thread 0 94
+  bra WG;
+thread 0 95
+  bra WG;
+thread 0 96
+  bra WG;
+thread 0 97
+  bra WG;
+thread 0 98
+  bra WG;
+thread 0 99
+  bra WG;
+thread 0 100
+  bra WG;
+thread 0 101
+  bra WG;
+thread 0 102
+  bra WG;
+thread 0 103
+  bra WG;
+thread 0 104
+  bra WG;
+thread 0 105
+  bra WG;
+thread 0 106
+  bra WG;
+thread 0 107
+  bra WG;
+thread 0 108
+  bra WG;
+thread 0 109
+  bra WG;
+thread 0 110
+  bra WG;
+thread 0 111
+  bra WG;
+thread 0 112
+  bra WG;
+thread 0 113
+  bra WG;
+thread 0 114
+  bra WG;
+thread 0 115
+  bra WG;
+thread 0 116
+  bra WG;
+thread 0 117
+  bra WG;
+thread 0 118
+  bra WG;
+thread 0 119
+  bra WG;
+thread 0 120
+  bra WG;
+thread 0 121
+  bra WG;
+thread 0 122
+  bra WG;
+thread 0 123
+  bra WG;
+thread 0 124
+  bra WG;
+thread 0 125
+  bra WG;
+thread 0 126
+  bra WG;
+thread 0 127
+  bra WG;
+final done = 1
+final done+4 = 1
+final done+8 = 1
+final done+12 = 1
+values 0 1

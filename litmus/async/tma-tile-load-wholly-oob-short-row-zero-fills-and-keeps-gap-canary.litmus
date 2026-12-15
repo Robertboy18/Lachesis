@@ -1,0 +1,134 @@
+name A wholly out-of-bounds swizzled cp.async.bulk.tensor.2d short-row load completes on full logical byte credit, zero-fills mapped elements, and preserves row-padding gap canaries
+records T932; hardware/index/tensor-maps.md:11
+status HW+ · B H (all 9 geometries completed on full logical byte credit with 0 non-zero mapped elements and 0 gap words altered across ptxas 12.9-13.3 on B300 and 13.2 on H200; single-flip injection controls detected 1/1)
+note Wholly out-of-bounds counterpart of async/tma-tile-load-short-row-pads-to-span-and-keeps-gap-canary (T542, T928), matching T932 test.cu:11-72: warp 0 zeroes smap, primes mapped positions tile+0 and tile+144 to 0xAAAAAAAA and row 0's padding gap tile+16 to 0xCAFEBABE, builds a 2D f16 (elemtype 6, S:23248-23250) tensor map with dims and box {8, 2} (two 16-byte rows, 32 logical bytes) and 128-byte swizzle (swizzle_mode 3) with zero fill (fill_mode 0), publishes smap to gmap by tensormap.cp_fenceproxy, acquires gmap, credits bar with the full 32 logical bytes, and issues cp.async.bulk.tensor.2d.shared::cta.global.mbarrier::complete_tx::bytes at coordinate {8, 0} (x = NX = 8, zero in-bound source elements). Outcome: the barrier completes, mapped slots row0 ([tile+0]) and row1 ([tile+144]) are zero-filled to 0, and gap0 ([tile+16]) keeps 0xCAFEBABE.
+note Simplifications of T932 test.cu: 2 rows of 8 f16 elements stand for 128 rows of 8/16/32/64 f16 elements, try_wait.parity replaces the clock64-bounded test_wait.parity loop, and the commit_group / wait_group.read 0 after cp_fenceproxy is dropped.
+note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
+expect allowed
+block 32
+decl .global .align 128 .u32 gsrc[8] = {0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x22222222, 0x22222222, 0x22222222, 0x22222222};
+decl .global .align 128 .b8 gmap[128];
+decl .global .u32 row0;
+decl .global .u32 gap0;
+decl .global .u32 row1;
+local .shared .align 128 .b8 smap[128];
+local .shared .align 1024 .b8 tile[256];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  shl.b32 %r1, %r31, 2;
+  mov.u32 %r3, smap;
+  add.u32 %r2, %r3, %r1;
+  st.shared.u32 [%r2], 0;
+  bar.warp.sync 0xffffffff;
+  @!%p15 bra PUB;
+  st.shared.u32 [tile], 0xAAAAAAAA;
+  st.shared.u32 [tile+16], 0xCAFEBABE;
+  st.shared.u32 [tile+144], 0xAAAAAAAA;
+  mov.u64 %rd0, gsrc;
+  cvta.global.u64 %rd1, %rd0;
+  tensormap.replace.tile.global_address.shared::cta.b1024.b64 [smap], %rd1;
+  tensormap.replace.tile.rank.shared::cta.b1024.b32 [smap], 1;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [smap], 0, 8;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [smap], 1, 2;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [smap], 0, 8;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [smap], 1, 2;
+  tensormap.replace.tile.global_stride.shared::cta.b1024.b64 [smap], 0, 16;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [smap], 0, 1;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [smap], 1, 1;
+  tensormap.replace.tile.elemtype.shared::cta.b1024.b32 [smap], 6;
+  tensormap.replace.tile.interleave_layout.shared::cta.b1024.b32 [smap], 0;
+  tensormap.replace.tile.swizzle_mode.shared::cta.b1024.b32 [smap], 3;
+  tensormap.replace.tile.fill_mode.shared::cta.b1024.b32 [smap], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  PUB:
+  bar.warp.sync 0xffffffff;
+  mov.u64 %rd2, gmap;
+  cvta.global.u64 %rd3, %rd2;
+  tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [gmap], [smap], 128;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd3], 128;
+  bar.sync 0;
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  @!%p15 bra DONE;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;
+  cp.async.bulk.tensor.2d.shared::cta.global.mbarrier::complete_tx::bytes [tile], [%rd3, {8, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r10, [tile];
+  ld.shared.u32 %r11, [tile+16];
+  ld.shared.u32 %r12, [tile+144];
+  st.global.u32 [row0], %r10;
+  st.global.u32 [gap0], %r11;
+  st.global.u32 [row1], %r12;
+  DONE:
+  bar.sync 0;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+final row0 = 0
+final gap0 = 0xCAFEBABE
+final row1 = 0

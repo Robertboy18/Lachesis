@@ -1,0 +1,90 @@
+Sun Dec  6 10:02:21 PM EST 2026
+TRIEDIT1 edited harness T519/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T519/test
+SANITY OK
+G0 no step (cal.)          weak 2206908 of 2273280 (unfinished 0, rank-1 timeouts 0) mean interval 34.4 max 2531
+    interval <1024   trials 2255891 weak 2189519
+    interval <4096   trials 17389 weak 17389
+    interval <5120   trials 0 weak 0
+    interval <6144   trials 0 weak 0
+    interval <8192   trials 0 weak 0
+    interval <12288  trials 0 weak 0
+    interval >=12288 trials 0 weak 0
+G15 acq_rel.cta, relaxed relay weak 0 of 3788800 (unfinished 0, rank-1 timeouts 0) mean interval 1726.1 max 5173
+    interval <1024   trials 17511 weak 0
+    interval <4096   trials 3758599 weak 0
+    interval <5120   trials 12689 weak 0
+    interval <6144   trials 1 weak 0
+    interval <8192   trials 0 weak 0
+    interval <12288  trials 0 weak 0
+    interval >=12288 trials 0 weak 0
+G18 acq_rel.cta, release relay weak 0 of 4546560 (unfinished 0, rank-1 timeouts 0) mean interval 1763.7 max 5114
+    interval <1024   trials 22848 weak 0
+    interval <4096   trials 4506741 weak 0
+    interval <5120   trials 16971 weak 0
+    interval <6144   trials 0 weak 0
+    interval <8192   trials 0 weak 0
+    interval <12288  trials 0 weak 0
+    interval >=12288 trials 0 weak 0
+G16 sc.cta, relaxed relay  weak 3694106 of 3788800 (unfinished 0, rank-1 timeouts 0) mean interval 114.9 max 2930
+    interval <1024   trials 3596724 weak 3502030
+    interval <4096   trials 192076 weak 192076
+    interval <5120   trials 0 weak 0
+    interval <6144   trials 0 weak 0
+    interval <8192   trials 0 weak 0
+    interval <12288  trials 0 weak 0
+    interval >=12288 trials 0 weak 0
+G19 sc.cta, release relay  weak 2033666 of 3788800 (unfinished 0, rank-1 timeouts 0) mean interval 74.4 max 2909
+    interval <1024   trials 3687809 weak 1933162
+    interval <4096   trials 100991 weak 100504
+    interval <5120   trials 0 weak 0
+    interval <6144   trials 0 weak 0
+    interval <8192   trials 0 weak 0
+    interval <12288  trials 0 weak 0
+    interval >=12288 trials 0 weak 0
+G17 st.release.cta         weak 2216474 of 2273280 (unfinished 0, rank-1 timeouts 0) mean interval 115.4 max 3171
+    interval <1024   trials 2157340 weak 2100534
+    interval <4096   trials 115940 weak 115940
+    interval <5120   trials 0 weak 0
+    interval <6144   trials 0 weak 0
+    interval <8192   trials 0 weak 0
+    interval <12288  trials 0 weak 0
+    interval >=12288 trials 0 weak 0
+GS2048 spin, relaxed       weak 164291 of 2273280 (unfinished 0, rank-1 timeouts 0) mean interval 2185.8 max 5258
+    interval <1024   trials 0 weak 0
+    interval <4096   trials 2272845 weak 163999
+    interval <5120   trials 434 weak 291
+    interval <6144   trials 1 weak 1
+    interval <8192   trials 0 weak 0
+    interval <12288  trials 0 weak 0
+    interval >=12288 trials 0 weak 0
+GS4608 spin, relaxed       weak 239 of 3031040 (unfinished 0, rank-1 timeouts 0) mean interval 4673.5 max 4856
+    interval <1024   trials 0 weak 0
+    interval <4096   trials 0 weak 0
+    interval <5120   trials 3031040 weak 239
+    interval <6144   trials 0 weak 0
+    interval <8192   trials 0 weak 0
+    interval <12288  trials 0 weak 0
+    interval >=12288 trials 0 weak 0
+G18 again                  weak 0 of 4546560 (unfinished 0, rank-1 timeouts 0) mean interval 1764.0 max 5174
+    interval <1024   trials 22882 weak 0
+    interval <4096   trials 4506915 weak 0
+    interval <5120   trials 16761 weak 0
+    interval <6144   trials 2 weak 0
+    interval <8192   trials 0 weak 0
+    interval <12288  trials 0 weak 0
+    interval >=12288 trials 0 weak 0
+G0 again                   weak 2206917 of 2273280 (unfinished 0, rank-1 timeouts 0) mean interval 34.6 max 2524
+    interval <1024   trials 2255612 weak 2189249
+    interval <4096   trials 17668 weak 17668
+    interval <5120   trials 0 weak 0
+    interval <6144   trials 0 weak 0
+    interval <8192   trials 0 weak 0
+    interval <12288  trials 0 weak 0
+    interval >=12288 trials 0 weak 0
+DONE
+rc=0
+SANITY OK
+Sun Dec  6 10:02:38 PM EST 2026
+3, 2 MiB, 0 %

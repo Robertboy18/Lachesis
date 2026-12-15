@@ -1,0 +1,38 @@
+name Completed tcgen05.ld (wait::ld) handed back across bar.sync to another warp's tcgen05.dealloc and reallocation with no tcgen05.fence on either side of the hand-back barrier
+records T1453 (bar_dealloc); hardware/index/tcgen05.md:20, hardware/index/tcgen05-alloc.md:29 (PTX S:41255-41265, S:41453-41465, S:42140-42141)
+status CO and HW0 cal. · B (bar_dealloc: 0 foreign words in 9,472 queued bar.sync handoffs per build, 77,594,624 checked words, under ptxas 12.9.86 and 13.3.73; the crossed early-free control bar_dealloc_crossed exposed all 9,472, 38,797,312 foreign words)
+note Warp 0 allocates all 512 Tensor Memory columns, stores 0 with wait::st, fences and hands the address to warp 4 across barrier.sync 0. Warp 4 loads column 0 with tcgen05.ld and tcgen05.wait::ld, then meets warp 0 at barrier.sync 0 with no tcgen05.fence::before_thread_sync; warp 0 leaves that barrier with no tcgen05.fence::after_thread_sync, deallocates the 512 columns, reallocates 512 columns, runs tcgen05.fence::after_thread_sync, stores poison 512 with wait::st and deallocates. Outcome: warp 4's load returns the post-reallocation poison 512.
+note Unseen: B300 never showed the poison (0/47.36M words), while PTX names tcgen05.fence around barrier instructions for cross-thread tcgen05 ordering (S:41255-41265) without stating separately whether synchronous wait::ld and blocking dealloc need them.
+note Simplification: the record's queued successor CTA, which reallocates the holder's freed columns and writes its own tag after the bar.sync, is modeled inside one CTA by warp 0's own tcgen05.dealloc, reallocation and poison store after the hand-back barrier (the model gives each CTA its own allocator, so a cross-CTA successor is not expressible); one launched lane per participating warp (thread 0 0 in warp 0 and thread 0 128 in warp 4, same Tensor Memory lane quarter 0-31; other lanes unlisted, so not launched), values 0 and 512, and one round instead of the record's multi-round loop.
+expect unseen
+block 160
+decl .global .u32 out;
+local .shared .align 4 .b32 slot;
+local .shared .align 4 .b32 slot2;
+thread 0 0
+  mov.u32 %r3, 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [slot];
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  barrier.sync 0;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot2], 512;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r6, [slot2];
+  mov.u32 %r7, 512;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r6], {%r7};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r6, 512;
+thread 0 128
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [slot];
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r4;
+  barrier.sync 0;
+final out = 512

@@ -1,0 +1,25 @@
+name One CTA, a count-one mbarrier: lane 0 arrives first, then bar.warp.sync 0x3 with lane 1, which stores data after it; lane 2's acquiring wait, then its load of data, is stale
+records T979; hardware/index/collectives-relays.md:6; DSS3210 br2 F-barriers-memory-4
+status HW+ · B: about 100% stale (R3, the arrive before the store). PTX: the store follows the release
+note The record's warp 0 (32 lanes, decoy stores first) and waiter warp 1 are here lanes 0, 1 and 2 of one warp; lane 0 initializes the barrier and data (0) before a barrier.sync 1, 32. Lane 2's wait is shaped exiting at its first true answer.
+expect allowed
+block 3
+local .shared .b64 bar;
+local .shared .u32 data;
+thread 0 0
+  st.shared.u32 [data], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 1, 32;
+  mbarrier.arrive.shared.b64 %rd0, [bar];
+  bar.warp.sync 0x3;
+thread 0 1
+  barrier.sync 1, 32;
+  bar.warp.sync 0x3;
+  st.shared.u32 [data], 1;
+thread 0 2
+  barrier.sync 1, 32;
+  LW:
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [data];
+reads 2 0

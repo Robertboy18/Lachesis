@@ -1,0 +1,35 @@
+name A cp.async arrive-on's coverage was never read stale by a later phase's relaxed reader with no acquire anywhere in the chain
+records T1160 (row 5 NOACQ); hardware/index/async-chains.md:7
+status HW0 cal., weak · B H (0 stale of 14.8M epochs on B, 13.2M on H; plain-arrive calibration 99.3-99.999% stale)
+note One CTA, three warps (one lane each): P (warp 0) copies src = 1 into tile by cp.async.ca and signals phase 0 of count-one barrier F by cp.async.mbarrier.arrive.noinc; B (warp 1) waits relaxed on F parity 0, completes phase 1 by a relaxed arrive on F, and sets go = 1; C (warp 2) polls go, waits relaxed on F parity 1, and loads tile with ld.shared. Simplifications: one 4-byte copy and one epoch for the multi-epoch loop. Outcome: C reads the old 0.
+expect unseen
+block 96
+decl .global .align 16 .u32 src = 1;
+local .shared .align 8 .b64 F;
+local .shared .align 4 .b32 tile;
+local .shared .align 4 .b32 go;
+thread 0 0
+  mbarrier.init.shared.b64 [F], 1;
+  st.shared.u32 [tile], 0;
+  st.shared.u32 [go], 0;
+  barrier.sync 0, 96;
+  cp.async.ca.shared.global [tile], [src], 4;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [F];
+thread 0 32
+  barrier.sync 0, 96;
+  LB:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;
+  @!%p1 bra LB;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd0, [F];
+  st.relaxed.cta.shared.u32 [go], 1;
+thread 0 64
+  barrier.sync 0, 96;
+  LG:
+  ld.relaxed.cta.shared.u32 %r2, [go];
+  setp.ne.u32 %p3, %r2, 1;
+  @%p3 bra LG;
+  LC:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [F], 1;
+  @!%p2 bra LC;
+  ld.shared.u32 %r1, [tile];
+reads 2 1 0

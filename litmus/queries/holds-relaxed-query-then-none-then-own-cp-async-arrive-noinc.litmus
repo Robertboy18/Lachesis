@@ -1,0 +1,22 @@
+name A one-shot relaxed.cta test_wait of a fresh count-1 barrier, then the thread's own 16-byte cp.async.ca and cp.async.mbarrier.arrive.noinc, the phase's only arrival: the query answers true (T494 kind 1 arm 0)
+records T494 (<hw-outputs>/b4/T494/test.cu:16-17, 20-30, 37-84, 147, kind 1 arm 0 "cp.async calibration"; out-test.txt, ptxas 13.3, and out-test-129.txt, ptxas 12.9); hardware/index/query-successors.md:8 (the same unfenced fact for T522 and T511); hardware/index/query-holds.md:17 (T494's fenced rows); default twin: queries/holds-default-test-wait-then-none-then-own-cp-async-arrive-noinc; fenced twin: queries/successors-relaxed-query-fence-sc-gpu-own-cpasync-arrive-noinc; PTX S:7236-7240, S:29944-29947
+status HW+ · B (T494 kind 1 arm 0: the query true in 75,767 of 75,776 trials under ptxas 13.3 and 75,775 of 75,776 under 12.9, 0 timeouts; the 1,024-cycle spin, arm 6, still 8,384 and 2,493; fence.sc.cluster, .gpu and .sys 0 of 75,776 in both builds, query-holds.md:17)
+note PTX orders a cp.async.mbarrier.arrive's arrive-on after the thread's prior cp.async operations "but not to those of any other instruction issued by the thread" (S:7236-7240), and the .relaxed query gives no ordering (S:29946-29947); since December 7 a single query outside a retry loop orders nothing. Under the record's 15-warp SYNCS flood the query answered true for the phase only its own later cp.async arrive completes.
+note Simplifications of T494 (test.cu:37-84, KIND 1, ARM 0): one trial (t = 0: parity 0, dst[0], src's first 16 bytes), one thread (warp 0 lane 0); the 512-cycle warm-up spin, warps 1-15's flood of private arrives and queries with their barriers, the token arrive on tokbar after the copy (its predicate test always passes), the runtime zero added to the destination address, the counters and the done flag are dropped; the 10,000,000-cycle bounded try_wait.parity.acquire.cta drain becomes an unbounded loop; src is the record's 0x5a fill for the 16 bytes read, and dst one 16-byte word where the record has dst[2]; __syncthreads, with no other thread listed, is dropped, and so is the kernel's __cluster_dims__(1, 1, 1) (test.cu:37; a litmus file's cluster 1 means no cluster dimension).
+expect allowed
+decl .global .align 16 .u32 src[4] = {1515870810, 1515870810, 1515870810, 1515870810};
+decl .global .u32 out;
+local .shared .align 16 .u32 dst[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  cp.async.ca.shared.global [dst], [src], 16;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  selp.u32 %r1, 1, 0, %p1;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  st.global.u32 [out], %r1;
+final out = 1

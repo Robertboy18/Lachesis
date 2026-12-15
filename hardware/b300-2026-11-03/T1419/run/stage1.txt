@@ -1,0 +1,23 @@
+ptxas 13.3 refused kernel triton-descriptor-sm100 for sm_103a (see <PRIVATE_HW>/stage1/13.3-sm_103a/kernel-triton-descriptor-sm100.log)
+stage 1: ptxas 13.3 sm_103a: 419 SASS files; init sites not-held: 31 of 1315; plain rows not-held: 31 of 43
+ptxas 13.2 refused kernel gluon-blocked-matmul for sm_103a (see <PRIVATE_HW>/stage1/13.2-sm_103a/kernel-gluon-blocked-matmul.log)
+ptxas 13.2 refused kernel triton-descriptor-sm100 for sm_103a (see <PRIVATE_HW>/stage1/13.2-sm_103a/kernel-triton-descriptor-sm100.log)
+stage 1: ptxas 13.2 sm_103a: 418 SASS files; init sites not-held: 31 of 1313; plain rows not-held: 31 of 43
+ptxas 13.1 refused kernel gluon-blocked-matmul for sm_103a (see <PRIVATE_HW>/stage1/13.1-sm_103a/kernel-gluon-blocked-matmul.log)
+ptxas 13.1 refused kernel triton-descriptor-sm100 for sm_103a (see <PRIVATE_HW>/stage1/13.1-sm_103a/kernel-triton-descriptor-sm100.log)
+stage 1: ptxas 13.1 sm_103a: 418 SASS files; init sites not-held: 31 of 1313; plain rows not-held: 31 of 43
+ptxas 13.0 refused kernel gluon-blocked-matmul for sm_103a (see <PRIVATE_HW>/stage1/13.0-sm_103a/kernel-gluon-blocked-matmul.log)
+ptxas 13.0 refused kernel gluon-pipelined for sm_103a (see <PRIVATE_HW>/stage1/13.0-sm_103a/kernel-gluon-pipelined.log)
+ptxas 13.0 refused kernel triton-descriptor-sm100 for sm_103a (see <PRIVATE_HW>/stage1/13.0-sm_103a/kernel-triton-descriptor-sm100.log)
+stage 1: ptxas 13.0 sm_103a: 417 SASS files; init sites not-held: 31 of 1305; plain rows not-held: 31 of 43
+ptxas 12.9 refused kernel fa3-dq-postprocess for sm_90a (see <PRIVATE_HW>/stage1/12.9-sm_103a/kernel-fa3-dq-postprocess.log)
+ptxas 12.9 refused kernel gluon-blocked-matmul for sm_103a (see <PRIVATE_HW>/stage1/12.9-sm_103a/kernel-gluon-blocked-matmul.log)
+ptxas 12.9 refused kernel gluon-pipelined for sm_103a (see <PRIVATE_HW>/stage1/12.9-sm_103a/kernel-gluon-pipelined.log)
+ptxas 12.9 refused kernel triton-descriptor-sm100 for sm_103a (see <PRIVATE_HW>/stage1/12.9-sm_103a/kernel-triton-descriptor-sm100.log)
+ptxas 12.9 refused kernel c92-moe-grouped-gemm for sm_103a (see <PRIVATE_HW>/stage1/12.9-sm_103a/kernel-c92-moe-grouped-gemm.log)
+ptxas 12.9 refused kernel c77-fmha-fwd for sm_103a (see <PRIVATE_HW>/stage1/12.9-sm_103a/kernel-c77-fmha-fwd.log)
+ptxas 12.9 refused kernel c70-blackwell-gemm for sm_103a (see <PRIVATE_HW>/stage1/12.9-sm_103a/kernel-c70-blackwell-gemm.log)
+ptxas 12.9 refused kernel cutlass-sm100-streamk for sm_103a (see <PRIVATE_HW>/stage1/12.9-sm_103a/kernel-cutlass-sm100-streamk.log)
+ptxas 12.9 refused kernel cutlass-sm100-fp8-amax for sm_103a (see <PRIVATE_HW>/stage1/12.9-sm_103a/kernel-cutlass-sm100-fp8-amax.log)
+ptxas 12.9 refused kernel pt-tma-scatter-add-bulk-reduce for sm_103a (see <PRIVATE_HW>/stage1/12.9-sm_103a/kernel-pt-tma-scatter-add-bulk-reduce.log)
+stage 1: ptxas 12.9 sm_103a: 410 SASS files; init sites not-held: 31 of 1088; plain rows not-held: 31 of 43

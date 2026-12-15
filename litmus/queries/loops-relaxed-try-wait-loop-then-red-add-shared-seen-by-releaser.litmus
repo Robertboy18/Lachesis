@@ -1,0 +1,33 @@
+name A shared red.relaxed.cta.add after a relaxed try_wait loop never took effect before the loop's exiting query was answered: the releasing thread read the added word before making the arrive the loop needs (T606 arm 4)
+records T606 arm 4 (<hw-outputs>/b4/T606/test.cu, out-test.txt, out-test-129.txt to -132.txt); hardware/index/query-loops.md:8; ledger qy10 (orders.md:85), po3
+status CO · B H (T606 arm 4: 0 of 606,208 trials per run under ptxas 12.9 and 13.0-13.3 (two runs for arms 3 and 4), against 23,304 of 606,208 (arm 5, 13.3; 2-47% across builds) with the effect before the loop's test; the effect follows its loop's exit branch on the query in every build (13.4, sm_90a); the H200 the same, R54)
+note T606's protocol (T567's harness), one CTA: per trial, after a bar.sync 1, 64 rendezvous, thread A (warp 0, lane 0) waits on count-one M1 (relaxed try_wait), then issues the successor; thread B (warp 1, lane 0) after a 0-1,023-cycle delay samples the successor's effect once, then arrives on M1 (mbarrier.arrive.relaxed.cta) with count 1 + (sample & zero), zero a runtime 0 (here a global word), so A's wait ends only after B's sample. Outcome: B saw the effect (out = 1).
+note Simplifications: one trial; B's delay and the flooding warps dropped; B's sample stored as 1 (seen) or 2. The word starts 0; B samples it with ld.relaxed.cta.shared::cta (seen when above 0).
+note Expectation unseen: the successor follows the wait's exit branch as compiled; PTX gives no order from a relaxed wait, and the ledger's qy10 grants the loop-exit gate as a reading, its evidence compiled.
+expect unseen
+block 64
+decl .global .u32 zero = 0;
+decl .global .u32 out;
+local .shared .align 4 .u32 w;
+local .shared .align 8 .b64 M1;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [M1], 1;
+  st.shared.u32 [w], 0;
+  fence.mbarrier_init.release.cluster;
+  barrier.sync 1, 64;
+  W4:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [M1], 0;
+  @!%p1 bra W4;
+  red.relaxed.cta.shared::cta.add.u32 [w], 1;
+thread 0 32
+  ld.global.u32 %r9, [zero];
+  barrier.sync 1, 64;
+  ld.relaxed.cta.shared::cta.u32 %r6, [w];
+  setp.gt.u32 %p3, %r6, 0;
+  selp.u32 %r1, 1, 0, %p3;
+  and.b32 %r2, %r1, %r9;
+  add.u32 %r3, %r2, 1;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [M1], %r3;
+  sub.u32 %r4, 2, %r1;
+  st.global.u32 [out], %r4;
+final out = 1

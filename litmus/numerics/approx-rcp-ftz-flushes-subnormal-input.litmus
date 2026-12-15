@@ -1,0 +1,16 @@
+name rcp.approx.ftz.f32 flushes a subnormal input before the operation: of 2^-127 (0x00400000) it gives +inf 0x7f800000, where rcp.approx.f32 gives 2^127 (0x7f000000)
+records T549 (<hw-outputs>/b4/T549/test.cu:9, the instructions on a .f32 register; out-test.txt:11 "00400000 1fb504f3 00000000 5f3504f2 7f800000 c2fdffff ff800000 7f000000 7f800000" (input sqrt sqrt.ftz rsqrt rsqrt.ftz lg2 lg2.ftz rcp rcp.ftz), :22 "POS_SUBNORMAL_2POW_MINUS127 rcp.ftz_is_posinf=1"); hardware/index/numerics.md:12
+status HW+ · B A (B300 under ptxas 13.3 and 12.9, A100)
+note The .ftz form is a bare MUFU on the raw input; the non-ftz form pre-scales a subnormal input by 2^24 and corrects after (hardware/index/numerics.md:12). PTX's input-flush reading (S:13347-13387) holds. The record's lg2.approx rows (lg2.approx.ftz.f32 of 2^-149 gives -inf) are left out: the model leaves each approximate result open, and the checker tries each open value over the written values within 64 runs a thread.
+note Simplification: the record read its input at run time ("r" operand, one thread per input); here it is a mov.b32 of the same word.
+expect allowed
+block 1
+decl .global .u32 x[2];
+thread 0 0
+  mov.b32 %f1, 0x00400000;
+  rcp.approx.ftz.f32 %f2, %f1;
+  st.global.u32 [x], %f2;
+  rcp.approx.f32 %f2, %f1;
+  st.global.u32 [x+4], %f2;
+final x = 0x7f800000
+final x+4 = 0x7f000000

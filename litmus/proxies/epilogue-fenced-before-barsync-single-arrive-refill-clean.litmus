@@ -1,0 +1,46 @@
+name Shipped streamk epilogue hand-back shape without E3-px: all epilogue readers run fence.proxy.async.shared::cta before bar.sync, and one reader arrives on EMPTY with no second proxy fence before cp.async.bulk refill
+records PTX S:7051-7053, S:26712-26716, S:27067-27104, S:29488-29499; T520; hardware/index/proxies.md:8
+status PTX; HW0 cal. B (shipped epilogue hand-back shape of K:cutlass-sm100-streamk:7120-7162, :7611-7653, :8102-8145, :8607-8658 with duplicate E3-px-1..4 dropped)
+note Kernel-edits-drop proving pair (family 4, clean shipped shape): producer warp 0 (thread 0 0) primes [tile] with 3, fences async proxy, initializes [full] and [empty] and joins bar.sync 0. Two epilogue consumer warps (thread 0 32 and thread 0 64) join bar.sync 0, read [tile] generically, BOTH run the shipped fence.proxy.async.shared::cta (streamk:7120) and meet at bar.sync 1, 2 (streamk:7126, :7148), after which thread 0 32 alone arrives on [empty] with NO second fence.proxy.async.shared::cta before mbarrier.arrive (E3-px-1 at streamk:7161 dropped). Producer waits on [empty] parity 0 and bulk-refills [tile] with 1s. Both readers' proxy fences precede bar.sync 1, 2, which precedes thread 0 32's releasing arrive on [empty], so the refill follows both generic reads: the program is clean and neither reader can read 1. Pair: proxies/epilogue-unfenced-before-barsync-single-arrive-refill-bad.
+expect forbidden
+program clean
+block 96
+decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};
+decl .global .u32 out;
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 16 .u32 tile[4];
+thread 0 0
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  setp.eq.u32 %p14, %r31, 32;
+  mov.u32 %r0, 3;
+  @%p15 st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  @%p15 fence.proxy.async.shared::cta;
+  @%p15 mbarrier.init.shared::cta.b64 [full], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [empty], 1;
+  bar.sync 0;
+  @!%p15 bra EPILOGUE;
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [src1], 16, [full];
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 0;
+  @!%p2 bra LF;
+  exit;
+  EPILOGUE:
+  ld.shared.u32 %r1, [tile];
+  fence.proxy.async.shared::cta;
+  bar.sync 1, 64;
+  @%p14 mbarrier.arrive.shared::cta.b64 %rd1, [empty];
+  @!%p14 st.global.u32 [out], %r1;
+  exit;
+thread 0 32
+  bra START;
+thread 0 64
+  bra START;
+final out = 1
+values 0 1 3

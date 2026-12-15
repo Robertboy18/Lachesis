@@ -1,0 +1,6 @@
+stage 1: ptxas 13.3 sm_100a: 409 SASS files; init sites not-held: 31 of 1035; plain rows not-held: 31 of 43
+stage 1: ptxas 13.2 sm_100a: 409 SASS files; init sites not-held: 31 of 1035; plain rows not-held: 31 of 43
+stage 1: ptxas 13.1 sm_100a: 409 SASS files; init sites not-held: 31 of 1035; plain rows not-held: 31 of 43
+stage 1: ptxas 13.0 sm_100a: 409 SASS files; init sites not-held: 31 of 1035; plain rows not-held: 31 of 43
+ptxas 12.9 refused kernel fa3-dq-postprocess for sm_90a (see <PRIVATE_HW>/stage1/12.9-sm_100a/kernel-fa3-dq-postprocess.log)
+stage 1: ptxas 12.9 sm_100a: 408 SASS files; init sites not-held: 31 of 1026; plain rows not-held: 31 of 43

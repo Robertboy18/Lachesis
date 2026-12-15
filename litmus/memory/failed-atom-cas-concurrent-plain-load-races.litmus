@@ -1,0 +1,13 @@
+name Concurrent plain ld and guaranteed-failing atom.cas on x = 0: Table 20 open against atom's cas write-back semantics, faulted bad [race] via Op.writes
+records PTX S:6910-6913 S:7116-7119 S:27279-27280 S:27519-27520 S:27535-27543
+status PTX open both ways (S:6910-6913 and S:27279-27280 vs S:27535-27543); not run
+note [x] starts at 0 and no store writes [x], so thread 1's atom.global.cas.b32 [x], 1, 2 always fails (0 != 1). PTX's text points both ways: Table 20 counts "atomic operations if they result in a write" (S:6910-6913) and a failed cas "leaves the value at location a unchanged" (S:27279-27280, S:27519-27520), under which neither thread writes and the program is clean; atom's semantics assigns *a = cas(r,s,t) = (r == s) ? t : r on every cas (S:27535-27543), under which the cas writes back 0 and conflicts unordered with thread 0's weak ld.global (S:7116-7119). No machine record decides, so by the December 10 label rule (Expectations; twin memory/failed-atom-release-cas-release-pattern-open) the expectation is unseen.
+note The model takes the stricter reading (Op.writes counts every Op.rmw as a write, Model/Event.lean, SURFACE.md S:6910-6913), judging the program bad [race] with outcome forbidden (reads 0 1).
+expect unseen
+grid 2
+decl .global .u32 x = 0;
+thread 0 0
+  ld.global.u32 %r0, [x];
+thread 1 0
+  atom.global.cas.b32 %r1, [x], 1, 2;
+reads 0 1

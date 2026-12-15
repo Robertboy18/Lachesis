@@ -1,0 +1,66 @@
+class ties pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class overflow pairs=32768 compared=32768 nan_expected=0 mismatches=0
+class subnormal pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class cancel_zero pairs=16384 compared=16384 nan_expected=0 mismatches=0
+class zero_operand pairs=16384 compared=16384 nan_expected=0 mismatches=0
+class opposite_close pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class infinities pairs=4096 compared=4096 nan_expected=2 mismatches=0 nan_words=7fc00000x2
+class nan pairs=4096 compared=4096 nan_expected=4096 mismatches=0 nan_words=7fc00000x4096
+class hashed_near pairs=8388608 compared=8388608 nan_expected=0 mismatches=0
+class hashed_uniform pairs=8388608 compared=8388608 nan_expected=65362 mismatches=0 nan_words=7fc00000x65362
+pairs total=17047552 compared=17047552 mismatches=0
+c111 L=4 rows=128 ctas=2 threads=128 words=512 mismatches=0
+c111 L=8 rows=128 ctas=2 threads=128 words=1024 mismatches=0
+c111 L=12 rows=128 ctas=2 threads=128 words=1536 mismatches=0
+c111 L=16 rows=128 ctas=2 threads=128 words=2048 mismatches=0
+c111 L=28 rows=128 ctas=2 threads=128 words=3584 mismatches=0
+c111 L=16 rows=512 ctas=2 threads=128 words=8192 mismatches=0
+c111 L=1024 rows=128 ctas=2 threads=128 words=131072 mismatches=0
+c111 L=65536 rows=16 ctas=2 threads=128 words=1048576 mismatches=0
+c111 L=4 rows=32 ctas=1 threads=32 words=128 mismatches=0
+c111 L=8 rows=32 ctas=1 threads=32 words=256 mismatches=0
+c111 L=12 rows=32 ctas=1 threads=32 words=384 mismatches=0
+c111 L=16 rows=32 ctas=1 threads=32 words=512 mismatches=0
+c111 L=32 rows=32 ctas=1 threads=32 words=1024 mismatches=0
+c111 L=64 rows=32 ctas=1 threads=32 words=2048 mismatches=0
+c111 L=128 rows=32 ctas=1 threads=32 words=4096 mismatches=0
+c111 L=256 rows=32 ctas=1 threads=32 words=8192 mismatches=0
+c111 L=512 rows=32 ctas=1 threads=32 words=16384 mismatches=0
+c111 L=1024 rows=32 ctas=1 threads=32 words=32768 mismatches=0
+c111 L=2048 rows=32 ctas=1 threads=32 words=65536 mismatches=0
+c111 L=4096 rows=32 ctas=1 threads=32 words=131072 mismatches=0
+c111 L=8192 rows=32 ctas=1 threads=32 words=262144 mismatches=0
+c111 L=16384 rows=32 ctas=1 threads=32 words=524288 mismatches=0
+c111 L=32768 rows=32 ctas=1 threads=32 words=1048576 mismatches=0
+c111 L=65536 rows=32 ctas=1 threads=32 words=2097152 mismatches=0
+c111-legacy: the control, prefilled with ffbadbad on the legacy default stream (HWADD1's order); its unwritten words are reported, not counted
+c111-legacy L=4 rows=128 ctas=2 threads=128 words=512 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=8 rows=128 ctas=2 threads=128 words=1024 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=12 rows=128 ctas=2 threads=128 words=1536 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=16 rows=128 ctas=2 threads=128 words=2048 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=28 rows=128 ctas=2 threads=128 words=3584 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=16 rows=512 ctas=2 threads=128 words=8192 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=1024 rows=128 ctas=2 threads=128 words=131072 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=65536 rows=16 ctas=2 threads=128 words=1048576 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=4 rows=32 ctas=1 threads=32 words=128 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=8 rows=32 ctas=1 threads=32 words=256 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=12 rows=32 ctas=1 threads=32 words=384 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=16 rows=32 ctas=1 threads=32 words=512 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=32 rows=32 ctas=1 threads=32 words=1024 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=64 rows=32 ctas=1 threads=32 words=2048 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=128 rows=32 ctas=1 threads=32 words=4096 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=256 rows=32 ctas=1 threads=32 words=8192 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=512 rows=32 ctas=1 threads=32 words=16384 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=1024 rows=32 ctas=1 threads=32 words=32768 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=2048 rows=32 ctas=1 threads=32 words=65536 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=4096 rows=32 ctas=1 threads=32 words=131072 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=8192 rows=32 ctas=1 threads=32 words=262144 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=16384 rows=32 ctas=1 threads=32 words=524288 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=32768 rows=32 ctas=1 threads=32 words=1048576 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+c111-legacy L=65536 rows=32 ctas=1 threads=32 words=2097152 mismatches=0 unwritten=4 rows_hit=1 in_prefix=4
+verdict=agree
+selftest clean: rc=0 (0: the model's words equal ieee_add's on every compared pair and word)
+selftest control: 24 of 24 records read as an unwritten prefix, none counted
+selftest injected=58 caught=58
+selftest half the model's pairs: verdict=partial rc=1
+python3 -I -B  --selftest $S/model  21.69s user 0.29s system 99% cpu 22.171 total

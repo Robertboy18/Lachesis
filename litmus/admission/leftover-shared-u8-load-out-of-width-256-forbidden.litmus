@@ -1,0 +1,10 @@
+name A 1-byte unsigned load of uninitialized shared memory cannot return 256
+records PTX S:4177-4179, S:6873-6876, S:17936-17938; Digest 11 point 4 (Wit.meets)
+status PTX
+note Uninitialized .shared memory holds leftover contents (S:4177-4179), which Exec.Returns models as some number .num n (Model/Model.lean:432-440), and ld.shared.u8 zero-extends the byte loaded into its 32-bit destination register (S:17936-17938; Model/Step.lean:118-119, 516-520: Step.Loaded 1 (.num n) v <-> v = n % 256). No numeric byte produces v = 256 (>= 256^1); Wit.meets (Tools/Check.lean:1044-1045, called at :1242) omits v < 256 ^ src.length under freeR.
+expect forbidden
+block 1
+local .shared .u32 s;
+thread 0 0
+  ld.shared.u8 %r0, [s];
+reads 0 256

@@ -1,0 +1,50 @@
+name A remote relaxed arrive on rank 3's barrier B, ordered before rank 3's query only by a relaxed relay of other barriers' completions (rank 0 → rank 2 → rank 3), one thread of rank 3 both waiting and querying (the record's bar.sync between rank 3's waiter and querying warps dropped): the query misses the arrive
+records T5005 (row 8, Q3_3SM_COMP), T5010 (Q1B), T5000 (ROW6b); hardware/index/mbarrier-relays.md:7
+status HW+ · B H
+note PTX gives no causality through relaxed arrives (the record's relay is PTX-defined: per-phase waits observed, counts within pending). Floods, dummy arrives and calibration rows dropped; one thread per CTA, so rank 3's bar.sync between its waiter warp and its querying warp is dropped (one thread both waits and queries). The query's answer is stored 1 true, 2 false (out starts 0).
+expect allowed
+grid 4
+cluster 4
+decl .global .u32 out;
+local .shared .align 8 .b64 bb;
+local .shared .align 8 .b64 bm;
+local .shared .align 8 .b64 br;
+thread 0 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bb;
+  mapa.shared::cluster.u32 %r2, %r1, 3;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  mov.u32 %r3, bm;
+  mapa.shared::cluster.u32 %r4, %r3, 2;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r4];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 2 0
+  mbarrier.init.shared::cta.b64 [bm], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LM:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bm], 0;
+  @!%p1 bra LM;
+  mov.u32 %r1, br;
+  mapa.shared::cluster.u32 %r2, %r1, 3;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 3 0
+  mbarrier.init.shared::cta.b64 [bb], 1;
+  mbarrier.init.shared::cta.b64 [br], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LR:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [br], 0;
+  @!%p1 bra LR;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [bb], 0;
+  selp.u32 %r4, 1, 2, %p2;
+  st.global.u32 [out], %r4;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 2

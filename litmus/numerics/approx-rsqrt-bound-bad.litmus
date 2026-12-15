@@ -1,0 +1,15 @@
+name rsqrt.approx.f32 of 4 can trap at the lowest word within the error bound
+records PTX S:13026-13027, S:46405
+status PTX
+note The word 0x3efffffe is 0.5 - 2^-24, at relative error 2^-23 within the 2^-22.9 bound, so the allowed error can reach the trap that aborts execution.
+expect unseen
+program bad
+thread 0 0
+  mov.b32 %f1, 0x40800000;
+  rsqrt.approx.f32 %f2, %f1;
+  mov.b32 %f3, 0x3efffffe;
+  setp.eq.f32 %p1, %f2, %f3;
+  @!%p1 bra DONE;
+  trap;
+  DONE:
+  exit;

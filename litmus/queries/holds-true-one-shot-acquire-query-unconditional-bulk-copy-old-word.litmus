@@ -1,0 +1,32 @@
+name A true one-shot .acquire.cta query did not keep its thread's later unconditional bulk copy from carrying the old global word written before the releaser's store
+records T1414; hardware/index/query-holds.md:15
+status HW+ (driver JIT 13.4: 61,182 of 14,610,803 true answers for .acquire.cta and 62,079 of 14,560,484 for relaxed) · B only
+note December 7 rule: an mbarrier query outside a retry loop orders nothing. In one CTA, warp 0 writes src[0] = 1, runs fence.proxy.async.global, and makes the sole .release.cta arrive on bar; warp 1 runs one-shot mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0 and unconditionally issues a 16-byte cp.async.bulk of src into dst on cpy_bar, waits on cpy_bar, and loads dst[0]. Outcome: %p1 answered true (out = 1) while the bulk copy carried the old 0.
+note Simplifications of T1414 (rows q1_timed_acq_cta and q1_timed_relaxed, query-copy-hold): the writer's 16-byte store of the new payload is one 4-byte store of the word the harness samples (src[0]); one trial, writer timing and the flood dropped; the roles are in two warps of one CTA as in the q1_* rows. Kept from the record's PTX (sass/query-copy-hold-q1_timed_acq_cta.flood1.ptx): the copy barrier's mbarrier.arrive.expect_tx.relaxed.cta (line 46). Changed: the record initializes both barriers before a barrier.cluster arrive and wait (lines 62-63), here barrier.sync 0, 64, as the program is one CTA; the record's writer waits on the copy barrier and reads dst (lines 157-161), here the querier does, which does not change what the copy carries.
+expect allowed
+block 64
+decl .global .align 16 .u32 src[4] = {0, 0, 0, 0};
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 8 .b64 cpy_bar;
+local .shared .align 16 .b8 dst[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.init.shared::cta.b64 [cpy_bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [cpy_bar], 16;
+  barrier.sync 0, 64;
+  st.global.u32 [src], 1;
+  fence.proxy.async.global;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+thread 0 32
+  barrier.sync 0, 64;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dst], [src], 16, [cpy_bar];
+  LC:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [cpy_bar], 0;
+  @!%p2 bra LC;
+  ld.shared.u32 %r1, [dst];
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [out], %r2;
+reads 1 0
+final out = 1

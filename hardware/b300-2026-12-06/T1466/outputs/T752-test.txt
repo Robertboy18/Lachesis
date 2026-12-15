@@ -1,0 +1,18 @@
+Sun Dec  6 10:16:41 PM EST 2026
+TRIEDIT1 edited harness T752/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T752/test
+SANITY OK
+war-junction-fence-window: 148 SMs, 74 two-CTA clusters, 5 warps per CTA, 32768 slots of 128 KiB
+rep 0 arm 0 R; own lane issues C (calibration)                             lane0 late 11256890 of 71040000 | other lanes late 240086145 of 2202240000 | timeouts 0 | clusters on one SM 0 | fence mean cycles 0.0 | open trials 2220000 of 2220000, lane0 late in open 11256890, in closed 0
+rep 0 arm 1 R; bar.sync; warp 0 issues C (junction)                        lane0 late 8873456 of 71040000 | other lanes late 167162191 of 2202240000 | timeouts 0 | clusters on one SM 0 | fence mean cycles 0.0 | open trials 2220000 of 2220000, lane0 late in open 8873456, in closed 0
+rep 0 arm 2 R; bar.sync; issuer fence.acq_rel.cluster; C (question)        lane0 late 0 of 71040000 | other lanes late 0 of 2202240000 | timeouts 0 | clusters on one SM 0 | fence mean cycles 4353.2 | open trials 1529231 of 2220000, lane0 late in open 0, in closed 0
+rep 0 arm 3 R; reader fence.acq_rel.cluster; bar.sync; C (control)         lane0 late 0 of 47360000 | other lanes late 0 of 1468160000 | timeouts 0 | clusters on one SM 0 | fence mean cycles 0.0 | open trials 1480000 of 1480000, lane0 late in open 0, in closed 0
+rep 1 arm 0 R; own lane issues C (calibration)                             lane0 late 11193511 of 71040000 | other lanes late 237532995 of 2202240000 | timeouts 0 | clusters on one SM 0 | fence mean cycles 0.0 | open trials 2220000 of 2220000, lane0 late in open 11193511, in closed 0
+rep 1 arm 1 R; bar.sync; warp 0 issues C (junction)                        lane0 late 8776090 of 71040000 | other lanes late 162639202 of 2202240000 | timeouts 0 | clusters on one SM 0 | fence mean cycles 0.0 | open trials 2220000 of 2220000, lane0 late in open 8776090, in closed 0
+rep 1 arm 2 R; bar.sync; issuer fence.acq_rel.cluster; C (question)        lane0 late 0 of 71040000 | other lanes late 0 of 2202240000 | timeouts 0 | clusters on one SM 0 | fence mean cycles 4433.7 | open trials 1526007 of 2220000, lane0 late in open 0, in closed 0
+rep 1 arm 3 R; reader fence.acq_rel.cluster; bar.sync; C (control)         lane0 late 0 of 47360000 | other lanes late 0 of 1468160000 | timeouts 0 | clusters on one SM 0 | fence mean cycles 0.0 | open trials 1480000 of 1480000, lane0 late in open 0, in closed 0
+rc=0
+SANITY OK
+Sun Dec  6 10:16:48 PM EST 2026
+3, 2 MiB, 0 %

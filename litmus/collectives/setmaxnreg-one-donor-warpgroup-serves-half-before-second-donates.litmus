@@ -1,0 +1,51 @@
+name In a four-warpgroup CTA at .maxnreg 128, warpgroup 2's setmaxnreg.dec 64 serves a bank's setmaxnreg.inc 192 receiver before warpgroup 3 donates, and warpgroup 3's setmaxnreg.dec 64 serves the rest (T331 EARLY=4)
+records T331 (test.cu EARLY=4; restricted to bank 0 it is also the EARLY=0 row); hardware/index/registers.md:9; PTX S:46442-46484
+status HW+ · B (T331, every row, EARLY=4 and EARLY=0..3: some receiver served before the rescue in 1,184 of 1,184 CTAs, 8 launches of 148, none outside the early donors' banks, all eight after it; T331 reproduces on the H200, R42, registers.md:9)
+note Four warpgroups (block 512, .maxnreg 128), bank 0 representative per warpgroup (threads 0, 128, 256, 384). Thread 0 runs setmaxnreg.inc 192 immediately while thread 128 waits on rescue so one receiver finishes before rescue; thread 256 runs setmaxnreg.dec 64, waits for count == 1, records before = 1 and sets rescue = 1; thread 384 waits on rescue == 1 and runs setmaxnreg.dec 64, after which both receivers finish (after = 2).
+note Simplifications of T331 (test.cu:12-23): bank 0 representative per warpgroup (4 threads instead of 512); in the record every receiver requests at once and the record reads only whether some receiver was served (before nonzero), here warpgroup 1's receiver waits for the rescue, fixing which one is served first; the 1M-cycle clock wait replaced by waiting on count == 1.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect allowed
+block 512
+directive .maxnreg 128
+decl .global .u32 before;
+decl .global .u32 after;
+local .shared .align 4 .u32 count;
+local .shared .align 4 .u32 rescue;
+thread 0 0
+  st.shared.u32 [count], 0;
+  st.shared.u32 [rescue], 0;
+  bar.sync 0;
+  setmaxnreg.inc.sync.aligned.u32 192;
+  atom.relaxed.cta.shared.add.u32 %r1, [count], 1;
+  bar.sync 0;
+  ld.relaxed.cta.shared.u32 %r3, [count];
+  st.global.u32 [after], %r3;
+thread 0 128
+  bar.sync 0;
+  WAIT_R1:
+  ld.acquire.cta.shared.u32 %r1, [rescue];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra WAIT_R1;
+  setmaxnreg.inc.sync.aligned.u32 192;
+  atom.relaxed.cta.shared.add.u32 %r2, [count], 1;
+  bar.sync 0;
+thread 0 256
+  bar.sync 0;
+  setmaxnreg.dec.sync.aligned.u32 64;
+  WAIT_C1:
+  ld.relaxed.cta.shared.u32 %r1, [count];
+  setp.lt.u32 %p1, %r1, 1;
+  @%p1 bra WAIT_C1;
+  st.global.u32 [before], %r1;
+  st.release.cta.shared.u32 [rescue], 1;
+  bar.sync 0;
+thread 0 384
+  bar.sync 0;
+  WAIT_R2:
+  ld.acquire.cta.shared.u32 %r1, [rescue];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra WAIT_R2;
+  setmaxnreg.dec.sync.aligned.u32 64;
+  bar.sync 0;
+final before = 1
+final after = 2

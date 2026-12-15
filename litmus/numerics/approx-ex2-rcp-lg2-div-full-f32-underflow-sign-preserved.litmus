@@ -1,0 +1,18 @@
+name Underflowing ex2.approx.ftz.f32 and rcp.approx.ftz.f32 flush to +0.0 (0x00000000) and -0.0 (0x80000000) matching the exact value's sign
+records T913 (<hw-outputs>/b300-2026-11-03/T913/test.cu:30-75; out-test.txt:8-15 "OP ex2.approx.ftz.f32 judged=4261412864 wrong_sign_nonzero=0 wrong_sign_zero=0 zero_result=1015283711", "OP rcp.approx.ftz.f32 judged=4261412864 wrong_sign_nonzero=0 wrong_sign_zero=0 zero_result=33554430"); T908 (out-test.txt:22 "ex2.approx.ftz.f32 ... a=c3060000 ... y=00000000 cr=00008000", :28 "rcp.approx.ftz.f32 ... a=ff7fffff ... y=80000000 cr=80200000"); hardware/index/numerics.md:12
+status HW+ · B A H (ptxas 12.9 and 13.0-13.3 on B300, CUDA 12.6 on H200 and A100; 0 wrong-sign nonzero or wrong-sign zero outputs across all 2^32 patterns per unary opcode and 2^32 div.full pairs)
+note At a = 0xc3060000 (-134.0f, exact 2^-134 > 0), ex2.approx.ftz.f32 flushes to +0.0 (0x00000000, never -0.0 or a negative subnormal despite PTX's literal 2-ulp wording around +0); at a = 0xff7fffff (-FLT_MAX, exact -1/FLT_MAX < 0), rcp.approx.ftz.f32 flushes to -0.0 (0x80000000, never +0.0).
+note Simplification: the record swept all 2^32 non-table inputs across 7 opcodes; here one thread evaluates the positive-underflow ex2.approx.ftz.f32 witness and negative-underflow rcp.approx.ftz.f32 witness on mov.b32 operands.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 out[2];
+thread 0 0
+  mov.b32 %f1, 0xc3060000;
+  ex2.approx.ftz.f32 %f2, %f1;
+  st.global.u32 [out], %f2;
+  mov.b32 %f3, 0xff7fffff;
+  rcp.approx.ftz.f32 %f4, %f3;
+  st.global.u32 [out+4], %f4;
+final out = 0x00000000
+final out+4 = 0x80000000

@@ -1,0 +1,16 @@
+name tcgen05.st.16x256b.x32, Table 61's largest repeat for .16x256b (128 registers), decodes
+records PTX S:42001-42067 (Table 61); ptxas 13.3 -arch=sm_103a accepts it
+status PTX
+note Control of store-16x256b-x64-not-permitted.litmus: the same store with .x32. Representative 1-thread launch (block 1): PTX requires all 32 warp threads at tcgen05.{alloc,st,wait::st,dealloc}.sync.aligned (S:41560-41569, S:42083-42091, S:42143-42148), so program clean is omitted; a 512-column allocation covers the addressed columns.
+expect allowed
+block 1
+local .shared .align 4 .b32 slot;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 7;
+  tcgen05.st.sync.aligned.16x256b.x32.b32 [%r0], {%r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1, %r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;

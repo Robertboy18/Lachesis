@@ -1,0 +1,160 @@
+name Lane 1's store or bulk copy after aligned bar.arrive 1, 64 was never seen while lane 0 still waited before reaching bar.arrive 1, 64
+records T1408; hardware/index/collectives-aligned.md:11
+status CO · B (0 early effects of 1,536 per effect vs 1,536/1,536 pre-wait calibration; ptxas emits WARPSYNC.ALL before BAR.ARV)
+note Block 64 (warp 0 reaches aligned bar.arrive 1, 64; warp 1 completes bar.sync 1, 64): in warp 0, lane 0 waits on count-1 mbarrier gate (released by warp 1 after checking eff) before warp 0 reaches the shared bar.arrive 1, 64 site, after which lane 1 stores eff = 1; warp 1 reads eff, arrives on gate, and joins bar.sync 1, 64. Simplifications: T1408's lane 0 waits in a clock-bounded try_wait loop on a count-2 barrier and its observer polls the stage in a bounded window, then arrives with count 2, or count 1 twice when it saw the store early (sass/bar-arrive-return-store.early0.ptx:26, :31-38, :46-58); here lane 0 waits unboundedly on a count-1 gate and the observer reads eff once and arrives once. Outcome: warp 1 sees lane 1's post-bar.arrive store eff = 1 before releasing lane 0's wait.
+expect unseen
+block 64
+local .shared .align 8 .b64 gate;
+local .shared .u32 eff;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p0, %r31, 0;
+  setp.eq.u32 %p1, %r31, 1;
+  @%p0 mbarrier.init.shared::cta.b64 [gate], 1;
+  @%p0 st.shared.u32 [eff], 0;
+  SYNC0:
+  bar.sync 0;
+  setp.ge.u32 %p14, %r31, 32;
+  @%p14 bra AFTER1;
+  @!%p0 bra ARV0;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [gate], 0;
+  @!%p2 bra LW;
+  ARV0:
+  bar.arrive 1, 64;
+  @%p1 st.relaxed.cta.shared::cta.u32 [eff], 1;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 32
+  WARP1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 32;
+  bra SYNC0;
+  AFTER1:
+  @%p15 ld.relaxed.cta.shared::cta.u32 %r4, [eff];
+  @%p15 mbarrier.arrive.release.cta.shared::cta.b64 _, [gate];
+  bar.sync 1, 64;
+thread 0 33
+  bra WARP1;
+thread 0 34
+  bra WARP1;
+thread 0 35
+  bra WARP1;
+thread 0 36
+  bra WARP1;
+thread 0 37
+  bra WARP1;
+thread 0 38
+  bra WARP1;
+thread 0 39
+  bra WARP1;
+thread 0 40
+  bra WARP1;
+thread 0 41
+  bra WARP1;
+thread 0 42
+  bra WARP1;
+thread 0 43
+  bra WARP1;
+thread 0 44
+  bra WARP1;
+thread 0 45
+  bra WARP1;
+thread 0 46
+  bra WARP1;
+thread 0 47
+  bra WARP1;
+thread 0 48
+  bra WARP1;
+thread 0 49
+  bra WARP1;
+thread 0 50
+  bra WARP1;
+thread 0 51
+  bra WARP1;
+thread 0 52
+  bra WARP1;
+thread 0 53
+  bra WARP1;
+thread 0 54
+  bra WARP1;
+thread 0 55
+  bra WARP1;
+thread 0 56
+  bra WARP1;
+thread 0 57
+  bra WARP1;
+thread 0 58
+  bra WARP1;
+thread 0 59
+  bra WARP1;
+thread 0 60
+  bra WARP1;
+thread 0 61
+  bra WARP1;
+thread 0 62
+  bra WARP1;
+thread 0 63
+  bra WARP1;
+reads 32 1

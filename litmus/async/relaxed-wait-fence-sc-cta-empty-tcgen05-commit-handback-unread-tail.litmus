@@ -1,0 +1,47 @@
+name An empty tcgen05.commit hand-back after .relaxed.cta test_wait plus fence.sc.cta leaves no old fill word in the unread tail after refill on hardware
+records T362; hardware/index/async.md:22
+status inc · B (T362 out.txt: grid=148 words=4096 trials=512; arm=bulk-receipt old_A_unread=0 other=0 measured_tiles=75776 timeout=0; arm=untracked-control old_A_unread=0 other=0 measured_tiles=75776 timeout=0; arm=empty-commit-receipt old_A_unread=0 other=0 measured_tiles=75776 timeout=0)
+note T362 (test.cu:24-63, probe<false, true>, __cluster_dims__(1, 1, 1), block 64): setup zeroes tile, initializes full and small to count 1, and runs fence.mbarrier_init.release.cluster and __syncthreads (bar.sync 0). Thread 0 arms full with expect_tx and fills shared tile from ga (0x1234abcd) via cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes, waits on small in an mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 loop followed by fence.sc.cta, then re-arms full and refills tile from gb (0xfedc7654) before closing bar.sync 0. Thread 32 waits on full phase 0 (.relaxed.cta test_wait loop + fence.sc.cta), loads the first 16 bytes of tile via ld.shared.v4.u32, runs fence.proxy.async.shared::cta, signals small with an empty tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64, waits on full phase 1 (.relaxed.cta test_wait loop + fence.sc.cta), loads the unread tail [tile+16] via ld.relaxed.cta.shared::cta.u32, and runs fence.proxy.async.shared::cta before closing bar.sync 0.
+note Simplifications: one thread zeroes the tile (every thread in test.cu:32), 1 CTA and one trial (trial = 0; drain barrier of the untracked control arm and abort timeout check dropped), 32-byte tile (16-byte loaded prefix + 16-byte unread tail) in place of 16384 bytes (16 + 16368). Outcome: thread 32 reads the old fill word 0x1234abcd in the unread tail [tile+16].
+expect unseen
+directive .explicitcluster
+directive .reqnctapercluster 1, 1, 1
+block 64
+decl .global .align 16 .u32 ga[8] = {0x1234abcd, 0x1234abcd, 0x1234abcd, 0x1234abcd, 0x1234abcd, 0x1234abcd, 0x1234abcd, 0x1234abcd};
+decl .global .align 16 .u32 gb[8] = {0xfedc7654, 0xfedc7654, 0xfedc7654, 0xfedc7654, 0xfedc7654, 0xfedc7654, 0xfedc7654, 0xfedc7654};
+local .shared .align 128 .b8 tile[32];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 small;
+thread 0 0
+  st.shared.v4.u32 [tile], {0, 0, 0, 0};
+  st.shared.v4.u32 [tile+16], {0, 0, 0, 0};
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [small], 1;
+  fence.mbarrier_init.release.cluster;
+  bar.sync 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 32;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [ga], 32, [full];
+  LS0:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p0, [small], 0;
+  @!%p0 bra LS0;
+  fence.sc.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd1, [full], 32;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [gb], 32, [full];
+  bar.sync 0;
+thread 0 32
+  bar.sync 0;
+  LF0:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p0, [full], 0;
+  @!%p0 bra LF0;
+  fence.sc.cta;
+  ld.shared.v4.u32 {%r0, %r1, %r2, %r3}, [tile];
+  fence.proxy.async.shared::cta;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [small];
+  LF1:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [full], 1;
+  @!%p1 bra LF1;
+  fence.sc.cta;
+  ld.relaxed.cta.shared::cta.u32 %r4, [tile+16];
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+reads 1 _ 0x1234abcd

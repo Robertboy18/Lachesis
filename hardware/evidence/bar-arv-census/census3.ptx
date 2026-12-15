@@ -1,0 +1,31 @@
+.version 8.8
+.target sm_100a
+.address_size 64
+.extern .shared .align 16 .b8 smem[];
+.visible .entry st_red(.param .u64 out, .param .u32 n)
+{
+  .reg .b32 %r<40>; .reg .pred %p<4>;
+  mov.u32 %r1, %tid.x; ld.param.u32 %r2, [n]; mov.u32 %r3, smem;
+  ld.shared.u32 %r4, [%r3]; add.u32 %r5, %r1, %r2;
+  setp.ne.u32 %p1, %r5, 0;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r4], {%r5};
+  tcgen05.wait::st.sync.aligned;
+  bar.red.or.pred %p2, 1, 64, %p1;
+  selp.u32 %r6, 1, 0, %p2;
+  st.shared.u32 [%r3+64], %r6;
+  ret;
+}
+.visible .entry ld_red(.param .u64 out, .param .u32 n)
+{
+  .reg .b32 %r<40>; .reg .pred %p<4>;
+  mov.u32 %r3, smem; ld.shared.u32 %r4, [%r3];
+  setp.ne.u32 %p1, %r4, 0;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r5}, [%r4];
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r6}, [%r4+1];
+  tcgen05.wait::ld.sync.aligned;
+  bar.red.popc.u32 %r9, 1, 64, %p1;
+  ld.volatile.shared.u32 %r8, [%r3+128];
+  add.u32 %r7, %r5, %r8; add.u32 %r7, %r7, %r6; add.u32 %r7, %r7, %r9;
+  st.shared.u32 [%r3+64], %r7;
+  ret;
+}

@@ -1,0 +1,17 @@
+name Lane 0 runs shfl.sync.idx.b32 with mask 0x3 sourcing lane 1 while lane 1 runs no collective and exits: lane 0 completes with p = 1 after lane 1 exits
+records T885 T887; hardware/index/collectives.md:8; F-collectives-4; PTX S:17324-17326, S:17343-17344
+status HW+ · B A H: T885 and T887 row 1 held lane 0 until lane 1 exited, then completed in all 5,920 trials on B, 5,280 on H, and 4,320 on A.
+note T885/T887 row 1 (calibration for exited member with no collective): lane 1 exits without running shfl.sync; lane 0's mask-0x3 shuffle waits only for non-exited threads of membermask (S:17324-17326), completes with p = 1, and stores its unconstrained value to z.
+expect allowed
+block 2
+decl .global .u32 y;
+decl .global .u32 z;
+thread 0 0
+  mov.u32 %r1, 0x10;
+  shfl.sync.idx.b32 %r2|%p1, %r1, 1, 0x1f, 0x3;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [y], %r3;
+  st.global.u32 [z], %r2;
+thread 0 1
+  exit;
+final y = 1

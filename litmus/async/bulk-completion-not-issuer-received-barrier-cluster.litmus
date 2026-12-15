@@ -1,0 +1,50 @@
+name A bulk copy's observed completion does not carry a store its issuer received at a CTA barrier before issuing (DSMEM copy, two-CTA cluster)
+records T066; hardware/index/async.md:7
+status HW+ · B H
+note T066: CTA 0 warp 1 lane 0 writes d (after a store flood, dropped); warp 0 lane 0 receives it, then issues a 16-byte shared::cta-to-shared::cluster bulk copy into CTA 1 completing on CTA 1's barrier; CTA 1 waits .acquire.cluster and reads d with ld.relaxed.gpu. The DSMEM copy is the record's spelling.
+note T066 variant 0; the record's barrier.sync 1, 64 between the two warps is written barrier.sync 0 (the block's other threads are unlisted, so not launched and no participants of the barrier).
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+expect allowed
+grid 2
+cluster 2
+block 64
+decl .global .u32 d;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 srcs[16];
+local .shared .align 16 .b8 tile[16];
+local .shared .align 4 .b32 flag;
+thread 0 0
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [srcs], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.sync 0;
+  cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [%r8], [srcs], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+
+thread 0 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.global.u32 [d], 1;
+  barrier.sync 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.relaxed.gpu.global.u32 %r1, [d];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 2 0

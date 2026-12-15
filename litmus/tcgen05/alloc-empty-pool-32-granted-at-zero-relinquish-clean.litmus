@@ -1,0 +1,19 @@
+name A 32-column tcgen05.alloc from an empty Tensor Memory pool returns base 0, followed by fenced bar.sync, dealloc and relinquish_alloc_permit
+records T963 (test-b.cu, mode 1); hardware/index/tcgen05-alloc.md:9 (PTX S:41445-41465, S:41509-41512)
+status HW+ (weak) · B (100,000 of 100,000 launches returned base 0 in 201-289 cycles across ptxas 12.9, 13.0-13.3, 0 retries)
+note One warp allocates 32 Tensor Memory columns from an empty pool with tcgen05.alloc.cta_group::1, executes tcgen05.fence::before_thread_sync, barrier.sync 0 and tcgen05.fence::after_thread_sync, loads the allocated Tensor Memory address into %r0, records it to global base, deallocates the 32 columns with tcgen05.dealloc.cta_group::1, and relinquishes the CTA's allocation permit with tcgen05.relinquish_alloc_permit.cta_group::1 (S:41509-41512).
+note Simplification: one launched lane in warp 0 (lanes 1-31 unlisted, so not launched) and without clock64/%globaltimer timing reads.
+expect allowed
+block 1
+decl .global .u32 base;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 32;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [slot];
+  st.global.u32 [base], %r0;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+final base = 0

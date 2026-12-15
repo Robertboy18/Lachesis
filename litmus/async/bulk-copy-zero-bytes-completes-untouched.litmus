@@ -1,0 +1,34 @@
+name A bulk copy of zero bytes is accepted and does nothing: phase 0, armed by arrive.expect_tx 0 (which completes it), is seen with the sentinel untouched, and a later 16-byte copy completes the next phase
+records T949 (R189); hardware/index/async-transfers.md:16; S:21220-21227
+status HW+ · B H (256 of 256 CTAs)
+note T949: one thread arms phase 0 with arrive.expect_tx 0 and issues cp.async.bulk.shared::cta.global with its size loaded at run time (the global sz holds 0); it waits phase 0 and reads the 7s sentinel, then arms 16 bytes and copies 16 bytes of 1s completing phase 1, waits and reads. Outcome: the size read 0, the sentinel 7, then the copied 1.
+note The count-one arrive.expect_tx 0 completes phase 0 by itself, so the first wait shows acceptance and no payload write, not the copy's completion (S:28987-28994); the record's fence.mbarrier_init is dropped (one thread).
+note As T949 (b4/T949/test.cu): the 16-byte copy fills the next 16 bytes of the destination (d+16 at :37–38, here tile+16; the record's source there is the next 16 source bytes, here the same 16), all 32 bytes start as the sentinel (:23), and both words are read after both waits (:44–45, after :39), so the zero-byte copy's destination is never rewritten and the outcome reads what each copy left. Phase 0 is armed with the run-time size the copy uses (test.cu:26, :29); the record's sentinel 0xa5a5a5a5 (:23) is 7 here, and its source, copied from the host (:59), is written by the thread and published by fence.proxy.async.global.
+expect allowed
+decl .global .align 16 .b8 src[16];
+decl .global .u32 sz;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[32];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  st.shared.v4.u32 [tile+16], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  ld.global.u32 %r3, [sz];
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], %r3;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [src], %r3, [bar];
+  L0:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile+16], [src], 16, [bar];
+  L1:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 1;
+  @!%p1 bra L1;
+  ld.shared.u32 %r1, [tile];
+  ld.shared.u32 %r2, [tile+16];
+reads 0 0 7 1

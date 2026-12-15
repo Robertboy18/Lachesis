@@ -1,0 +1,100 @@
+name On a count-32 barrier, lane 0's local expect_tx 16 followed unfenced by all 32 lanes' own-window arrives never completed phase 0 early
+records T803 (Mode 0); hardware/index/mbarrier.md:6
+status HW0 cal. · B H (0 early completions of 227,328 pairs per row on B and 202,752 on H; cross-word Mode 4 overtook in 93-100% of quiet pairs)
+note Two-CTA cluster, block 32 (c70's epilogue shape): CTA 0 initializes bar to count 32; after cluster sync, lane 0 runs mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16 and with no fence or warp barrier all 32 lanes arrive through CTA 0's own-rank .shared::cluster window; after bar.warp.sync, lane 0 queries phase 0 (1 true, 2 false) before supplying complete_tx 16. Outcome: out = 1 (phase 0 closed before the 16-byte expectation applied).
+expect unseen
+grid 2
+cluster 2
+block 32
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 32;
+  @%p15 fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  @%p15 mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  mov.u32 %r1, bar;
+  mov.u32 %r2, %cluster_ctarank;
+  mapa.shared::cluster.u32 %r3, %r1, %r2;
+  mbarrier.arrive.shared::cluster.b64 _, [%r3];
+  bar.warp.sync 0xffffffff;
+  @!%p15 bra END0;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 2, %p1;
+  st.global.u32 [out], %r4;
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  END0:
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 1

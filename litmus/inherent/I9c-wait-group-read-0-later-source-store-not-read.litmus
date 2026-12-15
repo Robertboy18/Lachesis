@@ -1,0 +1,19 @@
+name a check I9c (completion stages: source reads done vs writes done and visible): after cp.async.bulk.wait_group.read 0 the thread's later store to the source never reaches the operation's source read
+records PTX S:23095-23100; ledger ac9 (a completed bulk read: HW B H, for the bulk store and DSMEM copy forms, which this reduction stands for), ac7; cf. async/bulk-store-wait-read-0-later-store-not-read.litmus
+status PTX; HW0 B H
+note Census I9. Values are f32 bits: the source holds 1.0 (0x3f800000), the overwrite 2.0 (0x40000000). I9a and I9b differ only in .read on the wait (the outcome: the thread's own later load of the destination reads 0); I9c is the stage the kernels use (.read, then reuse of the source). A bulk reduction stands for the bulk store (a tensor store needs a host-encoded map). Kernel: K:c70-blackwell-gemm:3154-3157 (commit_group; wait_group.read 1 before the staging buffer is rewritten), K:fa4-1cta:269.
+expect forbidden
+note No program line: PTX's text does not decide this program beyond doubt, so the old `program clean` line and its "Program clean (PTX)" note are dropped. wait_group.read 0 waits until the reduction's reads of s complete (S:23095-23100), not until the operation completes, and modifying a copy's source before the operation completes is undefined (S:20644-20647); the overwrite, generic, and the reduction's read of s, async, are not morally strong (S:7106), and no proxy fence lies between them (S:7345-7354; S:20837-20839; the implicit fence follows the operation's completion, S:20841-20843). Read literally the program is bad; the model's reading crosses proxies at the .read completion (Lachesis/SURFACE.md:21, item 9, disputed), as for async/bulk-wait-group-read-1-after-empty-group-covers-store-reads. The first stores precede the reads through fence.proxy.async.shared::cta (S:27081-27097); the program never reads g.
+block 1
+decl .global .align 16 .b8 g[16];
+local .shared .align 16 .b8 s[16];
+thread 0 0
+  mov.u32 %r0, 0x3f800000;
+  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.f32 [g], [s], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+  mov.u32 %r2, 0x40000000;
+  st.shared.u32 [s], %r2;
+final g = 0x40000000

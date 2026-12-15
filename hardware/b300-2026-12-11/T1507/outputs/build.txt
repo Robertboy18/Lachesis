@@ -1,0 +1,18 @@
+== test 12.9: /usr/local/cuda-12.9/bin/nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+== test 13.0: /usr/local/cuda-13.0/bin/nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+== test 13.1: /usr/local/cuda-13.1/bin/nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+== test 13.2: /usr/local/cuda-13.2/bin/nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+== test 13.3: /usr/local/cuda-13.3/bin/nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+== test jit: /usr/local/cuda-13.3/bin/nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=compute_103a
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0

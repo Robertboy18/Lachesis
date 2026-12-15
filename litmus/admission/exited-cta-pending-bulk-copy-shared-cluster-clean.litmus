@@ -1,0 +1,34 @@
+name A CTA stamps its shared buffer, checks it, issues cp.async.bulk.shared::cluster.global into its own shared memory, and every thread exits without waiting
+records T601 (test.cu, mode 0); hardware/index/admission-exit.md:7
+status HW+ (launch completes and SM holds slot until copy lands), HW0 cal. (0 foreign or other words in 917,600 B300 and 818,400 H200 same-SM successors) · B H
+note T601 (test.cu:49-84, mode 0): each CTA stamps its shared buffer with 0x5A000000-tagged words, synchronizes, checks the words via volatile shared loads, synchronizes, and thread 0 runs mbarrier.init.shared::cta.b64, fence.mbarrier_init.release.cluster, fence.proxy.async.shared::cta, mbarrier.arrive.expect_tx.shared::cta.b64, and cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes of 0xFEED0000-tagged words into its own buffer, stores its record, and every thread exits with no mbarrier wait. Simplifications: 1 CTA of 2 warps (threads 0 and 32) and one 16-byte copy stand for 32 waves of 256-thread CTAs issuing ten 16 KiB copies; the clock64 spin and smid timing record become rec = 1 (a litmus file cannot place a same-SM successor wave). Own-CTA shared writes have Origin = home (not Exec.Remote), so exiting with the bulk copy pending does not trigger Exec.OutsideLifetime.
+note Source branch, commit bf96c0ed611271268eb6da0297dcd12c77de46cc.
+expect allowed
+block 64
+decl .global .align 16 .u32 src[4] = {0xFEED0000, 0xFEED0001, 0xFEED0002, 0xFEED0003};
+decl .global .u32 rec;
+local .shared .align 128 .u32 buf[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.shared.u32 [buf], 0x5A000000;
+  st.shared.u32 [buf+4], 0x5A000001;
+  bar.sync 0;
+  ld.volatile.shared.u32 %r1, [buf];
+  bar.sync 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [buf], [src], 16, [bar];
+  st.global.u32 [rec], 1;
+  exit;
+thread 0 32
+  st.shared.u32 [buf+8], 0x5A000002;
+  st.shared.u32 [buf+12], 0x5A000003;
+  bar.sync 0;
+  ld.volatile.shared.u32 %r1, [buf+8];
+  bar.sync 0;
+  exit;
+reads 0 0x5A000000
+reads 1 0x5A000002
+final rec = 1

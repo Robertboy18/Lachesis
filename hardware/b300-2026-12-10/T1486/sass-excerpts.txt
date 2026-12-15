@@ -1,0 +1,750 @@
+== test-13.3.sass _Z4ksepILi1ELi64ELi2ELi1EEvPjS0_j
+  0810 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0820 w7 r7 wait=000000  @!P0 MOV R3, R83
+  0830 w5 r0 wait=000000  @!P0 LD.E R77, [R2]
+  0840 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.3.sass _Z4ksepILi1ELi64ELi0ELi1EEvPjS0_j
+  0830 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0840 w7 r7 wait=000000  @!P0 MOV R3, R83
+  0850 w5 r0 wait=000000  @!P0 LD.E R77, [R2]
+  0860 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0870 w7 r7 wait=000000  BRA.DIV UR5, 0x19f0
+  0880 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.3.sass _Z4ksepILi1ELi64ELi2ELi0EEvPjS0_j
+  0880 w7 r7 wait=000000  @!UP1 UMOV UR8, UR8
+  0890 w7 r7 wait=000000  @!UP1 UMOV UR9, UR12
+  08a0 w5 r7 wait=000000  @!P0 LD.E R66, [RZ.U32+UR8]
+  08b0 w7 r7 wait=000010  WARPSYNC.ALL
+  08c0 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.3.sass _Z4ksepILi1ELi64ELi0ELi0EEvPjS0_j
+  08b0 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  08c0 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  08d0 w5 r7 wait=000000  @!P0 LD.E R66, [RZ.U32+UR8]
+  08e0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08f0 w7 r7 wait=000000  BRA.DIV UR8, 0x1aa0
+  0900 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.3.sass _Z4ksepILi0ELi64ELi2ELi1EEvPjS0_j
+  09a0 w7 r7 wait=000000  @!P0 MOV R8, R8
+  09b0 w7 r7 wait=000000  @!P0 MOV R9, R43
+  09c0 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  09d0 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.3.sass _Z4ksepILi0ELi64ELi0ELi1EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P0 MOV R8, R8
+  09e0 w7 r7 wait=000000  @!P0 MOV R9, R43
+  09f0 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a00 w7 r7 wait=000000  BRA.DIV UR5, 0x16d0
+  0a10 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.3.sass _Z4ksepILi0ELi64ELi2ELi0EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P0 MOV R8, R9
+  09e0 w7 r7 wait=000000  @!P0 MOV R9, R42
+  09f0 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a00 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.3.sass _Z4ksepILi0ELi64ELi0ELi0EEvPjS0_j
+  0a00 w7 r7 wait=000000  @!P0 MOV R8, R9
+  0a10 w7 r7 wait=000000  @!P0 MOV R9, R44
+  0a20 w7 r2 wait=000000  @!P0 ST.E [R8], R16
+  0a30 w7 r7 wait=000000  BRA.DIV UR5, 0x1640
+  0a40 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.3.sass _Z4kernILi1ELi64ELi2ELi1EEvPjS0_j
+  0810 w7 r7 wait=000000  @!P6 MOV R2, R2
+  0820 w7 r7 wait=000000  @!P6 MOV R3, R81
+  0830 w5 r0 wait=000000  @!P6 LD.E R73, [R2]
+  0840 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0850 w7 r7 wait=000000  BRA.DIV UR5, 0x17d0
+  0860 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.3.sass _Z4kernILi1ELi64ELi0ELi1EEvPjS0_j
+  0810 w7 r7 wait=000000  @!P6 MOV R2, R2
+  0820 w7 r7 wait=000000  @!P6 MOV R3, R81
+  0830 w5 r0 wait=000000  @!P6 LD.E R73, [R2]
+  0840 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0850 w7 r7 wait=000000  BRA.DIV UR5, 0x1850
+  0860 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.3.sass _Z4kernILi1ELi64ELi2ELi0EEvPjS0_j
+  0890 w7 r7 wait=000000  @!UP1 UMOV UR8, UR8
+  08a0 w7 r7 wait=000000  @!UP1 UMOV UR9, UR12
+  08b0 w5 r7 wait=000000  @!P5 LD.E R0, [RZ.U32+UR8]
+  08c0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08d0 w7 r7 wait=000000  BRA.DIV UR8, 0x1880
+  08e0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.3.sass _Z4kernILi1ELi64ELi0ELi0EEvPjS0_j
+  0890 w7 r7 wait=000000  @!UP1 UMOV UR8, UR8
+  08a0 w7 r7 wait=000000  @!UP1 UMOV UR9, UR12
+  08b0 w5 r7 wait=000000  @!P5 LD.E R0, [RZ.U32+UR8]
+  08c0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08d0 w7 r7 wait=000000  BRA.DIV UR8, 0x1900
+  08e0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.3.sass _Z4kernILi1ELi16ELi2ELi0EEvPjS0_j
+  0500 w7 r7 wait=000000  @!P6 MOV R14, R14
+  0510 w7 r7 wait=000000  @!P6 MOV R15, R34
+  0520 w5 r1 wait=000000  @!P6 LD.E R32, [R14]
+  0530 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0540 w7 r7 wait=000000  BRA.DIV UR5, 0xc50
+  0550 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.3.sass _Z4kernILi1ELi16ELi0ELi0EEvPjS0_j
+  0500 w7 r7 wait=000000  @!P6 MOV R14, R14
+  0510 w7 r7 wait=000000  @!P6 MOV R15, R34
+  0520 w5 r1 wait=000000  @!P6 LD.E R32, [R14]
+  0530 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0540 w7 r7 wait=000000  BRA.DIV UR5, 0xcd0
+  0550 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.3.sass _Z4kernILi0ELi64ELi2ELi1EEvPjS0_j
+  09b0 w7 r7 wait=000000  @!P6 MOV R14, R14
+  09c0 w7 r7 wait=000000  @!P6 MOV R15, R13
+  09d0 w7 r0 wait=000000  @!P6 ST.E [R14], R16
+  09e0 w7 r7 wait=000000  BRA.DIV UR5, 0x14e0
+  09f0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.3.sass _Z4kernILi0ELi64ELi0ELi1EEvPjS0_j
+  09b0 w7 r7 wait=000000  @!P6 MOV R14, R14
+  09c0 w7 r7 wait=000000  @!P6 MOV R15, R13
+  09d0 w7 r0 wait=000000  @!P6 ST.E [R14], R16
+  09e0 w7 r7 wait=000000  BRA.DIV UR5, 0x1560
+  09f0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.3.sass _Z4kernILi0ELi64ELi2ELi0EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P6 MOV R18, R19
+  09e0 w7 r7 wait=000000  @!P6 MOV R19, R14
+  09f0 w7 r0 wait=000000  @!P6 ST.E [R18], R16
+  0a00 w7 r7 wait=000000  BRA.DIV UR5, 0x1440
+  0a10 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.3.sass _Z4kernILi0ELi64ELi0ELi0EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P6 MOV R18, R19
+  09e0 w7 r7 wait=000000  @!P6 MOV R19, R14
+  09f0 w7 r0 wait=000000  @!P6 ST.E [R18], R16
+  0a00 w7 r7 wait=000000  BRA.DIV UR5, 0x14c0
+  0a10 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.3.sass _Z4kernILi0ELi16ELi2ELi0EEvPjS0_j
+  06e0 w7 r7 wait=000000  @!P6 MOV R4, R4
+  06f0 w7 r7 wait=000000  @!P6 MOV R5, R47
+  0700 w7 r1 wait=000000  @!P6 ST.E [R4], R36
+  0710 w7 r7 wait=000000  BRA.DIV UR5, 0xe30
+  0720 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.3.sass _Z4kernILi0ELi16ELi0ELi0EEvPjS0_j
+  06e0 w7 r7 wait=000000  @!P6 MOV R4, R4
+  06f0 w7 r7 wait=000000  @!P6 MOV R5, R47
+  0700 w7 r1 wait=000000  @!P6 ST.E [R4], R36
+  0710 w7 r7 wait=000000  BRA.DIV UR5, 0xeb0
+  0720 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-12.9.sass _Z4ksepILi1ELi64ELi2ELi1EEvPjS0_j
+  0840 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0850 w7 r7 wait=000000  @!P0 MOV R3, R85
+  0860 w5 r0 wait=000000  @!P0 LD.E R79, [R2]
+  0870 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-12.9.sass _Z4ksepILi1ELi64ELi0ELi1EEvPjS0_j
+  0860 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0870 w7 r7 wait=000000  @!P0 MOV R3, R85
+  0880 w5 r0 wait=000000  @!P0 LD.E R81, [R2]
+  0890 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  08a0 w7 r7 wait=000000  BRA.DIV UR5, 0x1a50
+  08b0 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-12.9.sass _Z4ksepILi1ELi64ELi2ELi0EEvPjS0_j
+  08c0 w7 r7 wait=000000  @!UP1 UMOV UR8, UR8
+  08d0 w7 r7 wait=000000  @!UP1 UMOV UR9, UR12
+  08e0 w5 r7 wait=000000  @!P0 LD.E R68, [RZ.U32+UR8]
+  08f0 w7 r7 wait=000000  WARPSYNC.ALL
+  0900 w7 r7 wait=000000  NOP
+  0910 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-12.9.sass _Z4ksepILi1ELi64ELi0ELi0EEvPjS0_j
+  08f0 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0900 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  0910 w5 r7 wait=000000  @!P0 LD.E R70, [RZ.U32+UR8]
+  0920 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  0930 w7 r7 wait=000000  BRA.DIV UR8, 0x1b10
+  0940 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-12.9.sass _Z4ksepILi0ELi64ELi2ELi1EEvPjS0_j
+  09f0 w7 r7 wait=000000  @!P3 MOV R9, R44
+  0a00 w7 r7 wait=000000  PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x80
+  0a10 w7 r1 wait=000000  @!P3 ST.E [R8], R16
+  0a20 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-12.9.sass _Z4ksepILi0ELi64ELi0ELi1EEvPjS0_j
+  0a20 w7 r7 wait=000000  @!P0 MOV R8, R9
+  0a30 w7 r7 wait=000000  @!P0 MOV R9, R44
+  0a40 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a50 w7 r7 wait=000000  BRA.DIV UR5, 0x1760
+  0a60 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-12.9.sass _Z4ksepILi0ELi64ELi2ELi0EEvPjS0_j
+  0a20 w7 r7 wait=000000  @!P3 MOV R9, R43
+  0a30 w7 r7 wait=000000  PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x80
+  0a40 w7 r1 wait=000000  @!P3 ST.E [R8], R16
+  0a50 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-12.9.sass _Z4ksepILi0ELi64ELi0ELi0EEvPjS0_j
+  0a50 w7 r7 wait=000000  @!P0 MOV R8, R8
+  0a60 w7 r7 wait=000000  @!P0 MOV R9, R45
+  0a70 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a80 w7 r7 wait=000000  BRA.DIV UR5, 0x16d0
+  0a90 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-12.9.sass _Z4kernILi1ELi64ELi2ELi1EEvPjS0_j
+  0800 w7 r7 wait=000000  @!P5 MOV R2, R2
+  0810 w7 r7 wait=000000  @!P5 MOV R3, R81
+  0820 w5 r0 wait=000000  @!P5 LD.E R73, [R2]
+  0830 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0840 w7 r7 wait=000000  BRA.DIV UR5, 0x1800
+  0850 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-12.9.sass _Z4kernILi1ELi64ELi0ELi1EEvPjS0_j
+  0800 w7 r7 wait=000000  @!P5 MOV R2, R2
+  0810 w7 r7 wait=000000  @!P5 MOV R3, R81
+  0820 w5 r0 wait=000000  @!P5 LD.E R73, [R2]
+  0830 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0840 w7 r7 wait=000000  BRA.DIV UR5, 0x1880
+  0850 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-12.9.sass _Z4kernILi1ELi64ELi2ELi0EEvPjS0_j
+  0880 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0890 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  08a0 w5 r7 wait=000000  @!P5 LD.E R0, [RZ.U32+UR8]
+  08b0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08c0 w7 r7 wait=000000  BRA.DIV UR8, 0x18b0
+  08d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-12.9.sass _Z4kernILi1ELi64ELi0ELi0EEvPjS0_j
+  0880 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0890 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  08a0 w5 r7 wait=000000  @!P5 LD.E R0, [RZ.U32+UR8]
+  08b0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08c0 w7 r7 wait=000000  BRA.DIV UR8, 0x1930
+  08d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-12.9.sass _Z4kernILi1ELi16ELi2ELi0EEvPjS0_j
+  04f0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  0500 w7 r7 wait=000000  @!P5 MOV R15, R34
+  0510 w5 r0 wait=000000  @!P5 LD.E R32, [R14]
+  0520 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0530 w7 r7 wait=000000  BRA.DIV UR5, 0xc80
+  0540 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-12.9.sass _Z4kernILi1ELi16ELi0ELi0EEvPjS0_j
+  04f0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  0500 w7 r7 wait=000000  @!P5 MOV R15, R34
+  0510 w5 r0 wait=000000  @!P5 LD.E R32, [R14]
+  0520 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0530 w7 r7 wait=000000  BRA.DIV UR5, 0xd00
+  0540 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-12.9.sass _Z4kernILi0ELi64ELi2ELi1EEvPjS0_j
+  09b0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  09c0 w7 r7 wait=000000  @!P5 MOV R15, R13
+  09d0 w7 r0 wait=000000  @!P5 ST.E [R14], R16
+  09e0 w7 r7 wait=000000  BRA.DIV UR5, 0x1520
+  09f0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-12.9.sass _Z4kernILi0ELi64ELi0ELi1EEvPjS0_j
+  09b0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  09c0 w7 r7 wait=000000  @!P5 MOV R15, R13
+  09d0 w7 r0 wait=000000  @!P5 ST.E [R14], R16
+  09e0 w7 r7 wait=000000  BRA.DIV UR5, 0x15a0
+  09f0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-12.9.sass _Z4kernILi0ELi64ELi2ELi0EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P5 MOV R18, R18
+  09e0 w7 r7 wait=000000  @!P5 MOV R19, R13
+  09f0 w7 r0 wait=000000  @!P5 ST.E [R18], R16
+  0a00 w7 r7 wait=000000  BRA.DIV UR5, 0x1480
+  0a10 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-12.9.sass _Z4kernILi0ELi64ELi0ELi0EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P5 MOV R18, R18
+  09e0 w7 r7 wait=000000  @!P5 MOV R19, R13
+  09f0 w7 r0 wait=000000  @!P5 ST.E [R18], R16
+  0a00 w7 r7 wait=000000  BRA.DIV UR5, 0x1500
+  0a10 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-12.9.sass _Z4kernILi0ELi16ELi2ELi0EEvPjS0_j
+  06d0 w7 r7 wait=000000  @!P5 MOV R4, R4
+  06e0 w7 r7 wait=000000  @!P5 MOV R5, R47
+  06f0 w7 r0 wait=000000  @!P5 ST.E [R4], R36
+  0700 w7 r7 wait=000000  BRA.DIV UR5, 0xe60
+  0710 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-12.9.sass _Z4kernILi0ELi16ELi0ELi0EEvPjS0_j
+  06d0 w7 r7 wait=000000  @!P5 MOV R4, R4
+  06e0 w7 r7 wait=000000  @!P5 MOV R5, R47
+  06f0 w7 r0 wait=000000  @!P5 ST.E [R4], R36
+  0700 w7 r7 wait=000000  BRA.DIV UR5, 0xee0
+  0710 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.0.sass _Z4ksepILi1ELi64ELi2ELi1EEvPjS0_j
+  0830 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0840 w7 r7 wait=000000  @!P0 MOV R3, R85
+  0850 w5 r0 wait=000000  @!P0 LD.E R79, [R2]
+  0860 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.0.sass _Z4ksepILi1ELi64ELi0ELi1EEvPjS0_j
+  0860 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0870 w7 r7 wait=000000  @!P0 MOV R3, R85
+  0880 w5 r0 wait=000000  @!P0 LD.E R81, [R2]
+  0890 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  08a0 w7 r7 wait=000000  BRA.DIV UR5, 0x1a30
+  08b0 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.0.sass _Z4ksepILi1ELi64ELi2ELi0EEvPjS0_j
+  08c0 w7 r7 wait=000000  @!UP1 UMOV UR8, UR8
+  08d0 w7 r7 wait=000000  @!UP1 UMOV UR9, UR12
+  08e0 w5 r7 wait=000000  @!P0 LD.E R68, [RZ.U32+UR8]
+  08f0 w7 r7 wait=000000  WARPSYNC.ALL
+  0900 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.0.sass _Z4ksepILi1ELi64ELi0ELi0EEvPjS0_j
+  08f0 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0900 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  0910 w5 r7 wait=000000  @!P0 LD.E R70, [RZ.U32+UR8]
+  0920 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  0930 w7 r7 wait=000000  BRA.DIV UR8, 0x1af0
+  0940 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.0.sass _Z4ksepILi0ELi64ELi2ELi1EEvPjS0_j
+  09e0 w7 r7 wait=000000  @!P0 MOV R8, R9
+  09f0 w7 r7 wait=000000  @!P0 MOV R9, R44
+  0a00 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a10 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.0.sass _Z4ksepILi0ELi64ELi0ELi1EEvPjS0_j
+  0a20 w7 r7 wait=000000  @!P0 MOV R8, R9
+  0a30 w7 r7 wait=000000  @!P0 MOV R9, R44
+  0a40 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a50 w7 r7 wait=000000  BRA.DIV UR5, 0x1740
+  0a60 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.0.sass _Z4ksepILi0ELi64ELi2ELi0EEvPjS0_j
+  0a10 w7 r7 wait=000000  @!P0 MOV R8, R8
+  0a20 w7 r7 wait=000000  @!P0 MOV R9, R43
+  0a30 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a40 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.0.sass _Z4ksepILi0ELi64ELi0ELi0EEvPjS0_j
+  0a50 w7 r7 wait=000000  @!P0 MOV R8, R8
+  0a60 w7 r7 wait=000000  @!P0 MOV R9, R45
+  0a70 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a80 w7 r7 wait=000000  BRA.DIV UR5, 0x16b0
+  0a90 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.0.sass _Z4kernILi1ELi64ELi2ELi1EEvPjS0_j
+  0800 w7 r7 wait=000000  @!P5 MOV R2, R2
+  0810 w7 r7 wait=000000  @!P5 MOV R3, R81
+  0820 w5 r0 wait=000000  @!P5 LD.E R73, [R2]
+  0830 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0840 w7 r7 wait=000000  BRA.DIV UR5, 0x17e0
+  0850 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.0.sass _Z4kernILi1ELi64ELi0ELi1EEvPjS0_j
+  0800 w7 r7 wait=000000  @!P5 MOV R2, R2
+  0810 w7 r7 wait=000000  @!P5 MOV R3, R81
+  0820 w5 r0 wait=000000  @!P5 LD.E R73, [R2]
+  0830 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0840 w7 r7 wait=000000  BRA.DIV UR5, 0x1860
+  0850 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.0.sass _Z4kernILi1ELi64ELi2ELi0EEvPjS0_j
+  0880 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0890 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  08a0 w5 r7 wait=000000  @!P5 LD.E R0, [RZ.U32+UR8]
+  08b0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08c0 w7 r7 wait=000000  BRA.DIV UR8, 0x1890
+  08d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.0.sass _Z4kernILi1ELi64ELi0ELi0EEvPjS0_j
+  0880 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0890 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  08a0 w5 r7 wait=000000  @!P5 LD.E R0, [RZ.U32+UR8]
+  08b0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08c0 w7 r7 wait=000000  BRA.DIV UR8, 0x1910
+  08d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.0.sass _Z4kernILi1ELi16ELi2ELi0EEvPjS0_j
+  04f0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  0500 w7 r7 wait=000000  @!P5 MOV R15, R34
+  0510 w5 r1 wait=000000  @!P5 LD.E R32, [R14]
+  0520 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0530 w7 r7 wait=000000  BRA.DIV UR5, 0xc60
+  0540 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.0.sass _Z4kernILi1ELi16ELi0ELi0EEvPjS0_j
+  04f0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  0500 w7 r7 wait=000000  @!P5 MOV R15, R34
+  0510 w5 r1 wait=000000  @!P5 LD.E R32, [R14]
+  0520 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0530 w7 r7 wait=000000  BRA.DIV UR5, 0xce0
+  0540 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.0.sass _Z4kernILi0ELi64ELi2ELi1EEvPjS0_j
+  09b0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  09c0 w7 r7 wait=000000  @!P5 MOV R15, R13
+  09d0 w7 r0 wait=000000  @!P5 ST.E [R14], R16
+  09e0 w7 r7 wait=000000  BRA.DIV UR5, 0x1500
+  09f0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.0.sass _Z4kernILi0ELi64ELi0ELi1EEvPjS0_j
+  09b0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  09c0 w7 r7 wait=000000  @!P5 MOV R15, R13
+  09d0 w7 r0 wait=000000  @!P5 ST.E [R14], R16
+  09e0 w7 r7 wait=000000  BRA.DIV UR5, 0x1580
+  09f0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.0.sass _Z4kernILi0ELi64ELi2ELi0EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P5 MOV R18, R18
+  09e0 w7 r7 wait=000000  @!P5 MOV R19, R13
+  09f0 w7 r0 wait=000000  @!P5 ST.E [R18], R16
+  0a00 w7 r7 wait=000000  BRA.DIV UR5, 0x1460
+  0a10 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.0.sass _Z4kernILi0ELi64ELi0ELi0EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P5 MOV R18, R18
+  09e0 w7 r7 wait=000000  @!P5 MOV R19, R13
+  09f0 w7 r0 wait=000000  @!P5 ST.E [R18], R16
+  0a00 w7 r7 wait=000000  BRA.DIV UR5, 0x14e0
+  0a10 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.0.sass _Z4kernILi0ELi16ELi2ELi0EEvPjS0_j
+  06d0 w7 r7 wait=000000  @!P5 MOV R4, R4
+  06e0 w7 r7 wait=000000  @!P5 MOV R5, R47
+  06f0 w7 r1 wait=000000  @!P5 ST.E [R4], R36
+  0700 w7 r7 wait=000000  BRA.DIV UR5, 0xe40
+  0710 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.0.sass _Z4kernILi0ELi16ELi0ELi0EEvPjS0_j
+  06d0 w7 r7 wait=000000  @!P5 MOV R4, R4
+  06e0 w7 r7 wait=000000  @!P5 MOV R5, R47
+  06f0 w7 r1 wait=000000  @!P5 ST.E [R4], R36
+  0700 w7 r7 wait=000000  BRA.DIV UR5, 0xec0
+  0710 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.1.sass _Z4ksepILi1ELi64ELi2ELi1EEvPjS0_j
+  0830 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0840 w7 r7 wait=000000  @!P0 MOV R3, R85
+  0850 w5 r0 wait=000000  @!P0 LD.E R79, [R2]
+  0860 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.1.sass _Z4ksepILi1ELi64ELi0ELi1EEvPjS0_j
+  0860 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0870 w7 r7 wait=000000  @!P0 MOV R3, R85
+  0880 w5 r0 wait=000000  @!P0 LD.E R81, [R2]
+  0890 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  08a0 w7 r7 wait=000000  BRA.DIV UR5, 0x1a30
+  08b0 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.1.sass _Z4ksepILi1ELi64ELi2ELi0EEvPjS0_j
+  08c0 w7 r7 wait=000000  @!UP1 UMOV UR8, UR8
+  08d0 w7 r7 wait=000000  @!UP1 UMOV UR9, UR12
+  08e0 w5 r7 wait=000000  @!P0 LD.E R68, [RZ.U32+UR8]
+  08f0 w7 r7 wait=000000  WARPSYNC.ALL
+  0900 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.1.sass _Z4ksepILi1ELi64ELi0ELi0EEvPjS0_j
+  08f0 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0900 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  0910 w5 r7 wait=000000  @!P0 LD.E R70, [RZ.U32+UR8]
+  0920 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  0930 w7 r7 wait=000000  BRA.DIV UR8, 0x1af0
+  0940 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.1.sass _Z4ksepILi0ELi64ELi2ELi1EEvPjS0_j
+  09e0 w7 r7 wait=000000  @!P0 MOV R8, R9
+  09f0 w7 r7 wait=000000  @!P0 MOV R9, R44
+  0a00 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a10 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.1.sass _Z4ksepILi0ELi64ELi0ELi1EEvPjS0_j
+  0a20 w7 r7 wait=000000  @!P0 MOV R8, R9
+  0a30 w7 r7 wait=000000  @!P0 MOV R9, R44
+  0a40 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a50 w7 r7 wait=000000  BRA.DIV UR5, 0x1740
+  0a60 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.1.sass _Z4ksepILi0ELi64ELi2ELi0EEvPjS0_j
+  0a10 w7 r7 wait=000000  @!P0 MOV R8, R8
+  0a20 w7 r7 wait=000000  @!P0 MOV R9, R43
+  0a30 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a40 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.1.sass _Z4ksepILi0ELi64ELi0ELi0EEvPjS0_j
+  0a50 w7 r7 wait=000000  @!P0 MOV R8, R8
+  0a60 w7 r7 wait=000000  @!P0 MOV R9, R45
+  0a70 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a80 w7 r7 wait=000000  BRA.DIV UR5, 0x16b0
+  0a90 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.1.sass _Z4kernILi1ELi64ELi2ELi1EEvPjS0_j
+  0800 w7 r7 wait=000000  @!P5 MOV R2, R2
+  0810 w7 r7 wait=000000  @!P5 MOV R3, R81
+  0820 w5 r0 wait=000000  @!P5 LD.E R73, [R2]
+  0830 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0840 w7 r7 wait=000000  BRA.DIV UR5, 0x17e0
+  0850 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.1.sass _Z4kernILi1ELi64ELi0ELi1EEvPjS0_j
+  0800 w7 r7 wait=000000  @!P5 MOV R2, R2
+  0810 w7 r7 wait=000000  @!P5 MOV R3, R81
+  0820 w5 r0 wait=000000  @!P5 LD.E R73, [R2]
+  0830 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0840 w7 r7 wait=000000  BRA.DIV UR5, 0x1860
+  0850 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.1.sass _Z4kernILi1ELi64ELi2ELi0EEvPjS0_j
+  0880 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0890 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  08a0 w5 r7 wait=000000  @!P5 LD.E R0, [RZ.U32+UR8]
+  08b0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08c0 w7 r7 wait=000000  BRA.DIV UR8, 0x1890
+  08d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.1.sass _Z4kernILi1ELi64ELi0ELi0EEvPjS0_j
+  0880 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0890 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  08a0 w5 r7 wait=000000  @!P5 LD.E R0, [RZ.U32+UR8]
+  08b0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08c0 w7 r7 wait=000000  BRA.DIV UR8, 0x1910
+  08d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.1.sass _Z4kernILi1ELi16ELi2ELi0EEvPjS0_j
+  04f0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  0500 w7 r7 wait=000000  @!P5 MOV R15, R34
+  0510 w5 r1 wait=000000  @!P5 LD.E R32, [R14]
+  0520 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0530 w7 r7 wait=000000  BRA.DIV UR5, 0xc60
+  0540 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.1.sass _Z4kernILi1ELi16ELi0ELi0EEvPjS0_j
+  04f0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  0500 w7 r7 wait=000000  @!P5 MOV R15, R34
+  0510 w5 r1 wait=000000  @!P5 LD.E R32, [R14]
+  0520 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0530 w7 r7 wait=000000  BRA.DIV UR5, 0xce0
+  0540 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.1.sass _Z4kernILi0ELi64ELi2ELi1EEvPjS0_j
+  09b0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  09c0 w7 r7 wait=000000  @!P5 MOV R15, R13
+  09d0 w7 r0 wait=000000  @!P5 ST.E [R14], R16
+  09e0 w7 r7 wait=000000  BRA.DIV UR5, 0x1500
+  09f0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.1.sass _Z4kernILi0ELi64ELi0ELi1EEvPjS0_j
+  09b0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  09c0 w7 r7 wait=000000  @!P5 MOV R15, R13
+  09d0 w7 r0 wait=000000  @!P5 ST.E [R14], R16
+  09e0 w7 r7 wait=000000  BRA.DIV UR5, 0x1580
+  09f0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.1.sass _Z4kernILi0ELi64ELi2ELi0EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P5 MOV R18, R18
+  09e0 w7 r7 wait=000000  @!P5 MOV R19, R13
+  09f0 w7 r0 wait=000000  @!P5 ST.E [R18], R16
+  0a00 w7 r7 wait=000000  BRA.DIV UR5, 0x1460
+  0a10 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.1.sass _Z4kernILi0ELi64ELi0ELi0EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P5 MOV R18, R18
+  09e0 w7 r7 wait=000000  @!P5 MOV R19, R13
+  09f0 w7 r0 wait=000000  @!P5 ST.E [R18], R16
+  0a00 w7 r7 wait=000000  BRA.DIV UR5, 0x14e0
+  0a10 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.1.sass _Z4kernILi0ELi16ELi2ELi0EEvPjS0_j
+  06d0 w7 r7 wait=000000  @!P5 MOV R4, R4
+  06e0 w7 r7 wait=000000  @!P5 MOV R5, R47
+  06f0 w7 r1 wait=000000  @!P5 ST.E [R4], R36
+  0700 w7 r7 wait=000000  BRA.DIV UR5, 0xe40
+  0710 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.1.sass _Z4kernILi0ELi16ELi0ELi0EEvPjS0_j
+  06d0 w7 r7 wait=000000  @!P5 MOV R4, R4
+  06e0 w7 r7 wait=000000  @!P5 MOV R5, R47
+  06f0 w7 r1 wait=000000  @!P5 ST.E [R4], R36
+  0700 w7 r7 wait=000000  BRA.DIV UR5, 0xec0
+  0710 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.2.sass _Z4ksepILi1ELi64ELi2ELi1EEvPjS0_j
+  0810 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0820 w7 r7 wait=000000  @!P0 MOV R3, R83
+  0830 w5 r0 wait=000000  @!P0 LD.E R77, [R2]
+  0840 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.2.sass _Z4ksepILi1ELi64ELi0ELi1EEvPjS0_j
+  0840 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0850 w7 r7 wait=000000  @!P0 MOV R3, R85
+  0860 w5 r0 wait=000000  @!P0 LD.E R78, [R2]
+  0870 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0880 w7 r7 wait=000000  BRA.DIV UR5, 0x19f0
+  0890 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.2.sass _Z4ksepILi1ELi64ELi2ELi0EEvPjS0_j
+  0880 w7 r7 wait=000000  @!UP1 UMOV UR8, UR8
+  0890 w7 r7 wait=000000  @!UP1 UMOV UR9, UR12
+  08a0 w5 r7 wait=000000  @!P0 LD.E R66, [RZ.U32+UR8]
+  08b0 w7 r7 wait=000010  WARPSYNC.ALL
+  08c0 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.2.sass _Z4ksepILi1ELi64ELi0ELi0EEvPjS0_j
+  08d0 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  08e0 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  08f0 w5 r7 wait=000000  @!P0 LD.E R68, [RZ.U32+UR8]
+  0900 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  0910 w7 r7 wait=000000  BRA.DIV UR8, 0x1ab0
+  0920 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.2.sass _Z4ksepILi0ELi64ELi2ELi1EEvPjS0_j
+  09a0 w7 r7 wait=000000  @!P0 MOV R8, R8
+  09b0 w7 r7 wait=000000  @!P0 MOV R9, R43
+  09c0 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  09d0 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.2.sass _Z4ksepILi0ELi64ELi0ELi1EEvPjS0_j
+  09e0 w7 r7 wait=000000  @!P0 MOV R8, R8
+  09f0 w7 r7 wait=000000  @!P0 MOV R9, R43
+  0a00 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a10 w7 r7 wait=000000  BRA.DIV UR5, 0x16e0
+  0a20 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.2.sass _Z4ksepILi0ELi64ELi2ELi0EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P0 MOV R8, R9
+  09e0 w7 r7 wait=000000  @!P0 MOV R9, R42
+  09f0 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a00 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.2.sass _Z4ksepILi0ELi64ELi0ELi0EEvPjS0_j
+  0a10 w7 r7 wait=000000  @!P0 MOV R8, R9
+  0a20 w7 r7 wait=000000  @!P0 MOV R9, R44
+  0a30 w7 r2 wait=000000  @!P0 ST.E [R8], R16
+  0a40 w7 r7 wait=000000  BRA.DIV UR5, 0x1650
+  0a50 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-13.2.sass _Z4kernILi1ELi64ELi2ELi1EEvPjS0_j
+  0800 w7 r7 wait=000000  @!P5 MOV R2, R2
+  0810 w7 r7 wait=000000  @!P5 MOV R3, R81
+  0820 w5 r0 wait=000000  @!P5 LD.E R73, [R2]
+  0830 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0840 w7 r7 wait=000000  BRA.DIV UR5, 0x17e0
+  0850 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.2.sass _Z4kernILi1ELi64ELi0ELi1EEvPjS0_j
+  0800 w7 r7 wait=000000  @!P5 MOV R2, R2
+  0810 w7 r7 wait=000000  @!P5 MOV R3, R81
+  0820 w5 r0 wait=000000  @!P5 LD.E R73, [R2]
+  0830 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0840 w7 r7 wait=000000  BRA.DIV UR5, 0x1860
+  0850 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.2.sass _Z4kernILi1ELi64ELi2ELi0EEvPjS0_j
+  0880 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0890 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  08a0 w5 r7 wait=000000  @!P5 LD.E R0, [RZ.U32+UR8]
+  08b0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08c0 w7 r7 wait=000000  BRA.DIV UR8, 0x1890
+  08d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.2.sass _Z4kernILi1ELi64ELi0ELi0EEvPjS0_j
+  0880 w7 r7 wait=000000  @!UP0 UMOV UR8, UR8
+  0890 w7 r7 wait=000000  @!UP0 UMOV UR9, UR12
+  08a0 w5 r7 wait=000000  @!P5 LD.E R0, [RZ.U32+UR8]
+  08b0 w7 r7 wait=000000  UMOV UR8, 0xffffffff
+  08c0 w7 r7 wait=000000  BRA.DIV UR8, 0x1910
+  08d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.2.sass _Z4kernILi1ELi16ELi2ELi0EEvPjS0_j
+  04f0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  0500 w7 r7 wait=000000  @!P5 MOV R15, R34
+  0510 w5 r1 wait=000000  @!P5 LD.E R32, [R14]
+  0520 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0530 w7 r7 wait=000000  BRA.DIV UR5, 0xc60
+  0540 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.2.sass _Z4kernILi1ELi16ELi0ELi0EEvPjS0_j
+  04f0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  0500 w7 r7 wait=000000  @!P5 MOV R15, R34
+  0510 w5 r1 wait=000000  @!P5 LD.E R32, [R14]
+  0520 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0530 w7 r7 wait=000000  BRA.DIV UR5, 0xce0
+  0540 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.2.sass _Z4kernILi0ELi64ELi2ELi1EEvPjS0_j
+  09a0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  09b0 w7 r7 wait=000000  @!P5 MOV R15, R13
+  09c0 w7 r0 wait=000000  @!P5 ST.E [R14], R16
+  09d0 w7 r7 wait=000000  BRA.DIV UR5, 0x14f0
+  09e0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.2.sass _Z4kernILi0ELi64ELi0ELi1EEvPjS0_j
+  09a0 w7 r7 wait=000000  @!P5 MOV R14, R14
+  09b0 w7 r7 wait=000000  @!P5 MOV R15, R13
+  09c0 w7 r0 wait=000000  @!P5 ST.E [R14], R16
+  09d0 w7 r7 wait=000000  BRA.DIV UR5, 0x1570
+  09e0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.2.sass _Z4kernILi0ELi64ELi2ELi0EEvPjS0_j
+  09c0 w7 r7 wait=000000  @!P5 MOV R18, R19
+  09d0 w7 r7 wait=000000  @!P5 MOV R19, R14
+  09e0 w7 r0 wait=000000  @!P5 ST.E [R18], R16
+  09f0 w7 r7 wait=000000  BRA.DIV UR5, 0x1450
+  0a00 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.2.sass _Z4kernILi0ELi64ELi0ELi0EEvPjS0_j
+  09c0 w7 r7 wait=000000  @!P5 MOV R18, R19
+  09d0 w7 r7 wait=000000  @!P5 MOV R19, R14
+  09e0 w7 r0 wait=000000  @!P5 ST.E [R18], R16
+  09f0 w7 r7 wait=000000  BRA.DIV UR5, 0x14d0
+  0a00 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-13.2.sass _Z4kernILi0ELi16ELi2ELi0EEvPjS0_j
+  06d0 w7 r7 wait=000000  @!P5 MOV R4, R4
+  06e0 w7 r7 wait=000000  @!P5 MOV R5, R47
+  06f0 w7 r1 wait=000000  @!P5 ST.E [R4], R36
+  0700 w7 r7 wait=000000  BRA.DIV UR5, 0xe40
+  0710 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-13.2.sass _Z4kernILi0ELi16ELi0ELi0EEvPjS0_j
+  06d0 w7 r7 wait=000000  @!P5 MOV R4, R4
+  06e0 w7 r7 wait=000000  @!P5 MOV R5, R47
+  06f0 w7 r1 wait=000000  @!P5 ST.E [R4], R36
+  0700 w7 r7 wait=000000  BRA.DIV UR5, 0xec0
+  0710 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-jit.sass _Z4ksepILi1ELi64ELi2ELi1EEvPjS0_j
+  0850 w7 r7 wait=000000  @!P0 MOV R2, R2
+  0860 w7 r7 wait=000000  @!P0 MOV R3, R83
+  0870 w5 r0 wait=000000  @!P0 LD.E R77, [R2]
+  0880 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-jit.sass _Z4ksepILi1ELi64ELi0ELi1EEvPjS0_j
+  0890 w7 r7 wait=000000  @!P0 MOV R2, R2
+  08a0 w7 r7 wait=000000  @!P0 MOV R3, R85
+  08b0 w5 r0 wait=000000  @!P0 LD.E R78, [R2]
+  08c0 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  08d0 w7 r7 wait=000000  BRA.DIV UR5, 0x1ad0
+  08e0 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-jit.sass _Z4ksepILi1ELi64ELi2ELi0EEvPjS0_j
+  08a0 w7 r7 wait=000000  @!P0 MOV R4, R4
+  08b0 w7 r7 wait=000000  @!P0 MOV R5, R85
+  08c0 w5 r0 wait=000000  @!P0 LD.E R80, [R4]
+  08d0 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-jit.sass _Z4ksepILi1ELi64ELi0ELi0EEvPjS0_j
+  0930 w7 r7 wait=000000  @!P0 MOV R4, R4
+  0940 w7 r7 wait=000000  @!P0 MOV R5, R87
+  0950 w5 r0 wait=000000  @!P0 LD.E R84, [R4]
+  0960 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0970 w7 r7 wait=000000  BRA.DIV UR5, 0x1a80
+  0980 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-jit.sass _Z4ksepILi0ELi64ELi2ELi1EEvPjS0_j
+  09d0 w7 r7 wait=000000  @!P0 MOV R8, R9
+  09e0 w7 r7 wait=000000  @!P0 MOV R9, R44
+  09f0 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a00 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-jit.sass _Z4ksepILi0ELi64ELi0ELi1EEvPjS0_j
+  0a30 w7 r7 wait=000000  @!P0 MOV R8, R9
+  0a40 w7 r7 wait=000000  @!P0 MOV R9, R44
+  0a50 w7 r1 wait=000000  @!P0 ST.E [R8], R16
+  0a60 w7 r7 wait=000000  BRA.DIV UR5, 0x17c0
+  0a70 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-jit.sass _Z4ksepILi0ELi64ELi2ELi0EEvPjS0_j
+  09a0 w7 r7 wait=000000  @!P0 MOV R8, R9
+  09b0 w7 r7 wait=000000  @!P0 MOV R9, R36
+  09c0 w7 r1 wait=000000  @!P0 ST.E [R8], R24
+  09d0 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-jit.sass _Z4ksepILi0ELi64ELi0ELi0EEvPjS0_j
+  0a40 w7 r7 wait=000000  @!P0 MOV R8, R9
+  0a50 w7 r7 wait=000000  @!P0 MOV R9, R36
+  0a60 w7 r2 wait=000000  @!P0 ST.E [R8], R24
+  0a70 w7 r7 wait=000000  BRA.DIV UR5, 0x1660
+  0a80 w7 r7 wait=000000  BAR.ARV 0x1, 0x40
+== test-jit.sass _Z4kernILi1ELi64ELi2ELi1EEvPjS0_j
+  0880 w7 r7 wait=000000  @!P6 MOV R2, R2
+  0890 w7 r7 wait=000000  @!P6 MOV R3, R83
+  08a0 w5 r0 wait=000000  @!P6 LD.E R75, [R2]
+  08b0 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  08c0 w7 r7 wait=000000  BRA.DIV UR5, 0x18a0
+  08d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-jit.sass _Z4kernILi1ELi64ELi0ELi1EEvPjS0_j
+  0880 w7 r7 wait=000000  @!P6 MOV R2, R2
+  0890 w7 r7 wait=000000  @!P6 MOV R3, R83
+  08a0 w5 r0 wait=000000  @!P6 LD.E R75, [R2]
+  08b0 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  08c0 w7 r7 wait=000000  BRA.DIV UR5, 0x1940
+  08d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-jit.sass _Z4kernILi1ELi64ELi2ELi0EEvPjS0_j
+  0910 w7 r7 wait=000000  @!P6 MOV R4, R4
+  0920 w7 r7 wait=000000  @!P6 MOV R5, R85
+  0930 w5 r0 wait=000000  @!P6 LD.E R78, [R4]
+  0940 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0950 w7 r7 wait=000000  BRA.DIV UR5, 0x1840
+  0960 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-jit.sass _Z4kernILi1ELi64ELi0ELi0EEvPjS0_j
+  0910 w7 r7 wait=000000  @!P6 MOV R4, R4
+  0920 w7 r7 wait=000000  @!P6 MOV R5, R85
+  0930 w5 r0 wait=000000  @!P6 LD.E R78, [R4]
+  0940 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0950 w7 r7 wait=000000  BRA.DIV UR5, 0x18e0
+  0960 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-jit.sass _Z4kernILi1ELi16ELi2ELi0EEvPjS0_j
+  05c0 w7 r7 wait=000000  @!P6 MOV R20, R20
+  05d0 w7 r7 wait=000000  @!P6 MOV R21, R35
+  05e0 w5 r0 wait=000000  @!P6 LD.E R33, [R20]
+  05f0 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0600 w7 r7 wait=000000  BRA.DIV UR5, 0xd50
+  0610 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-jit.sass _Z4kernILi1ELi16ELi0ELi0EEvPjS0_j
+  05c0 w7 r7 wait=000000  @!P6 MOV R20, R20
+  05d0 w7 r7 wait=000000  @!P6 MOV R21, R35
+  05e0 w5 r0 wait=000000  @!P6 LD.E R33, [R20]
+  05f0 w7 r7 wait=000000  UMOV UR5, 0xffffffff
+  0600 w7 r7 wait=000000  BRA.DIV UR5, 0xdf0
+  0610 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-jit.sass _Z4kernILi0ELi64ELi2ELi1EEvPjS0_j
+  0990 w7 r7 wait=000000  @!P6 MOV R4, R4
+  09a0 w7 r7 wait=000000  @!P6 MOV R5, R35
+  09b0 w7 r1 wait=000000  @!P6 ST.E [R4], R20
+  09c0 w7 r7 wait=000000  BRA.DIV UR5, 0x14b0
+  09d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-jit.sass _Z4kernILi0ELi64ELi0ELi1EEvPjS0_j
+  0990 w7 r7 wait=000000  @!P6 MOV R4, R4
+  09a0 w7 r7 wait=000000  @!P6 MOV R5, R35
+  09b0 w7 r1 wait=000000  @!P6 ST.E [R4], R20
+  09c0 w7 r7 wait=000000  BRA.DIV UR5, 0x1550
+  09d0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-jit.sass _Z4kernILi0ELi64ELi2ELi0EEvPjS0_j
+  0aa0 w7 r7 wait=000000  @!P6 MOV R8, R8
+  0ab0 w7 r7 wait=000000  @!P6 MOV R9, R45
+  0ac0 w7 r2 wait=000000  @!P6 ST.E [R8], R16
+  0ad0 w7 r7 wait=000000  BRA.DIV UR5, 0x1550
+  0ae0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-jit.sass _Z4kernILi0ELi64ELi0ELi0EEvPjS0_j
+  0aa0 w7 r7 wait=000000  @!P6 MOV R8, R8
+  0ab0 w7 r7 wait=000000  @!P6 MOV R9, R45
+  0ac0 w7 r2 wait=000000  @!P6 ST.E [R8], R16
+  0ad0 w7 r7 wait=000000  BRA.DIV UR5, 0x15f0
+  0ae0 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20
+== test-jit.sass _Z4kernILi0ELi16ELi2ELi0EEvPjS0_j
+  0720 w7 r7 wait=000000  @!P6 MOV R4, R4
+  0730 w7 r7 wait=000000  @!P6 MOV R5, R41
+  0740 w7 r2 wait=000000  @!P6 ST.E [R4], R24
+  0750 w7 r7 wait=000000  BRA.DIV UR5, 0xe40
+  0760 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+== test-jit.sass _Z4kernILi0ELi16ELi0ELi0EEvPjS0_j
+  0720 w7 r7 wait=000000  @!P6 MOV R4, R4
+  0730 w7 r7 wait=000000  @!P6 MOV R5, R41
+  0740 w7 r2 wait=000000  @!P6 ST.E [R4], R24
+  0750 w7 r7 wait=000000  BRA.DIV UR5, 0xee0
+  0760 w7 r7 wait=000000  BAR.SYNC.DEFER_BLOCKING 0x1, 0x20

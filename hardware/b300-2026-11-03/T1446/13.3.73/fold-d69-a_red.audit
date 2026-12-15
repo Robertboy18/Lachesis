@@ -1,0 +1,31 @@
+sass_check=PASS
+  ok   every path writer op -> flag store passes DEPBAR.LE SBn, 0x0
+  ok   every path writer op -> flag store passes MEMBAR.(ALL|SC).(GPU|SYS)
+  ok   every path writer op -> the release MEMBAR passes DEPBAR.LE SBn, 0x0
+  ok   every path poll -> reader copy passes CCTL.IVALL
+  ok   every path poll -> reader copy passes FENCE.VIEW.ASYNC.G
+  ok   every path poll -> FENCE.VIEW.ASYNC.G passes CCTL.IVALL
+instructions (ordering and the ops checked):
+  0360 FENCE.VIEW.ASYNC.S
+  0380 MEMBAR.ALL.CTA
+  0390 FENCE.VIEW.ASYNC.S
+  03c0 MEMBAR.ALL.CTA
+  03d0 FENCE.VIEW.ASYNC.S
+  0470 UBLKCP.S.G [UR8], [UR4], UR6
+  0480 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ], R4
+  1b10 LDG.E.STRONG.GPU R5, desc[UR10][R26.64+0x4080]
+  1b20 CCTL.IVALL
+  1c10 FENCE.VIEW.ASYNC.G
+  1c70 UBLKCP.S.G [UR8], [UR4], UR7
+  1c80 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ], R4
+  4a70 MEMBAR.ALL.CTA
+  4a80 FENCE.VIEW.ASYNC.S
+  4c40 UBLKCP.G.S [UR4], [UR8], UR12
+  4c50 UBLKRED.G.S.ADD [UR6], [UR8], UR13
+  4c70 DEPBAR.LE SB0, 0x0
+  4c80 CCTL.IVALL
+  4c90 MEMBAR.ALL.CTA
+  4ca0 MEMBAR.ALL.GPU
+  4cd0 STG.E.STRONG.GPU desc[UR10][R26.64+0x4080], R15
+  4ff0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ], R4
+  5020 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ], R4

@@ -1,0 +1,23 @@
+Sun Dec  6 10:04:51 PM EST 2026
+TRIEDIT1 edited harness T1034/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 38328 MiB, 0 %, 615.71.10
+== T1034/test
+SANITY OK
+xcta-bulkread-depth: sm_10, clusters=33 x 4, threads=128, dsmem=122880 (Smem 74752), queue=128 x 4 KiB
+SANITY (no overwrite)      launches=256 trials=   270336 bad_trials=        0 bad_words=         0 lost=0 timeouts=0 -> CTRL PASS (0 bad)
+D1 C_L0                    launches=256 trials=   270336 bad_trials=   270336 bad_words= 276824064 lost=0 timeouts=0 -> CAL PASS (weak outcome observed)
+D1 Q (read 0 -> 1 hop)     launches=256 trials=   270336 bad_trials=        0 bad_words=         0 lost=0 timeouts=0 -> ORDER HELD (0 weak, L0-calibrated)
+D2 C_L0                    launches=256 trials=   270336 bad_trials=   270336 bad_words= 276824064 lost=0 timeouts=0 -> CAL PASS (weak outcome observed)
+D2 C_L4                    launches=256 trials=   270336 bad_trials=   270336 bad_words= 276824064 lost=0 timeouts=0 -> CAL PASS (weak outcome observed)
+D2 C_L16                   launches=256 trials=   270336 bad_trials=   270336 bad_words= 276824064 lost=0 timeouts=0 -> CAL PASS (weak outcome observed)
+D2 Q (read 0 -> 2 hops)    launches=256 trials=   270336 bad_trials=        0 bad_words=         0 lost=0 timeouts=0 -> ORDER HELD (0 weak, L0-calibrated)
+D3 C_L0                    launches=256 trials=   270336 bad_trials=   270336 bad_words= 276824064 lost=0 timeouts=0 -> CAL PASS (weak outcome observed)
+D3 C_L4                    launches=256 trials=   270336 bad_trials=   270336 bad_words= 276824064 lost=0 timeouts=0 -> CAL PASS (weak outcome observed)
+D3 C_L16                   launches=256 trials=   270336 bad_trials=   270336 bad_words= 276824064 lost=0 timeouts=0 -> CAL PASS (weak outcome observed)
+D3 C_L64                   launches=256 trials=   270336 bad_trials=   270336 bad_words= 276824064 lost=0 timeouts=0 -> CAL PASS (weak outcome observed)
+D3 Q (read 0 -> 3 hops)    launches=256 trials=   270336 bad_trials=        0 bad_words=         0 lost=0 timeouts=0 -> ORDER HELD (0 weak, L0-calibrated)
+D3 FEN (acq/rel)           launches=256 trials=   270336 bad_trials=        0 bad_words=         0 lost=0 timeouts=0 -> CTRL PASS (0 bad)
+rc=0
+SANITY OK
+Sun Dec  6 10:04:58 PM EST 2026
+6, 38328 MiB, 4 %

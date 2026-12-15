@@ -1,0 +1,22 @@
+Sun Dec  6 10:08:29 PM EST 2026
+TRIEDIT1 edited harness T151/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T151/test
+SANITY OK
+object-history-cta-point: grid 148 CTAs (clusters of 2, one CTA per SM), block 256, 64 pairs per CTA each way, iters 50000, reps 4
+V0 P0 none (calibration)                                         miss 0 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V1 P0 fence.acq_rel.cta                                          miss 0 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V2 P0 barrier.sync id,32 (warp-wide)                             miss 0 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V3 P0 fence.acq_rel.cluster at sender only                       miss 0 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V4 P0 fence.acq_rel.cluster at both (PTX forbids miss)           miss 0 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V0 P1 none (calibration)                                         miss 3867 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V1 P1 fence.acq_rel.cta                                          miss 69 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V2 P1 barrier.sync id,32 (warp-wide)                             miss 0 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V3 P1 fence.acq_rel.cluster at sender only                       miss 0 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V4 P1 fence.acq_rel.cluster at both (PTX forbids miss)           miss 0 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V5 P0 __nanosleep(1000) (delay control for V3)                   miss 0 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+V5 P1 __nanosleep(1000) (delay control for V3)                   miss 58 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+rc=0
+SANITY OK
+Sun Dec  6 10:08:39 PM EST 2026
+3, 2 MiB, 0 %

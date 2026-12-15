@@ -1,0 +1,34 @@
+name A remote relaxed arrive followed by a st.release.gpu flag acquired by ld.acquire.gpu was never missed by the owner's relaxed query
+records T920, T5009 (Q1); hardware/index/mbarrier-relays.md:6,8
+status HW0 cal., delay? (T5009 Q1: 0 of 135,168 per build vs 99.9% relaxed calibration, spin also 0; T920: inc, relaxed flag also 0) · B H
+note Two-CTA cluster: rank 0 arrives remotely on rank 1's count-1 bar with mbarrier.arrive.relaxed.cluster.shared::cluster.b64, then stores flag = 1 in global memory with st.release.gpu.global.u32; rank 1 polls flag with ld.acquire.gpu.global.u32 and runs mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 (1 true, 2 false). Outcome: out = 2 (the query misses the arrive).
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 flag;
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  st.release.gpu.global.u32 [flag], 1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LF:
+  ld.acquire.gpu.global.u32 %r1, [flag];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra LF;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [bar], 0;
+  selp.u32 %r2, 1, 2, %p2;
+  st.global.u32 [out], %r2;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 2

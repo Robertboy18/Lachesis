@@ -1,0 +1,49 @@
+name After only its own destination's completion of a multicast bulk copy, the issuing CTA reads the peer destination's chunk old; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records R13 (PEER), T134 T343 T377 T385; hardware/index/async-multicast.md:5; T1466 (R13d test.cu iss0, R13c test.cu PEER bulk)
+status HW+ · B: R13d row iss0 NONE old_trials=103 of trials=1515520 and row iss0 FACQ 97 of 1515520; R13c row PEER bulk old_trials=27 and 33 (reps 0 and 1) of 151552 (T1466: R13d and R13c test.cu rerun with the edit, ptxas 13.3, sm_103a)
+note Original status (multicast-own-completion-peer-chunk-old.litmus): HW+ non-tensor · B (H: the window did not open, R13c R13d)
+note R13 PEER (CTA 1 waits on its own M before the closing cluster barrier, as the record's sanity check does): in a four-CTA cluster CTA 0 multicasts a fresh slice (1s) into the same buffer of CTAs 0 and 1 (ctaMask 0b0011), each CTA arming its own barrier M; CTA 0 waits on its own M (.acquire.cluster) and reads CTA 1's buffer through the cluster window. CTA 1's buffer first holds 0s (the previous trial's pattern); 16 bytes stand for 4 KiB; CTA 1's shared-store pressure is dropped. Outcome: the old 0.
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+note Twin of async/multicast-own-completion-peer-chunk-old.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: R13d's and R13c's harnesses, whose rows are the original's non-tensor HW+ (the status's R13c R13d), rerun with the same edit (T1466) showed the outcome again (R13d iss0 NONE 103 and FACQ 97 of 1,515,520, originally 106 and 105; R13c PEER bulk 27 and 33 of 151,552, originally 45 and 41). The full fence also orders the fencing thread's earlier accesses (mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [M], 16; st.global.v4.u32 [src], {%r0, %r0, %r0, %r0}; st.shared.v4.u32 [buf], {%r0, %r0, %r0, %r0}) before its later operations.
+expect allowed
+grid 4
+cluster 4
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 M;
+local .shared .align 16 .b8 buf[16];
+local .reg .b16 %rs<4>;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [M], 16;
+  fence.acq_rel.cluster;
+  mov.u32 %r7, buf;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u16 %rs0, 3;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [buf], [src], 16, [M], %rs0;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [M], 0;
+  @!%p1 bra LW;
+  ld.shared::cluster.u32 %r1, [%r8];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [buf], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [M], 16;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW1:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [M], 0;
+  @!%p1 bra LW1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0

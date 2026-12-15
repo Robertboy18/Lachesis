@@ -1,0 +1,20 @@
+name LB between two warps of one CTA through global ld/st.relaxed.gpu: never seen on any machine, while the same code across SMs load-buffered in the same run
+records T952 (T956 asked the same question, merged into T952, its own test not run); hardware/index/dependencies.md:17; po6 R189
+status HW0 cal. (across SMs only) · B A H: 0 of 6,062,080 per row on B300 (ptxas 13.3 and 12.9; cross-SM unfenced 5,312-65,320 of 3,031,040), 0 in every same-CTA row on H200 (R189; cross-SM 1,909-56,755), 0 of 4,423,680 on A100 (cross-SM flooded 16,417-16,602)
+note Placement kept: lane 0 of warp 0 and lane 0 of warp 1 in one CTA. T952's rendezvous, delays and warps 2-7 flood are dropped. PTX permits load buffering between relaxed accesses regardless of CTA placement.
+expect unseen
+program clean
+note Program clean (PTX): all accesses to x and y are 4-byte .relaxed.gpu.global.u32 operations, morally strong (S:7093-7108, S:7118-7129).
+grid 1
+block 64
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  st.relaxed.gpu.global.u32 [y], 1;
+thread 0 32
+  ld.relaxed.gpu.global.u32 %r0, [y];
+  st.relaxed.gpu.global.u32 [x], 1;
+reads 0 1
+reads 1 1
+values 0 1

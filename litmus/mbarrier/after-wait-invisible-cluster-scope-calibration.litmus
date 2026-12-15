@@ -1,0 +1,47 @@
+name Calibration: accesses after an acquiring wait stay invisible to a releasing contributor's earlier load, every arrive and the wait at .cluster scope
+records PTX S:29971-29974 (accesses after the wait not visible before the participants' releasing arrive); adapted from litmus/mbarrier/same-phase-release-before-relaxed-remote-arrive.litmus
+status PTX
+note As litmus/mbarrier/after-wait-invisible-remote-last-arrive, with rank 0's releasing arrive, rank 1's relaxed remote arrive and the acquiring wait at .cluster scope. S:29971-29974: rank 0's other warp's store of x is not visible to rank 0's load before its releasing arrive, so out = 1 is forbidden. x's two accesses are morally strong (one CTA, .cta), so no race.
+note Kept from its fresh check's probe, the calibration of litmus/mbarrier/after-wait-invisible-remote-last-arrive. The model at head: PASS: clean unless it hangs, outcome forbidden (stall search undecided; execs 216, programs 6): at .cluster scope every hop is morally strong.
+expect forbidden
+grid 2
+cluster 2
+block 33
+decl .global .u32 flag;
+decl .global .u32 out;
+local .shared .align 8 .b64 F;
+local .shared .align 4 .b32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [F], 2;
+  st.shared.u32 [x], 0;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.relaxed.cta.shared.u32 %r1, [x];
+  mbarrier.arrive.release.cluster.shared::cta.b64 %rd0, [F];
+  st.release.gpu.global.u32 [flag], 1;
+  st.global.u32 [out], %r1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [F], 0;
+  @!%p1 bra LW;
+  st.relaxed.cta.shared.u32 [x], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r2, F;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LP:
+  ld.acquire.gpu.global.u32 %r4, [flag];
+  setp.eq.u32 %p2, %r4, 0;
+  @%p2 bra LP;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r3];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final out = 1

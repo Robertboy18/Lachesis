@@ -1,0 +1,57 @@
+Sun Dec  6 10:05:23 PM EST 2026
+TRIEDIT1 edited harness T471/test-c (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T471/test-c
+SANITY OK
+arm  4 SB calibration: remote, query        stress 0 skew  0: trials 3031040 00:0 10:419828 01:167948 11:2443264 | mean cycles 56, when own missed 56, timeouts 0 | log2 bins 5:6062080
+arm  4 SB calibration: remote, query        stress 0 skew 63: trials 3031040 00:0 10:1515044 01:1504645 11:11351 | mean cycles 53, when own missed 56, timeouts 0 | log2 bins 5:6062080
+arm  0 remote, local, query (count two)     stress 0 skew  0: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 59, when own missed 0 (0), timeouts 0 | log2 bins 5:6059120 6:2960
+arm  0 remote, local, query (count two)     stress 0 skew 63: trials 3031040 00:79410 10:1476917 01:1474713 11:0 | mean cycles 58, when own missed 59, timeouts 0 | log2 bins 5:6059120 6:2960
+arm  5 local, query (no remote; baseline)   stress 0 skew  0: trials 3031040 00:0 10:0 01:0 11:3031040 | mean cycles 53, when own missed 53, timeouts 0 | log2 bins 5:6061800 6:280
+arm  5 local, query (no remote; baseline)   stress 0 skew 63: trials 3031040 00:0 10:0 01:0 11:3031040 | mean cycles 53, when own missed 53, timeouts 0 | log2 bins 5:6061800 6:280
+arm  6 remote, local on y, query x          stress 0 skew  0: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 60, when own missed 0 (0), timeouts 0 | log2 bins 5:5865440 6:196640
+arm  6 remote, local on y, query x          stress 0 skew 63: trials 3031040 00:133186 10:1447293 01:1450561 11:0 | mean cycles 59, when own missed 62, timeouts 0 | log2 bins 5:4568265 6:1493815
+arm  7 remote, spin 64, query               stress 0 skew  0: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 171, when own missed 0 (0), timeouts 0 | log2 bins 7:6062080
+arm  7 remote, spin 64, query               stress 0 skew 63: trials 3031040 00:1739650 10:648394 01:642996 11:0 | mean cycles 172, when own missed 175, timeouts 0 | log2 bins 7:6062080
+arm  8 remote, spin 256, query              stress 0 skew  0: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 366, when own missed 0 (0), timeouts 0 | log2 bins 8:6062080
+arm  8 remote, spin 256, query              stress 0 skew 63: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 366, when own missed 0 (0), timeouts 0 | log2 bins 8:6062080
+arm  9 remote, spin 1024, query             stress 0 skew  0: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 1148, when own missed 0 (0), timeouts 0 | log2 bins 10:6062080
+arm  9 remote, spin 1024, query             stress 0 skew 63: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 1148, when own missed 0 (0), timeouts 0 | log2 bins 10:6062080
+arm 10 remote, poll until peer lands        stress 0 skew  0: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 166, when own missed 0 (0), timeouts 0 | log2 bins 7:6062080
+arm 10 remote, poll until peer lands        stress 0 skew 63: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 176, when own missed 0 (0), timeouts 0 | log2 bins 7:5697771 8:364309
+arm  4 SB calibration: remote, query        stress 1 skew  0: trials 3031040 00:1937 10:1515388 01:1512828 11:887 | mean cycles 54, when own missed 56, timeouts 0 | log2 bins 5:6005573 6:56507
+arm  4 SB calibration: remote, query        stress 1 skew 63: trials 3031040 00:2270 10:1515643 01:1512218 11:909 | mean cycles 54, when own missed 56, timeouts 0 | log2 bins 5:5987374 6:74706
+arm  0 remote, local, query (count two)     stress 1 skew  0: trials 3031040 00:11632 10:1509784 01:1509624 11:0 | mean cycles 58, when own missed 59, timeouts 0 | log2 bins 5:5984048 6:78032
+arm  0 remote, local, query (count two)     stress 1 skew 63: trials 3031040 00:10995 10:1509768 01:1510277 11:0 | mean cycles 58, when own missed 59, timeouts 0 | log2 bins 5:5966783 6:95297
+arm  5 local, query (no remote; baseline)   stress 1 skew  0: trials 3031040 00:0 10:0 01:0 11:3031040 | mean cycles 53, when own missed 53, timeouts 0 | log2 bins 5:6061040 6:1040
+arm  5 local, query (no remote; baseline)   stress 1 skew 63: trials 3031040 00:0 10:0 01:0 11:3031040 | mean cycles 53, when own missed 53, timeouts 0 | log2 bins 5:6060948 6:1132
+arm  6 remote, local on y, query x          stress 1 skew  0: trials 3031040 00:30867 10:1500871 01:1499302 11:0 | mean cycles 61, when own missed 63, timeouts 0 | log2 bins 5:4382478 6:1679602
+arm  6 remote, local on y, query x          stress 1 skew 63: trials 3031040 00:29474 10:1503414 01:1498152 11:0 | mean cycles 60, when own missed 63, timeouts 0 | log2 bins 5:4454231 6:1607849
+arm  7 remote, spin 64, query               stress 1 skew  0: trials 3031040 00:466414 10:1283911 01:1280715 11:0 | mean cycles 173, when own missed 176, timeouts 0 | log2 bins 7:6062080
+arm  7 remote, spin 64, query               stress 1 skew 63: trials 3031040 00:470474 10:1281551 01:1279015 11:0 | mean cycles 173, when own missed 176, timeouts 0 | log2 bins 7:6062080
+arm  8 remote, spin 256, query              stress 1 skew  0: trials 3031040 00:605703 10:1212923 01:1212414 11:0 | mean cycles 368, when own missed 371, timeouts 0 | log2 bins 8:6062080
+arm  8 remote, spin 256, query              stress 1 skew 63: trials 3031040 00:654313 10:1189143 01:1187584 11:0 | mean cycles 368, when own missed 371, timeouts 0 | log2 bins 8:6062080
+arm  9 remote, spin 1024, query             stress 1 skew  0: trials 3031040 00:1822804 10:604582 01:603654 11:0 | mean cycles 1149, when own missed 1153, timeouts 0 | log2 bins 10:6062080
+arm  9 remote, spin 1024, query             stress 1 skew 63: trials 3031040 00:1690948 10:670137 01:669955 11:0 | mean cycles 1149, when own missed 1153, timeouts 0 | log2 bins 10:6062080
+arm 10 remote, poll until peer lands        stress 1 skew  0: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 315, when own missed 0 (0), timeouts 0 | log2 bins 7:3939758 8:1537768 9:212275 10:372148 11:131
+arm 10 remote, poll until peer lands        stress 1 skew 63: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 314, when own missed 0 (0), timeouts 0 | log2 bins 7:3923307 8:1566518 9:210886 10:361184 11:185
+arm  4 SB calibration: remote, query        stress 2 skew  0: trials 3031040 00:33232 10:1392807 01:1388155 11:216846 | mean cycles 55, when own missed 56, timeouts 0 | log2 bins 5:6060535 6:1545
+arm  4 SB calibration: remote, query        stress 2 skew 63: trials 3031040 00:1445 10:1515169 01:1505703 11:8723 | mean cycles 54, when own missed 56, timeouts 0 | log2 bins 5:6060889 6:1191
+arm  0 remote, local, query (count two)     stress 2 skew  0: trials 3031040 00:1671754 10:678510 01:680776 11:0 | mean cycles 58, when own missed 59, timeouts 0 | log2 bins 5:6059034 6:3046
+arm  0 remote, local, query (count two)     stress 2 skew 63: trials 3031040 00:75660 10:1480070 01:1475310 11:0 | mean cycles 58, when own missed 59, timeouts 0 | log2 bins 5:6059003 6:3077
+arm  5 local, query (no remote; baseline)   stress 2 skew  0: trials 3031040 00:0 10:0 01:0 11:3031040 | mean cycles 53, when own missed 53, timeouts 0 | log2 bins 5:6061800 6:280
+arm  5 local, query (no remote; baseline)   stress 2 skew 63: trials 3031040 00:0 10:0 01:0 11:3031040 | mean cycles 53, when own missed 53, timeouts 0 | log2 bins 5:6061800 6:280
+arm  6 remote, local on y, query x          stress 2 skew  0: trials 3031040 00:2009402 10:472011 01:549627 11:0 | mean cycles 60, when own missed 62, timeouts 0 | log2 bins 5:4791953 6:1270127
+arm  6 remote, local on y, query x          stress 2 skew 63: trials 3031040 00:119929 10:1460090 01:1451021 11:0 | mean cycles 59, when own missed 62, timeouts 0 | log2 bins 5:4558383 6:1503697
+arm  7 remote, spin 64, query               stress 2 skew  0: trials 3031040 00:1372084 10:870572 01:788384 11:0 | mean cycles 172, when own missed 174, timeouts 0 | log2 bins 7:6062080
+arm  7 remote, spin 64, query               stress 2 skew 63: trials 3031040 00:1615054 10:712467 01:703519 11:0 | mean cycles 172, when own missed 176, timeouts 0 | log2 bins 7:6062080
+arm  8 remote, spin 256, query              stress 2 skew  0: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 366, when own missed 0 (0), timeouts 0 | log2 bins 8:6062080
+arm  8 remote, spin 256, query              stress 2 skew 63: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 366, when own missed 0 (0), timeouts 0 | log2 bins 8:6062080
+arm  9 remote, spin 1024, query             stress 2 skew  0: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 1148, when own missed 0 (0), timeouts 0 | log2 bins 10:6062080
+arm  9 remote, spin 1024, query             stress 2 skew 63: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 1148, when own missed 0 (0), timeouts 0 | log2 bins 10:6062080
+arm 10 remote, poll until peer lands        stress 2 skew  0: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 169, when own missed 0 (0), timeouts 0 | log2 bins 7:5998197 8:63883
+arm 10 remote, poll until peer lands        stress 2 skew 63: trials 3031040 00:3031040 10:0 01:0 11:0 | mean cycles 179, when own missed 0 (0), timeouts 0 | log2 bins 7:5645862 8:416218
+rc=0
+SANITY OK
+Sun Dec  6 10:05:39 PM EST 2026
+3, 2 MiB, 0 %

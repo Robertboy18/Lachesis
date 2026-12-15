@@ -1,0 +1,102 @@
+name Paired cta_group::2 follower completes tcgen05.ld with wait::ld before a default .release.cta remote arrive, and the leader runs fence.acquire.cluster after its .acquire.cta wait before issuing the next paired tcgen05.mma
+records T512 (arm 1: load, wait::ld, then the remote arrive; leader fence.acquire.cluster); hardware/index/tcgen05-handoffs.md:6 (PTX S:7099-7109: .cta-scoped operations are not morally strong across CTAs; S:41255-41265)
+status HW0 uncal. · B (0 anomalies across FA4 2-CTA runs; calibration without wait::ld later calibrated in T1467)
+note Two-CTA cluster, paired 32-column allocation at base 0. Both CTAs fill their 128-byte zero-stride f16 1.0 tiles and prime lane 0 column 0 to 0, then meet at a fenced cluster barrier. Follower (rank 1) loads column 0 with tcgen05.ld and completes it with tcgen05.wait::ld, then signals the leader's obar with FA4's default (.release.cta) remote mbarrier.arrive through mapa.shared::cluster (no tcgen05.fence::before_thread_sync). Leader (rank 0) waits in FA4's default (.acquire.cta) mbarrier.try_wait.parity loop on obar, executes fence.acquire.cluster (no tcgen05.fence::after_thread_sync), and issues a paired M = 256, N = 16, K = 16 kind::f16 tcgen05.mma (idesc 0x10040010, writing 16.0 = 0x41800000 in both CTAs) multicast-committed to done. Outcome: follower's load reads 0x41800000.
+note Unseen: B300 showed 0 anomalies, while PTX gives .cta-scoped remote arrives and waits no cross-CTA ordering (S:7099-7109) and names tcgen05.fence around thread synchronization (S:41255-41265).
+note Simplification: one launched lane per CTA (lanes 1-31 unlisted, so not launched), 32 columns at base 0, N = 16 zero-stride f16 1.0 tiles, and priming to 0 in place of the previous tile's MMA.
+expect unseen
+grid 2
+cluster 2
+block 1
+decl .global .u32 out1;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 obar;
+local .shared .align 8 .b64 done;
+local .shared .align 4 .b32 taddr;
+local .reg .b16 %rs<2>;
+thread 0 0
+  mov.u32 %r0, 0;
+  mbarrier.init.shared::cta.b64 [obar], 1;
+  mbarrier.init.shared::cta.b64 [done], 1;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r5, 0;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r5};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.fence::after_thread_sync;
+  LO:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [obar], 0;
+  @!%p1 bra LO;
+  fence.acquire.cluster;
+  mov.u32 %r2, matrix;
+  shr.u32 %r2, %r2, 4;
+  cvt.u64.u32 %rd1, %r2;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x10040010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::2.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  mov.u16 %rs0, 3;
+  tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [done], %rs0;
+  LD0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [done], 0;
+  @!%p2 bra LD0;
+  tcgen05.fence::after_thread_sync;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [done], 1;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r5, 0;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r5};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  mov.u32 %r6, obar;
+  mapa.shared::cluster.u32 %r7, %r6, 0;
+  mbarrier.arrive.release.cta.shared::cluster.b64 _, [%r7];
+  st.global.u32 [out1], %r4;
+  LD1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [done], 0;
+  @!%p2 bra LD1;
+  tcgen05.fence::after_thread_sync;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+reads 0 0
+reads 1 0
+final out1 = 0x41800000

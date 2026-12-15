@@ -1,0 +1,122 @@
+name After only the even CTA observes a cta_group::2 tensor fill W0 (the odd CTA's own pair fill), a relaxed remote arrive hop to the odd CTA's producer keeps W0 from landing over its tensor refill W1
+records T967 (target arm SRC 1 odd-own-pair, HOP 0 relaxed-arrive hop, MODE 0; MODE 1 its calibration, MODE 2 delay-matched); hardware/index/async-relays-fills.md:8; hardware/ledger/orders-async.md:27; <hw-outputs>/b4/T967/test.cu, out-test.txt, out-test-129.txt to out-test-132.txt
+status HW0 cal., beyond delay · B only (this arm: W0_over_W1_words=0 of 9,932,111,872 words, 4 launches, in each of the five out-test files; this arm's calibration, MODE 1, landed W0 over W1 in 53.3-53.5% of its words per build, and its delay-matched row, MODE 2, was nonzero in every build)
+note The record's trial (test.cu:90-144), MODE 0, in a two-CTA cluster: the even CTA's thread arms its barrier full for one stage; the odd CTA's producer issues W0, cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes into its own stage, counted on the even CTA's full through mapa (c70:879's form), and never observes it; the even CTA's thread waits full (mbarrier.test_wait.parity.relaxed.cta loop, then fence.acquire.cta) and hops by mbarrier.arrive.relaxed.cluster.shared::cluster on the odd CTA's empty, then arrives relaxed.cluster on the odd CTA's done; the odd CTA's producer waits empty (the same wait), arms full1 and issues W1, cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes into its stage on full1; the odd CTA's scanner waits full1 and done and reads its stage with ld.relaxed.cta.shared::cta. Outcome: the scanner reads 1, W0's word, over W1's.
+note PTX: a relaxed arrive releases nothing, so nothing PTX's text gives orders W0's writes in the odd CTA's stage before W1's, and it admits the outcome (the record's reading, test.cu:4-5, 11-13); never seen beside calibrations firing, so unseen.
+note Simplifications: two 8 x 8 u32 tiles (256 bytes) described by tensormap.replace-built maps in global memory (elemtype 2 is .u32), as litmus/async/paired-tensor-multicast-two-pairs-rank0-wait-reads-rank2.litmus does, stand for the record's 256 x 64-word (64 KiB) host-encoded cold and hot maps; cmap is built by W0's issuer and hmap by the odd producer, each over its own source whose word 0 is 1 (W0, for 0xA5A5A5A5) or 2 (W1, for 0x5A5A5A5A), the rest 0; W0 reads tile 0, not a rotating cold tile; each CTA zeroes stage word 0 for the record's whole stage; the scanner reads word 0 once for its 16,384-word scan; one lane per active warp (threads 0 0, 1 0, 1 32 under block 64, the remaining lanes unlisted and not launched, so cluster_sync is spelled non-aligned barrier.cluster.arrive.release and barrier.cluster.wait.acquire, S:26939-26942); one trial (parity 0); unused barriers (drain, and each rank's copies of the other's) are not initialized; the wait loops lose their deadline; the abort exchange and counters are dropped. .cta_group::2 is refused by name (D131).
+expect unseen
+grid 2
+cluster 2
+block 64
+decl .global .align 128 .b8 cmap[128];
+decl .global .align 128 .b8 hmap[128];
+decl .global .align 128 .u32 csrc[64];
+decl .global .align 128 .u32 hsrc[64];
+local .reg .b16 %rs0;
+local .shared .align 128 .b8 stage[256];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 8 .b64 done;
+local .shared .align 8 .b64 full1;
+thread 0 0
+  st.shared.u32 [stage], 0;
+  mbarrier.init.shared::cta.b64 [full], 1;
+  fence.proxy.async.shared::cta;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  EF:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra EF;
+  fence.acquire.cta;
+  mov.u32 %r3, empty;
+  mapa.shared::cluster.u32 %r4, %r3, 1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r4];
+  mov.u32 %r7, done;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r8];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mov.u32 %r1, 1;
+  st.global.u32 [csrc], %r1;
+  fence.proxy.async.global;
+  mov.u64 %rd1, csrc;
+  cvta.global.u64 %rd2, %rd1;
+  mov.u64 %rd3, 32;
+  tensormap.replace.tile.global_address.global.b1024.b64 [cmap], %rd2;
+  tensormap.replace.tile.rank.global.b1024.b32 [cmap], 1;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [cmap], 0, 8;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [cmap], 1, 8;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [cmap], 0, 8;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [cmap], 1, 8;
+  tensormap.replace.tile.global_stride.global.b1024.b64 [cmap], 0, %rd3;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [cmap], 0, 1;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [cmap], 1, 1;
+  tensormap.replace.tile.elemtype.global.b1024.b32 [cmap], 2;
+  tensormap.replace.tile.interleave_layout.global.b1024.b32 [cmap], 0;
+  tensormap.replace.tile.swizzle_mode.global.b1024.b32 [cmap], 0;
+  tensormap.replace.tile.fill_mode.global.b1024.b32 [cmap], 0;
+  fence.proxy.tensormap::generic.release.gpu;
+  mov.u64 %rd4, cmap;
+  cvta.global.u64 %rd5, %rd4;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd5], 128;
+  mov.u32 %r10, 2;
+  st.global.u32 [hsrc], %r10;
+  fence.proxy.async.global;
+  mov.u64 %rd10, hsrc;
+  cvta.global.u64 %rd11, %rd10;
+  mov.u64 %rd12, 32;
+  tensormap.replace.tile.global_address.global.b1024.b64 [hmap], %rd11;
+  tensormap.replace.tile.rank.global.b1024.b32 [hmap], 1;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [hmap], 0, 8;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [hmap], 1, 8;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [hmap], 0, 8;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [hmap], 1, 8;
+  tensormap.replace.tile.global_stride.global.b1024.b64 [hmap], 0, %rd12;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [hmap], 0, 1;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [hmap], 1, 1;
+  tensormap.replace.tile.elemtype.global.b1024.b32 [hmap], 2;
+  tensormap.replace.tile.interleave_layout.global.b1024.b32 [hmap], 0;
+  tensormap.replace.tile.swizzle_mode.global.b1024.b32 [hmap], 0;
+  tensormap.replace.tile.fill_mode.global.b1024.b32 [hmap], 0;
+  fence.proxy.tensormap::generic.release.gpu;
+  mov.u64 %rd13, hmap;
+  cvta.global.u64 %rd14, %rd13;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd14], 128;
+  st.shared.u32 [stage], 0;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  mbarrier.init.shared::cta.b64 [done], 1;
+  mbarrier.init.shared::cta.b64 [full1], 1;
+  fence.proxy.async.shared::cta;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r16, full;
+  mapa.shared::cluster.u32 %r17, %r16, 0;
+  cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes [stage], [%rd5, {0, 0}], [%r17];
+  PE:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [empty], 0;
+  @!%p2 bra PE;
+  fence.acquire.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full1], 256;
+  cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes [stage], [%rd14, {0, 0}], [full1];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 32
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  SF:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p3, [full1], 0;
+  @!%p3 bra SF;
+  fence.acquire.cta;
+  SD:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p4, [done], 0;
+  @!%p4 bra SD;
+  fence.acquire.cta;
+  ld.relaxed.cta.shared::cta.u32 %r18, [stage];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 2 1
+values 0 1 2

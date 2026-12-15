@@ -1,0 +1,37 @@
+name A shared slot reused across two rows of a reduction, a barrier before each row's read and another closing each row: warp 0's lane 1 reads each row's own partial sum
+records pytorch/FBGEMM#6420 (its fix: a __syncthreads at the end of each row iteration; the standalone copy wrong in none of 254,378 runs on an A100); PTX S:26702-26706, S:7116-7119
+status PTX clean; HW0 A100 (the report's fixed copy)
+note Twin of collectives/shared-slot-reused-across-rows-barrier-only-before-read: the same program with bar.sync 0 after row 0's read, which both warps reach. Row 0's read precedes row 1's write in causality order, so it cannot read it (S:7574): out0 = 20 is forbidden.
+expect forbidden
+program clean
+block 64
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .align 4 .b32 sums[2];
+thread 0 1
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.lt.u32 %p15, %r31, 32;
+  @%p15 bra WROTE0;
+  mov.b32 %r1, 10;
+  st.shared.b32 [sums+4], %r1;
+  WROTE0:
+  bar.sync 0;
+  @!%p15 bra READ0;
+  ld.shared.b32 %r2, [sums+4];
+  st.global.b32 [out0], %r2;
+  READ0:
+  bar.sync 0;
+  @%p15 bra WROTE1;
+  mov.b32 %r3, 20;
+  st.shared.b32 [sums+4], %r3;
+  WROTE1:
+  bar.sync 0;
+  @!%p15 exit;
+  ld.shared.b32 %r4, [sums+4];
+  st.global.b32 [out1], %r4;
+  exit;
+thread 0 32
+  bra START;
+final out0 = 20
+values 10 20

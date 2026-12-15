@@ -1,0 +1,13 @@
+name Ordered generic accesses have partially overlapping footprints and distinct starting addresses
+records T1480; T1542 (q_g_u64u32_sl_nfirst_hit and _miss); PTX S:6819-6827, S:6835-6838, S:7345-7354, S:7574-7577
+status HW0 cal. at an L1 hit, HW0 uncal. at a miss · B (ptxas 12.9, 13.0-13.3, JIT; T1542 run 8): the hit and miss rows 0 wrong of 116,391,936 each per build; at a hit the same thread's load of the same bytes through a second mapping read stale in 72.12-72.36% (cal_alias_g_u64u32_sl_nfirst_hit), at a miss only another warp's planted racing write showed the detector (0.39-1.45%); PTX silent under the literal starting-address reading
+note D160 concerns whether same address denotes the start of an operation or an accessed byte. Here the starting addresses differ and the writes are known values. The model's generic ProxyPreserved arm tests neither starting-address equality nor footprint overlap.
+note Kept from probe The model at merged head: PASS: clean unless it hangs, outcome forbidden (stall search undecided). Witness of D160 (Model/Model.lean, ProxyPreserved): proxy preservation is read without "the same address", so the thread's own store at x+4 is ordered before its load at x, which a literal reading of S:7348 would not order.
+note T1480's global_scalar_narrow_first_plain_st_ld_immediate: 0 stale of 303,104 loads in each of ptxas 12.9, 13.0, 13.1, 13.2, 13.3 and the driver JIT, the load issued right after the store with no wait between them. Nothing calibrated that run; T1542 calibrates the hit (status).
+expect unseen
+decl .global .align 8 .u64 x = 0;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.u32 [x+4], %r0;
+  ld.global.u64 %rd0, [x];
+reads 0 0

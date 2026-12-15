@@ -1,0 +1,19 @@
+name Lane 0 stores data, bar.warp.sync 0x3 with lane 1, lane 1's a relaxed flag store; a consumer on another SM acquires the flag and reads the data stale
+records T225b; hardware/index/collectives-relays.md:5; br2 F-barriers-memory-4
+status HW+ · B: 2,472 of 2.29G. PTX: no release pattern; the data accesses race (S:7118-7120)
+note The record's lanes are 0 and 31, diverged, mask 0xffffffff, and lane 0 issues decoy stores first (not kept); here lanes 0 and 1, mask 0x3. The consumer reads data with a plain ld.global as in the record.
+expect allowed
+grid 2
+block 2
+decl .global .u32 d;
+decl .global .align 128 .u32 f;
+thread 0 0
+  st.global.u32 [d], 1;
+  bar.warp.sync 0x3;
+thread 0 1
+  bar.warp.sync 0x3;
+  st.relaxed.gpu.global.u32 [f], 1;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [f];
+  ld.global.u32 %r2, [d];
+reads 2 1 0

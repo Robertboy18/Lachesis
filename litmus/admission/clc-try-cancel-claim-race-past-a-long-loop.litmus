@@ -1,0 +1,32 @@
+name a claim's race is found though the search where every cluster runs stops at its bound
+records PTX S:30336-30344 (a success cancels a cluster that has not started running), S:7116-7119 (two conflicting accesses not ordered by causality, not both morally strong: a data race)
+status PTX
+note Grid 3, cluster 1. CTA 0 claims once and, on a success, stores to x; CTA 2 stores to x; CTA 1 counts to 1000 before its store to y, past the checker's 400 steps a thread. Where CTA 1 runs, no cluster is free to claim and the search stops at its run bound; where CTA 1 is cancelled, CTA 0's store and CTA 2's race. The checker searches each set of never-started clusters (Runner.absentSets) though an earlier one stopped at a bound: a search that stopped at the first set's bound judged this program undecided.
+expect bad
+grid 3
+cluster 1
+decl .global .u32 x;
+decl .global .u32 y;
+local .reg .b128 %rq<2>;
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW0;
+  ld.shared.b128 %rq0, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  @%p2 st.global.u32 [x], 1;
+thread 1 0
+  mov.u32 %r0, 0;
+  L1:
+  add.u32 %r0, %r0, 1;
+  setp.lt.u32 %p0, %r0, 1000;
+  @%p0 bra L1;
+  st.global.u32 [y], 1;
+thread 2 0
+  st.global.u32 [x], 2;
+final x = 1

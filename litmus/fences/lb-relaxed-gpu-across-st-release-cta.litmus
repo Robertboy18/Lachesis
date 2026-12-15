@@ -1,0 +1,16 @@
+name LB relaxed .gpu load then st.release.cta store across CTAs: both loads read 1
+records T1008 (row V_LB_RELCTA); T124; hardware/index/fences.md:5,6
+status HW+ · A B H (A100 driver 615.71.10 in T1008: 3,504 and 3,376 of 7,776,000; 3,466 under 610.57.04)
+note T1008 reran T124's sm_80 binary unchanged under driver 615.71.10 on an A100; row V_LB_RELCTA executes ld.relaxed.gpu.global.u32 then st.release.cta.global.u32 on each of two cross-SM CTAs. Per-instance rendezvous, random clock delays and flood warps dropped; one thread per CTA. PTX: st.release.cta's .cta scope does not include the other CTA, so each load-store pair across CTAs is not morally strong (S:7097-7108) and races (S:7116-7119), while the outcome (1, 1) was observed on hardware.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  st.release.cta.global.u32 [y], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r0, [y];
+  st.release.cta.global.u32 [x], 1;
+reads 0 1
+reads 1 1

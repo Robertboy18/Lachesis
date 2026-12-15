@@ -1,0 +1,19 @@
+Sun Dec  6 10:03:03 PM EST 2026
+TRIEDIT1 edited harness 20261103b-T114/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== 20261103b-T114/test-b
+SANITY OK
+variant 4 rep 0 dsmem, release.cta / acquire.cta                               clusters 74: stale 164688 of 29600000
+variant 5 rep 0 dsmem, relaxed.cluster / relaxed.cluster wait (negative control) clusters 74: stale 38160 of 29600000
+variant 6 rep 0 dsmem, release.cluster / acquire.cluster                       clusters 74: stale 0 of 29600000
+variant 7 rep 0 dsmem, release.cluster / acquire.cta                           clusters 74: stale 0 of 29600000
+variant 8 rep 0 dsmem, fence.acq_rel.cluster + relaxed arrive / acquire.cta    clusters 74: stale 0 of 29600000
+variant 4 rep 1 dsmem, release.cta / acquire.cta                               clusters 74: stale 168419 of 29600000
+variant 5 rep 1 dsmem, relaxed.cluster / relaxed.cluster wait (negative control) clusters 74: stale 202843 of 29600000
+variant 6 rep 1 dsmem, release.cluster / acquire.cluster                       clusters 74: stale 0 of 29600000
+variant 7 rep 1 dsmem, release.cluster / acquire.cta                           clusters 74: stale 0 of 29600000
+variant 8 rep 1 dsmem, fence.acq_rel.cluster + relaxed arrive / acquire.cta    clusters 74: stale 0 of 29600000
+rc=0
+SANITY OK
+Sun Dec  6 10:03:16 PM EST 2026
+3, 2 MiB, 0 %

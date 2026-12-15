@@ -1,0 +1,10 @@
+PASS | mma=4(B 4) commit=2(B 2) copy=3(B 3) wait=44(B 38) arrive=12(B 9) gpu=3(B 2) cctl=6(B 2) clock=4(B 4) t516_shape=0 instructions=1008(B 920)
+  gpu 00b10 MEMBAR.ALL.GPU wait_mask=0x00
+  gpu 02750 MEMBAR.ALL.GPU wait_mask=0x00
+  gpu 03300 MEMBAR.ALL.GPU wait_mask=0x00
+  cctl 00b90 CCTL.IVALL wait_mask=0x00
+  cctl 02db0 @P0 CCTL.IVALL wait_mask=0x02
+  cctl 03230 @P0 CCTL.IVALL wait_mask=0x02
+  cctl 03380 CCTL.IVALL wait_mask=0x00
+  cctl 03cb0 @P0 CCTL.IVALL wait_mask=0x04
+  cctl 03d90 @P0 CCTL.IVALL wait_mask=0x04

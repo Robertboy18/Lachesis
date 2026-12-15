@@ -1,0 +1,44 @@
+sass_check=PASS PASS: waits ['[UR4+0x10408]']; operand-read waits on W0's copies at 0be0, 0c80, 0d70, 21b0 | PASS: 1 commit(s) before any wait
+producer: W0 copies at 0b90, 0bb0, 0bc0, 0bd0; W1 first copy at 0d90; W0 issue write scoreboards none, read [0]
+producer window (31 instructions on paths from W0 to W1):
+  0be0 @!P5 BRA 0xc60                                               wb- rb- waits[sb0]
+  0bf0 CS2R R6, SR_CLOCKLO                                          wb- rb- waits[-]
+  0c00 IADD3 R15, P0, PT, -R4, R6, RZ                               wb- rb- waits[-]
+  0c10 IMAD.X R6, R7, 0x1, ~R5, P0                                  wb- rb- waits[-]
+  0c20 ISETP.GE.U32.AND P0, PT, R15, R2, PT                         wb- rb- waits[-]
+  0c30 ISETP.GE.U32.AND.EX P0, PT, R6, R3, PT, P0                   wb- rb- waits[-]
+  0c40 @!P0 BRA 0xbf0                                               wb- rb- waits[-]
+  0c50 BRA 0xc90                                                    wb- rb- waits[-]
+  0c60 IMAD.U32 R6, R11, -0x80000000, RZ                            wb- rb- waits[-]
+  0c70 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR4+0x10408], R6         wb0 rb- waits[-]
+  0c80 @!P0 BRA 0x2190                                              wb- rb- waits[sb0]
+  0c90 CS2R R6, SR_CLOCKLO                                          wb- rb- waits[-]
+  0ca0 LDCU.64 UR8, c[0x0][0x390]                                   wb0 rb- waits[-]
+  0cb0 R2UR UR14, R18                                               wb- rb- waits[-]
+  0cc0 SYNCS.ARRIVE.TRANS64 RZ, [UR4+0x10410], R17                  wb- rb1 waits[-]
+  0cd0 R2UR UR16, R19                                               wb- rb- waits[-]
+  0ce0 LDCU.64 UR6, c[0x0][0x390]                                   wb2 rb- waits[-]
+  0cf0 R2UR UR20, R16                                               wb- rb- waits[-]
+  0d00 IMAD.U32 R11, R11, -0x80000000, RZ                           wb- rb- waits[-]
+  0d10 UIADD3 UR19, UPT, UPT, UR4, 0x10410, URZ                     wb- rb- waits[-]
+  0d20 UMOV UR5, 0x400                                              wb- rb- waits[-]
+  0d30 UMOV UR18, UR4                                               wb- rb- waits[-]
+  0d40 UMOV UR15, UR19                                              wb- rb- waits[-]
+  0d50 UMOV UR17, UR19                                              wb- rb- waits[-]
+  0d60 UMOV UR21, UR19                                              wb- rb- waits[-]
+  0d70 UIADD3.64 UR8, UPT, UPT, UR8, 0x4000, URZ                    wb- rb- waits[sb0]
+  0d80 UIADD3 UR10, UP0, UPT, UR8, 0x4000, URZ                      wb- rb- waits[-]
+  2190 YIELD                                                        wb- rb- waits[-]
+  21a0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR4+0x10408], R6         wb0 rb- waits[-]
+  21b0 @!P0 BRA 0x2190                                              wb- rb- waits[sb0]
+  21c0 BRA 0xc90                                                    wb- rb- waits[-]
+waits after W1: ['[UR4+0x10400]', '[UR4+0x10408]', '[UR4+0x10410]']
+hop: 1d30 UTCBAR [UR24], URZ dominated by no wait
+hop: 1c90 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR25], tmem[UR26], idesc[UR27], !UPT dominated by no wait
+hop: 1cc0 UTCHMMA gdesc[UR10], gdesc[UR12], tmem[UR25], tmem[UR26], idesc[UR27], UPT dominated by no wait
+hop: 1cd0 UTCHMMA gdesc[UR14], gdesc[UR16], tmem[UR25], tmem[UR26], idesc[UR27], UPT dominated by no wait
+hop: 1ce0 UTCHMMA gdesc[UR18], gdesc[UR20], tmem[UR25], tmem[UR26], idesc[UR27], UPT dominated by no wait
+hop: 1cf0 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR25], tmem[UR26], idesc[UR27], UPT dominated by no wait
+hop: 1d00 UTCHMMA gdesc[UR10], gdesc[UR12], tmem[UR25], tmem[UR26], idesc[UR27], UPT dominated by no wait
+hop: 1d10 UTCHMMA gdesc[UR14], gdesc[UR16], tmem[UR25], tmem[UR26], idesc[UR27], UPT dominated by no wait
+hop: 1d20 UTCHMMA gdesc[UR18], gdesc[UR20], tmem[UR25], tmem[UR26], idesc[UR27], UPT dominated by no wait

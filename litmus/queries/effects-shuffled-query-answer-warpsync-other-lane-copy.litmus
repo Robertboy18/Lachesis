@@ -1,0 +1,99 @@
+name Distributing lane 0's query answer by shfl.sync.idx and bar.warp.sync to gate lane 1's bulk copy never let lane 0's query answer true from lane 1's copy
+records T637; hardware/index/query-gates-effects.md:8
+status CO · B H (0 early true of 131,072 per run on B and H vs 100% with copy before queries; lane 1's UBLKCP waits on VOTEU.ALL of shuffled answer)
+note Whole warp 0 (test.cu:11-14, 21-41): lane 0 inits count-1 bar and arms it with arrive.expect_tx 16, then runs mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0, converting %p1 to %r1 (1 true, 2 false; the record's ok 1 or 0); all 32 lanes run shfl.sync.idx.b32 %r2, %r1, 0, 31, 0xffffffff and bar.warp.sync 0xffffffff (test.cu:27-29); lane 1 issues the 16-byte cp.async.bulk completing bar only if the shuffled %r2 is true (test.cu:31, `if(lane==1 && ok)`); lane 0 stores %r1 (test.cu:33) and, only if it is true, drains bar with relaxed test_wait (test.cu:36-39); all lanes end at bar.warp.sync (test.cu:41). The copy is the only completion source, so out = 1 needs the query to see a copy issued only behind its own true answer; never seen (mode 1: 0 of 131,072 per run, B and H, README Results).
+note Simplifications: one barrier and one trial (the record: 512 barriers per CTA, 32 CTAs, 8 repetitions, test.cu:5, 47, 49); the record's __syncthreads after the init (test.cu:14) is bar.warp.sync in this one-warp CTA; lane 0's query is one-shot where the record polls up to 128 times, stopping at the first true answer (test.cu:22-25); the drain polls without the record's 100,000 bound (test.cu:36). src holds the record's memset byte 7 (cudaMemset(g,7,16), test.cu:47).
+expect unseen
+block 32
+decl .global .align 16 .u32 src[4] = {117901063, 117901063, 117901063, 117901063};
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 dst[16];
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  setp.eq.u32 %p14, %r31, 1;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 1;
+  @%p15 mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  bar.warp.sync 0xffffffff;
+  mov.u32 %r1, 2;
+  @%p15 mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  @%p15 selp.u32 %r1, 1, 2, %p1;
+  shfl.sync.idx.b32 %r2, %r1, 0, 31, 0xffffffff;
+  bar.warp.sync 0xffffffff;
+  setp.eq.u32 %p13, %r2, 1;
+  and.pred %p12, %p14, %p13;
+  @%p12 cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src], 16, [bar];
+  @!%p15 bra DONE;
+  st.global.u32 [out], %r1;
+  setp.ne.u32 %p11, %r1, 1;
+  @%p11 bra DONE;
+  LW:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  DONE:
+  bar.warp.sync 0xffffffff;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+final out = 1

@@ -1,0 +1,41 @@
+name Two lanes meet at one shfl.sync line, lane 1 after a wait that always ends: lane 1 reads lane 0's offer
+records none; PTX S:17324-17326
+status PTX
+note y's release/acquire pair orders x = 2 before x = 1 (S:7278-7280), so lane 1's wait always ends and both lanes meet at one line. A search that forms the meeting with lane 0 alone, and again with lane 1 alone once its wait ends, calls the program undefined: no runs hold both meetings (Prog.Met).
+expect forbidden
+program clean
+grid 3
+block 2
+decl .global .u32 x;
+decl .global .u32 y;
+decl .global .u32 z;
+thread 0 0
+  W0:
+  ld.acquire.gpu.global.u32 %r1, [y];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra W0;
+  st.relaxed.gpu.global.u32 [x], 1;
+  exit;
+thread 1 0
+  st.relaxed.gpu.global.u32 [x], 2;
+  st.relaxed.gpu.global.u32 [z], 1;
+  st.release.gpu.global.u32 [y], 1;
+  exit;
+thread 2 0
+  WARP:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 bra MEET;
+  ld.relaxed.gpu.global.u32 %r1, [z];
+  setp.eq.u32 %p2, %r1, 1;
+  @%p2 bra MEET;
+  W1:
+  ld.relaxed.gpu.global.u32 %r2, [x];
+  setp.ne.u32 %p3, %r2, 1;
+  @%p3 bra W1;
+  MEET:
+  shfl.sync.idx.b32 %r5|%p5, %r0, 0, 31, 0xffffffff;
+  exit;
+thread 2 1
+  bra WARP;
+final x = 2

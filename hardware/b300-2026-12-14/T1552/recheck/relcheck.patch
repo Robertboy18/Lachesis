@@ -1,0 +1,127 @@
+--- check.cpp
++++ relcheck.cpp
+@@ -12,6 +12,24 @@
+ // in units in the last place of the reference's .f32.
+ // Exit 5 on a violation, 4 on an unwritten or undecided element, 3 if run.cpp reported a failure, else 0.
+ //
++// relcheck (this copy): every computation above is unchanged, so result.txt and worst.txt equal check.cpp's. In addition,
++// per checked O word, the relative error |O - attnO| / |attnO|:
++//   rel.f32  the float64 estimate err/|ref| (infinity when ref = 0), one per checked word, in no particular order
++//   cls.u8   for the same word: bits 0-1 the |ref| class (0: >= 2^-14, f16 normal; 1: [2^-25, 2^-14), f16 subnormal;
++//            2: < 2^-25; 3: M = 0, a zero column, where attnO = 0 exactly and rel is 0 if O is +-0, else infinity),
++//            bit 2 M > 0 and |ref| >= M/100, bit 3 O equals attnO rounded to .f16 (decided, by value: +0 = -0), bit 4 that
++//            is undecided (ref +- refT round differently: in practice exact ties of equal weights), bit 5 little
++//            cancellation (M > 0 and A <= 2 |ref|), bit 6 a class edge (2^-14, 2^-25, M/100, 2|ref| = A) within refT of |ref|,
++//            so the word's class rests on the reference's error
++//   rel.txt  per class: count, words whose rel is undetermined (|ref| <= refT), words on a class edge (bit 6), the largest
++//            rel and rigorous bounds on the class maximum (max of each word's lower and upper bound; exact when no word is
++//            on an edge), and the worst word with A, M, kappa.
++// refT bounds |ref - attnO| as check.cpp's refErr does, but on sum_j w |v| (= S A) instead of S M (the same naive-sum
++// bound, Higham 3.1, applied to the products before replacing them by M): refT = relO A + 4 sk 2^-1074 (M + 1). A here is
++// the computed X/S, below the exact A by at most a factor 1 + a + b + u (about 1e-9 at sk = 2^20), which relO's 1 + 1e-6
++// absorbs. A word's relative error lies in [max(0, err - refT)/(|ref| + refT), (err + refT)/(|ref| - refT)], widened by 6u
++// each way for the roundings of err, lo and hi.
++//
+ // Statement.lean (Lachesis/Tests/FA4/Output/Statement.lean), on the inputs' decoded .f16 values and the decoded .f32
+ // scale c (parameter 9):
+ //   score(i,j) = sum_k Q[i,k] K[j,k]                         exact: every .f16 is an integer count of 2^-24, so the
+@@ -49,7 +67,32 @@
+     double A = 0;
+ };
+ 
++struct RelWorst {
++    double rel = -1, lo = 0, hi = 0, err = 0, ref = 0, got = 0, A = 0, M = 0, kappa = 0, refT = 0;
++    unsigned b = 0, h = 0, i = 0, e = 0;
++};
++struct RelClass {
++    std::size_t n = 0, undetermined = 0, edge = 0;
++    double maxLo = 0, maxHi = 0;
++    RelWorst worst;
++    void note(const RelWorst& w, bool onEdge) {
++        ++n, edge += onEdge;
++        if (w.M > 0 && !(std::fabs(w.ref) > w.refT)) ++undetermined;  // a zero column (M = 0) is exact: attnO = 0
++        maxLo = std::max(maxLo, w.lo), maxHi = std::max(maxHi, w.hi);
++        if (w.rel > worst.rel) worst = w;
++    }
++    void merge(const RelClass& o) {
++        n += o.n, undetermined += o.undetermined, edge += o.edge;
++        maxLo = std::max(maxLo, o.maxLo), maxHi = std::max(maxHi, o.maxHi);
++        if (o.worst.rel > worst.rel) worst = o.worst;
++    }
++};
++
+ struct Stats {
++    std::vector<float> rel;
++    std::vector<std::uint8_t> cls;
++    std::size_t roundedEq = 0, roundedUndecided = 0;
++    RelClass relClass[6];  // 0, 1, 2, 3: the |ref| classes; 4: |ref| >= M/100 > 0; 5: A <= 2 |ref|, M > 0
+     std::size_t checked = 0, unwritten = 0, nonfinite = 0, violations = 0, undecided = 0, outOfScope = 0, rounded = 0;
+     double maxErr = 0, maxErrOverM = 0, maxRefErr = 0, maxUlps = 0;
+     Worst worst;
+@@ -75,6 +118,10 @@
+         columnRatios.insert(columnRatios.end(), o.columnRatios.begin(), o.columnRatios.end());
+         columnMax = std::max(columnMax, o.columnMax);
+         for (auto& w : o.top) note(w);
++        rel.insert(rel.end(), o.rel.begin(), o.rel.end());
++        cls.insert(cls.end(), o.cls.begin(), o.cls.end());
++        roundedEq += o.roundedEq, roundedUndecided += o.roundedUndecided;
++        for (int c = 0; c < 6; ++c) relClass[c].merge(o.relClass[c]);
+     }
+ };
+ 
+@@ -263,6 +310,32 @@
+                         to.columnRatios.push_back(float(columnRatio));
+                         to.columnMax = std::max(to.columnMax, columnRatio);
+                         to.note({ratio, err, ref, got, kappa, M[e], b, h, unsigned(i), e, A});
++                        // relative error against attnO
++                        const double absRef = std::fabs(ref);
++                        const double refT = relO * A + 4.0 * sk * 0x1.0p-1074 * (M[e] + 1);
++                        const bool zeroColumn = M[e] == 0;  // every v of the column 0: attnO = 0 exactly
++                        const double rel = zeroColumn ? (got == 0 ? 0 : INFINITY) : absRef > 0 ? err / absRef : INFINITY;
++                        const double lo = std::max(0.0, err * (1 - 2 * u) - refT) / (absRef + refT) * (1 - 6 * u);
++                        const double hi = absRef > refT ? (err * (1 + 2 * u) + refT) / (absRef - refT) * (1 + 6 * u) : INFINITY;
++                        const unsigned cl = zeroColumn ? 3 : absRef >= 0x1.0p-14 ? 0 : absRef >= 0x1.0p-25 ? 1 : 2;
++                        const bool big = !zeroColumn && absRef >= 0.01 * M[e];
++                        const bool calm = !zeroColumn && A <= 2 * absRef;
++                        const auto near = [&](double edge) { return std::fabs(absRef - edge) <= refT * (1 + 1e-6) + 4 * u * edge; };
++                        const bool edge = !zeroColumn && (near(0x1.0p-14) || near(0x1.0p-25) || near(0.01 * M[e]) ||
++                                                          std::fabs(2 * absRef - A) <= 3 * refT + 8 * u * A);
++                        std::uint8_t bits = std::uint8_t(cl | (big ? 4 : 0) | (calm ? 32 : 0) | (edge ? 64 : 0));
++                        const std::uint16_t r1 = f16Round(ref - refT), r2 = f16Round(ref + refT);
++                        if (zeroColumn) {
++                            if (got == 0) bits |= 8, ++to.roundedEq;
++                        } else if (f16Value(r1) != f16Value(r2)) bits |= 16, ++to.roundedUndecided;
++                        else if (got == f16Value(r1)) bits |= 8, ++to.roundedEq;
++                        to.rel.push_back(float(rel));
++                        to.cls.push_back(bits);
++                        const RelWorst rw = zeroColumn ? RelWorst{rel, rel, rel, err, 0, got, 0, 0, kappa, 0, b, h, unsigned(i), e}
++                                                       : RelWorst{rel, lo, hi, err, ref, got, A, M[e], kappa, refT, b, h, unsigned(i), e};
++                        to.relClass[cl].note(rw, edge);
++                        if (big) to.relClass[4].note(rw, edge);
++                        if (calm) to.relClass[5].note(rw, edge);
+                     }
+                     // LSE
+                     const std::uint32_t lw = lse[(std::size_t(b) * nh + h) * sq + i];
+@@ -351,6 +424,22 @@
+         }
+     }
+     std::cout << r.str();
++    if (!calEnv) {
++        writeArray(dir + "/rel.f32", so.rel);
++        writeArray(dir + "/cls.u8", so.cls);
++        std::ofstream rf(dir + "/rel.txt");
++        rf << std::setprecision(10) << "checked=" << so.checked << "\nrounded_eq=" << so.roundedEq
++           << "\nrounded_undecided=" << so.roundedUndecided << '\n';
++        const char* names[6] = {"normal", "subnormal", "below", "zero", "big", "calm"};
++        for (int c = 0; c < 6; ++c) {
++            const RelClass& k = so.relClass[c];
++            const RelWorst& w = k.worst;
++            rf << names[c] << " n=" << k.n << " undetermined=" << k.undetermined << " edge=" << k.edge << " max_lo=" << k.maxLo << " max_hi=" << k.maxHi
++               << " worst_rel=" << w.rel << " lo=" << w.lo << " hi=" << w.hi << " b=" << w.b << " h=" << w.h << " i=" << w.i
++               << " e=" << w.e << " ref=" << w.ref << " got=" << w.got << " err=" << w.err << " A=" << w.A << " M=" << w.M
++               << " kappa=" << w.kappa << " refT=" << w.refT << '\n';
++        }
++    }
+     return (so.violations || sl.violations) ? 5 : (so.unwritten || sl.unwritten || so.undecided || sl.undecided) ? 4
+            : meta["run_status"] != "0" ? 3 : 0;
+ }

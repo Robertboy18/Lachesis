@@ -1,0 +1,18 @@
+name LB relaxed .gpu across SMs with bar.warp.sync between each load and store: both read 1
+records T122 T124; hardware/index/fences.md:5-6; C-nta-104 L1040 L1073
+status HW+ · B A H (53,101 of 5.92M on B)
+note Each side is a one-thread CTA on its own SM (block 1): in T122's litmus kernel all 32 lanes of warp 0 run the point and lane 0 alone does the load and the store; here the other 31 lanes are not launched (a whole warp per side, block 32, ends in the runner's search gap ordering objects), and the record's stress warps and pacing rendezvous are omitted.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  bar.warp.sync 0xffffffff;
+  st.relaxed.gpu.global.u32 [y], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r0, [y];
+  bar.warp.sync 0xffffffff;
+  st.relaxed.gpu.global.u32 [x], 1;
+reads 0 1
+reads 1 1

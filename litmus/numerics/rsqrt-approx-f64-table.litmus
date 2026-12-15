@@ -1,0 +1,17 @@
+name rsqrt.approx.f64 and rsqrt.approx.ftz.f64 admit PTX's table values (+inf -> +0, +subnormal -> +inf under .ftz)
+records PTX: rsqrt.approx.f64 (S:12975-13066) and rsqrt.approx.ftz.f64 (S:13067-13140)
+status PTX
+note Both double-precision approximate reciprocal square root forms decode under D-FL (any 64-bit value, admitting PTX's corner-case table at S:13000-13023 and S:13097-13124).
+expect allowed
+block 1
+decl .global .u64 y[2];
+local .reg .f64 %fd<4>;
+thread 0 0
+  rsqrt.approx.f64 %fd1, 0d7ff0000000000000;
+  st.global.u64 [y], %fd1;
+  rsqrt.approx.ftz.f64 %fd2, 0d0000000000000001;
+  st.global.u64 [y+8], %fd2;
+final y = 0x00000000
+final y+4 = 0x00000000
+final y+8 = 0x00000000
+final y+12 = 0x7ff00000

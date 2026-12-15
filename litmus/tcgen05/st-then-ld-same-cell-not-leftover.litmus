@@ -1,0 +1,22 @@
+name One thread allocates all 512 columns, stores 5 to column 0 with tcgen05.st, loads it back with tcgen05.ld and stores what it read: not 0
+records PTX S:41163-41194 (tcgen05.st then tcgen05.ld of one address, pipelined in issue order)
+status PTX
+note Moved from Tests/Tmem.lean (st_ld_reads_store's second conjunct): its search takes about 45 s under the runs search and 4 s under the grown one, since a grant covers its cells (Env.span); its first conjunct, 5 admitted, is st-then-ld-same-cell-reads-store. Wrong reading separated: the load reading the cell's leftover contents past the store.
+note A 512-column grant starts at column 0, so the address is the immediate 0.
+expect forbidden
+program clean
+block 1
+decl .global .u32 out;
+local .shared .align 4 .b32 a;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 512;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r2;
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+final out = 0

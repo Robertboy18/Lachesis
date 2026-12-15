@@ -1,0 +1,94 @@
+name .sync.aligned same-instruction rule: lane 0 and lanes 1-31 executing two different tcgen05.wait::st.sync.aligned sites is undefined
+records PTX S:42143-42148 (.sync: the thread waits until all threads in the warp execute the same tcgen05.wait_operation instruction; .aligned: all threads in the warp must execute the same tcgen05.wait_operation instruction)
+status PTX
+note Even when every lane executes a tcgen05.wait::st.sync.aligned, diverging onto two distinct static instructions breaks .aligned, and under .sync no lane's wait is met by the same instruction in all 32 lanes. Found (X1).
+note bar.warp.sync 0xffffffff after tcgen05.alloc and before tcgen05.dealloc orders lane 0's grant and free against lanes 1-31's Tensor Memory store (S:26861-26863; D-TL, D-ORD), leaving the divergent wait::st sites as the only fault.
+expect bad
+block 32
+decl .global .u32 out;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  bar.warp.sync 0xffffffff;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r3, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  @%p15 bra L_LANE0;
+  tcgen05.wait::st.sync.aligned;
+  bra L_JOIN;
+  L_LANE0:
+  tcgen05.wait::st.sync.aligned;
+  L_JOIN:
+  bar.warp.sync 0xffffffff;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  @%p15 st.global.u32 [out], %r3;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+values 0 32 5
+final out = 5

@@ -1,0 +1,42 @@
+0, GPU-847c0728-f9b4-c247-b1b8-3f153b00b249, 13843 MiB, 0 %
+1, GPU-d91eba76-9548-58b8-fedd-797a608a02b6, 3889 MiB, 0 %
+2, GPU-a9ada880-3682-0533-da0f-f5b04f31a0f5, 17913 MiB, 0 %
+3, GPU-ae38f0ec-f315-e93b-8429-c7ba2797092d, 43610 MiB, 100 %
+4, GPU-fdf8f5bf-cf98-9288-486b-3a62ca1e4e45, 215649 MiB, 80 %
+5, GPU-713dc637-3991-813f-32ca-08dd0755d5f9, 11858 MiB, 0 %
+6, GPU-adbf67f3-e900-daed-f05d-7cc0f120a945, 147747 MiB, 29 %
+7, GPU-999cfc44-47dc-ca21-7840-44e42257c34f, 67794 MiB, 100 %
+build-13.3 device=NVIDIA B300 SXM6 AC clusters=74 tiles=256 stages=2 launches=400
+mode=3 C0 control: hand-back before the loads         mismatched=246362931200 next_round=246362931200 checked=248302796800
+mode=4 C1 control: hand-back before the last load     mismatched=17950985472 next_round=17803494912 checked=248302796800
+mode=0 Q  CUTLASS: default arrive, no fences          mismatched=0 next_round=0 checked=248302796800
+mode=5 P  Q with the arrive before wait::ld           mismatched=0 next_round=0 checked=248302796800
+mode=1 F1 PTX canonical: fences, relaxed.cluster      mismatched=0 next_round=0 checked=248302796800
+mode=2 F2 fences, release/acquire.cluster             mismatched=0 next_round=0 checked=248302796800
+mode=3 C0 control: hand-back before the loads         mismatched=246362931200 next_round=246362931200 checked=248302796800
+mode=4 C1 control: hand-back before the last load     mismatched=17951118848 next_round=17803532288 checked=248302796800
+mode=0 Q  CUTLASS: default arrive, no fences          mismatched=0 next_round=0 checked=248302796800
+mode=5 P  Q with the arrive before wait::ld           mismatched=0 next_round=0 checked=248302796800
+mode=1 F1 PTX canonical: fences, relaxed.cluster      mismatched=0 next_round=0 checked=248302796800
+mode=2 F2 fences, release/acquire.cluster             mismatched=0 next_round=0 checked=248302796800
+build-12.9 device=NVIDIA B300 SXM6 AC clusters=74 tiles=256 stages=2 launches=400
+mode=3 C0 control: hand-back before the loads         mismatched=246362931200 next_round=246362931200 checked=248302796800
+mode=4 C1 control: hand-back before the last load     mismatched=19883414784 next_round=19765261568 checked=248302796800
+mode=0 Q  CUTLASS: default arrive, no fences          mismatched=0 next_round=0 checked=248302796800
+mode=5 P  Q with the arrive before wait::ld           mismatched=0 next_round=0 checked=248302796800
+mode=1 F1 PTX canonical: fences, relaxed.cluster      mismatched=0 next_round=0 checked=248302796800
+mode=2 F2 fences, release/acquire.cluster             mismatched=0 next_round=0 checked=248302796800
+mode=3 C0 control: hand-back before the loads         mismatched=246362931200 next_round=246362931200 checked=248302796800
+mode=4 C1 control: hand-back before the last load     mismatched=19883560704 next_round=19765409280 checked=248302796800
+mode=0 Q  CUTLASS: default arrive, no fences          mismatched=0 next_round=0 checked=248302796800
+mode=5 P  Q with the arrive before wait::ld           mismatched=0 next_round=0 checked=248302796800
+mode=1 F1 PTX canonical: fences, relaxed.cluster      mismatched=0 next_round=0 checked=248302796800
+mode=2 F2 fences, release/acquire.cluster             mismatched=0 next_round=0 checked=248302796800
+0, GPU-847c0728-f9b4-c247-b1b8-3f153b00b249, 13843 MiB, 0 %
+1, GPU-d91eba76-9548-58b8-fedd-797a608a02b6, 3889 MiB, 0 %
+2, GPU-a9ada880-3682-0533-da0f-f5b04f31a0f5, 17913 MiB, 0 %
+3, GPU-ae38f0ec-f315-e93b-8429-c7ba2797092d, 43706 MiB, 100 %
+4, GPU-fdf8f5bf-cf98-9288-486b-3a62ca1e4e45, 215649 MiB, 33 %
+5, GPU-713dc637-3991-813f-32ca-08dd0755d5f9, 11858 MiB, 39 %
+6, GPU-adbf67f3-e900-daed-f05d-7cc0f120a945, 147747 MiB, 33 %
+7, GPU-999cfc44-47dc-ca21-7840-44e42257c34f, 67794 MiB, 100 %

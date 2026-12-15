@@ -1,0 +1,19 @@
+name lg2.approx.f32 and div.full.f32 return their exhaustive-sweep worst-error words within PTX's stated error bounds
+records T908 (<hw-outputs>/b300-2026-11-03/T908/test.cu:12-20, :90-120; out-test.txt:29-31 "OP lg2.approx.f32 ... over_ptx_bound=0 ... WORST_ERR err_over_2^-22=0.9615 a=3ef3ffde ... y=bf88ddb1 cr=bf88ddb3", :35-37 "OP div.full.f32 ... over_ptx_bound=0 ... WORST_ERR err_ulps=2.1202 a=1176e799 b=45f755bf y=0aff8dfc cr=0aff8dfe"); hardware/index/numerics.md:12; PTX S:12217-12219, S:13347-13387
+status HW+ · B A H (ptxas 12.9 and 13.0-13.3 on B300; H200 and A100 sweeps also satisfied over_ptx_bound=0)
+note Companion to approx-ex2-rcp-f32-worst-error-witnesses.litmus covering T908's worst-error witnesses for lg2.approx.f32 (a = 0x3ef3ffde -> 0xbf88ddb1, 0.9615 * 2^-22 relative error) and div.full.f32 (a = 0x1176e799, b = 0x45f755bf -> 0x0aff8dfc, 2 steps from cr = 0x0aff8dfe).
+note Simplification: the record swept 2^32 runtime inputs across a GPU grid; here one thread runs the two worst-error inputs on mov.b32 operands.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 out[2];
+thread 0 0
+  mov.b32 %f1, 0x3ef3ffde;
+  lg2.approx.f32 %f2, %f1;
+  st.global.u32 [out], %f2;
+  mov.b32 %f3, 0x1176e799;
+  mov.b32 %f4, 0x45f755bf;
+  div.full.f32 %f5, %f3, %f4;
+  st.global.u32 [out+4], %f5;
+final out = 0xbf88ddb1
+final out+4 = 0x0aff8dfc

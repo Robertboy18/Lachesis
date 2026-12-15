@@ -1,0 +1,436 @@
+// HWFOLD1 fold-d69: does the completion of a bulk operation, observed by a thread, make the operation's accesses
+// visible to the generic proxy at that thread, so that ordinary synchronization and a fence.proxy.async after it order
+// them against later async-proxy accesses (D69 folded into Graph.exits)? Read README.md first.
+// PATTERN 1 (A, cross-CTA): pairs W (CTA on SM s < half, warp 0 lane 0) and R (CTA on SM s + half, warp 0 lane 0),
+// one CTA per SM. Each trial owns a fresh LINE-byte line, OLD in every word at launch. R reads it through a bulk copy
+// (the prime, which must read OLD), then sets go; W, polling go, issues a QUEUE-byte bulk store to its own scratch,
+// then the line's bulk write (OP 1: cp.async.bulk of NEW words; OP 2: cp.reduce.async.bulk .add.u32 of NEW - OLD),
+// one bulk group, then the row's wait and flag store; R polls the flag, runs the row's fence and reads the line through
+// a bulk copy again, counting OLD words. W's CTA's warps 1-7 stream 16-byte stores while W runs (FLOOD 1).
+//   WAIT   1: cp.async.bulk.wait_group 0 before the flag store; 0: after it (the completion not observed at the store)
+//   WREL   1: st.release.gpu flag; 0: st.relaxed.gpu
+//   RACQ   1: ld.acquire.gpu poll; 0: ld.relaxed.gpu
+//   RFENCE 1: R's fence.proxy.async.global between its poll and its copy
+// PATTERN 2 (B, the tensor-map corner): one CTA per SM, warp 0 lane 0, TRIALS trials. Each trial owns a fresh
+// 128-byte map slot the host filled with OLD's map (its box: 32 words of the old tile). The thread acquires the slot
+// (fence.proxy.tensormap::generic.acquire, the host wrote it), loads the box through it (cp.async.bulk.tensor.1d,
+// completing on an mbarrier) and overwrites the slot with NEW's map (cp.async.bulk from shared, one bulk group), which
+// differs from OLD's in one bit of the tile's address. The tile it loaded tells which map the load read.
+//   BMODE 1 main: load, completion observed (mbarrier wait), fence.proxy.async.global, overwrite
+//         2 race: load, overwrite at once, then the completion (the overwrite issued before the completion is observed)
+//         3 pre: overwrite, load at once (nothing orders the map read after the overwrite)
+//         4 detect: overwrite, its wait, fence.proxy.async.global, the tensormap release and acquire, then the load
+//           (the new map must be read: the detector)
+//   Launches alternate parity PAR: the slots hold old map PAR, the overwrite writes new map PAR; old/new tiles A0/B0 or
+//   A1/B1, so a map left from the previous launch (new map 1 - PAR) shows as its own tile.
+// Records (16 bytes per trial). A: W's cycles from the queue's issue to after its flag store; R's OLD words (bits 0-15)
+// and words neither OLD nor NEW (16-31); R's prime words not OLD (0-15) and bit 31 for a flag timeout; R's cycles from go
+// to the flag seen. B: words of the old tile (bits 0-7), the new tile (8-15), the previous launch's new tile (16-23),
+// anything else (24-31); cycles from the load's issue to its completion seen. Header (32 bytes per pair or CTA): A: W's
+// %smid at start and end, W's trials, R's %smid at start and end, R's trials, R's abort trial, W's abort trial. B: %smid at
+// start and end, trials.
+.version 8.8
+.target TARGET
+.address_size 64
+
+#define OLD 0xa5a5a5a5
+#define NEW 0x5a5a5a5a
+#define DELTA 0xb4b4b4b5
+#define BOUND 33554432
+#define CTL 1024
+#define CHK(r) set.eq.u32.u32 x, r, oldv; sub.u32 nold, nold, x; set.eq.u32.u32 x, r, newv; sub.u32 nnew, nnew, x;
+#define CHK4 CHK(w0) CHK(w1) CHK(w2) CHK(w3)
+#define BCHK(r) set.eq.u32.u32 x, r, oldv; sub.u32 nold, nold, x; set.eq.u32.u32 x, r, newv; sub.u32 nnew, nnew, x; set.eq.u32.u32 x, r, prevv; sub.u32 nprev, nprev, x;
+#define BCHK4 BCHK(w0) BCHK(w1) BCHK(w2) BCHK(w3)
+#define FSTEP and.b32 o, k, 4095; mul.wide.u32 fa, o, 16; add.u64 fa, fb, fa; st.volatile.global.v4.b32 [fa], {k, k, k, k}; add.u32 k, k, 224;
+#define WAITMB(L) L: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 done, [mb], ph; @!done bra L; xor.b32 ph, ph, 1;
+#if WREL
+#define FLAG_STORE st.release.gpu.global.u32
+#else
+#define FLAG_STORE st.relaxed.gpu.global.u32
+#endif
+#if RACQ
+#define FLAG_POLL ld.acquire.gpu.global.u32
+#else
+#define FLAG_POLL ld.relaxed.gpu.global.u32
+#endif
+
+.extern .shared .align 1024 .b8 dyn[];
+
+.visible .entry probe(.param .u64 p_recs, .param .u64 p_hdr, .param .u64 p_lines, .param .u64 p_ctl,
+                      .param .u64 p_flood, .param .u64 p_aux, .param .u32 p_half, .param .u32 p_par)
+.reqntid 256
+{
+    .reg .pred leader, inrange, ok, isw, isr, flooder, done, retry, par;
+    .reg .b32 tid, warp, sm, sm1, rank, role, pair, half, t, tn, v, x, i, sa, oldv, newv, prevv, nold, nnew, nprev,
+              nbad, res, ph, k, o, idx, zero, base, buf0, buf1, mb, stopw, rolew, pairw, lag, cyc, wab, rab;
+    .reg .b32 w<4>;
+    .reg .b64 recs, hdr, lines, ctl, flood, aux, a, hp, go, flag, gline, slot, slotg, rec, fb, fa, qdst, c0, c1, el;
+
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    mov.u32 sm, %smid;
+    setp.eq.u32 leader, tid, 0;
+    ld.param.u64 recs, [p_recs];
+    cvta.to.global.u64 recs, recs;
+    ld.param.u64 hdr, [p_hdr];
+    cvta.to.global.u64 hdr, hdr;
+    ld.param.u64 lines, [p_lines];
+    ld.param.u64 ctl, [p_ctl];
+    cvta.to.global.u64 ctl, ctl;
+    ld.param.u64 flood, [p_flood];
+    cvta.to.global.u64 flood, flood;
+    ld.param.u64 aux, [p_aux];
+    cvta.to.global.u64 aux, aux;
+    ld.param.u32 half, [p_half];
+    // control words below CTL, buffers from CTL (1024-byte aligned)
+    mov.u32 base, dyn;
+    add.u32 mb, base, 0;
+    add.u32 stopw, base, 8;
+    add.u32 rolew, base, 12;
+    add.u32 pairw, base, 16;
+    add.u32 buf0, base, CTL;
+    mov.u32 zero, 0;
+
+#if PATTERN == 1
+    cvta.to.global.u64 lines, lines;
+    add.u32 buf1, buf0, LINE;
+    mov.u32 oldv, OLD;
+    mov.u32 newv, NEW;
+// Roles by %smid: the leader counts itself on its SM's counter (ctl, one word per SM, zero at launch); one CTA per SM,
+// SM s < half is W of pair s, SM s + half is R of pair s.
+    @!leader bra roles_done;
+    mov.u32 rank, 99;
+    shl.b32 v, half, 1;
+    setp.lt.u32 inrange, sm, v;
+    mul.wide.u32 a, sm, 4;
+    add.u64 a, ctl, a;
+    @inrange atom.relaxed.gpu.global.add.u32 rank, [a], 1;
+    setp.lt.u32 isw, sm, half;
+    selp.u32 role, 1, 2, isw;
+    sub.u32 v, sm, half;
+    selp.u32 pair, sm, v, isw;
+    setp.eq.u32 ok, rank, 0;
+    and.pred ok, ok, inrange;
+    selp.u32 role, role, 0, ok;
+    st.shared.u32 [rolew], role;
+    st.shared.u32 [pairw], pair;
+    st.volatile.shared.u32 [stopw], zero;
+roles_done:
+    bar.sync 0;
+    ld.shared.u32 role, [rolew];
+    ld.shared.u32 pair, [pairw];
+    setp.eq.u32 isw, role, 1;
+    setp.eq.u32 isr, role, 2;
+    // per pair: go at ctl + 16384 + 256 pair, the flag 128 bytes later; header at hdr + 32 pair; lines from pair TRIALS
+    mul.wide.u32 a, pair, 256;
+    add.u64 go, ctl, a;
+    add.u64 go, go, 16384;
+    add.u64 flag, go, 128;
+    mul.wide.u32 a, pair, 32;
+    add.u64 hp, hdr, a;
+    mul.lo.u32 idx, pair, TRIALS;
+    @isw bra writer_cta;
+    @isr bra reader_cta;
+    bra leave;
+
+writer_cta:
+    setp.ge.u32 flooder, warp, 1;
+#if FLOOD
+    @flooder bra flood_role;
+#endif
+    @!leader bra leave;
+    st.global.u32 [hp], sm;
+    // the line's source: NEW (OP 1) or NEW - OLD (OP 2) in every word, written once; the queue's source is buf0 onward
+    // (whatever bytes lie there)
+    mov.u32 v, NEW;
+#if OP == 2
+    mov.u32 v, DELTA;
+#endif
+    mov.u32 i, 0;
+w_fill:
+    add.u32 sa, buf0, i;
+    st.shared.v4.b32 [sa], {v, v, v, v};
+    add.u32 i, i, 16;
+    setp.lt.u32 retry, i, LINE;
+    @retry bra w_fill;
+    fence.proxy.async.shared::cta;
+    ld.param.u64 qdst, [p_aux];
+    cvta.to.global.u64 qdst, qdst;
+    mul.wide.u32 a, pair, QUEUE;
+    add.u64 qdst, qdst, a;
+    mov.u32 t, 0;
+    mov.u32 wab, 0;
+w_trial:
+    add.u32 tn, t, 1;
+    add.u32 v, idx, t;
+    mul.wide.u32 a, v, LINE;
+    add.u64 gline, lines, a;
+    mul.wide.u32 a, v, 16;
+    add.u64 rec, recs, a;
+    mov.u64 c0, %clock64;
+w_go:
+    ld.relaxed.gpu.global.u32 v, [go];
+    setp.ge.u32 done, v, tn;
+    @done bra w_store;
+    mov.u64 c1, %clock64;
+    sub.u64 el, c1, c0;
+    setp.lt.u64 retry, el, BOUND;
+    @retry bra w_go;
+    mov.u32 wab, tn;
+    bra w_end;
+w_store:
+    mov.u64 c0, %clock64;
+#if QUEUE
+    cp.async.bulk.global.shared::cta.bulk_group [qdst], [buf0], QUEUE;
+#endif
+#if OP == 1
+    cp.async.bulk.global.shared::cta.bulk_group [gline], [buf0], LINE;
+#else
+    cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [gline], [buf0], LINE;
+#endif
+    cp.async.bulk.commit_group;
+#if WAIT
+    cp.async.bulk.wait_group 0;
+#endif
+    FLAG_STORE [flag], tn;
+#if !WAIT
+    cp.async.bulk.wait_group 0;
+#endif
+    mov.u64 c1, %clock64;
+    sub.u64 el, c1, c0;
+    cvt.u32.u64 cyc, el;
+    st.global.u32 [rec], cyc;
+    mov.u32 t, tn;
+    setp.lt.u32 retry, t, TRIALS;
+    @retry bra w_trial;
+w_end:
+    // every bulk operation was waited (a trial's wait precedes the next trial and this end), so none reads shared at exit
+    mov.u32 v, 1;
+    st.volatile.shared.u32 [stopw], v;
+    mov.u32 sm1, %smid;
+    st.global.u32 [hp+4], sm1;
+    st.global.u32 [hp+8], t;
+    st.global.u32 [hp+28], wab;
+    bra leave;
+
+reader_cta:
+    @!leader bra leave;
+    st.global.u32 [hp+12], sm;
+    mov.u32 ph, 0;
+    mbarrier.init.shared::cta.b64 [mb], 1;
+    fence.proxy.async.shared::cta;
+    mov.u32 t, 0;
+    mov.u32 rab, 0;
+r_trial:
+    add.u32 tn, t, 1;
+    add.u32 v, idx, t;
+    mul.wide.u32 a, v, LINE;
+    add.u64 gline, lines, a;
+    mul.wide.u32 a, v, 16;
+    add.u64 rec, recs, a;
+    mov.u32 nold, 0;
+    mov.u32 nnew, 0;
+    // the previous trial's generic reads of both buffers before this trial's copies into them (shared only)
+    fence.proxy.async.shared::cta;
+    mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mb], LINE;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [buf0], [gline], LINE, [mb];
+    WAITMB(r_pwait)
+    mov.u32 i, 0;
+r_pcount:
+    add.u32 sa, buf0, i;
+    ld.shared.v4.b32 {w0, w1, w2, w3}, [sa];
+    CHK4
+    add.u32 i, i, 16;
+    setp.lt.u32 retry, i, LINE;
+    @retry bra r_pcount;
+    // prime words not OLD (set gives all ones when true, so each sub counts one up)
+    mov.u32 x, LINE;
+    shr.u32 x, x, 2;
+    sub.u32 nbad, x, nold;
+    mov.u32 nold, 0;
+    mov.u32 nnew, 0;
+    st.relaxed.gpu.global.u32 [go], tn;
+    mov.u64 c0, %clock64;
+r_poll:
+    FLAG_POLL v, [flag];
+    setp.ge.u32 done, v, tn;
+    @done bra r_seen;
+    mov.u64 c1, %clock64;
+    sub.u64 el, c1, c0;
+    setp.lt.u64 retry, el, BOUND;
+    @retry bra r_poll;
+    mov.u32 rab, tn;
+    mov.u32 res, 0x80000000;
+    st.global.u32 [rec+8], res;
+    bra r_end;
+r_seen:
+    mov.u64 c1, %clock64;
+#if RFENCE
+    fence.proxy.async.global;
+#endif
+    mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mb], LINE;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [buf1], [gline], LINE, [mb];
+    WAITMB(r_fwait)
+    mov.u32 i, 0;
+r_fcount:
+    add.u32 sa, buf1, i;
+    ld.shared.v4.b32 {w0, w1, w2, w3}, [sa];
+    CHK4
+    add.u32 i, i, 16;
+    setp.lt.u32 retry, i, LINE;
+    @retry bra r_fcount;
+    // OLD words, and words neither OLD nor NEW
+    mov.u32 x, LINE;
+    shr.u32 x, x, 2;
+    sub.u32 x, x, nold;
+    sub.u32 x, x, nnew;
+    shl.b32 x, x, 16;
+    or.b32 res, nold, x;
+    sub.u64 el, c1, c0;
+    cvt.u32.u64 lag, el;
+    st.global.u32 [rec+4], res;
+    st.global.u32 [rec+8], nbad;
+    st.global.u32 [rec+12], lag;
+    mov.u32 t, tn;
+    setp.lt.u32 retry, t, TRIALS;
+    @retry bra r_trial;
+r_end:
+    // every copy was waited, so none is pending at exit
+    mov.u32 sm1, %smid;
+    st.global.u32 [hp+16], sm1;
+    st.global.u32 [hp+20], t;
+    st.global.u32 [hp+24], rab;
+    bra leave;
+#endif
+
+#if PATTERN == 2
+    // aux: new map 0 at +0, new map 1 at +128 (the host's); slots are generic addresses (the map operand), slotg global
+    ld.param.u32 v, [p_par];
+    setp.ne.u32 par, v, 0;
+    selp.u32 oldv, 0xa1a1a1a1, 0xa0a0a0a0, par;
+    selp.u32 newv, 0xb1b1b1b1, 0xb0b0b0b0, par;
+    selp.u32 prevv, 0xb0b0b0b0, 0xb1b1b1b1, par;
+    mov.u32 pair, %ctaid.x;
+    mul.wide.u32 a, pair, 32;
+    add.u64 hp, hdr, a;
+    mul.lo.u32 idx, pair, TRIALS;
+    add.u32 buf1, buf0, 128;
+    @!leader bra b_others;
+    st.volatile.shared.u32 [stopw], zero;
+b_others:
+    bar.sync 0;
+    setp.ge.u32 flooder, warp, 1;
+#if FLOOD
+    @flooder bra flood_role;
+#endif
+    @!leader bra leave;
+    st.global.u32 [hp], sm;
+    // buf1: new map PAR, copied once from aux into shared, the overwrite's source
+    selp.u32 v, 128, 0, par;
+    cvt.u64.u32 a, v;
+    add.u64 a, aux, a;
+    mov.u32 i, 0;
+b_fill:
+    ld.global.v4.b32 {w0, w1, w2, w3}, [a];
+    add.u32 sa, buf1, i;
+    st.shared.v4.b32 [sa], {w0, w1, w2, w3};
+    add.u64 a, a, 16;
+    add.u32 i, i, 16;
+    setp.lt.u32 retry, i, 128;
+    @retry bra b_fill;
+    fence.proxy.async.shared::cta;
+    mov.u32 ph, 0;
+    mbarrier.init.shared::cta.b64 [mb], 1;
+    fence.proxy.async.shared::cta;
+    mov.u32 t, 0;
+b_trial:
+    add.u32 tn, t, 1;
+    add.u32 v, idx, t;
+    mul.wide.u32 a, v, 128;
+    add.u64 slot, lines, a;
+    cvta.to.global.u64 slotg, slot;
+    mul.wide.u32 a, v, 16;
+    add.u64 rec, recs, a;
+    mov.u32 nold, 0;
+    mov.u32 nnew, 0;
+    mov.u32 nprev, 0;
+    // the previous trial's generic reads of buf0 before this trial's load into it (shared only)
+    fence.proxy.async.shared::cta;
+    // the host wrote the slot: its map is read through the tensormap proxy only after this acquire (S:7313-7316)
+    fence.proxy.tensormap::generic.acquire.gpu [slot], 128;
+#if BMODE == 3 || BMODE == 4
+    cp.async.bulk.global.shared::cta.bulk_group [slotg], [buf1], 128;
+    cp.async.bulk.commit_group;
+#endif
+#if BMODE == 4
+    cp.async.bulk.wait_group 0;
+    fence.proxy.async.global;
+    fence.proxy.tensormap::generic.release.gpu;
+    fence.proxy.tensormap::generic.acquire.gpu [slot], 128;
+#endif
+    mov.u64 c0, %clock64;
+    mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mb], 128;
+    cp.async.bulk.tensor.1d.shared::cta.global.mbarrier::complete_tx::bytes.tile [buf0], [slot, {zero}], [mb];
+#if BMODE == 2
+    cp.async.bulk.global.shared::cta.bulk_group [slotg], [buf1], 128;
+    cp.async.bulk.commit_group;
+#endif
+    WAITMB(b_wait)
+    mov.u64 c1, %clock64;
+#if BMODE == 1
+    fence.proxy.async.global;
+    cp.async.bulk.global.shared::cta.bulk_group [slotg], [buf1], 128;
+    cp.async.bulk.commit_group;
+#endif
+    // the overwrite's read of buf1 and its write complete before the next trial and before exit
+    cp.async.bulk.wait_group 0;
+    mov.u32 i, 0;
+b_count:
+    add.u32 sa, buf0, i;
+    ld.shared.v4.b32 {w0, w1, w2, w3}, [sa];
+    BCHK4
+    add.u32 i, i, 16;
+    setp.lt.u32 retry, i, 128;
+    @retry bra b_count;
+    // old, new, previous launch's new, other words
+    mov.u32 x, 32;
+    sub.u32 x, x, nold;
+    sub.u32 x, x, nnew;
+    sub.u32 x, x, nprev;
+    shl.b32 v, nnew, 8;
+    or.b32 res, nold, v;
+    shl.b32 v, nprev, 16;
+    or.b32 res, res, v;
+    shl.b32 x, x, 24;
+    or.b32 res, res, x;
+    sub.u64 el, c1, c0;
+    cvt.u32.u64 cyc, el;
+    st.global.u32 [rec], res;
+    st.global.u32 [rec+4], cyc;
+    mov.u32 t, tn;
+    setp.lt.u32 retry, t, TRIALS;
+    @retry bra b_trial;
+    mov.u32 v, 1;
+    st.volatile.shared.u32 [stopw], v;
+    mov.u32 sm1, %smid;
+    st.global.u32 [hp+4], sm1;
+    st.global.u32 [hp+8], t;
+    bra leave;
+#endif
+
+#if FLOOD
+// warps 1-7 of W's CTA (A) or of every CTA (B) stream 16-byte stores to their own 64 KiB until the leader stops them
+flood_role:
+    mul.wide.u32 a, pair, 65536;
+    add.u64 fb, flood, a;
+    sub.u32 k, tid, 32;
+f_loop:
+    FSTEP FSTEP FSTEP FSTEP
+    ld.volatile.shared.u32 v, [stopw];
+    setp.eq.u32 retry, v, 0;
+    @retry bra f_loop;
+#endif
+leave:
+    ret;
+}

@@ -1,0 +1,24 @@
+name A fresh count-1 barrier after no update: parity 0 answers false, parity 1 true (test_wait and try_wait)
+records T1411 (row zero_debt, its PTX in hardware/b300-2026-11-03/T1411/sass/); T772; hardware/index/mbarrier.md:16, hardware/index/mbarrier-lifetime.md:6; ledger decided.md (mbarrier objects: a fresh barrier answers parity 1 true)
+status HW+ · B only (T772: B H A, encoding)
+note The record's observer is thread 32 (another warp) after bar.sync 0; here threads 0 and 1 share a warp, so the barrier is the non-aligned barrier.sync 0. The record's balancing after the samples (expect_tx/complete_tx, a clock-bounded settle loop and a final sample) is dropped: the fact is the three pre-samples. try_wait keeps the record's timeHint operand 0.
+expect allowed
+block 2
+decl .global .align 16 .u32 out[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0;
+thread 0 1
+  barrier.sync 0;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 1;
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p3, [bar], 1, 0;
+  selp.u32 %r1, 1, 0, %p1;
+  selp.u32 %r2, 1, 0, %p2;
+  selp.u32 %r3, 1, 0, %p3;
+  mov.u32 %r4, 0;
+  st.global.v4.u32 [out], {%r1, %r2, %r3, %r4};
+final out = 0
+final out+4 = 1
+final out+8 = 1

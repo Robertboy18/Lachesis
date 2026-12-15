@@ -1,0 +1,20 @@
+run5:
+toolchain 13.3 exit 0 seconds 7
+toolchain 12.9 exit 0 seconds 8
+toolchain jit exit 0 seconds 7
+run4:
+toolchain 13.3 exit 0 seconds 5
+toolchain 12.9 exit 0 seconds 5
+toolchain jit exit 0 seconds 4
+run3:
+toolchain 13.3 exit 0 seconds 6
+toolchain 12.9 exit 0 seconds 3
+toolchain jit exit 0 seconds 6
+run2:
+toolchain 13.3 exit 0 seconds 5
+toolchain 12.9 exit 0 seconds 3
+toolchain jit exit 0 seconds 5
+run1:
+toolchain 13.3 exit 0 seconds 4
+toolchain 12.9 exit 0 seconds 5
+toolchain jit exit 0 seconds 3

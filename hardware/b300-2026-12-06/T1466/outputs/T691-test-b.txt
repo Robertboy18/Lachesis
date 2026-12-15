@@ -1,0 +1,27 @@
+Sun Dec  6 10:12:33 PM EST 2026
+TRIEDIT1 edited harness T691/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 30259 MiB, 0 %, 615.71.10
+== T691/test-b
+SANITY OK
+# latch-fenced-read-generic-overwrite: 74 clusters x 20000 trials x 32 lanes per launch
+# rep arm stale other reads timeouts clusters_sharing_an_SM
+0 C 47360000 0 47360000 0 0
+0 L 0 0 47360000 0 0
+0 R 4448 0 47360000 0 0
+0 RF 0 0 47360000 0 0
+1 RF 0 0 47360000 0 0
+1 R 2368 0 47360000 0 0
+1 L 0 0 47360000 0 0
+1 C 47356642 0 47360000 0 0
+2 C 47360000 0 47360000 0 0
+2 L 0 0 47360000 0 0
+2 R 32169 0 47360000 0 0
+2 RF 0 0 47360000 0 0
+3 RF 0 0 47360000 0 0
+3 R 49158 0 47360000 0 0
+3 L 0 0 47360000 0 0
+3 C 47354665 0 47360000 0 0
+rc=0
+SANITY OK
+Sun Dec  6 10:12:43 PM EST 2026
+6, 28870 MiB, 6 %

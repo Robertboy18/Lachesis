@@ -1,0 +1,2 @@
+fadd /*0140*/ FADD R11, R2, R3
+sass_ok=1 function=probe fadd=1 const=0 not_plain=0 ldg64=1 expected_fadd=1

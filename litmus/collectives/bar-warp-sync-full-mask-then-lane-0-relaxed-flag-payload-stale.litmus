@@ -1,0 +1,84 @@
+name All 32 lanes of warp 0 meet at one bar.warp.sync 0xffffffff site after lane 1's st.relaxed.gpu payload store, then lane 0 stores an st.relaxed.gpu flag; an acquiring consumer CTA reads the payload stale
+records T1097 (row 1), T1103 (row 1), T225b (row V6), T1092 (row 3); hardware/index/collectives-relays.md:5,8; hardware/ledger/orders.md:101 (br2 F-barriers-memory-4 L2138); PTX S:26852-26863, S:7147-7170
+status HW+ · B H A: T1097 row 1 and T1103 row 1 leaked stale payload across SMs on all three machines (T1097 row 1, collectives-relays.md:8: B300 1-8, H200 621-819, A100 84-143 across gaps 0..2,048; T1103 row 1, T1103/README.md:11-12: undelayed B300 7-39, H200 2,184, A100 315, and delayed B300 2 beyond the release span's max, H200 64 from p50 to under max); at one bar.warp.sync 0xffffffff site, T225b row V6 (weak payload stored by lane 0, st.relaxed.gpu flag stored by lane 31; T225/README.md:5-6, 31, 57) leaked 2,472 of 2.29G on B300, 856 of 2.39G on H200 (h200-2026-11-04/out12/T225b.txt) and 56 of 2.59G on A100 (T225; T1092 row 3 also leaked 56 and 24 on A100 after reconvergence). PTX: lane 0's st.relaxed.gpu heads no release pattern (S:7147-7170), so the payload may be read stale
+note Full-mask one-body counterpart of collectives/bar-warp-sync-cross-site-then-lane-0-relaxed-flag-payload-stale (which names partial mask 0x3 across two thread bodies and is refused under D-WARP), and relaxed twin of collectives/bar-warp-sync-full-mask-then-lane-0-release-flag-payload-stale (the same program with lane 0's st.release.gpu flag). All 32 lanes of CTA 0's warp 0 are present and enter one body so all 32 meet at one bar.warp.sync 0xffffffff site (D-WARP, MeetOk). Simplifications from T1097/T1103: the two bar.warp.sync 0xffffffff sites are collapsed to one shared site (as in T225b V6, where lane 0 stores a weak payload and lane 31 stores the relaxed flag; here lane 1 stores st.relaxed.gpu payload and lane 0 stores the relaxed flag, matching T1097/T1103), lanes 1-31's delay spins and 64 queue stores are cut to lane 1's single st.relaxed.gpu payload store, lane 0's gap spin is omitted, and CTA 1 runs one consumer thread (thread 1 0, index 32) doing one ld.acquire.gpu flag read and ld.relaxed.gpu payload read.
+note Under D-BW (Step.syncEvs), bar.warp.sync's arrival and wait are CTA-scope release and acquire operations on the meeting word, not a GPU-scope release fence: lane 0's st.relaxed.gpu [f], 1 has no RelPattern (Model.lean:467), so no Sync forms across CTAs and f = 1, d = 0 is admitted. The wrong reading it separates: bar.warp.sync itself releases prior warp stores across CTAs without requiring a release on lane 0's post-barrier flag store (or RelPattern lets bar.warp.sync's CTA-scope arrival head a release pattern for a later relaxed store on another location), which forbids f = 1, d = 0 here and fails this HW+ allowed test.
+expect allowed
+grid 2
+block 32
+decl .global .u32 d;
+decl .global .align 128 .u32 f;
+thread 0 0
+  WARP0:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p1, %r0, 1;
+  @%p1 st.relaxed.gpu.global.u32 [d], 1;
+  bar.warp.sync 0xffffffff;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 st.relaxed.gpu.global.u32 [f], 1;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [f];
+  ld.relaxed.gpu.global.u32 %r2, [d];
+reads 32 1 0

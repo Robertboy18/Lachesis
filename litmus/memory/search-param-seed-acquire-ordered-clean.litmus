@@ -1,0 +1,28 @@
+name Acquire loads also forbid the parameter-seeded load-buffering cycle of search-param-seed-thin-air-race-witness, which No Thin Air forbids there
+records PTX S:7116-7120, S:7479-7504; open-fault list item 36 (origin/, notes/open-faults.md)
+status PTX
+note Ordered twin of memory/search-param-seed-thin-air-race-witness (also program clean by PTX, No Thin Air, S:7472-7504): ld.acquire.gpu and st.release.gpu forbid the load-buffering cycle at 14 or 15 by order too, so when p = 0 neither thread 1 nor thread 2 executes its conditional weak store to z.
+expect allowed
+program clean
+grid 3
+decl .param .u32 p;
+decl .global .u32 x;
+decl .global .u32 y;
+decl .global .u32 z;
+thread 0 0
+  ld.param.u32 %r1, [p];
+  add.u32 %r2, %r1, %r1;
+  st.release.gpu.global.u32 [x], %r2;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [x];
+  st.release.gpu.global.u32 [y], %r1;
+  shr.u32 %r3, %r1, 1;
+  setp.eq.u32 %p0, %r3, 7;
+  @%p0 st.global.u32 [z], 1;
+thread 2 0
+  ld.acquire.gpu.global.u32 %r1, [y];
+  st.release.gpu.global.u32 [x], %r1;
+  shr.u32 %r3, %r1, 1;
+  setp.eq.u32 %p0, %r3, 7;
+  @%p0 st.global.u32 [z], 1;
+final z = 0

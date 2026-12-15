@@ -1,0 +1,34 @@
+name Unmarked mul.f32 fuses into unmarked sub.f32 across bit-preserving identities (mul.f32 1.0, add.u32 0, max.f32 t,t), while prmt.b32 identity stays separate
+records T036 (<hw-outputs>/b300-2026-11-03/T036/test.cu:36-47; out.txt:9-20 "mul.f32 x1.0 fused 4096", "add.u32 +0 (imm) fused 4096", "max.f32 t,t fused 4096", "prmt identity separate 4096"); hardware/index/numerics.md:5
+status ptxas · B A H (ptxas 13.3 on B300, CUDA 12.6 on H200 and A100; 4,096 of 4,096 nonzero-residual inputs fused or stayed separate per variant)
+note On a = 1 + 2^-23 (0x3f800001), b = 1 - 2^-23 (0x3f7ffffe) and c = 1.0 (0x3f800000), separate rounding gives 0x00000000 and FMA contraction gives fma.rn(a, b, -1) = -2^-46 (0xa8800000). ptxas fuses across mul.f32 1.0, add.u32 +0, xor.b32 0 and max.f32 t,t, and does not fuse across prmt.b32 0x3210; the front end reads unmarked float mul/add/sub as unfused .rn (D-UNF, S:11663-11667), each computed alone.
+note Simplification: the record launched one 4,096-element kernel per variant reading operands from global memory; here one thread runs four representative T036 variants on mov operands.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed departs D-UNF
+block 1
+decl .global .u32 out[4];
+thread 0 0
+  mov.b32 %f1, 0x3f800001;
+  mov.b32 %f2, 0x3f7ffffe;
+  mov.b32 %f3, 0x3f800000;
+  mov.b32 %r0, 0;
+  mul.f32 %f4, %f1, %f2;
+  mul.f32 %f5, %f4, 0f3F800000;
+  sub.f32 %f6, %f5, %f3;
+  st.global.u32 [out], %f6;
+  mul.f32 %r1, %f1, %f2;
+  add.u32 %r2, %r1, 0;
+  sub.f32 %f7, %r2, %f3;
+  st.global.u32 [out+4], %f7;
+  mul.f32 %f8, %f1, %f2;
+  max.f32 %f9, %f8, %f8;
+  sub.f32 %f10, %f9, %f3;
+  st.global.u32 [out+8], %f10;
+  mul.f32 %r3, %f1, %f2;
+  prmt.b32 %r4, %r3, %r0, 0x3210;
+  sub.f32 %f11, %r4, %f3;
+  st.global.u32 [out+12], %f11;
+final out = 0xa8800000
+final out+4 = 0xa8800000
+final out+8 = 0xa8800000
+final out+12 = 0x00000000

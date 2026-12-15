@@ -1,0 +1,222 @@
+name Leader thread's back-to-back paired cta_group::2 MMAs on overlapping accumulators ([16] N32 then [32] N32) keep issue order without a completion wait
+records T940; hardware/index/tcgen05-pipelines.md:9 (tc6, L1940); PTX S:41177-41181
+status HW0 cal. (leader's warp 0) · B (0 reversed cells in 121.2G chain and 15.2G per overlapping pair across ptxas 12.9, 13.0-13.3)
+note Two-CTA cluster (block 32): both CTAs allocate 64 paired Tensor Memory columns, fill the shared operand matrix (f16 1.0) and reset columns 32-47 of their lanes 0-31 to 100.0 (0x42c80000) by tcgen05.st, wait::st and the fenced cluster barrier (T940 test-b.cu:105-111); rank 0 lane 0 then issues two consecutive tcgen05.mma.cta_group::2.kind::f16 (M = 256, N = 32, idesc 0x10080010 = idesc2(32), test-b.cu:19) with A = B = matrix, the first non-accumulating at [base+16] (16.0 = 0x41800000), the second accumulating at [base+32] (test-b.cu:121: mma2(base + 32, ad, bd, idesc2(32), 1)), with no wait between them, then commits to bar. Column 32 reads 32.0 (0x42000000) in issue order, 116.0 if the second MMA read the reset C before the first's D, 16.0 if the first wrote last (the record's classes F32C, F116, F16C, test-b.cu:16, 165). Beyond PTX's same-address, same-shape rule (S:41177-41181): expect unseen for column 32 holding the first MMA's 16.0.
+note Simplified: one warp per CTA (block 32) for the record's four (blockDim 128, test-b.cu:182), so only lanes 0-31 are reset and read and lane 0 of rank 0 is the outcome (the calibrated cells are the leader's warp 0, tcgen05-pipelines.md:9); one 128-byte f16 1.0 core matrix with zero strides for the record's 16 KiB ones at LBO 128, SBO 256 (test-b.cu:72, 99); tcgen05.ld .x1 for .x16 (test-b.cu:56, 162); one trial for the record's iterations (test-b.cu:104), no 120 KiB dynamic shared memory (test-b.cu:187-190) and dealloc of 64 columns.
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+expect unseen
+grid 2
+cluster 2
+block 32
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @!%p15 bra ALLOC0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  ALLOC0:
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [taddr], 64;
+  ld.shared.u32 %r0, [taddr];
+  add.u32 %r9, %r0, 32;
+  mov.u32 %r12, 0x42c80000;
+  tcgen05.st.sync.aligned.32x32b.x16.b32 [%r9], {%r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.fence::after_thread_sync;
+  add.u32 %r5, %r0, 16;
+  @!%p15 bra WAIT0;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x10080010;
+  setp.ne.u32 %p0, 0, 0;
+  setp.ne.u32 %p2, 1, 0;
+  tcgen05.mma.cta_group::2.kind::f16 [%r5], %rd1, %rd1, %r1, %p0;
+  tcgen05.mma.cta_group::2.kind::f16 [%r9], %rd1, %rd1, %r1, %p2;
+  tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  WAIT0:
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r9];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 64;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 1 0
+  WARP1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @!%p15 bra ALLOC1;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  ALLOC1:
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [taddr], 64;
+  ld.shared.u32 %r0, [taddr];
+  add.u32 %r9, %r0, 32;
+  mov.u32 %r12, 0x42c80000;
+  tcgen05.st.sync.aligned.32x32b.x16.b32 [%r9], {%r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12, %r12};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.fence::after_thread_sync;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 64;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 1
+  bra WARP1;
+thread 1 2
+  bra WARP1;
+thread 1 3
+  bra WARP1;
+thread 1 4
+  bra WARP1;
+thread 1 5
+  bra WARP1;
+thread 1 6
+  bra WARP1;
+thread 1 7
+  bra WARP1;
+thread 1 8
+  bra WARP1;
+thread 1 9
+  bra WARP1;
+thread 1 10
+  bra WARP1;
+thread 1 11
+  bra WARP1;
+thread 1 12
+  bra WARP1;
+thread 1 13
+  bra WARP1;
+thread 1 14
+  bra WARP1;
+thread 1 15
+  bra WARP1;
+thread 1 16
+  bra WARP1;
+thread 1 17
+  bra WARP1;
+thread 1 18
+  bra WARP1;
+thread 1 19
+  bra WARP1;
+thread 1 20
+  bra WARP1;
+thread 1 21
+  bra WARP1;
+thread 1 22
+  bra WARP1;
+thread 1 23
+  bra WARP1;
+thread 1 24
+  bra WARP1;
+thread 1 25
+  bra WARP1;
+thread 1 26
+  bra WARP1;
+thread 1 27
+  bra WARP1;
+thread 1 28
+  bra WARP1;
+thread 1 29
+  bra WARP1;
+thread 1 30
+  bra WARP1;
+thread 1 31
+  bra WARP1;
+final out = 0x41800000

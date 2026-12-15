@@ -1,0 +1,143 @@
+## Verdicts (originals | twins), program part x outcome part
+orig	clean	forbidden	183
+orig	undecided	open	79
+orig	race	admitted	27
+orig	race?	admitted	11
+orig	race	open	7
+orig	race?	open	5
+orig	bad	admitted	4
+orig	undecided	admitted	2
+orig	undecided	forbidden	1
+twin	race	admitted	771
+twin	race?	admitted	303
+twin	undecided	open	214
+twin	clean	forbidden	122
+twin	race?	open	109
+twin	race	open	80
+twin	undecided	admitted	15
+twin	bad	admitted	13
+forbidden verdicts whose guard failed (not counted as forbidden): 0 
+
+## Runs (files whose program is clean or race)
+clean	OK	305
+race	OK	885
+race?	OK	314
+
+## Wrongly ruled out: outcome forbidden (guard passed), seen on the GPU
+
+## Called clean (or race) but hung, faulted, or gave a value no write to its location gives
+
+## Programs
+4	original bad/admitted
+2	original clean/forbidden: 0 of 0 ordering edges calibrated
+3	original clean/forbidden: 0 of 1 ordering edges calibrated
+7	original clean/forbidden: 0 of 2 ordering edges calibrated
+40	original clean/forbidden: 0 of 3 ordering edges calibrated
+16	original clean/forbidden: 0 of 4 ordering edges calibrated
+4	original clean/forbidden: 0 of 5 ordering edges calibrated
+1	original clean/forbidden: 0 of 6 ordering edges calibrated
+26	original clean/forbidden: 1 of 2 ordering edges calibrated
+8	original clean/forbidden: 1 of 3 ordering edges calibrated
+27	original clean/forbidden: 1 of 4 ordering edges calibrated
+5	original clean/forbidden: 1 of 5 ordering edges calibrated
+1	original clean/forbidden: 1 of 6 ordering edges calibrated
+21	original clean/forbidden: 2 of 2 ordering edges calibrated
+7	original clean/forbidden: 2 of 3 ordering edges calibrated
+12	original clean/forbidden: 2 of 4 ordering edges calibrated
+3	original clean/forbidden: 3 of 5 ordering edges calibrated
+27	original race/admitted
+7	original race/open
+11	original race?/admitted
+5	original race?/open
+2	original undecided/admitted
+1	original undecided/forbidden
+79	original undecided/open
+
+## Rate over strictly calibrated (every ordering edge)
+clean: 21 ran; forbidden outcome seen in 0; never seen in 21; not run 0; one-sided 95% upper bound on the share seen 0.1329 (3/n = 0.1429)
+
+## Rate over calibrated (at least one ordering edge)
+clean: 110 ran; forbidden outcome seen in 0; never seen in 110; not run 0; one-sided 95% upper bound on the share seen 0.0269 (3/n = 0.0273)
+
+## Per edge kind and group (clean forbidden originals with the edge as an ordering edge)
+edge	programs	calibrated on this edge (ran)	forbidden outcome seen	95% upper bound	calibrated, original not run	strictly calibrated (ran)	seen among them
+acq	84	0	0	1.0000	0	0	0
+complete:bload	64	42	0	0.0688	0	1	0
+complete:bstore	25	17	0	0.1616	0	0	0
+complete:bstore.read	3	1	0	0.9500	0	0	0
+complete:cpa	58	46	0	0.0630	0	20	0
+done:noinc	29	19	0	0.1459	0	19	0
+fence	65	5	0	0.4507	0	0	0
+proxy:C	17	0	0	1.0000	0	0	0
+proxy:P	23	0	0	1.0000	0	0	0
+proxy:gsrc	43	5	0	0.4507	0	1	0
+proxy:src	39	2	0	0.7764	0	0	0
+rel	85	16	0	0.1707	0	0	0
+rel:cbar	15	3	0	0.6316	0	1	0
+group async completion	144	102	0	0.0289	0	21	0
+group proxy fence	103	7	0	0.3482	0	1	0
+group thread release/acquire/fence	132	24	0	0.1173	0	1	0
+
+## Per weakened edge (each twin), and per edge x placement
+acq	twin forbidden by the model (edge redundant): 6; twin race/open: 8; twin race?/open: 1; twin seen 0 < 3 (not calibrated): 78
+acq @ cluster	twin race/open: 1; twin seen 0 < 3 (not calibrated): 14
+acq @ cta	twin forbidden by the model (edge redundant): 2; twin race?/open: 1; twin seen 0 < 3 (not calibrated): 30
+acq @ grid	twin forbidden by the model (edge redundant): 4; twin race/open: 7; twin seen 0 < 3 (not calibrated): 34
+complete:bload	calibrated: 42; twin seen 0 < 3 (not calibrated): 22
+complete:bload @ cluster	calibrated: 5; twin seen 0 < 3 (not calibrated): 5
+complete:bload @ cta	calibrated: 22; twin seen 0 < 3 (not calibrated): 5
+complete:bload @ grid	calibrated: 15; twin seen 0 < 3 (not calibrated): 12
+complete:bstore	calibrated: 17; twin seen 0 < 3 (not calibrated): 8
+complete:bstore @ cluster	calibrated: 2; twin seen 0 < 3 (not calibrated): 4
+complete:bstore @ cta	calibrated: 4; twin seen 0 < 3 (not calibrated): 2
+complete:bstore @ grid	calibrated: 11; twin seen 0 < 3 (not calibrated): 2
+complete:bstore.read	calibrated: 1; twin seen 0 < 3 (not calibrated): 2
+complete:bstore.read @ cluster	twin seen 0 < 3 (not calibrated): 1
+complete:bstore.read @ cta	calibrated: 1; twin seen 0 < 3 (not calibrated): 1
+complete:cpa	calibrated: 46; twin seen 0 < 3 (not calibrated): 12
+complete:cpa @ cluster	calibrated: 4; twin seen 0 < 3 (not calibrated): 4
+complete:cpa @ cta	calibrated: 32; twin seen 0 < 3 (not calibrated): 3
+complete:cpa @ grid	calibrated: 10; twin seen 0 < 3 (not calibrated): 5
+done:noinc	calibrated: 19; twin seen 0 < 3 (not calibrated): 9; twin seen 2 < 3 (not calibrated): 1
+done:noinc @ cta	calibrated: 19; twin seen 0 < 3 (not calibrated): 9; twin seen 2 < 3 (not calibrated): 1
+fence	calibrated: 5; twin forbidden by the model (edge redundant): 6; twin race/open: 12; twin seen 0 < 3 (not calibrated): 58; twin seen 1 < 3 (not calibrated): 1
+fence @ cluster	calibrated: 1; twin race/open: 3; twin seen 0 < 3 (not calibrated): 9
+fence @ cta	twin forbidden by the model (edge redundant): 3; twin race/open: 3; twin seen 0 < 3 (not calibrated): 22
+fence @ grid	calibrated: 4; twin forbidden by the model (edge redundant): 3; twin race/open: 6; twin seen 0 < 3 (not calibrated): 27; twin seen 1 < 3 (not calibrated): 1
+group async completion	calibrated: 125; twin seen 0 < 3 (not calibrated): 53; twin seen 2 < 3 (not calibrated): 1
+group proxy fence	calibrated: 7; twin forbidden by the model (edge redundant): 100; twin race/open: 19; twin race?/open: 6; twin seen 0 < 3 (not calibrated): 89; twin undecided/open: 1
+group thread release/acquire/fence	calibrated: 24; twin forbidden by the model (edge redundant): 20; twin race/open: 35; twin race?/open: 1; twin seen 0 < 3 (not calibrated): 205; twin seen 1 < 3 (not calibrated): 2
+late (shape) global bstore->bload	L shape shows: 1
+late (shape) global bstore->cpa	L shape shows: 6
+late (shape) global bstore->ld	L shape never shows: 10; L shape shows: 22
+late (shape) global st->bload	L shape never shows: 18; L shape shows: 14
+late (shape) global st->cpa	L shape never shows: 7; L shape shows: 12
+late (shape) of forbidden originals	L shape never shows: 60; L shape shows: 81
+late (shape) shared bload->bstore	L shape shows: 4
+late (shape) shared bload->ld	L shape never shows: 10; L shape shows: 16
+late (shape) shared cpa->ld	L shape never shows: 7; L shape shows: 3
+late (shape) shared st->bstore	L shape never shows: 8; L shape shows: 3
+proxy:C	twin forbidden by the model (edge redundant): 48; twin seen 0 < 3 (not calibrated): 17
+proxy:C @ cluster	twin forbidden by the model (edge redundant): 12; twin seen 0 < 3 (not calibrated): 5
+proxy:C @ cta	twin forbidden by the model (edge redundant): 21; twin seen 0 < 3 (not calibrated): 4
+proxy:C @ grid	twin forbidden by the model (edge redundant): 15; twin seen 0 < 3 (not calibrated): 8
+proxy:P	twin forbidden by the model (edge redundant): 52; twin seen 0 < 3 (not calibrated): 23
+proxy:P @ cluster	twin forbidden by the model (edge redundant): 13; twin seen 0 < 3 (not calibrated): 9
+proxy:P @ cta	twin forbidden by the model (edge redundant): 23; twin seen 0 < 3 (not calibrated): 7
+proxy:P @ grid	twin forbidden by the model (edge redundant): 16; twin seen 0 < 3 (not calibrated): 7
+proxy:gsrc	calibrated: 5; twin race/open: 5; twin race?/open: 6; twin seen 0 < 3 (not calibrated): 26; twin undecided/open: 1
+proxy:gsrc @ cluster	calibrated: 2; twin race?/open: 5; twin seen 0 < 3 (not calibrated): 6
+proxy:gsrc @ cta	calibrated: 3; twin race/open: 5; twin race?/open: 1; twin seen 0 < 3 (not calibrated): 20; twin undecided/open: 1
+proxy:src	calibrated: 2; twin race/open: 14; twin seen 0 < 3 (not calibrated): 23
+proxy:src @ cluster	twin race/open: 6; twin seen 0 < 3 (not calibrated): 6
+proxy:src @ cta	calibrated: 1; twin race/open: 3; twin seen 0 < 3 (not calibrated): 5
+proxy:src @ grid	calibrated: 1; twin race/open: 5; twin seen 0 < 3 (not calibrated): 12
+rel	calibrated: 16; twin forbidden by the model (edge redundant): 8; twin race/open: 14; twin seen 0 < 3 (not calibrated): 58; twin seen 1 < 3 (not calibrated): 1
+rel @ cluster	calibrated: 2; twin race/open: 1; twin seen 0 < 3 (not calibrated): 13
+rel @ cta	twin forbidden by the model (edge redundant): 4; twin race/open: 3; twin seen 0 < 3 (not calibrated): 24
+rel @ grid	calibrated: 14; twin forbidden by the model (edge redundant): 4; twin race/open: 10; twin seen 0 < 3 (not calibrated): 21; twin seen 1 < 3 (not calibrated): 1
+rel:cbar	calibrated: 3; twin race/open: 1; twin seen 0 < 3 (not calibrated): 11
+rel:cbar @ cluster	calibrated: 3; twin race/open: 1; twin seen 0 < 3 (not calibrated): 11
+
+## Strictly calibrated programs
+c0020 c0056 c0067 c0073 c0085 c0125 c0182 c0183 c0191 c0193 c0208 c0213 c0217 c0219 c0238 c0248 c0265 c0273 c0294 c0296 c0298

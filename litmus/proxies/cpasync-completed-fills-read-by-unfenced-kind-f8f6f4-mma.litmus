@@ -1,0 +1,211 @@
+name Completed cp.async fills handed across an mbarrier reach an unfenced tcgen05.mma.cta_group::1.kind::f8f6f4 without fence.proxy.async.shared::cta
+records T884 (arm NOINC); hardware/index/proxies-cpasync.md:5-6 (F-proxies-async-3, L1907, L1888, px8)
+status HW0 cal. · B only: NOINC (cp.async.cg, cp.async.mbarrier.arrive.noinc alone, unfenced tcgen05.mma.kind::f8f6f4) 0 stale of 194M lane-trials per arm in five builds (ptxas 12.9, 13.0-13.3), while the st.shared calibration was stale in 99.27-99.84% and the ld.global.cg + st.volatile.shared one in 62.5%
+note Block 64 (warp 0 producer using cp.async + cp.async.mbarrier.arrive.noinc, warp 1 consumer issuing tcgen05.mma.cta_group::1.kind::f8f6f4 with no fence.proxy.async.shared::cta): global gsrc holds 16 bytes with byte 0 = 0x38 (e4m3 1.0); B[0,0] = 0x38 (1.0) in shared memory. Warp 0 lane 0 copies 16 bytes from gsrc into amat via cp.async.cg.shared.global [amat], [gsrc], 16 and signals mbar via cp.async.mbarrier.arrive.noinc.shared.b64 [mbar]; warp 1 waits on mbar in an acquiring try_wait loop, runs tcgen05.fence::after_thread_sync (with NO fence.proxy.async.shared::cta), and issues tcgen05.mma.cta_group::1.kind::f8f6f4, committing and reading D[32,0]. Simplifications: LBO = SBO = 0 alias every core matrix of A and B onto amat[0..127] and bmat[0..127], where T884's descriptors have LBO 128 and SBO 256 over a zeroed 4,096-byte A and a 512-byte B set to 0x38 (test.cu:28-29, 42-43, 49-50, 64); T884's 32 producer lanes each copy eight 16-byte rows and arrive .noinc on a count-32 barrier (test.cu:56, 100-113), here lane 0 copies 16 bytes onto a count-1 barrier. Outcome: MMA reads stale 0 instead of 2.0 (0x40000000; with LBO = 0, K 16-31 alias K 0-15, so A[0,16] = A[0,0] and B[16,0] = B[0,0] are both 1.0).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of warp 1 (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+note Expectation bad (PTX): the cp.async fill is a weak generic-proxy write (S:20910-20911) and tcgen05.mma reads shared memory through the async proxy, which needs a fence.proxy.async to be ordered after generic writes (S:41414-41421); with no proxy fence on the consumer the two conflicting accesses are unordered, a data race (S:7115-7121); the bad run is the stale read.
+note The loading warp is warp 1, whose lanes of Tensor Memory are 32 to 63 (PTX S:41652-41676), so it loads from address + (32 << 16): row 32, which reads the same operand bytes as row 0, every core matrix aliasing one block.
+expect bad
+block 64
+decl .global .align 16 .u32 gsrc[4] = {0x00000038, 0, 0, 0};
+decl .global .u32 out;
+local .shared .align 8 .b64 mbar;
+local .shared .align 8 .b64 done_bar;
+local .shared .align 4 .b32 taddr;
+local .shared .align 128 .b8 amat[256];
+local .shared .align 128 .b8 bmat[256];
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [mbar], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [done_bar], 1;
+  @%p15 st.shared.v4.u32 [amat+0], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [amat+16], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [amat+32], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [amat+48], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [amat+64], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [amat+80], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [amat+96], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [amat+112], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [bmat+0], {0x00000038, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [bmat+16], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [bmat+32], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [bmat+48], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [bmat+64], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [bmat+80], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [bmat+96], {0, 0, 0, 0};
+  @%p15 st.shared.v4.u32 [bmat+112], {0, 0, 0, 0};
+  @%p15 fence.proxy.async.shared::cta;
+  bar.sync 0;
+  @!%p15 bra END0;
+  mov.u64 %rd10, gsrc;
+  mov.u32 %r10, amat;
+  cp.async.cg.shared.global [%r10], [%rd10], 16;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [mbar];
+  END0:
+  bar.sync 0;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 32
+  WARP1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 32;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 64;
+  bar.sync 0;
+  ld.shared.u32 %r0, [taddr];
+  @!%p15 bra SYNC1;
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW1;
+  tcgen05.fence::after_thread_sync;
+  mov.u64 %rd1, amat;
+  and.b64 %rd1, %rd1, 0x3ffff;
+  shr.b64 %rd1, %rd1, 4;
+  mov.u64 %rd4, 1;
+  shl.b64 %rd4, %rd4, 46;
+  or.b64 %rd1, %rd1, %rd4;
+  mov.u64 %rd2, bmat;
+  and.b64 %rd2, %rd2, 0x3ffff;
+  shr.b64 %rd2, %rd2, 4;
+  or.b64 %rd2, %rd2, %rd4;
+  mov.u32 %r1, 0x08040010;
+  setp.eq.u32 %p0, 1, 0;
+  tcgen05.mma.cta_group::1.kind::f8f6f4 [%r0], %rd1, %rd2, %r1, %p0;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [done_bar];
+  LW2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [done_bar], 0;
+  @!%p2 bra LW2;
+  SYNC1:
+  bar.warp.sync 0xffffffff;
+  tcgen05.fence::after_thread_sync;
+  add.u32 %r7, %r0, 2097152;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r7];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  bar.sync 0;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 64;
+thread 0 33
+  bra WARP1;
+thread 0 34
+  bra WARP1;
+thread 0 35
+  bra WARP1;
+thread 0 36
+  bra WARP1;
+thread 0 37
+  bra WARP1;
+thread 0 38
+  bra WARP1;
+thread 0 39
+  bra WARP1;
+thread 0 40
+  bra WARP1;
+thread 0 41
+  bra WARP1;
+thread 0 42
+  bra WARP1;
+thread 0 43
+  bra WARP1;
+thread 0 44
+  bra WARP1;
+thread 0 45
+  bra WARP1;
+thread 0 46
+  bra WARP1;
+thread 0 47
+  bra WARP1;
+thread 0 48
+  bra WARP1;
+thread 0 49
+  bra WARP1;
+thread 0 50
+  bra WARP1;
+thread 0 51
+  bra WARP1;
+thread 0 52
+  bra WARP1;
+thread 0 53
+  bra WARP1;
+thread 0 54
+  bra WARP1;
+thread 0 55
+  bra WARP1;
+thread 0 56
+  bra WARP1;
+thread 0 57
+  bra WARP1;
+thread 0 58
+  bra WARP1;
+thread 0 59
+  bra WARP1;
+thread 0 60
+  bra WARP1;
+thread 0 61
+  bra WARP1;
+thread 0 62
+  bra WARP1;
+thread 0 63
+  bra WARP1;
+final out = 0

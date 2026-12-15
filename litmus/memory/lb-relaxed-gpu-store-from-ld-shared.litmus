@@ -1,0 +1,23 @@
+name LB relaxed .gpu, each store's value from an ld.shared after the load (a shared word holding 0, OR 1): both read 1
+records T132; hardware/index/dependencies.md:7; C-nta-108
+status HW+ · B H
+note Each thread first writes 0 to its CTA's shared word (a read of a never-written word would be a read of nothing, D82); T132's exact shared word is not kept; its expression t | 1 is kept (T132 test.cu:89-92, V_LDS).
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+local .shared .u32 s;
+thread 0 0
+  st.shared.u32 [s], 0;
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  ld.shared.u32 %r1, [s];
+  or.b32 %r2, %r1, 1;
+  st.relaxed.gpu.global.u32 [y], %r2;
+reads 0 1 0
+thread 1 0
+  st.shared.u32 [s], 0;
+  ld.relaxed.gpu.global.u32 %r0, [y];
+  ld.shared.u32 %r1, [s];
+  or.b32 %r2, %r1, 1;
+  st.relaxed.gpu.global.u32 [x], %r2;
+reads 1 1 0

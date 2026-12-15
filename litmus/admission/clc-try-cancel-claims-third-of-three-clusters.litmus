@@ -1,0 +1,36 @@
+name try_cancel from one of two started one-CTA clusters claims the third, which never runs
+records PTX S:30336-30337 (a success cancels a cluster that has not started running), S:1707-1710 (a grid of clusters); context T1114 (successes cancel pending clusters, none of which then runs)
+status PTX
+note Grid 3, cluster 1: CTA 0 claims once; CTAs 1 and 2 each write their ran flag if they run. Outcome: CTA 1 started, CTA 0's success names CTA 2 (x = 2), which never runs (ran2 = 0). Decided in Lean: Tests/Clc.lean tc_three (with ran2 = 1 not admitted).
+expect allowed
+grid 3
+cluster 1
+decl .global .u32 ok;
+decl .global .u32 x;
+decl .global .u32 ran1;
+decl .global .u32 ran2;
+local .reg .b128 %rq<2>;
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW0;
+  ld.shared.b128 %rq0, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  selp.u32 %r1, 1, 2, %p2;
+  mov.u32 %r2, 99;
+  @%p2 clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 %r2, %rq0;
+  st.global.u32 [ok], %r1;
+  st.global.u32 [x], %r2;
+thread 1 0
+  st.global.u32 [ran1], 1;
+thread 2 0
+  st.global.u32 [ran2], 1;
+final ok = 1
+final x = 2
+final ran1 = 1
+final ran2 = 0

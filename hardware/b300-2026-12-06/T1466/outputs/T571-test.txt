@@ -1,0 +1,17 @@
+Sun Dec  6 10:10:54 PM EST 2026
+TRIEDIT1 edited harness T571/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 32302 MiB, 0 %, 615.71.10
+== T571/test
+SANITY OK
+arm 0 copy before relaxed loop (calibration)       B saw M2 complete before arriving: 14603 of 606208 trials, mean trial 8416.0 cycles, no error
+arm 1 default try_wait loop, then copy             B saw M2 complete before arriving: 0 of 606208 trials, mean trial 15952.6 cycles, no error
+arm 2 relaxed try_wait loop, then copy             B saw M2 complete before arriving: 0 of 606208 trials, mean trial 17755.7 cycles, no error
+arm 3 peek over fallback loop, then copy           B saw M2 complete before arriving: 0 of 606208 trials, mean trial 16502.5 cycles, no error
+arm 4 relaxed test_wait C loop, then copy          B saw M2 complete before arriving: 0 of 606208 trials, mean trial 13444.4 cycles, no error
+arm 0 copy before relaxed loop (calibration, repeat) B saw M2 complete before arriving: 14875 of 606208 trials, mean trial 6913.3 cycles, no error
+arm 2 relaxed try_wait loop, then copy (repeat)    B saw M2 complete before arriving: 0 of 606208 trials, mean trial 13404.1 cycles, no error
+arm 3 peek over fallback loop, then copy (repeat)  B saw M2 complete before arriving: 0 of 606208 trials, mean trial 13904.7 cycles, no error
+rc=0
+SANITY OK
+Sun Dec  6 10:11:09 PM EST 2026
+6, 32535 MiB, 1 %

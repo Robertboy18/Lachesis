@@ -1,0 +1,23 @@
+# The simulator against T1552's dumped kernel words (sim xcheck <dir> 256 32 with the measured table): 10 configurations x 256 rows
+dominant-q1000-k1000-h2-b2-s1: rows=256 o_same=32768 o_diff=0 o_maxdiff_bits=0 lse_same=256 lse_diff=0 approx_model_calls=0
+large-q1000-k1000-h2-b2-s1: rows=256 o_same=32768 o_diff=0 o_maxdiff_bits=0 lse_same=256 lse_diff=0 approx_model_calls=0
+subnorm-q1000-k128-h2-b2-s1: rows=256 o_same=32768 o_diff=0 o_maxdiff_bits=0 lse_same=256 lse_diff=0 approx_model_calls=0
+outlier-q256-k8192-h2-b2-s1: rows=256 o_same=32768 o_diff=0 o_maxdiff_bits=0 lse_same=256 lse_diff=0 approx_model_calls=0
+qlarge-q256-k8192-h2-b2-s1: rows=256 o_same=32768 o_diff=0 o_maxdiff_bits=0 lse_same=256 lse_diff=0 approx_model_calls=0
+dominant-q1000-k8192-h2-b2-s1: rows=256 o_same=32768 o_diff=0 o_maxdiff_bits=0 lse_same=256 lse_diff=0 approx_model_calls=0
+gauss-q1000-k128-h2-b2-s1: rows=256 o_same=32768 o_diff=0 o_maxdiff_bits=0 lse_same=256 lse_diff=0 approx_model_calls=0
+qlarge-q4096-k384-h2-b2-s1: rows=256 o_same=32768 o_diff=0 o_maxdiff_bits=0 lse_same=256 lse_diff=0 approx_model_calls=0
+outlier-q1000-k1024-h2-b2-s1: rows=256 o_same=32768 o_diff=0 o_maxdiff_bits=0 lse_same=256 lse_diff=0 approx_model_calls=0
+gauss-q1000-k1000-h2-b2-s1: rows=256 o_same=32768 o_diff=0 o_maxdiff_bits=0 lse_same=256 lse_diff=0 approx_model_calls=0
+
+# Paths those rows take (helper1's counter, hardware approx modelled)
+dominant-q1000-k1000-h2-b2-s1: rows=256 rescales=256 rows_with_rescale=256 P_zero=0 P_f32subnormal=0 p_f16subnormal=98996 P_nonzero_to_p0=0 o_f16subnormal=0
+large-q1000-k1000-h2-b2-s1: rows=256 rescales=282 rows_with_rescale=203 P_zero=40689 P_f32subnormal=222 p_f16subnormal=3220 P_nonzero_to_p0=209482 o_f16subnormal=1
+subnorm-q1000-k128-h2-b2-s1: rows=256 rescales=0 rows_with_rescale=0 P_zero=0 P_f32subnormal=0 p_f16subnormal=0 P_nonzero_to_p0=0 o_f16subnormal=13
+outlier-q256-k8192-h2-b2-s1: rows=256 rescales=0 rows_with_rescale=0 P_zero=0 P_f32subnormal=0 p_f16subnormal=0 P_nonzero_to_p0=0 o_f16subnormal=79
+qlarge-q256-k8192-h2-b2-s1: rows=256 rescales=134 rows_with_rescale=132 P_zero=0 P_f32subnormal=0 p_f16subnormal=1053928 P_nonzero_to_p0=633549 o_f16subnormal=5
+dominant-q1000-k8192-h2-b2-s1: rows=256 rescales=256 rows_with_rescale=256 P_zero=0 P_f32subnormal=0 p_f16subnormal=1208997 P_nonzero_to_p0=0 o_f16subnormal=3
+gauss-q1000-k128-h2-b2-s1: rows=256 rescales=0 rows_with_rescale=0 P_zero=0 P_f32subnormal=0 p_f16subnormal=0 P_nonzero_to_p0=0 o_f16subnormal=10
+qlarge-q4096-k384-h2-b2-s1: rows=256 rescales=14 rows_with_rescale=14 P_zero=0 P_f32subnormal=0 p_f16subnormal=52310 P_nonzero_to_p0=15000 o_f16subnormal=5
+outlier-q1000-k1024-h2-b2-s1: rows=256 rescales=0 rows_with_rescale=0 P_zero=0 P_f32subnormal=0 p_f16subnormal=0 P_nonzero_to_p0=0 o_f16subnormal=35
+gauss-q1000-k1000-h2-b2-s1: rows=256 rescales=0 rows_with_rescale=0 P_zero=0 P_f32subnormal=0 p_f16subnormal=0 P_nonzero_to_p0=0 o_f16subnormal=26

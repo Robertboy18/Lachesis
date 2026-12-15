@@ -1,0 +1,161 @@
+name A bulk fill observed by one warp's acquiring try_wait loop reaches another warp's plain ld.shared through bar.sync 1, 64 joined behind the loop's exit
+records T705; hardware/index/async-relays-fills.md:15; PTX S:20689-20692 (a complete mbarrier phase makes its tracked asynchronous operations' results accessible to participating threads), S:29944-29946 (default try_wait acquires), S:26712-26716 (prior accesses performed at barrier completion), S:7273-7274 (bar.sync synchronizes with bar.sync)
+status PTX; HW0 cal. · B H (0 stale of 1.86G peer reads per build; pre-wait flag calibration stale in practically every read)
+note Warp 0's lane 0 (the producer) primes stage with 0 behind fence.proxy.async.shared::cta, initializes bar, arms it for 16 bytes and, after barrier.sync 0, issues a 16-byte cp.async.bulk of 1s on bar. Warp 1 (the waiter) waits in a default acquiring try_wait.parity loop (its lane 0; the other lanes go straight to the barrier), then joins bar.sync 1, 64 with warp 2 (the peer), whose lane 0 loads stage with plain ld.shared: T705's three roles (README, Shape: producer warp 0 lane 0, waiter warp 1, peer warp 2, bar.sync 1, 64 between waiter and peer). Whole warps 1 and 2 (64 threads) meet at the aligned bar.sync 1, 64 sites, keeping the record's spelling; the producer's other lanes are unlisted, so not launched and no participants of the non-aligned barrier.sync 0 (Env.ctaSize, weight; PTX's non-exited threads, S:26702-26704). Simplifications: 16 bytes stand for 128, one stage and one trial for two stages and 2^17 trials; the producer's empty-barrier wait and jitter are dropped. Outcome: the peer reads the old 0, which PTX's mbarrier completion + CTA barrier synchronization forbid.
+expect forbidden
+program clean
+note Program clean (PTX): stage's prime precedes the bulk copy in the producer via fence.proxy.async.shared::cta (S:27078-27083) and program order to issue (S:7230-7231); the copy's write precedes warp 1's acquiring try_wait (S:20689-20692, S:29944-29946), which precedes warp 1's bar.sync 1, 64, which synchronizes with warp 2's bar.sync 1, 64 before warp 2's ld.shared (S:26712-26716, S:7273-7274); the prime reaches warp 2 through barrier.sync 0 (S:26712-26716).
+block 96
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  st.shared.u32 [stage], 0;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  barrier.sync 0;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [stage], [src], 16, [bar];
+thread 0 32
+  WARP1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 32;
+  barrier.sync 0;
+  @!%p15 bra DONE1;
+  L1:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L1;
+  DONE1:
+  bar.sync 1, 64;
+thread 0 33
+  bra WARP1;
+thread 0 34
+  bra WARP1;
+thread 0 35
+  bra WARP1;
+thread 0 36
+  bra WARP1;
+thread 0 37
+  bra WARP1;
+thread 0 38
+  bra WARP1;
+thread 0 39
+  bra WARP1;
+thread 0 40
+  bra WARP1;
+thread 0 41
+  bra WARP1;
+thread 0 42
+  bra WARP1;
+thread 0 43
+  bra WARP1;
+thread 0 44
+  bra WARP1;
+thread 0 45
+  bra WARP1;
+thread 0 46
+  bra WARP1;
+thread 0 47
+  bra WARP1;
+thread 0 48
+  bra WARP1;
+thread 0 49
+  bra WARP1;
+thread 0 50
+  bra WARP1;
+thread 0 51
+  bra WARP1;
+thread 0 52
+  bra WARP1;
+thread 0 53
+  bra WARP1;
+thread 0 54
+  bra WARP1;
+thread 0 55
+  bra WARP1;
+thread 0 56
+  bra WARP1;
+thread 0 57
+  bra WARP1;
+thread 0 58
+  bra WARP1;
+thread 0 59
+  bra WARP1;
+thread 0 60
+  bra WARP1;
+thread 0 61
+  bra WARP1;
+thread 0 62
+  bra WARP1;
+thread 0 63
+  bra WARP1;
+thread 0 64
+  WARP2:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 64;
+  barrier.sync 0;
+  bar.sync 1, 64;
+  @%p15 ld.shared.u32 %r1, [stage];
+thread 0 65
+  bra WARP2;
+thread 0 66
+  bra WARP2;
+thread 0 67
+  bra WARP2;
+thread 0 68
+  bra WARP2;
+thread 0 69
+  bra WARP2;
+thread 0 70
+  bra WARP2;
+thread 0 71
+  bra WARP2;
+thread 0 72
+  bra WARP2;
+thread 0 73
+  bra WARP2;
+thread 0 74
+  bra WARP2;
+thread 0 75
+  bra WARP2;
+thread 0 76
+  bra WARP2;
+thread 0 77
+  bra WARP2;
+thread 0 78
+  bra WARP2;
+thread 0 79
+  bra WARP2;
+thread 0 80
+  bra WARP2;
+thread 0 81
+  bra WARP2;
+thread 0 82
+  bra WARP2;
+thread 0 83
+  bra WARP2;
+thread 0 84
+  bra WARP2;
+thread 0 85
+  bra WARP2;
+thread 0 86
+  bra WARP2;
+thread 0 87
+  bra WARP2;
+thread 0 88
+  bra WARP2;
+thread 0 89
+  bra WARP2;
+thread 0 90
+  bra WARP2;
+thread 0 91
+  bra WARP2;
+thread 0 92
+  bra WARP2;
+thread 0 93
+  bra WARP2;
+thread 0 94
+  bra WARP2;
+thread 0 95
+  bra WARP2;
+reads 33 0

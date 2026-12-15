@@ -1,0 +1,38 @@
+name As async/copy-kernel, but the arrive expects 32 transaction bytes where the copy brings 16: the tx-count never returns to zero, phase 0 never completes, and every thread waits forever
+records PTX's text; twin of async/copy-kernel
+status PTX
+note The change: thread 0's mbarrier.arrive.expect_tx ... [flag], 16 is [flag], 32. The arrive raises flag's tx-count by 32 and the copy's complete_tx lowers it by 16; a phase completes only when its pending arrivals and its tx-count both reach zero (S:28987-28994), so phase 0 never completes and both threads' waits at parity 0 never succeed. The fault it must show: hang.
+note Everything else as in async/copy-kernel (the kernel, its simplifications and its launch).
+expect bad
+block 2
+decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
+decl .global .align 4 .u32 dst[2];
+local .shared .align 8 .b64 flag;
+local .shared .align 16 .b8 slot[16];
+thread 0 0
+  ENTRY:
+  mov.u64 %rd1, src;
+  mov.u64 %rd2, dst;
+  mov.u32 %r0, %tid.x;
+  setp.ne.u32 %p1, %r0, 0;
+  @!%p1 mbarrier.init.shared::cta.b64 [flag], 1;
+  bar.sync 0;
+  @%p1 bra WAIT;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd3, [flag], 32;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [slot], [%rd1], 16, [flag];
+  WAIT:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [flag], 0;
+  @!%p2 bra WAIT;
+  and.b32 %r1, %r0, 3;
+  shl.b32 %r2, %r1, 2;
+  mov.u32 %r3, slot;
+  add.u32 %r4, %r3, %r2;
+  ld.shared.u32 %r5, [%r4];
+  mul.wide.u32 %rd4, %r0, 4;
+  add.s64 %rd5, %rd2, %rd4;
+  st.global.u32 [%rd5], %r5;
+  ret;
+thread 0 1
+  bra ENTRY;
+final dst = 1
+final dst+4 = 2

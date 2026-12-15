@@ -1,0 +1,38 @@
+name Empty tcgen05.commit behind a relaxed peek with an intervening commit and fallback loop never completed its barrier before the peek's answer
+records T588 (arm 1), T582 (arm 2, the same shape); hardware/index/query-loops-tcgen05.md:7-9
+status CO · B only (0 of 606,208 per repetition, three repetitions, under ptxas 12.9-13.3; same-process control 86-99.97%; the H200 and A100 lack tcgen05)
+note T546's harness, one CTA, two warps: thread A (warp 0) peeks count-1 M1 with a relaxed try_wait, issues an empty tcgen05.commit onto the never-completing middle barrier, branches on the peek's answer to a relaxed retry loop on M1, then issues an empty tcgen05.commit onto count-1 M2; thread B (warp 1) makes one relaxed test_wait of M2, then arrives relaxed on M1 with count 1 + (answer & zero), zero a runtime 0 (the record's clock64() >> 63, here a global word), then waits on M2. Outcome: B's query answers true, so the target commit completed M2 before A's answering query. In every build the target commit follows the branch on the saved answer, which waits on the peek (CO). Simplified: one trial (the middle barrier's count 2 stands for the record's trials + 1), no delay or flood.
+expect unseen
+block 64
+decl .global .u32 zero = 0;
+decl .global .u32 out;
+local .shared .align 8 .b64 M1;
+local .shared .align 8 .b64 M2;
+local .shared .align 8 .b64 mid;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [M1], 1;
+  mbarrier.init.shared::cta.b64 [M2], 1;
+  mbarrier.init.shared::cta.b64 [mid], 2;
+  barrier.sync 1, 64;
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [M1], 0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [mid];
+  @%p1 bra READY;
+  LR:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [M1], 0;
+  @!%p2 bra LR;
+  READY:
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [M2];
+thread 0 32
+  ld.global.u32 %r9, [zero];
+  barrier.sync 1, 64;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p3, [M2], 0;
+  selp.u32 %r1, 1, 0, %p3;
+  and.b32 %r2, %r1, %r9;
+  add.u32 %r3, %r2, 1;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [M1], %r3;
+  W2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [M2], 0;
+  @!%p2 bra W2;
+  selp.u32 %r4, 1, 2, %p3;
+  st.global.u32 [out], %r4;
+final out = 1

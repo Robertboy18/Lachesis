@@ -1,0 +1,22 @@
+Sun Dec  6 10:02:39 PM EST 2026
+TRIEDIT1 edited harness 20261103b-T066/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== 20261103b-T066/test
+SANITY OK
+clusters 74  iters 4000  reps 6  (B300: NVIDIA B300 SXM6 AC, 148 SMs)
+V0 receipt by bar.sync (question)              flood   0/lane  reads 1776000  fresh 1776000  stale 0  other 0  same-SM clusters 0
+V0 receipt by bar.sync (question)              flood  32/lane  reads 1776000  fresh 15436  stale 1760564  other 0  same-SM clusters 0
+V0 receipt by bar.sync (question)              flood 128/lane  reads 1776000  fresh 0  stale 1776000  other 0  same-SM clusters 0
+V1 copy before d (positive control)            flood   0/lane  reads 1776000  fresh 1776000  stale 0  other 0  same-SM clusters 0
+V1 copy before d (positive control)            flood  32/lane  reads 1776000  fresh 0  stale 1776000  other 0  same-SM clusters 0
+V1 copy before d (positive control)            flood 128/lane  reads 1776000  fresh 0  stale 1776000  other 0  same-SM clusters 0
+V2 issuer release arrive (must be fresh)       flood   0/lane  reads 1776000  fresh 1776000  stale 0  other 0  same-SM clusters 0
+V2 issuer release arrive (must be fresh)       flood  32/lane  reads 1776000  fresh 1776000  stale 0  other 0  same-SM clusters 0
+V2 issuer release arrive (must be fresh)       flood 128/lane  reads 1776000  fresh 1776000  stale 0  other 0  same-SM clusters 0
+V3 receipt by release/acquire flag (question)  flood   0/lane  reads 1776000  fresh 1776000  stale 0  other 0  same-SM clusters 0
+V3 receipt by release/acquire flag (question)  flood  32/lane  reads 1776000  fresh 1776000  stale 0  other 0  same-SM clusters 0
+V3 receipt by release/acquire flag (question)  flood 128/lane  reads 1776000  fresh 1776000  stale 0  other 0  same-SM clusters 0
+rc=0
+SANITY OK
+Sun Dec  6 10:02:50 PM EST 2026
+3, 2 MiB, 0 %

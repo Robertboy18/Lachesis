@@ -1,0 +1,23 @@
+name One thread's two queries of one count-1 barrier's phase 0 (test-test) while another thread's arrive completes it: the first true and the second false (a regression)
+records T521 (test-test), T444, T408; hardware/index/mbarrier-query-pairs.md:7–8; ledger qy11 (HW B A H)
+status HW0 cal. · B A H
+note The record issues both queries in one asm statement under a barrier-unit flood, both predicates materialized after the second; here one thread's two queries in program order. One warp, so the CTA barrier is barrier.sync 0.
+expect unseen
+block 2
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0;
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+thread 0 1
+  barrier.sync 0;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  selp.u32 %r1, 1, 0, %p1;
+  selp.u32 %r2, 1, 0, %p2;
+  st.global.u32 [out0], %r1;
+  st.global.u32 [out1], %r2;
+final out0 = 1
+final out1 = 0

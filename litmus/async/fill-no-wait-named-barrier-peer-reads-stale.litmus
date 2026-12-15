@@ -1,0 +1,30 @@
+name With no wait before the named barrier, another warp's plain ld.shared reads the fill's stage stale
+records T707 (R84); hardware/index/async-relays-fills.md:15; hardware/ledger/orders-async.md ac2
+status HW+ · B H (71-75%)
+note Warp 0 issues a bulk copy into a shared stage (0s before, 1s after) on its mbarrier and joins named barrier 1 with no wait before it, waiting on the mbarrier only after (the record's order, T707 test.cu:46-52); another warp joins barrier 1 and reads the stage with ld.shared, no proxy fence or acquire. 16 bytes stand for 1 KiB; one reading warp for three. Outcome: the reader reads the old 0.
+note T707 mode 4 (calibration).
+expect allowed
+block 64
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  barrier.sync 0;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [stage], [src], 16, [bar];
+  barrier.sync 1, 64;
+  W:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra W;
+thread 0 32
+  barrier.sync 0;
+  barrier.sync 1, 64;
+  ld.shared.u32 %r1, [stage];
+reads 1 0

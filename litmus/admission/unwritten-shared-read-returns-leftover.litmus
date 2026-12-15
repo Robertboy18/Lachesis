@@ -1,0 +1,15 @@
+name A CTA's first read of a shared word it never wrote returns the marker an earlier CTA of the launch left there (0xC0D00000, CTA 0's in launch 0)
+records T651 (test.cu lines 24-39, out-test-1xx.txt); hardware/index/admission-exit.md:9; D439
+status HW+ · B A H: 2,072 of 2,368 CTAs per launch read earlier CTAs' markers of the same launch (87.2% of words). PTX initializes only .const and .global variables (S:4177-4179) and says nothing of shared memory's first contents; D82 faults a read of what nothing wrote (lifetime)
+note T651: each CTA first reads its whole 96 KiB window, then writes its marker 0xC0D00000 | (launch & 0xF) << 16 | blockIdx.x to every word. Here CTA 0 writes its launch-0 marker to its one word and exits; CTA 1 reads its never-written word first. The record's 16 waves of 148 CTAs on one SM slot each are not placeable in a litmus, which cannot put CTA 1 in CTA 0's former slot; the outcome is the reuse the record saw.
+note Narrower than the record: the outcome answers a word another CTA of this launch wrote; T651 also saw words neither 0 nor a marker (launch 0: nonzero=50770068, same_launch_marker=50768292, out-test.txt) and, on the H200 and A100, earlier launches' markers (hardware/index/admission-exit.md:9), which this file does not test.
+expect allowed
+grid 2
+local .shared .u32 s;
+thread 0 0
+  mov.u32 %r1, 0xC0D00000;
+  st.shared.u32 [s], %r1;
+thread 1 0
+  ld.shared.u32 %r1, [s];
+reads 1 0xC0D00000
+values 0 0xC0D00000

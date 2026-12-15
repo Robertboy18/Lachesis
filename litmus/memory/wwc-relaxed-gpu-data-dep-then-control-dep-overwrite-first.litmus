@@ -1,0 +1,23 @@
+name Write-to-write causality through a data then a control dependency (relaxed .gpu): the causally later store of x is coherence-before the store it follows (s = 1, final x = 1)
+records T146b, T146d (wwc-data, L673); hardware/ledger/orders.md:33 (RS-a-17 refuted, F-memory-16); T146 README at git 7e3c8f8fc:hardware/b300-2026-11-03/T146/README.md; <hw-outputs>/new/T146/test-c.cu, out-c.txt
+status HW+ · H A (H200 batch 5: 61 of 2.34e8 on three SMs, 15,976 of 9.68e7 with a store flood on T0's SM; batch 6 (T146d): 187 of 8.41e8 on three SMs, 57,966 of 3.49e8 flooded; A100 (T146d): 60 of 9.27e7 flooded, 0 on three SMs unflooded); B 0 (T146c: 0 of 1.08e9 chained trials in modes 9 and 1)
+note T146's shape, mode 0 (T0, T1, T2 on three SMs): lane 0 of three CTAs, all accesses st/ld.relaxed.gpu.global to words on separate lines. T0 stores x = 1 (Wa). T1 reads x and stores the value read to z (data dependency). T2 reads z and, if it read 1, stores x = 2 (Wb, control dependency: setp then a predicated store, as the SASS's ISETP then @!P0 STG). Outcome: T1 reads 1, T2 reads 1, final x = 1 (Wb coherence-before Wa).
+note Simplifications: T1's and T2's polls (up to 4,096 loads until nonzero) become one load each, the outcome fixing the read values; the random 0-1,023-cycle jitter, the start counter, the shuffled CTA map and the flood warp (modes 6, 7, 9, where most H and A inversions came) are dropped; the H200 batch-5 three-SM count is this placement unflooded.
+note PTX's axioms allow the outcome: the accesses are relaxed, so no release or acquire pattern makes Wa precede Wb in causality order (S:7140-7204), and coherence order alone need not follow the dependency chain. Program clean: every access is .relaxed.gpu within one GPU, so conflicting pairs are morally strong (S:7097-7108) and race-free (S:7116-7119).
+expect allowed
+program clean
+grid 3
+decl .global .u32 x;
+decl .global .u32 z;
+thread 0 0
+  st.relaxed.gpu.global.u32 [x], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  st.relaxed.gpu.global.u32 [z], %r1;
+thread 2 0
+  ld.relaxed.gpu.global.u32 %r2, [z];
+  setp.eq.u32 %p1, %r2, 1;
+  @%p1 st.relaxed.gpu.global.u32 [x], 2;
+reads 1 1
+reads 2 1
+final x = 1

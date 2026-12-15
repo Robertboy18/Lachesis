@@ -1,0 +1,22 @@
+Sun Dec  6 10:08:08 PM EST 2026
+TRIEDIT1 edited harness T1132/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T1132/test-b
+SANITY OK
+warp-sync-relay-cluster: sm_103, 148 SMs, 296 CTAs (clusters of 2) x 4096 trials x 32 launches per row
+row | stale/checks for the arriving lane's own slot | for the other lanes' slots
+Q3 calibration: elected arrive first, then late stores             | slot0 6096367/19398656 | slots1-31 181069294/601358336
+Q4c calibration: elected arrive first, then Q4's diverged stores   | slot0 16361395/19398656 | slots1-31 172653378/601358336
+Q0 PTX-certain: each lane stores and arrives remotely itself       | slot0 0/19398656 | slots1-31 0/601358336
+Q1 all lanes store, bar.warp.sync, elected .release.cluster arrive | slot0 0/19398656 | slots1-31 0/601358336
+Q1x lanes 1-31 store, bar.warp.sync, lane 0 arrives                | slot0 0/0 | slots1-31 0/601358336
+Q2 sensitivity: Q1 with arrive.relaxed.cluster                     | slot0 1/19398656 | slots1-31 31/601358336
+Q4 diverged late stores, bar.warp.sync, elected arrive             | slot0 0/19398656 | slots1-31 0/601358336
+Q4r sensitivity: Q4 with arrive.relaxed.cluster                    | slot0 0/19398656 | slots1-31 0/601358336
+Q3 calibration: elected arrive first, then late stores             | slot0 6095543/19398656 | slots1-31 181041414/601358336
+Q4c calibration: elected arrive first, then Q4's diverged stores   | slot0 16361896/19398656 | slots1-31 172675398/601358336
+done
+rc=0
+SANITY OK
+Sun Dec  6 10:08:22 PM EST 2026
+3, 2 MiB, 0 %

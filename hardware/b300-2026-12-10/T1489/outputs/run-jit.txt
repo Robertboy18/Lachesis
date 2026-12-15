@@ -1,0 +1,23 @@
+Thu Dec 10 01:55:31 PM EST 2026
+read-cross: device NVIDIA B300 SXM6 AC SMs 148 driver 13050 runtime 13030 ctas 148 threads 128 iterations 32 flood 8 x 16 KiB
+cal D=0 launches=256 trials=1212416 words=4966055936 old=2572927528 fresh=2393128408 other=0 trials_fresh=1174528
+cal D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 2:1039683/1003940 3:160652/158512 4:12079/12074 5:2/2
+cal D=256 launches=256 trials=1212416 words=4966055936 old=3283586528 fresh=1682469408 other=0 trials_fresh=1174528
+cal D=256 wait_bins(bin=64 cycles, trials/trials_fresh): 4:726809/701885 5:485605/472641 6:1/1 7:1/1
+cal D=512 launches=256 trials=1212416 words=4966055936 old=4512998088 fresh=453057848 other=0 trials_fresh=1174528
+cal D=512 wait_bins(bin=64 cycles, trials/trials_fresh): 8:1059344/1023817 9:153072/150711
+q D=0 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+q D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 12:537845/0 13:387058/0 14:182713/0 15:89340/0 16:14225/0 17:1189/0 18:41/0 19:4/0 20:1/0
+c70 D=0 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+c70 D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 0:1212416/0
+ref D=0 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+ref D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 20:363232/0 21:525812/0 22:128659/0 23:107523/0 24:64092/0 25:19718/0 26:3044/0 27:315/0 28:17/0 29:3/0 31:1/0
+cal D=768 launches=256 trials=1212416 words=4966055936 old=4954898200 fresh=11157736 other=0 trials_fresh=92595
+cal D=768 wait_bins(bin=64 cycles, trials/trials_fresh): 12:809964/68275 13:402452/24320
+cal D=1024 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+cal D=1024 wait_bins(bin=64 cycles, trials/trials_fresh): 16:603901/0 17:608515/0
+cal D=1536 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+cal D=1536 wait_bins(bin=64 cycles, trials/trials_fresh): 24:436436/0 25:775980/0
+done
+exit all 0
+Thu Dec 10 01:55:33 PM EST 2026

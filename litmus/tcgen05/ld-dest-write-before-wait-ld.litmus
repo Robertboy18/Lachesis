@@ -1,0 +1,22 @@
+name One thread stores 5 to a Tensor Memory cell it holds, loads it into %r2 by tcgen05.ld, writes 7 to %r2 before tcgen05.wait::ld, then stores %r2: may the load's 5 land after the write?
+records T1520 (hardware/b300-2026-12-11/T1520); PTX S:41400-41405, S:41740-41742, S:42140-42141
+status CO · B: under ptxas 12.9 and 13.0-13.3 and the driver's JIT the load, dead under the write, is deleted and 7 stored; in every other shape compiled, a write into a pending load's register comes after the load's completion (0 of T1520's kernels write one before it). No machine ran the open case
+note PTX's text is open both ways, so no expectation rests on it. "To enforce such memory orderings and avoiding anti-dependency hazards around tcgen05.ld, tcgen05.wait::ld must be used" (S:41404-41405), and only a true register dependency is promised (S:41400-41401): read loosely, this write after a write is such a hazard, and the load, which "asynchronously loads data" (S:41740-41742), may land its 5 last. Read strictly, an anti-dependency is a write after a read, and the write's 7 stands; PTX states no undefined behavior here, as it does for wgmma's registers (S:38572-38574). The model takes the simpler reading, the write's value (Model/Syntax.lean, Instr.tcLd).
+expect unseen
+block 1
+local .shared .align 4 .b32 a;
+decl .global .u32 out;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [a];
+  mov.u32 %r1, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  mov.u32 %r2, 7;
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r2;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+final out = 5

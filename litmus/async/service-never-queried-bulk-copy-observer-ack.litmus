@@ -1,0 +1,32 @@
+name An issued bulk copy whose issuer never queries its mbarrier at all is serviced while the issuer polls an observer's acknowledgement flag
+records T863, T961; hardware/index/async-service.md:5
+status HW+ (unawaited service), HW0 cal. (0 timeouts under saturating bulk-copy flood) · B H
+note T961/T863: warp 0 lane 0 arms count-one mbarrier bar with expect_tx 16, issues a 16-byte cp.async.bulk with complete_tx, and never touches bar again, polling only a relaxed shared flag ack; warp 1 waits acquiring on bar, loads the copied word, stores it to out and sets ack = 1. Simplifications: 16 bytes stand for 4 KiB, flooding warps dropped, one trial. Outcome: warp 0 reads ack = 1 and out = 9.
+expect allowed
+block 64
+decl .global .align 16 .u32 src[4] = {9, 9, 9, 9};
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 ack;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [ack], 0;
+  barrier.sync 0, 64;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  LA:
+  ld.relaxed.cta.shared::cta.u32 %r1, [ack];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LA;
+thread 0 32
+  barrier.sync 0, 64;
+  LW:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  ld.shared.u32 %r2, [tile];
+  st.global.u32 [out], %r2;
+  st.relaxed.cta.shared::cta.u32 [ack], 1;
+reads 0 1
+reads 1 9
+final out = 9

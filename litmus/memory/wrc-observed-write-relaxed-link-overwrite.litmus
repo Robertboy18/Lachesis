@@ -1,0 +1,26 @@
+name Calibration: T1 hands on the value it read by a relaxed store; the acquirer's overwrite may precede the observed write (final x = 1)
+records T880 (link 4); hardware/index/release-acquire.md:23; L1876 R167
+status HW+ · H only (link 4, acquire alone: inverted at the calibration's rate, R167; the both-relaxed calibration inverted 11,560 times in 131.7M chained trials; the B300's calibration never fires, 0 of 472M)
+note T880 link 4 (test.cu:106-116): T1 polls x and stores the value it read to z by a relaxed store (no release); T2's acquire load of z, then its relaxed overwrite of x behind the branch on it. The acquire alone is this row; the both-relaxed calibration (link 0, a data and control dependency) is another. Each poll is shaped exiting at its first read. T880's mode 6 floods T0's CTA; no flood here.
+expect allowed
+grid 3
+decl .global .u32 x;
+decl .global .u32 z;
+thread 0 0
+  st.relaxed.gpu.global.u32 [x], 1;
+thread 1 0
+  L1:
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 bra L1;
+  st.relaxed.gpu.global.u32 [z], %r0;
+thread 2 0
+  L2:
+  ld.acquire.gpu.global.u32 %r1, [z];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra L2;
+  setp.eq.u32 %p2, %r1, 1;
+  @%p2 st.relaxed.gpu.global.u32 [x], 2;
+reads 1 1
+reads 2 1
+final x = 1

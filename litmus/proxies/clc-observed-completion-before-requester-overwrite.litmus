@@ -1,0 +1,25 @@
+name An observed try_cancel response write never lands over its requester's later store to its own 16-byte slot
+records T1157 (test.cu, mode 2); hardware/index/proxies-clc-writes.md:6 (L2191, L2205, ac15, D507)
+status HW0 cal., beyond delay · B only: T1157 mode 2 (relaxed .cta wait loop, then st.shared.v4.u32 marker, no proxy fence) lost 0 of 37,888 per build, ptxas 12.9 and 13.0-13.3, where the same-bin delayed-store calibration (mode 0) predicts 4,216-4,889 lost markers (13.2-12.9)
+note T1157 test.cu mode 2 (test.cu:19-33), one lane: the lane zeroes resp, inits mbar, runs fence.mbarrier_init.release.cluster and fence.proxy.async.shared::cta, arms mbar for 16 bytes with the default mbarrier.arrive.expect_tx.shared::cta.b64 (test.cu:19), issues multicast clusterlaunchcontrol.try_cancel into resp (test.cu:21), waits in a relaxed try_wait loop on mbar's complete_tx (test.cu:23), stores the marker 0xa5a5a5a5 to all four words with st.shared.v4.u32 and no proxy fence (test.cu:27), and reads the slot back with ld.volatile.shared (test.cu:33). Outcome: the response lands over the post-wait marker store, so the read-back is CTA 1's x (1) rather than the marker.
+note Simplifications: grid 2, cluster 1 (one one-CTA cluster requesting, CTA 1 cancellable) stands for the record's 148 x 16 one-CTA clusters per launch (test.cu:49-50); the spin(4096) before the read-back (test.cu:31), the clock reads and the closing mbarrier.inval (test.cu:38) are dropped; the record's ld.volatile.shared.v4.u32 read-back (test.cu:33) is cut to word 0.
+expect unseen
+grid 2
+cluster 1
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [resp], {%r0, %r0, %r0, %r0};
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [mbar];
+  LW:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW;
+  mov.u32 %r7, 0xa5a5a5a5;
+  st.shared.v4.u32 [resp], {%r7, %r7, %r7, %r7};
+  ld.volatile.shared.u32 %r2, [resp];
+reads 0 1

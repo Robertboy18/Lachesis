@@ -1,0 +1,39 @@
+name Handover across warps after wait_group 0 (T5021 Q2): warp 0 bulk-stores and waits, barrier.sync 1, 64 hands off to warp 1's st.release.gpu [flag] with no writer fence.proxy.async.global, and CTA 1's fenced bulk load never saw stale bytes
+records T5021 (row Q2; Q3 is the same without the reader's fence); hardware/index/proxies-global.md:12
+status HW0 cal., beyond delay, as compiled · B H: Q2 (wait_group 0, bar.sync 1, 64, warp 1's st.release.gpu, fenced bulk reader) 0 stale words in both runs and all five builds (ptxas 12.9 and 13.0-13.3), where C7B (the same wait and a bare relaxed flag at a matched gap, fenced bulk reader) leaked 212-500 per build (1,804 in all) and predicts about 3,600; on the H200 Q2 read 0 of 1,689,600 in two batches while test-b's delay-matched C7B leaked 3,588 at a gap of about 2,100 cycles (T5021 README, H200 test-b: "the delay-matched rows supply the calibration"; the harness's own line stays INCONCLUSIVE because the no-wait release rows C4 and C5 read 0)
+note Placement kept: CTA 0 has two warps (warp 0 issues cp.async.bulk to global x and cp.async.bulk.wait_group 0, then barrier.sync 1, 64; warp 1 crosses barrier.sync 1, 64 and sets flag with st.release.gpu.global without fence.proxy.async.global); CTA 1 polls flag with ld.acquire.gpu, runs fence.proxy.async.global, and bulk-loads x. Outcome: CTA 1's word is stale (0).
+expect unseen
+grid 2
+block 64
+decl .global .align 16 .u32 x[4];
+decl .global .u32 flag;
+local .shared .align 8 .b64 bfull;
+local .shared .align 16 .b8 tile[16];
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  st.shared.u32 [stage+0], 1;
+  st.shared.u32 [stage+4], 1;
+  st.shared.u32 [stage+8], 1;
+  st.shared.u32 [stage+12], 1;
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [x], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  barrier.sync 1, 64;
+thread 0 32
+  barrier.sync 1, 64;
+  st.release.gpu.global.u32 [flag], 1;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bfull], 1;
+  LP:
+  ld.acquire.gpu.global.u32 %r2, [flag];
+  setp.eq.u32 %p3, %r2, 0;
+  @%p3 bra LP;
+  fence.proxy.async.global;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bfull], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [x], 16, [bfull];
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bfull], 0;
+  @!%p2 bra LB;
+  ld.shared.u32 %r1, [tile];
+reads 2 1 0

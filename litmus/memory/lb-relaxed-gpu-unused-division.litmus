@@ -1,0 +1,20 @@
+name LB relaxed .gpu with an unused division by r + 1 between the load and the constant store: both read 1
+records T284 T289; hardware/index/dependencies.md:8; L1064 L1172
+status HW+ · B A H
+note This is T289's dead-division row (V_DIV_DEAD, test.cu:21, 87-93: r = ld.relaxed.gpu; d = r + 1; q = 100 / d; st.relaxed.gpu 1), operands kept. Both sides divide; the quotient is unused (ptxas deletes the division, compiler.md:25). One thread per CTA; the record's per-instance random delays, cross-SM pairing and repeated instances are dropped.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  add.u32 %r1, %r0, 1;
+  div.u32 %r2, 100, %r1;
+  st.relaxed.gpu.global.u32 [y], 1;
+reads 0 1
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r0, [y];
+  add.u32 %r1, %r0, 1;
+  div.u32 %r2, 100, %r1;
+  st.relaxed.gpu.global.u32 [x], 1;
+reads 1 1

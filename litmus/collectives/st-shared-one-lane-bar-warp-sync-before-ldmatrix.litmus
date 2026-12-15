@@ -1,0 +1,26 @@
+name Lane 1's st.shared ordered by bar.warp.sync before its warp's ldmatrix.sync.aligned.m8n8.x1.shared.b16
+records R26 (row 0), T269 (mode 0); hardware/index/collectives-warp.md:8 (L1106, br3)
+status PTX S:26860-26862, S:34854-34959 (the bar.warp.sync control for st-shared-one-lane-before-warp-ldmatrix-no-syncwarp; R26/T269 0 misses on B A H)
+note The bar.warp.sync control for st-shared-one-lane-before-warp-ldmatrix-no-syncwarp, cut to two lanes (block 2: lanes 0 and 1, keeping bar.warp.sync's round RMW coherence enumeration at 2! = 2 orders and Check.stalls within its 14-event bound): lane 1 writes 0x00030002 to row 0 [tile+0..7], and both lanes execute bar.warp.sync 0xffffffff before ldmatrix.sync.aligned.m8n8.x1.shared.b16 with lane 0 supplying tile + 0 and lane 1 supplying tile + 16 (without .trans, lanes 0 and 1 read row 0 cols 0..3 at [tile+0..7]); lane 0 stores its fragment (row 0, elements 0 and 1) to out0. Clean and forbidden: bar.warp.sync orders lane 1's weak st.shared writes after init and before both lanes' weak ldmatrix reads in causality (S:26860-26862, S:7571-7577), forbidding any other value such as 0.
+note Partial-warp launch simplification (block 2 for Prog.Launch's search bound): PTX requires all 32 warp threads at ldmatrix.sync.aligned (S:34856-34861), so program clean is omitted.
+expect forbidden
+block 2
+decl .global .u32 out0;
+local .shared .align 16 .b8 tile[128];
+thread 0 0
+  W:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p0, %r31, 0;
+  setp.eq.u32 %p1, %r31, 1;
+  @%p1 st.shared.u32 [tile+0], 0x00030002;
+  @%p1 st.shared.u32 [tile+4], 0x00030002;
+  bar.warp.sync 0xffffffff;
+  shl.b32 %r2, %r31, 4;
+  mov.u32 %r3, tile;
+  add.u32 %r3, %r3, %r2;
+  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r4}, [%r3];
+  @%p0 st.global.u32 [out0], %r4;
+thread 0 1
+  bra W;
+final out0 = 0
+values 0 0x00030002

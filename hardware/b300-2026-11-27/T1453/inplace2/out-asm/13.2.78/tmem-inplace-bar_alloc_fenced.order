@@ -1,0 +1,15 @@
+sass op=alloc barrier=bar cal=0 ops=2 BAR.SYNC:arrives=1,waits=1 guarded_barriers=0 order=kept reconverge=yes ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+    /*0210*/         ELECT P0, URZ, PT wb=- wait=000000
+    /*0260*/         DEPBAR.LE SB0, 0x36 wb=- wait=000000
+OP  /*0270*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP1, UR7, UR7 wb=0 wait=000000
+    /*02a0*/         NANOSLEEP 0x64 wb=- wait=000000
+    /*02c0*/         DEPBAR.LE SB0, 0x36 wb=- wait=000000
+OP  /*02d0*/         UTCATOMSWS.FIND_AND_SET.ALIGN UP1, UR7, UR7 wb=0 wait=000000
+    /*0330*/         ATOMS.OR RZ, [UR5+0x14], R3 wb=- wait=000000
+    /*0340*/         ATOMS.OR RZ, [UR5+0x18], R6 wb=- wait=000000
+    /*0350*/         STS [UR6], R2 wb=- wait=000000
+    /*0380*/         STS [UR6], R2 wb=- wait=000000
+    /*03a0*/         CALL.REL.NOINC 0x1d90 wb=- wait=001000
+    /*03b0*/         WARPSYNC.ALL  wb=- wait=000000
+BAR /*03d0*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000000
+    /*0400*/         LDS R2, [UR6] wb=0 wait=000000

@@ -1,0 +1,27 @@
+name A one-shot relaxed.cta test_wait, then fence.sc.cta, then an ld.shared of the word another warp stored before the .release.cta arrive that completes the phase: the query true and the load old (T720 row 1)
+records T720 row 1 (<hw-outputs>/b4/T720/test.cu, out-test.txt, out-test-129.txt to -132.txt); hardware/index/query-loads.md:8; ledger orders.md:66 (ra5)
+status HW0 cal. · B H (T720 row 1: 0 stale of 586,827,616 true answers under ptxas 13.3, 603,619,744 under 12.9, 611,047,776, 590,749,600 and 593,319,584 under 13.0, 13.1, 13.2; the calibration, row 0 with no fence, stale 2,304 of 617,594,432 true answers under 13.3 and 219,200 of 601,388,192 under 13.2 (66,816, 25,760, 105,120 under 12.9, 13.0, 13.1) in the same runs; the fence kept as many true answers, so no selection; the H200 0 of 552M behind the fence, R88). Hardware-decided: the query is one SYNCS.PHASECHK.TRANS64, then a bare MEMBAR.SC.CTA waiting on no query scoreboard, the LDS waiting only on it
+note PTX's .relaxed query promises nothing here (S:29946-29947; ra5 for a relaxed query: open), and since December 7 a single query outside a retry loop orders nothing; the machine never showed the stale read with a firing calibration: unseen.
+note Simplifications of T720 (test.cu): one lane of the record's 32-lane consumer warp 1, one trial (parity 0), data's old value 0 and new 1; warps 2-7's SYNCS and shared-memory floods and the 0-1,023-cycle per-trial delays are dropped; the barrier is initialized before a barrier.sync both threads join. Producer: lane 0 of warp 0; consumer: lane 0 of warp 1, whose asm block is copied.
+expect unseen
+block 64
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 data;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [data], 0;
+  barrier.sync 1, 64;
+  st.shared.u32 [data], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+thread 0 32
+  barrier.sync 1, 64;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  fence.sc.cta;
+  ld.shared.u32 %r1, [data];
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+final out = 1
+final val = 0

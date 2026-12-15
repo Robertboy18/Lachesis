@@ -1,0 +1,14 @@
+.version 8.8
+.target sm_100a
+.address_size 64
+.global .u64 x;
+.visible .entry use_f32x2(.param .b64 a, .param .b64 b, .param .b64 c) {
+  .reg .b64 r<6>;
+  ld.param.b64 r1, [a];
+  ld.param.b64 r2, [b];
+  ld.param.b64 r3, [c];
+  mul.f32x2 r4, r1, r2;
+  sub.f32x2 r5, r4, r3;
+  st.global.b64 [x], r5;
+  ret;
+}

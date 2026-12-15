@@ -1,0 +1,20 @@
+name A one-shot default (.acquire.cta) test_wait of a phase that only the thread's own later empty tcgen05.commit completes answers true (T400 mode 0)
+records T400 (<hw-outputs>/b4/T400/test.cu:8-18, 34-40, 50-61, mode 0; out.txt); hardware/index/queries.md:6; relaxed twin: queries/one-shot-relaxed-query-true-from-own-later-empty-commit; PTX S:29884, S:29940-29951, S:45128-45135 (tcgen05.commit's arrive)
+status HW+ · B only (T400 mode 0: 19,319 first-query true of 151,552 trials across four repetitions of 37,888 — 5,160, 5,405, 4,924 and 3,830 — 0 timeouts; mode 1, with a 256-cycle clock64 spin before the commit, and modes 2-3, two-warp relays through a second count-1 barrier, gave 0 of 151,552 each, mode 1 compiler-ordered: inconclusive, queries.md:6)
+note A single query outside a retry loop orders nothing whatever its qualifier, and the empty-commit form keeps its HW+ class until it is settled whether reading (Y) of S:7227-7244 covers tcgen05.commit (queries.md:6). As in T400 mode 0, thread 0 queries a fresh count-1 barrier with the default (.acquire.cta) spelling mbarrier.test_wait.parity.shared::cta.b64, issues an empty tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 onto the same barrier, materializes the query predicate with selp, and drains the phase with mbarrier.try_wait.parity.shared::cta.b64.
+note Simplifications of T400 (test.cu:45-77): one thread (thread 0), one trial (phase 0, no mbarrier.inval/re-init loop); the 100,000-iteration wait_bounded drain becomes an unbounded try_wait loop; the second barrier c (unused in mode 0), the 512-cycle warm-up spin and warps 2-15's PHASECHK flood are dropped.
+note Source branch, commit 21c1ed1392941704968090f08111727316994db3.
+expect allowed
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  selp.u32 %r4, 1, 0, %p1;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  st.global.u32 [out], %r4;
+final out = 1

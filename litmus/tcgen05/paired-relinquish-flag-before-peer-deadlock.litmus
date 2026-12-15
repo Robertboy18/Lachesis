@@ -1,0 +1,23 @@
+name Paired relinquish before flag release to the peer CTA can deadlock
+records PTX S:40995-41007, S:41456-41462; unrun (dep-census under BUILD NOTHING)
+status PTX (unrun)
+note PTX S:41000-41007 allows the first warp to block until its peer performs the operation. If CTA 0 blocks in relinquish before releasing f, CTA 1 keeps polling f and never reaches its relinquish.
+expect bad
+grid 2
+cluster 2
+directive .explicitcluster
+decl .global .u32 f;
+decl .global .u32 out;
+thread 0 0
+  tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+  mov.u32 %r1, 1;
+  st.release.cluster.global.u32 [f], %r1;
+thread 1 0
+  SPIN:
+  ld.acquire.cluster.global.u32 %r2, [f];
+  setp.eq.u32 %p1, %r2, 1;
+  @!%p1 bra SPIN;
+  tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+  mov.u32 %r3, 1;
+  st.global.u32 [out], %r3;
+final out = 1

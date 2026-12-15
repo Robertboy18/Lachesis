@@ -1,0 +1,10 @@
+sass_check=PASS PASS: 1 signal(s) and 8 MMA(s) each after a wait
+hop: 1e70 UTCBAR.MULTICAST [UR26], URZ, UR30 dominated by 1a90 [UR4+0x10400]
+hop: 1dc0 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR27], tmem[UR28], idesc[UR29], !UPT dominated by 1a90 [UR4+0x10400]
+hop: 1df0 UTCHMMA gdesc[UR10], gdesc[UR12], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by 1a90 [UR4+0x10400]
+hop: 1e00 UTCHMMA gdesc[UR14], gdesc[UR16], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by 1a90 [UR4+0x10400]
+hop: 1e10 UTCHMMA gdesc[UR18], gdesc[UR20], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by 1a90 [UR4+0x10400]
+hop: 1e20 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by 1a90 [UR4+0x10400]
+hop: 1e30 UTCHMMA gdesc[UR10], gdesc[UR12], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by 1a90 [UR4+0x10400]
+hop: 1e50 UTCHMMA gdesc[UR14], gdesc[UR16], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by 1a90 [UR4+0x10400]
+hop: 1e60 UTCHMMA gdesc[UR18], gdesc[UR20], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by 1a90 [UR4+0x10400]

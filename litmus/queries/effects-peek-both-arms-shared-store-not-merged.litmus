@@ -1,0 +1,31 @@
+name A shared store on a relaxed peek's true arm was never seen by the arriving peer when the false arm retries and then stores the same bytes
+records T621; hardware/index/query-gates-effects.md:10
+status CO · B H (0 early stores of 27,546-372,151 true peeks per run on B and ~29,000 on H vs 24-71% calibration; @P STS kept predicated on peek answer)
+note Two threads in one CTA: thread 0 peeks count-1 M1 with mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [M1], 0; on true it stores x = 1 immediately, while on false it waits in a relaxed try_wait loop on M1 and then stores x = 1; thread 1 loads x with ld.relaxed.cta.shared.u32 and only then arrives on M1. Outcome: thread 0's initial peek %p1 answered true (out = 1) AND thread 1 read x = 1 before arriving.
+expect unseen
+block 2
+decl .global .u32 out;
+local .shared .align 8 .b64 M1;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [M1], 1;
+  st.shared.u32 [x], 0;
+  barrier.sync 0;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [M1], 0;
+  @!%p1 bra FALSE_ARM;
+  st.relaxed.cta.shared.u32 [x], 1;
+  bra END;
+  FALSE_ARM:
+  LR:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [M1], 0;
+  @!%p2 bra LR;
+  st.relaxed.cta.shared.u32 [x], 1;
+  END:
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+thread 0 1
+  barrier.sync 0;
+  ld.relaxed.cta.shared.u32 %r2, [x];
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [M1];
+reads 1 1
+final out = 1

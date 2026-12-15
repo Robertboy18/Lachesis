@@ -1,0 +1,28 @@
+sass_check=PASS 21 in the actor window, waits [SYNCS.PHASECHK.TRANS64.TRYWAIT@0cd0, SYNCS.PHASECHK.TRANS64.TRYWAIT@1e00], fences [FENCE.VIEW.ASYNC.S@0cb0], clocks 2; membars: actor [MEMBAR.ALL.CTA@0c90, MEMBAR.ALL.GPU@0ca0], peer []; flood loop 8 STS
+actor_ops IMAD.MOV.U32 ISETP.NE.U32.OR BRA IMAD.MOV.U32 BRA CS2R SYNCS.ARRIVE.TRANS64.RED.A1T0 MEMBAR.ALL.CTA MEMBAR.ALL.GPU FENCE.VIEW.ASYNC.S SHF.L.U32 SYNCS.PHASECHK.TRANS64.TRYWAIT BRA CS2R LDC.64 UMOV IMAD.WIDE.U32 YIELD SYNCS.PHASECHK.TRANS64.TRYWAIT BRA BRA
+actor window (21 instructions, from STS.128@0c40 to UBLKCP.G.S@0d30):
+  0bc0 @P1 IMAD.MOV.U32 R3, RZ, RZ, R12                                 wb- rb- waits[sb1]
+  0bd0 ISETP.NE.U32.OR P0, PT, R3, UR6, P0                              wb- rb- waits[-]
+  0be0 @!P0 BRA 0xc70                                                   wb- rb- waits[-]
+  0c50 IMAD.MOV.U32 R3, RZ, RZ, R8                                      wb- rb- waits[sb1]
+  0c60 @P0 BRA 0xbf0                                                    wb- rb- waits[-]
+  0c70 CS2R R8, SR_CLOCKLO                                              wb- rb- waits[-]
+  0c80 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR7], RZ                      wb- rb- waits[-]
+  0c90 MEMBAR.ALL.CTA                                                   wb- rb1 waits[-]
+  0ca0 MEMBAR.ALL.GPU                                                   wb- rb- waits[sb1]
+  0cb0 FENCE.VIEW.ASYNC.S                                               wb1 rb- waits[-]
+  0cc0 SHF.L.U32 R20, R20, 0x1f, RZ                                     wb- rb- waits[-]
+  0cd0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x31008], R20            wb1 rb- waits[sb1]
+  0ce0 @!P0 BRA 0x1df0                                                  wb- rb- waits[sb1]
+  0cf0 CS2R R10, SR_CLOCKLO                                             wb- rb- waits[-]
+  0d00 LDC.64 R6, c[0x0][0x390]                                         wb1 rb- waits[-]
+  0d10 UMOV UR9, 0x3000                                                 wb- rb- waits[-]
+  0d20 IMAD.WIDE.U32 R12, R34, R25, RZ                                  wb- rb- waits[-]
+  1df0 YIELD                                                            wb- rb- waits[-]
+  1e00 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x31008], R20            wb1 rb- waits[-]
+  1e10 @!P0 BRA 0x1df0                                                  wb- rb- waits[sb1]
+  1e20 BRA 0xcf0                                                        wb- rb- waits[-]
+peer window (3 instructions, from SYNCS.PHASECHK.TRANS64.TRYWAIT@1bd0, SYNCS.PHASECHK.TRANS64.TRYWAIT@1fc0 to SYNCS.ARRIVE.TRANS64.RED.A1T0@1bf0):
+  1be0 @!P0 BRA 0x1fb0                                                  wb- rb- waits[sb1]
+  1fd0 @!P0 BRA 0x1fb0                                                  wb- rb- waits[sb1]
+  1fe0 BRA 0x1bf0                                                       wb- rb- waits[-]

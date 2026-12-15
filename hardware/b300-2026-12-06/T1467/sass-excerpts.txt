@@ -1,0 +1,91 @@
+## Production cubin (the DSL's embedded ptxas, row none-0-emb-180 of run 1; the cubin's sha256 in sha256.txt). Every remote arrive is SYNCS.ARRIVE.TRANS64.RED*.
+
+# H-P: the softmax's STTM, wait::st (FENCE.VIEW.ASYNC.T), the all-lane remote arrive (P:2600-2605) (ending at 0x7250)
+  /*71b0*/ F2FP.BF16.F32.PACK_AB R18, R129, R128
+  /*71c0*/ FADD2 R28, R28.F32x2.HI_LO, R128.F32x2.HI_LO
+  /*71d0*/ MUFU.EX2 R39, R39
+  /*71e0*/ MUFU.EX2 R40, R40
+  /*71f0*/ F2FP.BF16.F32.PACK_AB R19, R131, R130
+  /*7200*/ FADD2 R30, R30.F32x2.HI_LO, R130.F32x2.HI_LO
+  /*7210*/ MUFU.EX2 R41, R41
+  /*7220*/ STTM.x16 tmem[UR5], R4
+  /*7230*/ FENCE.VIEW.ASYNC.T
+  /*7240*/ MUFU.EX2 R44, R44
+  /*7250*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR14], RZ
+  /*7260*/ FADD2 R22, R22.F32x2.HI_LO, R38.F32x2.HI_LO
+
+# H-P: the fourth STTM, wait::st, the elected arrive (P:2615-2622) (ending at 0x7650)
+  /*75d0*/ FADD2 R22, R22.F32x2.HI_LO, R24.F32x2.HI_LO
+  /*75e0*/ F2FP.BF16.F32.PACK_AB R18, R151, R150
+  /*75f0*/ FADD2 R28, R28.F32x2.HI_LO, R150.F32x2.HI_LO
+  /*7600*/ F2FP.BF16.F32.PACK_AB R19, R153, R152
+  /*7610*/ FADD2 R30, R30.F32x2.HI_LO, R152.F32x2.HI_LO
+  /*7620*/ STTM.x16 tmem[UR4], R4
+  /*7630*/ FENCE.VIEW.ASYNC.T
+  /*7640*/ NOP
+  /*7650*/ @P0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR13], RZ
+  /*7660*/ FADD2 R28, R28.F32x2.HI_LO, R30.F32x2.HI_LO
+
+# H-R: the rescale's last FMUL2 and STTM chunk, wait::st, the remote arrive, the named barrier (P:3795-3800) (ending at 0x9ac0)
+  /*9a20*/ FMUL2 R4, R4.F32x2.HI_LO, R55.reuse.F32
+  /*9a30*/ FMUL2 R6, R6.F32x2.HI_LO, R55.reuse.F32
+  /*9a40*/ FMUL2 R8, R8.F32x2.HI_LO, R55.reuse.F32
+  /*9a50*/ FMUL2 R10, R10.F32x2.HI_LO, R55.reuse.F32
+  /*9a60*/ FMUL2 R12, R12.F32x2.HI_LO, R55.F32
+  /*9a70*/ FMUL2 R14, R14.F32x2.HI_LO, R55.reuse.F32
+  /*9a80*/ FMUL2 R16, R16.F32x2.HI_LO, R55.reuse.F32
+  /*9a90*/ FMUL2 R18, R18.F32x2.HI_LO, R55.F32
+  /*9aa0*/ STTM.x16 tmem[UR4+0x170], R4
+  /*9ab0*/ FENCE.VIEW.ASYNC.T
+  /*9ac0*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  /*9ad0*/ BAR.SYNC.DEFER_BLOCKING R53, 0x40
+
+# H-E: the epilogue's last staging stores, MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S (fence.proxy.async.shared::cta), the remote arrive, the local arrive (P:4392-4398) (ending at 0xad70)
+  /*ac90*/ F2FP.BF16.F32.PACK_AB R9, R15, R14
+  /*aca0*/ F2FP.BF16.F32.PACK_AB R6, R23, R22
+  /*acb0*/ F2FP.BF16.F32.PACK_AB R4, R21, R20
+  /*acc0*/ BRA 0xad30
+  /*acd0*/ STS.128 [R44+0x4000], RZ
+  /*ace0*/ CS2R R4, SRZ
+  /*acf0*/ CS2R R6, SRZ
+  /*ad00*/ CS2R R8, SRZ
+  /*ad10*/ STS.128 [R43+0x4000], RZ
+  /*ad20*/ CS2R R10, SRZ
+  /*ad30*/ STS.128 [R42+0x4000], R4
+  /*ad40*/ STS.128 [R41+0x4000], R8
+  /*ad50*/ MEMBAR.ALL.CTA
+  /*ad60*/ FENCE.VIEW.ASYNC.S
+  /*ad70*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR8], RZ
+  /*ad80*/ SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR46+0x100], RZ
+
+# H-D: barrier.sync 2, 416, the dealloc handshake's remote arrive, the own wait (P:1492-1502) (ending at 0x4420)
+  /*43a0*/ UIADD3 UR6, UPT, UPT, UR46, 0x140, URZ
+  /*43b0*/ SHF.L.U32 R6, RZ, 0x1f, RZ
+  /*43c0*/ UVIRTCOUNT.DEALLOC.SMPOOL 0x80
+  /*43d0*/ ULEA UR4, UR5, UR4, 0x18
+  /*43e0*/ ULOP3.LUT UR5, UR5, 0x1, URZ, 0x3c, !UPT
+  /*43f0*/ UPRMT UR5, UR5, 0x654, UR6
+  /*4400*/ @P0 STS.U8 [UR4+0x1c], R5
+  /*4410*/ BAR.SYNC.DEFER_BLOCKING 0x2, 0x1a0
+  /*4420*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR5], RZ
+  /*4430*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR46+0x140], R6
+
+# inside the lowering of tcgen05.alloc.cta_group::2 (P:702): a remote arrive ptxas emits (ending at 0x22b0)
+  /*2250*/ PRMT R5, R12, 0x654, R15
+  /*2260*/ IMAD.MOV.U32 R10, RZ, RZ, 0xffff
+  /*2270*/ IMAD.MOV.U32 R6, RZ, RZ, 0x1
+  /*2280*/ PRMT R4, R12, 0x654, R9
+  /*2290*/ IMAD.SHL.U32 R11, R13, 0x20, RZ
+  /*22a0*/ SHF.L.U32 R10, R10, R13.reuse, RZ
+  /*22b0*/ SYNCS.ARRIVE.TRANS64.RED RZ, [R5+URZ], R8
+  /*22c0*/ SHF.L.U32 R9, R6, R13, RZ
+
+# the same lowering's second remote arrive (ending at 0x2470)
+  /*2410*/ IMAD.SHL.U32 R6, R7, 0x20, RZ
+  /*2420*/ SHF.L.U32 R8, R5, R7.reuse, RZ
+  /*2430*/ SHF.L.U32 R10, R4, R7, RZ
+  /*2440*/ STS [UR46+0x148], R6
+  /*2450*/ ATOMS.OR RZ, [R17+0x14], R8
+  /*2460*/ ATOMS.OR RZ, [R17+0x18], R10
+  /*2470*/ SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R12+URZ], RZ
+  /*2480*/ ATOMS.XOR RZ, [R17+0x10], R4

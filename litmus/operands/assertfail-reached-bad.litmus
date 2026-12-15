@@ -1,0 +1,36 @@
+# A failed device assert `{ .param …; st.param …; call.uni __assertfail, (…); }`
+# halts its thread (T1135, HW0 cal. on B300/H200/A100: 0 of 37/33/27 CTAs ran past the call);
+# The reader reads the block's `.param` declarations as the call's arguments, its `st.param`s as no line and the call as `trap` (D-RT).
+name assertfail-reached-bad
+records T1135
+status HW0 cal. · B H A
+grid 1
+block 1
+decl .global .u32 x = 0;
+decl .global .align 1 .b8 msg[4] = {120, 62, 48, 0};
+
+thread 0 0
+  ld.global.u32 %r0, [x];
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra OK;
+  {
+    .param .b64 param0;
+    .param .b64 param1;
+    .param .b32 param2;
+    .param .b64 param3;
+    .param .b64 param4;
+    mov.b64 %rd1, msg;
+    cvta.global.u64 %rd2, %rd1;
+    st.param.b64 [param0+0], %rd2;
+    st.param::func.b64 [param1], %rd2;
+    st.param.b32 [param2], 14;
+    st.param.b64 [param3], %rd2;
+    st.param.b64 [param4], 1;
+    call.uni __assertfail, (param0, param1, param2, param3, param4);
+  }
+  OK:
+  st.global.u32 [x], 1;
+
+final x = 1
+expect bad
+program bad

@@ -1,0 +1,107 @@
+name tcgen05.st.16x256b uses the quad-pair layout: lane 0's registers 0-3 go to lane 0 columns 0-1 and lane 8 columns 0-1, so a 32x32b load of lane 0 columns 0-3 reads 1, 2 and the earlier 9, 9
+records T332 T1077; hardware/index/tcgen05.md:10 (L1244 L2124 DSS3414); PTX S:39384-39484 (figures)
+status HW+ · B
+note Warp 0 executes the collective stores and load. Lane 0's 16x256b.x1 registers k = 0..3 sit at lane l/4 + 8((k/2) mod 2) = 0, 0, 8, 8 and columns 2(l mod 4) + (k mod 2) + 8(k/4) = 0, 1, 0, 1. Columns 0-3 of lane 0 are first stored 9 with 32x32b.x4; after the 16x256b store, a 32x32b.x4 load of lane 0 columns 0-3 reads 1, 2, 9, 9 (a row-per-lane layout would read 1, 2, 3, 4). The record's 16x256b load is the same map (T1077: the store shares the load's map).
+note Lane 0 supplies the four distinct test registers. The other lanes supply 9, keeping the observed columns at their sentinel value wherever the quad-pair map places a peer lane. Waits and the fenced CTA barrier separate each store from the next collective across lanes.
+note Outcome: the four loaded words, stored to out, out+4, out+8 and out+12.
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
+note Despite the file's name, the 16x256b form tested is the store (read back by a 32x32b load); no 16x256b load is tested here.
+expect allowed
+block 32
+decl .global .align 16 .b8 out[16];
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r3, 9;
+  tcgen05.st.sync.aligned.32x32b.x4.b32 [%r0], {%r3, %r3, %r3, %r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  selp.u32 %r4, 1, %r3, %p15;
+  selp.u32 %r5, 2, %r3, %p15;
+  selp.u32 %r6, 3, %r3, %p15;
+  selp.u32 %r7, 4, %r3, %p15;
+  tcgen05.st.sync.aligned.16x256b.x1.b32 [%r0], {%r4, %r5, %r6, %r7};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x4.b32 {%r12, %r13, %r14, %r15}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.v4.u32 [out], {%r12, %r13, %r14, %r15};
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+reads 0 0
+final out+0 = 1
+final out+4 = 2
+final out+8 = 9
+final out+12 = 9
+values 0 32 9 1 2 3 4

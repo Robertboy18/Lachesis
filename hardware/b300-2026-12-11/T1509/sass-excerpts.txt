@@ -1,0 +1,44 @@
+T1509 SASS excerpts (cuobjdump -sass; outputs/run1/audit.txt for the first run's binaries, outputs/run2/audit.txt for the
+ko rows added for the second run). Per row, the barrier instructions in program order and the builds that emit that form
+(ptxas 12.9, 13.0-13.3 for sm_103a; jit: the driver's JIT of nvcc 13.3's compute_103a PTX; probe.ptx's kernels by name).
+Register numbers are written R, predicates dropped. fallback(BAR.SYNC id, count): the out-of-line copy for a diverged warp,
+its operands resolved from the constants moved into the packed register (count 0x0: the omitted count; ?: a runtime
+register, the round's end count). BAR.SYNC 0x0 is the kernel's first __syncthreads; barrier 2 or 3 the round's end.
+
+  m_so_w2_g        [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.SYNC 0x1, 0x40 | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x1, 0x40)
+  m_so_w2_s        [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.SYNC 0x1, 0x40 | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x1, 0x40)
+  m_ao_w2_g        [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, 0x40 | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x2, 0x40)
+  m_ao_w2_s        [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, 0x40 | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x2, 0x40)
+  m_aobar_w2_g     [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, 0x40
+  m_aobar_w2_s     [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, 0x40
+  cal_nobar_w2_g   [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0
+  cal_nobar_w2_s   [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0
+  cal_late_w2_g    [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, 0x40 | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x2, 0x40)
+  cal_late_w2_s    [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, 0x40 | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x2, 0x40)
+  q_mix_w2         [12.9 13.0 13.1 13.2]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x2, R)
+  q_mix_w2         [13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x2, ?)
+  lit_mix_w2       [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x2, ?)
+  q_mixbar_w2      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, R
+  q_mix3_w3        [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.SYNC 0x1, 0x60 | BAR.ARV 0x1, 0x60 | BAR.SYNC 0x1 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x1, 0x60) | fallback(BAR.SYNC 0x2, R)
+  lit_mix3_w3      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, 0x60 | BAR.SYNC 0x1 | BAR.SYNC 0x1, 0x60 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x1, 0x60) | fallback(BAR.SYNC 0x2, R)
+  q_mix3o_w3       [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.SYNC 0x1 | BAR.ARV 0x1, 0x60 | BAR.SYNC 0x1 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x2, R)
+  cal_both_w2      [12.9 13.0 13.1 13.2]  BAR.SYNC 0x0 | BAR.SYNC 0x1, 0x40 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1, 0x40 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x2, R)
+  cal_both_w2      [13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, 0x40 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1, 0x40 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x2, ?)
+  lit_both_w2      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1, 0x40 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x2, ?)
+  cal_both3_w3     [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1, 0x60 | BAR.SYNC 0x1, 0x60 | BAR.ARV 0x1, 0x60 | BAR.SYNC 0x1, 0x60 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x1, 0x60) | fallback(BAR.SYNC 0x2, R)
+  cal_lone_w2      [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.SYNC 0x1 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x2, R)
+  hang_lone_w2     [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x2, R)
+  cnt_w3           [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x0 | BAR.SYNC 0x1 | BAR.SYNC 0x1 | BAR.SYNC 0x1 | BAR.SYNC 0x2, R | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x2, R)
+  given_reqntid    [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1, 0x40 | BAR.SYNC 0x2, 0x40
+  omit_maxntid     [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1 | BAR.SYNC 0x2
+  omit_none        [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1 | BAR.SYNC 0x2
+  omit_reqntid     [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1 | BAR.SYNC 0x2
+  ord_eo_w2        [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1, 0x40 | BAR.SYNC 0x1 | fallback(BAR.SYNC 0x1, 0x40) | fallback(BAR.SYNC 0x1, 0x0)
+  ord_oe_w2        [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1 | BAR.SYNC 0x1, 0x40 | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x1, 0x40)
+  ord_oa_w2        [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1 | BAR.ARV 0x1, 0x40 | BAR.SYNC 0x2, 0x40 | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x2, 0x40)
+  ord_ao_w2        [12.9 13.0 13.1 13.2 13.3 jit]  BAR.ARV 0x1, 0x40 | BAR.SYNC 0x1 | BAR.SYNC 0x2, 0x40 | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x2, 0x40)
+  seq_w2           [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1, 0x40 | BAR.SYNC 0x1
+  seq4_w4          [12.9 13.0 13.1 13.2 13.3 jit]  BAR.SYNC 0x1 | BAR.SYNC 0x1, 0x40 | BAR.SYNC 0x3, 0x80 | fallback(BAR.SYNC 0x1, 0x0) | fallback(BAR.SYNC 0x1, 0x40) | fallback(BAR.SYNC 0x3, 0x80)
+
+Encodings (probe-13.3.sass): BAR.SYNC 0x1 = 0x0040000000007b1d; BAR.SYNC 0x1, 0x40 = 0x0041000000007b1d;
+BAR.SYNC 0x1, 0x60 = 0x0041800000007b1d: the count in warps from bit 47, 0 for the omitted count.

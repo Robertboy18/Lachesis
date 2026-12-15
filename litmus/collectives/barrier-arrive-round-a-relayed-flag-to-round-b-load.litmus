@@ -1,0 +1,31 @@
+name A store before barrier.arrive 1, 64 in round A, relayed by warp 1's relaxed flag into warps 2 and 3's round B of the same barrier, was never read stale
+records T1468; hardware/index/collectives.md:10
+status HW0 cal. · B (q_global 0 stale of 19,398,656 trials under ptxas 13.3, 12.9 and the driver JIT, while the 2,000-cycle post-arrive calibration cal_global_d2000 was stale in 19,398,315-19,398,451 in the same runs; the no-spin global calibration gave 0)
+note Placement kept: block 128, lane 0 of each warp; the other lanes exited at entry in the record and are unlisted here, so not launched. Warp 0 stores data = 1 and runs barrier.arrive 1, 64 (round A); warp 1 completes round A with barrier.sync 1, 64 and stores flag = 1 with st.relaxed.cta; warps 2 and 3 spin with ld.relaxed.cta on flag, then warp 3 runs barrier.arrive 1, 64 and warp 2 barrier.sync 1, 64 (round B); warp 2 then loads data with a plain ld. The record's per-trial fresh values are cut to one value. Outcome: warp 2 reads the old 0.
+note PTX: an arrive "synchronizes with a bar{.cta}.sync or bar{.cta}.red operation executed on the same barrier" (S:7273-7274), and a completed barrier "is reinitialized so that it can be immediately reused" (S:26709-26710); whether the first reaches a later round's sync is what the record asks, so the outcome is left unseen.
+expect unseen
+block 128
+decl .global .u32 data;
+decl .global .u32 flag;
+thread 0 0
+  st.global.u32 [data], 1;
+  barrier.arrive 1, 64;
+thread 0 32
+  barrier.sync 1, 64;
+  st.relaxed.cta.global.u32 [flag], 1;
+thread 0 64
+  LF2:
+  ld.relaxed.cta.global.u32 %r1, [flag];
+  setp.ne.u32 %p1, %r1, 0;
+  @!%p1 bra LF2;
+  barrier.sync 1, 64;
+  ld.global.u32 %r2, [data];
+thread 0 96
+  LF3:
+  ld.relaxed.cta.global.u32 %r1, [flag];
+  setp.ne.u32 %p1, %r1, 0;
+  @!%p1 bra LF3;
+  barrier.arrive 1, 64;
+reads 2 1 0
+reads 3 1
+values 0 1

@@ -1,0 +1,21 @@
+name A thread's mbarrier.inval and re-init of a count-1 barrier right after one unanswered default test_wait, while a peer's one arrive may still land: the program is bad (on the machine the arrive sometimes completed the fresh object's phase 0)
+records T622 (test-b.cu); hardware/index/query-loops.md:19
+status HW+ (1–13% landed on the fresh object, 78–96% lost) · B H
+note PTX: mbarrier.inval while the peer's arrive may still be performed on the object makes that arrive an operation on an invalidated (or re-initialized) object, which is undefined (S:28873–28876, S:29203–29209): the program is bad. The peer's arrive is the default (.release.cta) form. The record's flood and calibration loop are dropped, and its bounded retry of the fresh object's test (T622 test-b.cu:41-51) is one test here: no outcome is asserted, since the verdict is the program's; the fresh completion the machine showed is the status's.
+note Prologue (suite convention): the record's fence.mbarrier_init.release.cluster and __syncthreads (T622 test-b.cu:71-76) after mbarrier.init is barrier.sync 0 here, ordering the init before every other thread's use in the CTA (S:26712-26716, S:28869).
+expect bad
+block 64
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0;
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  mbarrier.inval.shared::cta.b64 [bar];
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+thread 0 32
+  barrier.sync 0;
+  mbarrier.arrive.shared::cta.b64 _, [bar];

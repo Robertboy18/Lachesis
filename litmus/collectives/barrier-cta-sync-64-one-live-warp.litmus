@@ -1,0 +1,15 @@
+name The first warp cannot leave barrier.cta.sync 0, 64 before the second warp arrives
+records PTX S:26692-26710 (the explicit count names participating threads and sync waits for the round), S:26739-26740 (sync and arrive may share a round), S:7147-7179, S:7278-7281 (release and acquire)
+status PTX
+note The two unaligned forms take one arrival per warp, each with one launched lane (the other lanes unlisted and not launched). Warp 1 reads reached once, then arrives even when it read 0. A read of 1 would synchronize with warp 0's store before warp 1's arrival, which warp 0 is still waiting for.
+expect forbidden
+block 33
+decl .global .u32 reached;
+thread 0 0
+  barrier.cta.sync 0, 64;
+  st.release.cta.global.u32 [reached], 1;
+thread 0 32
+  ld.acquire.cta.global.u32 %r1, [reached];
+  barrier.cta.arrive 0, 64;
+reads 1 1
+values 0 1

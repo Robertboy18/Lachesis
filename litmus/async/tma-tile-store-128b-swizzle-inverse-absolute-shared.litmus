@@ -1,0 +1,121 @@
+name A 128-byte-swizzled cp.async.bulk.tensor.2d tensor store at shared offset +128 reads its shared source through the inverse of the absolute-address swizzle
+records T541, T543; hardware/index/tcgen05-descriptors.md:14
+status HW+ · B (0 mismatches across all 24 tuples in T541 and all origins in T543 under ptxas 13.3)
+note Warp 0 builds a 2D f16 (elemtype 6) tensor map with box 64x1 (128x1 bytes) and 128-byte swizzle (swizzle_mode 3) pointing at gdst, places 0x11111111 at [tile+144] (swizzled chunk 0 for absolute row phase 1) and 0x22222222 at [tile+128] (swizzled chunk 1), executes fence.proxy.async.shared::cta, and issues cp.async.bulk.tensor.2d.global.shared::cta.tile.bulk_group [%rd2, {0, 0}], [tile+128] + commit_group + wait_group 0. Outcome: gdst[0] (bytes 0..3) = 0x11111111 and gdst[4] (bytes 16..19) = 0x22222222.
+note Simplifications: T541 encodes its maps on the host (test.cu: cuTensorMapEncodeTiled, UINT16, 64-row box); this test builds its map on the device as T543 does (test.cu:27-48: tensormap.replace fields, elemtype 6, tensormap.cp_fenceproxy, fence.proxy.tensormap::generic.acquire.gpu), with a one-row box where T543's has 128 rows, keeping T543 row 2's case (128-byte swizzle, origin 128); T543's cp.async.bulk.commit_group and cp.async.bulk.wait_group.read 0 after the publication (test.cu:47) are dropped, and every lane zeroes its 4 bytes of the store's source tile[128..255] and fences them, where T543's lanes fill the tile with indexed words (test.cu:52-58). A tile store copies 2-byte elements unconverted, so UINT16 and f16 move the same bytes; the one row at absolute phase 1 is the row both records store at that phase.
+expect allowed
+block 32
+decl .global .align 128 .u32 gdst[32];
+decl .global .align 128 .b8 gmap[128];
+local .shared .align 128 .b8 smap[128];
+local .shared .align 1024 .b8 tile[256];
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  shl.b32 %r1, %r31, 2;
+  mov.u32 %r3, smap;
+  add.u32 %r2, %r3, %r1;
+  st.shared.u32 [%r2], 0;
+  mov.u32 %r4, tile;
+  add.u32 %r5, %r4, 128;
+  add.u32 %r5, %r5, %r1;
+  st.shared.u32 [%r5], 0;
+  fence.proxy.async.shared::cta;
+  bar.warp.sync 0xffffffff;
+  @!%p15 bra PUB;
+  mov.u64 %rd0, gdst;
+  cvta.global.u64 %rd1, %rd0;
+  tensormap.replace.tile.global_address.shared::cta.b1024.b64 [smap], %rd1;
+  tensormap.replace.tile.rank.shared::cta.b1024.b32 [smap], 1;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [smap], 0, 64;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [smap], 1, 1;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [smap], 0, 64;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [smap], 1, 1;
+  tensormap.replace.tile.global_stride.shared::cta.b1024.b64 [smap], 0, 128;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [smap], 0, 1;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [smap], 1, 1;
+  tensormap.replace.tile.elemtype.shared::cta.b1024.b32 [smap], 6;
+  tensormap.replace.tile.interleave_layout.shared::cta.b1024.b32 [smap], 0;
+  tensormap.replace.tile.swizzle_mode.shared::cta.b1024.b32 [smap], 3;
+  tensormap.replace.tile.fill_mode.shared::cta.b1024.b32 [smap], 0;
+  st.shared.u32 [tile+128], 0x22222222;
+  st.shared.u32 [tile+144], 0x11111111;
+  fence.proxy.async.shared::cta;
+  PUB:
+  bar.warp.sync 0xffffffff;
+  mov.u64 %rd2, gmap;
+  cvta.global.u64 %rd3, %rd2;
+  tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [gmap], [smap], 128;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd3], 128;
+  bar.sync 0;
+  @!%p15 bra DONE;
+  cp.async.bulk.tensor.2d.global.shared::cta.tile.bulk_group [%rd3, {0, 0}], [tile+128];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  DONE:
+  bar.warp.sync 0xffffffff;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+final gdst = 0x11111111
+final gdst+16 = 0x22222222

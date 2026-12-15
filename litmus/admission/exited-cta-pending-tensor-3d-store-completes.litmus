@@ -1,0 +1,31 @@
+name A CTA that exits right after committing cp.async.bulk.tensor.3d.global.shared::cta.tile.bulk_group with no wait_group completes the 3D tensor store to global memory
+records T747 (test-b.cu, mode 0); hardware/index/admission-exit.md:7
+status HW+ (store completes and SM holds slot until source reads finish), HW0 cal. (0 bad or foreign words across all builds to device and mapped host, source reads pending past 200k cycles) · B H
+note T747 (test-b.cu:35-50, 113-117, mode 0): each CTA stamps its shared buffer with pattern(b, i, rep) = 0x10000000 | i, executes fence.proxy.async.shared::cta and bar.sync 0, and thread 0 issues unswizzled 3D u32 cp.async.bulk.tensor.3d.global.shared::cta.tile.bulk_group stores, commits with cp.async.bulk.commit_group, and exits with no cp.async.bulk.wait_group.read 0. Simplifications: 1 CTA of 2 warps (threads 0 and 32) and one 4x1x1 u32 tile (16 bytes) stand for six waves of 256-thread CTAs each issuing twelve 32x128x1 u32 tiles (192 KiB); clock64 and smid timestamps are omitted. Outcome: dst[0..3] holds the CTA's four stamped words.
+note Source branch, commit bf96c0ed611271268eb6da0297dcd12c77de46cc.
+expect allowed
+block 64
+decl .param .align 64 .b8 gmap[128];
+decl .global .align 128 .u32 dst[4];
+tensormap gmap = dst .u32 dims {4, 1, 1} strides {16, 16} box {4, 1, 1} steps {1, 1, 1} swizzle none
+local .shared .align 1024 .u32 sm[4];
+thread 0 0
+  st.shared.u32 [sm], 0x10000000;
+  st.shared.u32 [sm+4], 0x10000001;
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  mov.u64 %rd2, gmap;
+  cvta.param.u64 %rd3, %rd2;
+  cp.async.bulk.tensor.3d.global.shared::cta.tile.bulk_group [%rd3, {0, 0, 0}], [sm];
+  cp.async.bulk.commit_group;
+  exit;
+thread 0 32
+  st.shared.u32 [sm+8], 0x10000002;
+  st.shared.u32 [sm+12], 0x10000003;
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  exit;
+final dst = 0x10000000
+final dst+4 = 0x10000001
+final dst+8 = 0x10000002
+final dst+12 = 0x10000003

@@ -1,0 +1,24 @@
+name Two elect.sync encounters with the same full membermask 0xffffffff in one run, with first leader lane 0 exiting between them: encounter 1 elects 0 and encounter 2 elects 1
+records T037; hardware/index/collectives-warp.md:5; F-collectives-3; PTX S:28672-28692
+status HW+ · B (T037: changed_live_leader = 20/20 launches when the first elected leader exited between two full-mask elect.sync encounters in one run)
+note Unlike reset's single-election elect-sync-after-lane-0-exits-elects-lane-1, T037 runs two elect.sync instructions with the same literal 0xffffffff mask in one run and exits the first leader between them, refuting a single run-wide leader per literal mask. At merge the second encounter hangs, its mask holding the exited lane 0, which arrives nowhere (D-EX, Model/Step.lean, syncEvs): bad [hang], which keeps the allowed expectation (a hang judged).
+expect allowed
+block 2
+decl .global .u32 first_leader;
+decl .global .u32 second_leader;
+decl .global .u32 second_pred;
+thread 0 0
+  elect.sync %r1|%p1, 0xffffffff;
+  @%p1 exit;
+  elect.sync %r2|%p2, 0xffffffff;
+thread 0 1
+  elect.sync %r1|%p1, 0xffffffff;
+  @%p1 exit;
+  elect.sync %r2|%p2, 0xffffffff;
+  selp.u32 %r3, 1, 0, %p2;
+  st.global.u32 [first_leader], %r1;
+  st.global.u32 [second_leader], %r2;
+  st.global.u32 [second_pred], %r3;
+final first_leader = 0
+final second_leader = 1
+final second_pred = 1

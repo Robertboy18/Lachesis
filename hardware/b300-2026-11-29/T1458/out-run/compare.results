@@ -1,0 +1,1 @@
+ptxas-13.3 result=MATCH input_ok=270/272 bit_differences=0 outside_bound=0 guarded_violations=0 observed_nonfinite=2 unwritten=0 failed_controls=0

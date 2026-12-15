@@ -1,0 +1,13 @@
+name A cvta conversion of an address within the shared window
+records PTX S:19565-19568
+status PTX
+note Kept from: the control the two cvta witnesses are measured against, a round trip within the shared window, which a fix must keep allowed. PASS at 08efb0ccc and at head.
+expect allowed
+local .shared .align 4 .u32 s;
+thread 0 0
+  cvta.shared.u64 %rd0, s;
+  cvta.to.shared.u64 %rd1, %rd0;
+  mov.u32 %r0, 9;
+  st.shared.u32 [%rd1], %r0;
+  ld.shared.u32 %r1, [s];
+reads 0 9

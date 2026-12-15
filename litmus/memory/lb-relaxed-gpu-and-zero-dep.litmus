@@ -1,0 +1,20 @@
+name LB relaxed .gpu, store value (r & 0) | 1: a dependency the implementation may break, both read 1
+records T016 (variant 3); hardware/index/dependencies.md:6,8
+status HW+ · B (23,295 and 11,574 per row; the and-zero dependency gives no protection)
+note Both sides carry the and-zero term, as in T016's variant 3. PTX lets an implementation find a store independent of its load (S:7527-7531).
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  and.b32 %r1, %r0, 0;
+  or.b32 %r2, %r1, 1;
+  st.relaxed.gpu.global.u32 [y], %r2;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r0, [y];
+  and.b32 %r1, %r0, 0;
+  or.b32 %r2, %r1, 1;
+  st.relaxed.gpu.global.u32 [x], %r2;
+reads 0 1
+reads 1 1

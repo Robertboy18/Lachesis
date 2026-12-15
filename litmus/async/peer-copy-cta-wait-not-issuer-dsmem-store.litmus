@@ -1,0 +1,45 @@
+name A peer CTA's bulk copy completing on this CTA's barrier does not carry the issuer's earlier weak st.shared::cluster into this CTA: after the default .cta wait, ld.shared of that word reads its old value
+records T1476 (hardware/tests/peer-engine-cta-wait/test.cu, rows R=ld mode=neg flood=2, negS); hardware/b300-2026-12-09/T1476/README.md
+status HW+ · B (with the issuer's other warp streaming st.shared::cluster into the receiver, flood 2; never without it)
+note Record: with flood 2 the word read stale in 2,470,274 of 13,320,000 reads at 16 B (ptxas 12.9, 13.0-13.3 and the JIT, all units and waits), fewer at 1 and 4 KiB, once at 16 KiB, never at 64 KiB or in 133,200,000 reads without flood 2; the issuer's weak st.global before the copy read stale in nearly every read in every row (T1476 README, negative rows); the second pass (the hinted wait, unit w, 4- to 16-CTA clusters) the same: 7,360,680 stale reads, all under flood 2 at 16 B to 4 KiB, none of 190,800,000 without it.
+note Rank 0 stores 1 into rank 1's word neg with a weak st.shared::cluster, then issues a 16-byte cp.async.bulk.shared::cluster.global into rank 1's tile, completing on rank 1's barrier; rank 1 waits with the default mbarrier.try_wait.parity (.acquire.cta) loop and loads neg. Outcome: the load returns neg's old 5.
+note Simplifications: 16 bytes stand for the record's 16 B to 64 KiB; one trial for the record's loop, whose neg word took the trial number; the old value comes from rank 1's store here; the record's outcome needs the issuer's second warp streaming st.shared::cluster stores into the receiver's shared memory (flood 2), dropped here.
+note PTX: the complete-tx of a bulk copy is ordered only with the memory operations of the same asynchronous instruction and does not transitively establish ordering with the issuing thread's prior instructions (S:7238-7244). Allowed.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+local .shared .align 4 .b32 neg;
+thread 0 0
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  mov.u32 %r9, neg;
+  mapa.shared::cluster.u32 %r10, %r9, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r11, 1;
+  st.shared::cluster.u32 [%r10], %r11;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 5;
+  st.shared.u32 [neg], %r0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [neg];
+  st.global.u32 [out], %r1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final out = 5

@@ -1,0 +1,32 @@
+name One relaxed peek of barrier C after a quiet relaxed wait loop on B never missed C's completion that another thread observed before arriving on B
+records T937; hardware/index/query-gates.md:14
+status CO · B H (0 not-yet of 2 x 118.4M trials per build on B and 105.6M on H; calibration without waiting on C 42.1-42.3% not-yet; peek follows B's loop-exit branch in SASS)
+note Placement kept (test.cu:34-40, 63-73): thread 0 initializes count-1 B and C; lane 0 of warp 1 (thread 32) arrives relaxed on C; lane 0 of warp 2 (thread 64, Z) waits in a relaxed try_wait loop on C and then arrives relaxed on B; lane 0 of warp 3 (thread 96, T) waits in a relaxed try_wait loop on B and then peeks C once with mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 (1 true, 2 false). Outcome: out = 2 (T's relaxed peek of C answers false).
+note Simplifications: one trial of phase 0 after the record's __syncthreads (test.cu:40), so the per-trial bar.sync 1,128 (test.cu:61) is dropped with the random spins (test.cu:63, 66), the flood warps 4-7 (test.cu:41-55), warp 0's closing waits on B and C (test.cu:77) and T's closing wait on C (test.cu:75). The record's __syncthreads (test.cu:40, all 256 threads) is the non-aligned barrier.sync 0 run by the four role lanes, one lane standing for each warp.
+expect unseen
+block 128
+decl .global .u32 out;
+local .shared .align 8 .b64 B;
+local .shared .align 8 .b64 C;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [B], 1;
+  mbarrier.init.shared::cta.b64 [C], 1;
+  barrier.sync 0;
+thread 0 32
+  barrier.sync 0;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [C];
+thread 0 64
+  barrier.sync 0;
+  LC:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [C], 0;
+  @!%p1 bra LC;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [B];
+thread 0 96
+  barrier.sync 0;
+  LB:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [B], 0;
+  @!%p2 bra LB;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p3, [C], 0;
+  selp.u32 %r1, 1, 2, %p3;
+  st.global.u32 [out], %r1;
+final out = 2

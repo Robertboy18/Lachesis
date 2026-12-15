@@ -1,0 +1,209 @@
+name tcgen05.fence::before_thread_sync completes no tcgen05.cp: pending copies, the copying lane's before-fence and default .release.cta arrive, then the consumer's default acquiring wait, after-fence and load: the consumer reads the previous value
+records T800; hardware/index/tcgen05-pending.md:6 (tc2, F-tcgen05-handoffs-1); PTX S:41197, S:41345-41346
+status HW+ (consistent with PTX) · B (31-38% of words stale, as without the fence; every ptxas 12.9, 13.0-13.3)
+note The test keeps the record's tcgen05.cp (one 128x256b copy of the 64 in the record, from f16 1.0 shared bytes through a descriptor) into lane 32's columns, where the consumer (warp 1) stored sentinel 5 first. No commit tracks the copy before the hand-off (the record's commit row gave 0); the copier's later commit on CM is for its teardown only (lifetime note below).
+note Outcome: the consumer's load, stored to out, is the sentinel 5 (the copy still pending).
+note Lifetime of Tensor Memory (ledger ln1; PTX S:41464-41465): the copier commits its tcgen05.cp onto CM and waits on it, then runs the after-fence, before deallocating, so no copy is pending at the dealloc; the record's own copies completed before its teardown.
+note The record's __syncthreads (bar.sync 0, every thread of the CTA) is spelled barrier.sync 0 with a count of 32 per warp that has a body here: an unlisted place runs no thread, and the count keeps the record's participating warps (written when the model judged an exit at an open round a fault, D53, since removed; a barrier with no count now waits for the launch's listed threads (`Env.ctaSize`, `weight`), so the count is kept, not needed).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
+expect allowed
+program bad
+note Program bad (PTX): the copier synchronizes with the consumer (before-fence, release arrive on m) without waiting for its tcgen05.cp's completion, which S:41344-41346 requires, so in every run the copy's Tensor Memory write and the consumer's tcgen05.ld of lane 32's columns are unordered: a data race (S:7116-7119).
+note The copy's descriptor names the 128-byte tile with zero strides, so every row of the 128x256b copy reads the same 128 bytes where the record's 4 KiB tile has 128 distinct rows; every source word is the same pair, so the copied values, and the outcome, do not depend on that layout (the descriptor: S:39871-39935).
+block 64
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 m;
+local .shared .align 4 .b32 taddr;
+local .shared .align 8 .b64 cm;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [cm], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [m], 1;
+  mov.u32 %r10, 0x3C003C00;
+  @%p15 st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  @%p15 fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 64;
+  barrier.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  @%p15 tcgen05.cp.cta_group::1.128x256b [%r0], %rd1;
+  tcgen05.fence::before_thread_sync;
+  @%p15 mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [m];
+  barrier.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  @%p15 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [cm];
+  LC:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p7, [cm], 0;
+  @!%p7 bra LC;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+thread 0 32
+  WARP0_1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 32;
+  barrier.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  add.u32 %r2, %r0, 0x200000;
+  mov.u32 %r3, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r2], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 64;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [m], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r2];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 64;
+thread 0 33
+  bra WARP0_1;
+thread 0 34
+  bra WARP0_1;
+thread 0 35
+  bra WARP0_1;
+thread 0 36
+  bra WARP0_1;
+thread 0 37
+  bra WARP0_1;
+thread 0 38
+  bra WARP0_1;
+thread 0 39
+  bra WARP0_1;
+thread 0 40
+  bra WARP0_1;
+thread 0 41
+  bra WARP0_1;
+thread 0 42
+  bra WARP0_1;
+thread 0 43
+  bra WARP0_1;
+thread 0 44
+  bra WARP0_1;
+thread 0 45
+  bra WARP0_1;
+thread 0 46
+  bra WARP0_1;
+thread 0 47
+  bra WARP0_1;
+thread 0 48
+  bra WARP0_1;
+thread 0 49
+  bra WARP0_1;
+thread 0 50
+  bra WARP0_1;
+thread 0 51
+  bra WARP0_1;
+thread 0 52
+  bra WARP0_1;
+thread 0 53
+  bra WARP0_1;
+thread 0 54
+  bra WARP0_1;
+thread 0 55
+  bra WARP0_1;
+thread 0 56
+  bra WARP0_1;
+thread 0 57
+  bra WARP0_1;
+thread 0 58
+  bra WARP0_1;
+thread 0 59
+  bra WARP0_1;
+thread 0 60
+  bra WARP0_1;
+thread 0 61
+  bra WARP0_1;
+thread 0 62
+  bra WARP0_1;
+thread 0 63
+  bra WARP0_1;
+reads 0 0
+reads 32 0
+final out = 5
+values 0 1 1006648320 16 32 48 64 80 96 112 70368744177728 2097152 5

@@ -1,0 +1,10 @@
+sass_check=PASS PASS: 1 commit(s) before any wait
+hop: 1dc0 UTCBAR.MULTICAST [UR26], URZ, UR30 dominated by no wait
+hop: 1d10 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR27], tmem[UR28], idesc[UR29], !UPT dominated by no wait
+hop: 1d40 UTCHMMA gdesc[UR10], gdesc[UR12], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by no wait
+hop: 1d50 UTCHMMA gdesc[UR14], gdesc[UR16], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by no wait
+hop: 1d60 UTCHMMA gdesc[UR18], gdesc[UR20], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by no wait
+hop: 1d70 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by no wait
+hop: 1d80 UTCHMMA gdesc[UR10], gdesc[UR12], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by no wait
+hop: 1da0 UTCHMMA gdesc[UR14], gdesc[UR16], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by no wait
+hop: 1db0 UTCHMMA gdesc[UR18], gdesc[UR20], tmem[UR27], tmem[UR28], idesc[UR29], UPT dominated by no wait

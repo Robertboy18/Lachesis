@@ -1,0 +1,77 @@
+name Warp 1 exits whole; warp 0's bar.sync 0 (all threads of the CTA) completes and its store lands
+records T054 T095; hardware/index/collectives-exit.md:5; C-barriers-101
+status HW+ · B: bar.sync 0 ignores exited warps. PTX: barriers waiting only on arrivals from exited threads are released (S:26588); bar.sync waits for the non-exited threads of the other warps (S:26701-26706)
+note Warp 1 exits at entry in the record; here it is unlisted, so not launched (Tools/Runner.lean's format doc), a simplification: listed with its exits, warp 1 leaves bar.sync 0 waiting for good (D-EX), a hang that keeps the allowed expectation (collectives/bar-warp-sync-mask-3-member-exited shows it), but the stall search over warp 0's 32 waiting lanes does not finish in 600 s at merge, with all of warp 1 listed or its lane 32 alone. All of warp 0 executes the same aligned barrier, with lane 0 writing the outcome.
+note All launched lanes of each surviving warp reach its aligned barrier sites. Scalar issuers and observers keep their original lanes.
+expect allowed
+block 64
+decl .global .u32 y;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  bar.sync 0;
+  @%p15 st.global.u32 [y], 1;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+final y = 1

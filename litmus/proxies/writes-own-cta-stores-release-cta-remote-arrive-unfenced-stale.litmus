@@ -1,0 +1,34 @@
+name Own-CTA shared stores before a default .release.cta remote arrive are read stale by the peer's ld.shared::cluster after its wait and fence.acquire.cluster
+records T557 T045b; hardware/index/proxies-writes.md:11
+status HW+ (28-44% stale) · B H
+note Placement kept: two-CTA clusters on two SMs, one lane each: rank 0 stores 1 into its own shared word, optionally fences, and arrives on rank 1's FULL (default .release.cta remote arrive); rank 1 waits, runs fence.acquire.cluster and loads rank 0's word by ld.shared::cluster. 32 conflicted words per lane and pressures dropped. Both lanes then meet at an exit cluster barrier (the record's cluster_sync, non-aligned), so rank 0 does not exit while rank 1 still reads its shared memory. Outcome: the load is stale (0). No asynchronous unit: decidable.
+expect allowed
+grid 2
+cluster 2
+local .shared .align 8 .b64 full;
+local .shared .align 4 .u32 buf;
+thread 0 0
+  st.shared.u32 [buf], 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r7, full;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  st.shared.u32 [buf], 1;
+  mbarrier.arrive.shared::cluster.b64 _, [%r8];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, buf;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  fence.acquire.cluster;
+  ld.shared::cluster.u32 %r1, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

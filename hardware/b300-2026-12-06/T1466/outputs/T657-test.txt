@@ -1,0 +1,20 @@
+Sun Dec  6 10:15:18 PM EST 2026
+TRIEDIT1 edited harness T657/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T657/test
+SANITY OK
+held-hop-global on NVIDIA B300 SXM6 AC, 148 SMs, cc 10.3
+arm 0 seed 101: stale 303080 / eligible 303080 (100.00%), spin timeouts 0
+arm 1 seed 211: stale 0 / eligible 303064 (0.00%), spin timeouts 0
+arm 2 seed 307: stale 0 / eligible 303066 (0.00%), spin timeouts 0
+arm 0 seed 102: stale 303086 / eligible 303086 (100.00%), spin timeouts 0
+arm 1 seed 212: stale 0 / eligible 303078 (0.00%), spin timeouts 0
+arm 2 seed 308: stale 0 / eligible 303066 (0.00%), spin timeouts 0
+arm 0 seed 103: stale 303082 / eligible 303082 (100.00%), spin timeouts 0
+arm 1 seed 213: stale 0 / eligible 303074 (0.00%), spin timeouts 0
+arm 2 seed 309: stale 0 / eligible 303070 (0.00%), spin timeouts 0
+done
+rc=0
+SANITY OK
+Sun Dec  6 10:15:30 PM EST 2026
+3, 2 MiB, 0 %

@@ -1,0 +1,12 @@
+sass_check=PASS 9 in the actor window, waits [], fences [], clocks 2; no-wait path 9 instructions
+actor_ops UTMACMDFLUSH CS2R CS2R ISETP.GT.U32.AND IMAD.MOV.U32 IMAD.MOV.U32 IMAD.MOV.U32 IMAD.MOV.U32 VIADD
+actor window (9 instructions, from UBLKCP.G.S@0730 to STS.128@07d0):
+  0740 UTMACMDFLUSH                                                     wb- rb0 waits[-]
+  0750 CS2R R8, SR_CLOCKLO                                              wb- rb- waits[sb1]
+  0760 CS2R R10, SR_CLOCKLO                                             wb- rb- waits[-]
+  0770 ISETP.GT.U32.AND P0, PT, R5, UR6, PT                             wb- rb- waits[-]
+  0780 IMAD.MOV.U32 R3, RZ, RZ, R5                                      wb- rb- waits[-]
+  0790 IMAD.MOV.U32 R5, RZ, RZ, R4                                      wb- rb- waits[-]
+  07a0 IMAD.MOV.U32 R6, RZ, RZ, R4.reuse                                wb- rb- waits[-]
+  07b0 IMAD.MOV.U32 R7, RZ, RZ, R4                                      wb- rb- waits[-]
+  07c0 @!P0 VIADD R12, R3, 0xfffffff0                                   wb- rb- waits[-]

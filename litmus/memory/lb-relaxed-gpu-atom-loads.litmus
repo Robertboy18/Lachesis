@@ -1,0 +1,16 @@
+name LB with value-returning relaxed RMWs (atom.add 0) in place of the loads: both read 1
+records T157; hardware/index/dependencies.md:5; L1029 L1073
+status HW+ · B A H
+note This is T157's AA calibration (V_AA, test.cu:83): atom.relaxed.gpu.global.add.u32 of 0, then st.relaxed.gpu of 1, its RMW kept exactly. One thread per CTA; the record's per-instance random delays, fresh 128-byte lines per instance and cross-SM pairing are dropped.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  atom.relaxed.gpu.global.add.u32 %r0, [x], 0;
+  st.relaxed.gpu.global.u32 [y], 1;
+reads 0 1
+thread 1 0
+  atom.relaxed.gpu.global.add.u32 %r0, [y], 0;
+  st.relaxed.gpu.global.u32 [x], 1;
+reads 1 1

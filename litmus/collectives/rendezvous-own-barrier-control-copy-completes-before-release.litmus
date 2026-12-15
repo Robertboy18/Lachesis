@@ -1,0 +1,235 @@
+name T978 mode 4 (position control): the issuer (warp 1) alone runs bar.sync 2, 32 and then bulk-copies onto Y, the waiter joining nothing; the observer's query of Y, made before it releases the waiter, finds the copy complete
+records T978; hardware/index/collectives.md:14; DSS3203 F-query-holds-2 D500
+status HW+ · B H: every trial (151,552 of 151,552 per build on the B300; the H200 likewise, R192). PTX: the issuer's barrier does not involve the waiter
+note The record's CTA has three warps (one CTA per SM, a cluster of one); thread 0 inits X (count 1) and Y (count 1, its arrive with expect_tx 16 made at init) and fences the inits, and every trial starts at __syncthreads. The waiter, issuer and observer keep their roles in warps 0, 1 and 2. One bar.sync 0, one site for all 96 threads before the warps take their roles, stands for the record's init and trial-start __syncthreads (T978 test.cu:39-42); the record's drain of Y after the observer's arrive (test.cu:60-63) only readies the next trial and is dropped. The observer queries Y once with mbarrier.test_wait (the record polls it for 20,000 cycles), arrives on X, and stores what the query returned to seen; the waiter's loop on X is shaped exiting at its first true answer. The copy is the record's 16-byte cp.async.bulk.shared::cluster.global with complete_tx on Y, from global g (bytes 7).
+note All launched lanes of each surviving warp reach its aligned barrier sites. Scalar issuers and observers keep their original lanes.
+expect allowed
+grid 1
+block 96
+cluster 1
+decl .global .align 16 .u32 g[4] = {0x07070707, 0x07070707, 0x07070707, 0x07070707};
+decl .global .u32 seen;
+local .shared .b64 X;
+local .shared .b64 Y;
+local .shared .align 16 .u32 tile[4];
+thread 0 0
+  P:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [X], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [Y], 1;
+  @%p15 mbarrier.arrive.expect_tx.shared::cta.b64 _, [Y], 16;
+  @%p15 fence.mbarrier_init.release.cluster;
+  bar.sync 0;
+  setp.ge.u32 %p14, %r31, 64;
+  @%p14 bra OBSERVER;
+  setp.ge.u32 %p14, %r31, 32;
+  @%p14 bra ISSUER;
+  @!%p15 exit;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [X], 0;
+  @!%p1 bra LW;
+  exit;
+  ISSUER:
+  setp.eq.u32 %p13, %r31, 32;
+  bar.sync 2, 32;
+  @%p13 cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [g], 16, [Y];
+  exit;
+  OBSERVER:
+  setp.eq.u32 %p13, %r31, 64;
+  @!%p13 exit;
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [Y], 0;
+  selp.u32 %r1, 1, 0, %p2;
+  mbarrier.arrive.shared::cta.b64 _, [X];
+  st.global.u32 [seen], %r1;
+thread 0 1
+  bra P;
+thread 0 2
+  bra P;
+thread 0 3
+  bra P;
+thread 0 4
+  bra P;
+thread 0 5
+  bra P;
+thread 0 6
+  bra P;
+thread 0 7
+  bra P;
+thread 0 8
+  bra P;
+thread 0 9
+  bra P;
+thread 0 10
+  bra P;
+thread 0 11
+  bra P;
+thread 0 12
+  bra P;
+thread 0 13
+  bra P;
+thread 0 14
+  bra P;
+thread 0 15
+  bra P;
+thread 0 16
+  bra P;
+thread 0 17
+  bra P;
+thread 0 18
+  bra P;
+thread 0 19
+  bra P;
+thread 0 20
+  bra P;
+thread 0 21
+  bra P;
+thread 0 22
+  bra P;
+thread 0 23
+  bra P;
+thread 0 24
+  bra P;
+thread 0 25
+  bra P;
+thread 0 26
+  bra P;
+thread 0 27
+  bra P;
+thread 0 28
+  bra P;
+thread 0 29
+  bra P;
+thread 0 30
+  bra P;
+thread 0 31
+  bra P;
+thread 0 32
+  bra P;
+thread 0 33
+  bra P;
+thread 0 34
+  bra P;
+thread 0 35
+  bra P;
+thread 0 36
+  bra P;
+thread 0 37
+  bra P;
+thread 0 38
+  bra P;
+thread 0 39
+  bra P;
+thread 0 40
+  bra P;
+thread 0 41
+  bra P;
+thread 0 42
+  bra P;
+thread 0 43
+  bra P;
+thread 0 44
+  bra P;
+thread 0 45
+  bra P;
+thread 0 46
+  bra P;
+thread 0 47
+  bra P;
+thread 0 48
+  bra P;
+thread 0 49
+  bra P;
+thread 0 50
+  bra P;
+thread 0 51
+  bra P;
+thread 0 52
+  bra P;
+thread 0 53
+  bra P;
+thread 0 54
+  bra P;
+thread 0 55
+  bra P;
+thread 0 56
+  bra P;
+thread 0 57
+  bra P;
+thread 0 58
+  bra P;
+thread 0 59
+  bra P;
+thread 0 60
+  bra P;
+thread 0 61
+  bra P;
+thread 0 62
+  bra P;
+thread 0 63
+  bra P;
+thread 0 64
+  bra P;
+thread 0 65
+  bra P;
+thread 0 66
+  bra P;
+thread 0 67
+  bra P;
+thread 0 68
+  bra P;
+thread 0 69
+  bra P;
+thread 0 70
+  bra P;
+thread 0 71
+  bra P;
+thread 0 72
+  bra P;
+thread 0 73
+  bra P;
+thread 0 74
+  bra P;
+thread 0 75
+  bra P;
+thread 0 76
+  bra P;
+thread 0 77
+  bra P;
+thread 0 78
+  bra P;
+thread 0 79
+  bra P;
+thread 0 80
+  bra P;
+thread 0 81
+  bra P;
+thread 0 82
+  bra P;
+thread 0 83
+  bra P;
+thread 0 84
+  bra P;
+thread 0 85
+  bra P;
+thread 0 86
+  bra P;
+thread 0 87
+  bra P;
+thread 0 88
+  bra P;
+thread 0 89
+  bra P;
+thread 0 90
+  bra P;
+thread 0 91
+  bra P;
+thread 0 92
+  bra P;
+thread 0 93
+  bra P;
+thread 0 94
+  bra P;
+thread 0 95
+  bra P;
+final seen = 1

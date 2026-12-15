@@ -1,0 +1,29 @@
+name Two lanes of one warp run one converged mbarrier.test_wait.parity of the same phase while another warp's arrive completes it: their answers differ
+records T1227 (<hw-outputs>/b4/T1227/test.cu:17-31, 38-80, MODE0); hardware/ledger/decided.md:8 (F-query-predicates-2: one converged test_wait answers its lanes alike, plausible, not required; RS-B22)
+status HW0 cal. · B (every build read, ptxas 12.9 and 13.0-13.3): MODE0 mixed ballots 0 in 6.53M polls per seed, three seeds of 1,212,416 trials, every trial with a not-yet poll before the true one, no poll not converged, while the diverged calibration (MODE2, the same test_wait: odd lanes poll, even lanes spin 64 cycles then poll) mixed in 496,808-497,474 per seed; the ledger records B H A
+note Placement as the record: warp 0 polls the count-1 barrier's phase with one test_wait per lane at one site, converged; warp 1's lane 0 completes the phase with a default arrive. Outcome: lane 0's answer true and lane 1's false (selp 1, 2 stored to a[lane], so false differs from the globals' initial 0).
+note PTX is silent on whether one query instruction answers its warp's lanes alike: each lane's query is its own read of the barrier (S:29884-29905), so the mixed outcome is not forbidden by the text; the record never saw it, its calibration firing, so unseen (the model may admit or forbid it).
+note Simplifications: one poll (the record polls until the whole warp answers true, balloting after every poll); lanes 0 and 1 only (the record's 32 lanes, checked converged by activemask); the go flag, the random delay and the trial loop are dropped; the record's __syncthreads is spelled barrier.sync 0, 64.
+expect unseen
+block 64
+decl .global .u32 a[2];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared.b64 [mbar], 1;
+  barrier.sync 0, 64;
+  mbarrier.test_wait.parity.shared.b64 %p1, [mbar], 0;
+  selp.u32 %r0, 1, 2, %p1;
+  mov.u64 %rd1, a;
+  mul.wide.u32 %rd2, %r31, 4;
+  add.u64 %rd1, %rd1, %rd2;
+  st.global.u32 [%rd1], %r0;
+thread 0 1
+  bra WARP0;
+thread 0 32
+  barrier.sync 0, 64;
+  mbarrier.arrive.shared.b64 _, [mbar];
+final a = 1
+final a+4 = 2

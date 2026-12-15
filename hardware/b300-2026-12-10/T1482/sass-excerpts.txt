@@ -1,0 +1,51 @@
+== ptxas 13.3, cas_p3_wgdg_q: probe<(int)0, (int)0, (bool)0, (bool)0, (bool)1, (bool)0, (int)0>; from X's data store to its red (encodings dropped)
+ /*0630*/ STG.E desc[UR6][R16.64], R19 ;
+ /*0640*/ MEMBAR.ALL.GPU ;
+ /*0650*/ ERRBAR;
+ /*0660*/ CGAERRBAR ;
+ /*0670*/ CCTL.IVALL ;
+ /*0680*/ REDG.E.ADD.STRONG.GPU desc[UR6][R14.64], R19 ;
+== ptxas 13.3, cas_p3_wgdg_cal: probe<(int)0, (int)0, (bool)0, (bool)0, (bool)0, (bool)0, (int)0>; from X's data store to its red (encodings dropped)
+ /*0630*/ STG.E desc[UR6][R16.64], R19 ;
+ /*0640*/ REDG.E.ADD.STRONG.GPU desc[UR6][R14.64], R19 ;
+== ptxas 13.3, cas_pr_wsdg_q: probe<(int)0, (int)2, (bool)1, (bool)0, (bool)1, (bool)0, (int)0>; from X's data store to its red (encodings dropped)
+ /*0660*/ STG.E desc[UR4][R16.64], R27 ;
+ /*0690*/ MEMBAR.ALL.GPU ;
+ /*06a0*/ ERRBAR;
+ /*06b0*/ CGAERRBAR ;
+ /*06c0*/ CCTL.IVALL ;
+ /*06d0*/ ATOM.E.ADD.STRONG.GPU PT, RZ, [R18], R27 ;
+== ptxas 12.9, cas_p3_wgdg_q: probe<(int)0, (int)0, (bool)0, (bool)0, (bool)1, (bool)0, (bool)0>; from X's data store to its red (encodings dropped)
+ /*0620*/ STG.E desc[UR4][R16.64], R19 ;
+ /*0630*/ MEMBAR.ALL.GPU ;
+ /*0640*/ ERRBAR;
+ /*0650*/ CGAERRBAR ;
+ /*0660*/ CCTL.IVALL ;
+ /*0670*/ REDG.E.ADD.STRONG.GPU desc[UR4][R14.64], R19 ;
+== ptxas 12.9, cas_p3_wgdg_cal: probe<(int)0, (int)0, (bool)0, (bool)0, (bool)0, (bool)0, (bool)0>; from X's data store to its red (encodings dropped)
+ /*0620*/ STG.E desc[UR4][R16.64], R19 ;
+ /*0630*/ REDG.E.ADD.STRONG.GPU desc[UR4][R14.64], R19 ;
+== ptxas 12.9, cas_pr_wsdg_q: probe<(int)0, (int)2, (bool)1, (bool)0, (bool)1, (bool)0, (bool)0>; from X's data store to its red (encodings dropped)
+ /*05e0*/ STG.E desc[UR4][R16.64], R27 ;
+ /*0620*/ MEMBAR.ALL.GPU ;
+ /*0630*/ ERRBAR;
+ /*0640*/ CGAERRBAR ;
+ /*0650*/ CCTL.IVALL ;
+ /*0660*/ ATOM.E.ADD.STRONG.GPU PT, RZ, [R18], R27 ;
+== driver JIT (620.70.10), cas_p3_wgdg_q: probe<(int)0, (int)0, (bool)0, (bool)0, (bool)1, (bool)0, (bool)0>; from X's data store to its red (encodings dropped)
+ /*0650*/ STG.E desc[UR4][R18.64], R21 ;
+ /*0660*/ MEMBAR.ALL.GPU ;
+ /*0670*/ ERRBAR;
+ /*0680*/ CGAERRBAR ;
+ /*0690*/ CCTL.IVALL ;
+ /*06a0*/ REDG.E.ADD.STRONG.GPU desc[UR4][R16.64], R21 ;
+== driver JIT (620.70.10), cas_p3_wgdg_cal: probe<(int)0, (int)0, (bool)0, (bool)0, (bool)0, (bool)0, (bool)0>; from X's data store to its red (encodings dropped)
+ /*0650*/ STG.E desc[UR4][R18.64], R21 ;
+ /*0660*/ REDG.E.ADD.STRONG.GPU desc[UR4][R16.64], R21 ;
+== driver JIT (620.70.10), cas_pr_wsdg_q: probe<(int)0, (int)2, (bool)1, (bool)0, (bool)1, (bool)0, (bool)0>; from X's data store to its red (encodings dropped)
+ /*0680*/ STG.E desc[UR8][R16.64], R27 ;
+ /*06b0*/ MEMBAR.ALL.GPU ;
+ /*06c0*/ ERRBAR;
+ /*06d0*/ CGAERRBAR ;
+ /*06e0*/ CCTL.IVALL ;
+ /*06f0*/ ATOM.E.ADD.STRONG.GPU PT, RZ, [R18], R27 ;

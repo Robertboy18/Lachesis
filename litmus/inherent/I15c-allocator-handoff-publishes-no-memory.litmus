@@ -1,0 +1,159 @@
+name a check I15c (execution precedence vs visibility, through the Tensor Memory allocator): warp 4's 512-column grant follows warp 0's free, yet warp 0's global store before its free is not published to warp 4's later load
+records ledger tc9 (Tensor Memory management or a paired allocation's return orders memory across lanes or CTAs: refuted PTX); PTX S:41445-41450 (alloc blocks until the columns are free), S:41123-41124 (allocation instructions keep same-address ordering only with the shared memory they write); T053 (hardware/index/tcgen05-alloc.md:6: the second 512-column request is granted only after the first holder's free, HW+ B)
+status PTX: racy (no synchronization between the warps); the grant's precedence HW+ B (T053)
+note Census I15. Pair: I15d hands over Tensor Memory instead of a global word (the same two allocations). Warps 0 and 4 share Tensor Memory lanes 0-31. Warp 0 signals warp 4 by barrier.arrive 1, 64 after its grant and before its store, and warp 4 allocates only after barrier.sync 1, 64, so warp 0 is the first holder while the barrier orders nothing from the store to the load; only the allocator joins them (without the signal, a run where warp 4 allocates and loads first races whatever the allocator orders). Kernel: K:c70-blackwell-gemm:1336 and :1750 (allocation and teardown), K:fa4-1cta:682 and :1479.
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
+expect bad
+block 160
+decl .global .u32 x;
+local .shared .align 4 .b32 slot0;
+local .shared .align 4 .b32 slot1;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot0], 512;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [slot0];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  barrier.arrive 1, 64;
+  mov.u32 %r1, 1;
+  @%p15 st.global.u32 [x], %r1;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+thread 0 128
+  WARP0_4:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 128;
+  barrier.sync 1, 64;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot1], 512;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [slot1];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  @%p15 ld.global.u32 %r2, [x];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+thread 0 129
+  bra WARP0_4;
+thread 0 130
+  bra WARP0_4;
+thread 0 131
+  bra WARP0_4;
+thread 0 132
+  bra WARP0_4;
+thread 0 133
+  bra WARP0_4;
+thread 0 134
+  bra WARP0_4;
+thread 0 135
+  bra WARP0_4;
+thread 0 136
+  bra WARP0_4;
+thread 0 137
+  bra WARP0_4;
+thread 0 138
+  bra WARP0_4;
+thread 0 139
+  bra WARP0_4;
+thread 0 140
+  bra WARP0_4;
+thread 0 141
+  bra WARP0_4;
+thread 0 142
+  bra WARP0_4;
+thread 0 143
+  bra WARP0_4;
+thread 0 144
+  bra WARP0_4;
+thread 0 145
+  bra WARP0_4;
+thread 0 146
+  bra WARP0_4;
+thread 0 147
+  bra WARP0_4;
+thread 0 148
+  bra WARP0_4;
+thread 0 149
+  bra WARP0_4;
+thread 0 150
+  bra WARP0_4;
+thread 0 151
+  bra WARP0_4;
+thread 0 152
+  bra WARP0_4;
+thread 0 153
+  bra WARP0_4;
+thread 0 154
+  bra WARP0_4;
+thread 0 155
+  bra WARP0_4;
+thread 0 156
+  bra WARP0_4;
+thread 0 157
+  bra WARP0_4;
+thread 0 158
+  bra WARP0_4;
+thread 0 159
+  bra WARP0_4;
+reads 32 0 0
+values 0 512 1

@@ -1,0 +1,43 @@
+name Count-two 2+2W through arrives across a two-CTA cluster: each thread's relaxed remote arrive on the peer's fresh count-2 barrier, its relaxed local arrive on its own, then its relaxed query of its own phase 0: both queries miss the peer's arrive; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T471b–e, T536 (H only), T152; hardware/index/mbarrier-arrives.md:5, :8; ledger mb2 (refuted HW B H); T1466 (T471 test-b.cu arm 0)
+status HW0 cal. · B: arm 0 (2+2W relaxed remote + relaxed local) outcome 11 read 0 in all six stress/skew cells of 6,062,080 trials (T1466: T471 test-b.cu rerun with the edit, ptxas 13.3, sm_103a), while the SB calibration arm 4 gave 11 in 957 to 19,624 per cell in the same process; B was HW0 cal. before the edit too, and the original's HW+ is H200's, which this job did not rerun
+note Original status (count-two-2+2w-relaxed-queries.litmus): HW+ H; HW0 cal., delay-matched B · T471 T471b–e T152; T536 HW+ · H only
+note The per-trial ready-flag rendezvous and skew are dropped.
+note Twin of mbarrier/count-two-2+2w-relaxed-queries.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation unseen: the original is HW+ on H200 only (B300 HW0 cal.); T471b's harness rerun on the B300 with the same edit (T1466) again read outcome 11 in no cell while its SB calibration fired, so the twin's outcome was never seen on a machine that ran it. The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out0], %r4;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out1], %r4;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out0 = 0
+final out1 = 0

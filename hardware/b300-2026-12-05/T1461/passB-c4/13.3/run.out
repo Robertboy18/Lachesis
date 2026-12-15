@@ -1,0 +1,53 @@
+Sat Dec  5 06:56:29 PM EST 2026
+0, NVIDIA B300 SXM6 AC, 615.71.10, 204544 MiB, 0 %
+1, NVIDIA B300 SXM6 AC, 615.71.10, 256941 MiB, 100 %
+2, NVIDIA B300 SXM6 AC, 615.71.10, 203431 MiB, 0 %
+3, NVIDIA B300 SXM6 AC, 615.71.10, 226489 MiB, 100 %
+4, NVIDIA B300 SXM6 AC, 615.71.10, 256941 MiB, 100 %
+5, NVIDIA B300 SXM6 AC, 615.71.10, 1950 MiB, 0 %
+6, NVIDIA B300 SXM6 AC, 615.71.10, 172847 MiB, 100 %
+7, NVIDIA B300 SXM6 AC, 615.71.10, 203395 MiB, 0 %
+device=NVIDIA B300 SXM6 AC sm_count=148 cc=10.3 driver=13040 iters=50000 launches=4 cluster=4 r_rank=3
+ROW x_k_copy_d_f0  ctas 132 trials 6600000 words 108134400000 stale 249689376 other 0 fired 384844 long 0 gap_unit ns gap_mean 689 gap_min -928 gap_max 2560 fired/trials_by_gap <-1024 0/0 [-1024,0) 384844/995480 [0,1024) 0/3347456 >=1024 0/2257064 same_tpc 0
+ROW x_k_copy_d_f1  ctas 132 trials 6600000 words 108134400000 stale 259506984 other 0 fired 428943 long 0 gap_unit ns gap_mean 646 gap_min -1056 gap_max 335264 fired/trials_by_gap <-1024 1/1 [-1024,0) 428942/1133949 [0,1024) 0/3352604 >=1024 0/2113446 same_tpc 0
+ROW x_k_copy_d_f2  ctas 132 trials 6600000 words 108134400000 stale 7136008 other 0 fired 26707 long 0 gap_unit ns gap_mean 701 gap_min -928 gap_max 2560 fired/trials_by_gap <-1024 0/0 [-1024,0) 26707/954795 [0,1024) 0/3349332 >=1024 0/2295873 same_tpc 0
+ROW x_k_arrive_d_f0 ctas 132 trials 6600000 words 108134400000 stale 1400331576 other 0 fired 1408704 long 0 gap_unit ns gap_mean 344 gap_min -1184 gap_max 1824 fired/trials_by_gap <-1024 354/354 [-1024,0) 1408350/2119447 [0,1024) 0/3352286 >=1024 0/1127913 same_tpc 0
+ROW x_k_arrive_d_f1 ctas 132 trials 6600000 words 108134400000 stale 1610290384 other 0 fired 1574575 long 0 gap_unit ns gap_mean 281 gap_min -1408 gap_max 323840 fired/trials_by_gap <-1024 2089/2089 [-1024,0) 1572486/2324282 [0,1024) 0/3349151 >=1024 0/924478 same_tpc 0
+ROW x_k_arrive_d_f2 ctas 132 trials 6600000 words 108134400000 stale 233746872 other 0 fired 441392 long 0 gap_unit ns gap_mean 362 gap_min -1152 gap_max 1792 fired/trials_by_gap <-1024 139/162 [-1024,0) 441253/2059203 [0,1024) 0/3354091 >=1024 0/1186544 same_tpc 0
+ROW x_q_copy_f0    ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 203 gap_min 128 gap_max 1024 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6599999 >=1024 0/1 same_tpc 0
+ROW x_q_copy_f1    ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 222 gap_min 128 gap_max 332320 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6599994 >=1024 0/6 same_tpc 0
+ROW x_q_copy_f2    ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 204 gap_min 128 gap_max 1056 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6599992 >=1024 0/8 same_tpc 0
+ROW x_q_commit_f0  ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 80 gap_min 64 gap_max 96 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6600000 >=1024 0/0 same_tpc 0
+ROW x_q_commit_f1  ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 87 gap_min 64 gap_max 128 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6600000 >=1024 0/0 same_tpc 0
+ROW x_q_commit_f2  ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 88 gap_min 64 gap_max 192 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6600000 >=1024 0/0 same_tpc 0
+ROW x_q_arrive_f0  ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 75 gap_min 64 gap_max 96 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6600000 >=1024 0/0 same_tpc 0
+ROW x_q_arrive_f1  ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 80 gap_min 64 gap_max 576 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6600000 >=1024 0/0 same_tpc 0
+ROW x_q_arrive_f2  ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 81 gap_min 64 gap_max 7808 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6599999 >=1024 0/1 same_tpc 0
+ROW x_c_release_f0 ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 525 gap_min 480 gap_max 832 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6600000 >=1024 0/0 same_tpc 0
+ROW x_c_release_f1 ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 746 gap_min 512 gap_max 1504 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6536118 >=1024 0/63882 same_tpc 0
+ROW x_c_release_f2 ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 531 gap_min 480 gap_max 332192 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6599996 >=1024 0/4 same_tpc 0
+ROW x_k_copy_f0    ctas 132 trials 6600000 words 108134400000 stale 4352525728 other 0 fired 4929433 long 0 gap_unit ns gap_mean -345 gap_min -1088 gap_max 768 fired/trials_by_gap <-1024 1/1 [-1024,0) 4929432/6513666 [0,1024) 0/86333 >=1024 0/0 same_tpc 0
+ROW x_k_copy_f1    ctas 132 trials 6600000 words 108134400000 stale 4919569520 other 0 fired 5909404 long 0 gap_unit ns gap_mean -395 gap_min -1216 gap_max 448 fired/trials_by_gap <-1024 58/58 [-1024,0) 5909346/6590557 [0,1024) 0/9385 >=1024 0/0 same_tpc 0
+ROW x_k_copy_f2    ctas 132 trials 6600000 words 108134400000 stale 247705904 other 0 fired 886746 long 0 gap_unit ns gap_mean -339 gap_min -992 gap_max 10048 fired/trials_by_gap <-1024 0/0 [-1024,0) 886746/6551775 [0,1024) 0/48223 >=1024 0/2 same_tpc 0
+ROW x_k_commit_f0  ctas 132 trials 6600000 words 108134400000 stale 10559208400 other 0 fired 6600000 long 0 gap_unit ns gap_mean -724 gap_min -1376 gap_max 0 fired/trials_by_gap <-1024 20196/20196 [-1024,0) 6579804/6579804 [0,1024) 0/0 >=1024 0/0 same_tpc 0
+ROW x_k_commit_f1  ctas 132 trials 6600000 words 108134400000 stale 12749245352 other 0 fired 6600000 long 0 gap_unit ns gap_mean -820 gap_min -1568 gap_max 0 fired/trials_by_gap <-1024 207203/207203 [-1024,0) 6392797/6392797 [0,1024) 0/0 >=1024 0/0 same_tpc 0
+ROW x_k_commit_f2  ctas 132 trials 6600000 words 108134400000 stale 3889698120 other 0 fired 5837741 long 0 gap_unit ns gap_mean -691 gap_min -345088 gap_max 0 fired/trials_by_gap <-1024 14238/15550 [-1024,0) 5823503/6584450 [0,1024) 0/0 >=1024 0/0 same_tpc 0
+ROW x_k_arrive_f0  ctas 132 trials 6600000 words 108134400000 stale 10689367904 other 0 fired 6600000 long 0 gap_unit ns gap_mean -727 gap_min -1376 gap_max 0 fired/trials_by_gap <-1024 20791/20791 [-1024,0) 6579209/6579209 [0,1024) 0/0 >=1024 0/0 same_tpc 0
+ROW x_k_arrive_f1  ctas 132 trials 6600000 words 108134400000 stale 13014494192 other 0 fired 6600000 long 0 gap_unit ns gap_mean -825 gap_min -1600 gap_max 0 fired/trials_by_gap <-1024 217751/217751 [-1024,0) 6382249/6382249 [0,1024) 0/0 >=1024 0/0 same_tpc 0
+ROW x_k_arrive_f2  ctas 132 trials 6600000 words 108134400000 stale 4055159456 other 0 fired 5930885 long 0 gap_unit ns gap_mean -679 gap_min -1700224 gap_max 0 fired/trials_by_gap <-1024 14718/15946 [-1024,0) 5916167/6584054 [0,1024) 0/0 >=1024 0/0 same_tpc 0
+ROW x_r_relaxed_f0 ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 203 gap_min 128 gap_max 1088 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6599996 >=1024 0/4 same_tpc 0
+ROW x_r_relaxed_f1 ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 221 gap_min 128 gap_max 992 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6600000 >=1024 0/0 same_tpc 0
+ROW x_r_relaxed_f2 ctas 132 trials 6600000 words 108134400000 stale 0 other 0 fired 0 long 0 gap_unit ns gap_mean 203 gap_min 128 gap_max 1088 fired/trials_by_gap <-1024 0/0 [-1024,0) 0/0 [0,1024) 0/6599991 >=1024 0/9 same_tpc 0
+ROW x_r_early_f0   ctas 132 trials 6600000 words 108134400000 stale 16795917464 other 0 fired 6600000 long 0 gap_unit ns gap_mean -989 gap_min -1632 gap_max 0 fired/trials_by_gap <-1024 1608859/1608859 [-1024,0) 4991141/4991141 [0,1024) 0/0 >=1024 0/0 same_tpc 0
+ROW x_r_early_f1   ctas 132 trials 6600000 words 108134400000 stale 28424483976 other 0 fired 6600000 long 0 gap_unit ns gap_mean -1687 gap_min -1754752 gap_max 0 fired/trials_by_gap <-1024 6599425/6599425 [-1024,0) 575/575 [0,1024) 0/0 >=1024 0/0 same_tpc 0
+ROW x_r_early_f2   ctas 132 trials 6600000 words 108134400000 stale 7532753536 other 0 fired 6600000 long 0 gap_unit ns gap_mean -1151 gap_min -4672 gap_max 0 fired/trials_by_gap <-1024 5721716/5721716 [-1024,0) 878284/878284 [0,1024) 0/0 >=1024 0/0 same_tpc 0
+exit=0
+Sat Dec  5 06:57:43 PM EST 2026
+0, 204544 MiB, 0 %
+1, 2 MiB, 0 %
+2, 207017 MiB, 44 %
+3, 226489 MiB, 100 %
+4, 2 MiB, 0 %
+5, 1950 MiB, 5 %
+6, 172847 MiB, 100 %
+7, 39403 MiB, 0 %

@@ -1,0 +1,14 @@
+name Overlapping gpu-scoped b32 and b64 atom.or cannot both read zero
+records PTX S:7131-7137 (mixed-size RMW atomicity); S:27292-27299, S:27533-27538 (scoped RMW)
+status PTX
+note The aligned b32 operation updates the first four bytes of the aligned b64. Each OR changes every byte it accesses from zero. Mutual gpu scope orders the entire RMWs even with partial overlap, so whichever goes second reads a nonzero value regardless of byte order. The expectation concerns the two returned zeros, independent of the mixed-size race rule.
+note Kept from probe The model at merged head: MISS: bad [race], outcome admitted. Open corner (SURFACE.md, S:7131-7137): Atomicity reads AtomicWith, which needs complete overlap, so two partially overlapping atomics with mutual scopes may both read 0; the program is a mixed-size race, so it is judged bad.
+expect forbidden
+grid 2
+decl .global .align 8 .u64 x = 0;
+thread 0 0
+  atom.relaxed.gpu.global.or.b32 %r0, [x], 0x01010101;
+thread 1 0
+  atom.relaxed.gpu.global.or.b64 %rd0, [x], 0x0101010101010101;
+reads 0 0
+reads 1 0

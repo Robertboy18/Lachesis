@@ -1,0 +1,140 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+#if TRY
+#define POLL mbarrier.try_wait.parity.acquire.cta.shared::cta.b64
+#define REPLY POLL
+#define HINT , 0
+#else
+#define POLL mbarrier.test_wait.parity.SEM.cta.shared::cta.b64
+#define REPLY mbarrier.test_wait.parity.acquire.cta.shared::cta.b64
+#define HINT
+#endif
+
+.visible .entry probe(.param .u64 out, .param .u64 delay)
+.reqntid 64
+{
+    .shared .align 8 .b64 ready;
+    .shared .align 8 .b64 consumed;
+    .shared .align 4 .b32 payload;
+    .reg .pred writer, reader, answer, within, repeat, fresh;
+    .reg .b32 tid, cta, phase, value, polls, misses, mark, first, last;
+    .reg .b64 record, offset, cycles, start, now, elapsed;
+
+    mov.u32 tid, %tid.x;
+    mov.u32 cta, %ctaid.x;
+    setp.eq.u32 writer, tid, 0;
+    setp.eq.u32 reader, tid, 32;
+    ld.param.u64 record, [out];
+    cvta.to.global.u64 record, record;
+    mul.wide.u32 offset, cta, 96;
+    add.u64 record, record, offset;
+
+    @writer mbarrier.init.shared::cta.b64 [ready], 1;
+    @writer mbarrier.init.shared::cta.b64 [consumed], 1;
+    mov.u32 value, 0;
+    @writer st.shared::cta.b32 [payload], value;
+    bar.sync 0;
+    @!reader bra open_phase;
+    POLL answer, [ready], 0 HINT;
+    selp.u32 mark, 1, 0, answer;
+    mov.u64 start, %clock64;
+wait_seed:
+    POLL answer, [ready], 1 HINT;
+    @answer bra record_controls;
+    mov.u64 now, %clock64;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 within, elapsed, 20000000;
+    @within bra wait_seed;
+    add.u32 mark, mark, 2;
+record_controls:
+    st.global.b32 [record+28], mark;
+open_phase:
+    bar.sync 0;
+
+    mov.u32 phase, 0;
+    @reader bra read_phase;
+    @!writer bra leave;
+    ld.param.u64 cycles, [delay];
+
+write_phase:
+    add.u32 value, phase, 1;
+    mov.u64 start, %clock64;
+pace:
+    mov.u64 now, %clock64;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 within, elapsed, cycles;
+    @within bra pace;
+    st.relaxed.cta.shared::cta.b32 [payload], value;
+    mbarrier.arrive.release.cta.shared::cta.b64 _, [ready];
+    mov.u64 now, %clock64;
+    st.global.u64 [record+32], now;
+
+    mov.u32 polls, 0;
+    mov.u64 start, %clock64;
+wait_reply:
+    REPLY answer, [consumed], phase HINT;
+    @answer bra record_reply;
+    add.u32 polls, polls, 1;
+    mov.u64 now, %clock64;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 within, elapsed, 60000000;
+    @within bra wait_reply;
+record_reply:
+    selp.u32 mark, 1, 0, answer;
+    st.global.b32 [record+20], mark;
+    st.global.b32 [record+24], polls;
+    @!answer bra leave;
+    add.u64 record, record, 48;
+    add.u32 phase, phase, 1;
+    setp.lt.u32 repeat, phase, 2;
+    @repeat bra write_phase;
+    bra leave;
+
+read_phase:
+    mov.u32 polls, 0;
+    mov.u32 misses, 0;
+    mov.u32 first, 0;
+    mov.u32 last, 0;
+    add.u32 value, phase, 1;
+    mov.u64 start, %clock64;
+wait_ready:
+    mov.u64 now, %clock64;
+    POLL answer, [ready], phase HINT;
+    @answer bra read_first;
+    add.u32 polls, polls, 1;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 within, elapsed, 20000000;
+    @within bra wait_ready;
+    st.global.u64 [record+40], now;
+    bra record_read;
+
+read_first:
+    ld.relaxed.cta.shared::cta.b32 first, [payload];
+    mov.b32 last, first;
+    mov.u64 start, %clock64;
+check_value:
+    setp.eq.u32 fresh, last, value;
+    @fresh bra record_read;
+    add.u32 misses, misses, 1;
+    mov.u64 now, %clock64;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 within, elapsed, 20000000;
+    @!within bra record_read;
+    ld.relaxed.cta.shared::cta.b32 last, [payload];
+    bra check_value;
+
+record_read:
+    selp.u32 mark, 1, 0, answer;
+    st.global.v4.b32 [record], {mark, polls, first, last};
+    st.global.b32 [record+16], misses;
+    @!answer bra leave;
+    mbarrier.arrive.release.cta.shared::cta.b64 _, [consumed];
+    add.u64 record, record, 48;
+    add.u32 phase, phase, 1;
+    setp.lt.u32 repeat, phase, 2;
+    @repeat bra read_phase;
+leave:
+    ret;
+}

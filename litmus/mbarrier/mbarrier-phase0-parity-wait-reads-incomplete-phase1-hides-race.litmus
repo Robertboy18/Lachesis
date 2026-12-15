@@ -1,0 +1,44 @@
+name An acquiring wait on completed phase 0 that reads phase 1's unfinished arrivals, a release and a relaxed one, one CTA
+records T1551 (rows QA, CCA: the barrier word's order of the two arrives; calibrations CALA, CALB; QB, CCB compiler-ordered); T1549 (row Q; calibration CA; rows CB, CC, QP, CBP); hardware/index/mbarrier-arrives.md (T1551); hardware/index/release-acquire.md (T1549, T1551); PTX S:7116-7119, S:7247-7257, S:7278-7280, S:7474-7477, S:7529-7531, S:28886-28899, S:29899-29914, S:29956-29961, S:30162-30174
+status HW0 cal. · B300 only (sm_103a): the barrier word took warp 1's arrive first in none of 90,931,200 trials of T1551's QA (this program, warp 1's arrive counted by mbarrier.pending_count) nor of its CCA (the same without warp 2's wait) under each of ptxas 13.3, 12.9 and the driver JIT (r620.70.10), while the calibrations CALA and CALB (warp 2's arrive moved after its st f1 and a spin) read warp 1 first in 84,378,086-84,531,486 of 90,931,200 in the same processes; warp 0's load of x read 0 in none of 90,931,200 trials of T1549's row Q per build (its calibration CA stale in 71,778,799-77,349,078; its CB and CC never stale, so x alone separates nothing) nor of any T1551 row; SASS of every build: warp 2's code in QA is Q's, its .release.cta arrive the relaxed one's SYNCS.ARRIVE.TRANS64.A1T0 with no MEMBAR before it; T1551's QB and CCB (warp 2's arrive counted) are compiler-ordered, st f1 waiting for the counted arrive's state
+note Three warps, one listed lane each. Phase 0 is complete and observed before bar.sync 0. Warp 2 stores x, arrives .release.cta on phase 1, waits for phase 0 (true at once, S:29910-29914) and sets the relaxed flag f1. Warp 1 sees f1, arrives .relaxed.cta on phase 1, which never completes (2 of 3 arrivals), and releases f2. Warp 0 acquires f2, waits for phase 0 with acquire and loads x. Outcome: warp 0's load of x returns 0 (reads 0: f2's exiting 1, then x).
+note T1549 ran these instructions verbatim (inline PTX, .global addresses through cvta.to.global) with these simplifications: lanes 1-31 of each warp meet bar.sync 0 and run nothing else; each of a CTA's 256 trials has its own barrier word and its own x, f1 and f2 in three allocations; warp 2 spins 0-3,840 cycles on %clock64 before its st x (the same draw in every row); 1,184 CTAs per launch, 300 launches per row and build.
+note The store and the load race (S:7116-7119). The mbarrier rule covers release arrives of the completed phase, phase 0, which has none (S:29956-29961). Even with an arrive taken as an atomic operation that carries a release on (S:7247-7257), nothing puts warp 2's arrive before warp 1's: f1 is relaxed on both sides, so it synchronizes nothing (S:7278-7280). With warp 1's arrive first, warp 0's wait may read it and miss the release; only No Thin Air (S:7474-7477) could forbid that order, through warp 2's wait: it forbids it if warp 2's wait counts as a dependency of its f1 store on its arrive, which is the model's reading (D-TIME, a choice of its own); but the wait is true whatever it reads, and an implementation may reason such a dependency away (S:7529-7531).
+note The model finds no fault: its time puts f1's store after warp 2's wait, and so warp 2's arrive first (D-TIME, D-QL at Enables), and Exec.Obs counts the release of an unfinished phase (D-OBJ). Without warp 2's wait it finds the race; T1549's row CC (that variant) never read 0 either. T1485 ran the other direction, a completed phase's release seen through a later phase.
+note Unseen since December 14 (T1551). T1551 measured the step PTX's readings differ in, the barrier word's order of phase 1's two arrives, read by mbarrier.pending_count from the state of a counted arrive, mbarrier.arrive.noComplete.release.cta (S:30162-30174). Warp 1's arrive came first in none of 90,931,200 trials per build (ptxas 13.3, 12.9, the JIT) of QA (this program, warp 1's arrive counted) nor of CCA (without warp 2's wait, the shape the model calls racy): on the B300 the wait is not what keeps warp 2's arrive first, which an arrive issued before its thread's st f1 always was. The calibrations (warp 2 arriving after its st f1 and a spin) read warp 1 first in about 84.4M of 90.9M per build, in up to 27 of 5.7M even with no spin, and x read 0 in none of them. QB and CCB (warp 2's arrive counted) never read warp 1 first either, but st f1 waits there for the counted arrive's state (CO). PTX's text stays open both ways (above), so the outcome is unseen, never observed. approved; 02:51, on our proposal to run this measurement and then relabel the test unseen unless warp 1's arrive ever lands first: "you don't need to ask me for this" (ok).
+expect unseen
+block 96
+decl .global .u32 x;
+decl .global .u32 f1;
+decl .global .u32 f2;
+local .shared .align 8 .b64 mb;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mb], 3;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [mb], 3;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [mb], 0;
+  bar.sync 0;
+  LF0:
+  ld.acquire.cta.global.u32 %r0, [f2];
+  setp.ne.u32 %p0, %r0, 0;
+  @!%p0 bra LF0;
+  LP0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p4, [mb], 0;
+  @!%p4 bra LP0;
+  ld.global.u32 %r2, [x];
+thread 0 32
+  bar.sync 0;
+  LF1:
+  ld.relaxed.cta.global.u32 %r1, [f1];
+  setp.ne.u32 %p6, %r1, 0;
+  @!%p6 bra LF1;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [mb];
+  st.release.cta.global.u32 [f2], 1;
+thread 0 64
+  bar.sync 0;
+  st.global.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [mb];
+  LP2B:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p3, [mb], 0;
+  @!%p3 bra LP2B;
+  st.relaxed.cta.global.u32 [f1], 1;
+reads 0 1 0

@@ -1,0 +1,23 @@
+Sun Dec  6 10:07:49 PM EST 2026
+TRIEDIT1 edited harness T470/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 32839 MiB, 0 %, 615.71.10
+== T470/test-b
+SANITY OK
+flood 0 variant 0 relaxed arrive (calibration)                             clusters 74: stale 0 of 7400000
+flood 0 variant 1 store; fence.acq_rel.cluster; relaxed                    clusters 74: stale 0 of 7400000
+flood 0 variant 2 fence.acq_rel.cluster; store; relaxed                    clusters 74: stale 0 of 7400000
+flood 0 variant 3 store; fence.acq_rel.cta; relaxed                        clusters 74: stale 0 of 7400000
+flood 0 variant 4 store; fence.acq_rel.cluster; relaxed (control)          clusters 74: stale 0 of 7400000
+flood 0 variant 5 default arrive (control)                                 clusters 74: stale 0 of 7400000
+flood 0 variant 6 fence.acq_rel.cluster; own flood; store; relaxed         clusters 74: stale 0 of 7400000
+flood 1 variant 0 relaxed arrive (calibration)                             clusters 74: stale 7397810 of 7400000
+flood 1 variant 1 store; fence.acq_rel.cluster; relaxed                    clusters 74: stale 0 of 7400000
+flood 1 variant 2 fence.acq_rel.cluster; store; relaxed                    clusters 74: stale 0 of 7400000
+flood 1 variant 3 store; fence.acq_rel.cta; relaxed                        clusters 74: stale 7398711 of 7400000
+flood 1 variant 4 store; fence.acq_rel.cluster; relaxed (control)          clusters 74: stale 0 of 7400000
+flood 1 variant 5 default arrive (control)                                 clusters 74: stale 0 of 7400000
+flood 1 variant 6 fence.acq_rel.cluster; own flood; store; relaxed         clusters 74: stale 0 of 7400000
+rc=0
+SANITY OK
+Sun Dec  6 10:07:59 PM EST 2026
+6, 32839 MiB, 31 %

@@ -1,0 +1,15 @@
+== jit jit-in.ptx
+driver 13050
+jit CUDA_SUCCESS
+error log: 
+info log: 
+cubin 149658 bytes
+exit 0
+== jit probe.ptx
+driver 13050
+jit CUDA_ERROR_INVALID_PTX
+error log: ptxas application ptx input, line 9; error   : Number of threads participating in barrier must be in multiple of warp size
+ptxas fatal   : Ptx assembly aborted due to errors
+
+info log: 
+exit 1

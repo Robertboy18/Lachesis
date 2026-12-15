@@ -1,0 +1,13 @@
+name A special register read in a body two lanes run is each lane's own: lane 1 traps
+records PTX S:42137-42148, S:46722-46725, S:46403-46405
+status PTX
+expect bad
+block 2
+thread 0 0
+  Common:
+  tcgen05.wait::st.sync.aligned;
+  mov.u32 %r0, %laneid;
+  setp.eq.u32 %p0, %r0, 1;
+  @%p0 trap;
+thread 0 1
+  bra Common;

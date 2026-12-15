@@ -1,0 +1,12 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=18551 pairs=2745548 foreign_rank0=0 foreign_rank1=0 checked=11695595192320 overlaps=0 queued=0 early_ret_after_late_issue=2745548 undone=0 same_sm=0
+progress launches=36995 pairs=5475260 foreign_rank0=0 foreign_rank1=0 checked=23323731558400 overlaps=0 queued=0 early_ret_after_late_issue=5475260 undone=0 same_sm=0
+total launches=55413 pairs=8201124 foreign_rank0=0 foreign_rank1=0 checked=34935476060160 overlaps=0 queued=0 early_ret_after_late_issue=8201124 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+dealloc_ns_rank0 n=8201124 p0=151584 p1=151712 p50=155936 p99=166816 p100=168288
+dealloc_ns_rank1 n=8201124 p0=2304 p1=2336 p50=2496 p99=3328 p100=3424
+early_ret_before_late_issue_ns n=8201124 p0=-168128 p1=-166656 p50=-155808 p99=-151552 p100=-151424
+row_exit=0

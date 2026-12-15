@@ -1,0 +1,48 @@
+# T1554: the kernel's words against the simulator's predicted words (sim predict with the measured table approx.tsv), and per-term figures
+# terms.py: per-term fractions at check.cpp's worst element; o_pre_* use y, the simulator's f32 value before the final .f16 conversion
+# floor: re-predicted at 22:15 only to keep sim.out; its words equal both pre-run predictions (22:06 with the hardware lanes modelled, 22:07 with the measured table), checked with cmp
+
+== abs-q128-k2-h1-b1-s0
+sim: predicted rows=128 (copied 127 with the previous row's q) max_rescales=0 approx_model_calls=0
+O words equal (16384), LSE words equal (128)
+sk=2 B=1 kappa_max=0 o_ratio=0.997049 o_err=2.98023e-08 o_M=0 o_kappa=0 o_err_over_M=None o_floor_frac=None o_len_frac=None o_kappa_frac=None o_abs_frac=0.999999 o_ref=2.98023e-08 o_got=0 o_where=b0,h0,i0,e0 o_y=2.98023e-08 o_pre_err_over_M=None o_pre_len_frac=None lse_ratio=1.53424e-05 lse_err=1.90465e-09 lse_kappa=0 lse_ref=0.693147 lse_floor_frac=1.56029e-05 lse_len_frac=0.000998585 lse_floorlen_frac=1.53628e-05 lse_kappa_frac=None 
+
+== floor-q128-k129-h2-b1-s0
+sim: predicted rows=256 (copied 254 with the previous row's q) max_rescales=0 approx_model_calls=0
+O words equal (32768), LSE words equal (256)
+sk=129 B=2 kappa_max=0.500604 o_ratio=0.646962 o_err=0.000976563 o_M=1.00684 o_kappa=0.500604 o_err_over_M=0.000969933 o_floor_frac=0.662141 o_len_frac=31.7827 o_kappa_frac=253.955 o_abs_frac=32768 o_ref=1.00684 o_got=1.00586 o_where=b0,h1,i0,e6 o_y=1.00635 o_pre_err_over_M=0.00048544 o_pre_len_frac=15.9069 lse_ratio=0.00178634 lse_err=2.305e-07 lse_kappa=0.500604 lse_ref=5.20291 lse_floor_frac=0.00188826 lse_len_frac=0.0604242 lse_floorlen_frac=0.00183104 lse_kappa_frac=0.120703 
+
+== lfloor-q128-k129-h2-b1-s0
+sim: predicted rows=256 (copied 254 with the previous row's q) max_rescales=0 approx_model_calls=0
+O words equal (32768), LSE words equal (256)
+sk=129 B=2 kappa_max=5.06028 lse_ratio=0.586143 lse_err=8.59806e-05 lse_kappa=5.06028 lse_ref=6.29288 lse_floor_frac=0.704353 lse_len_frac=22.5393 lse_floorlen_frac=0.683009 lse_kappa_frac=4.45416 
+
+== okappa-q128-k2-h2-b1-s0
+sim: predicted rows=256 (copied 254 with the previous row's q) max_rescales=0 approx_model_calls=0
+O words equal (32768), LSE words equal (256)
+sk=2 B=1 kappa_max=522.314 o_ratio=0.274292 o_err=0.0118048 o_M=7.875 o_kappa=522.314 o_err_over_M=0.00149902 o_floor_frac=1.02333 o_len_frac=98.2399 o_kappa_frac=0.376172 o_abs_frac=396103 o_ref=0.0118048 o_got=0 o_where=b0,h0,i0,e127 o_y=0 o_pre_err_over_M=0.00149902 o_pre_len_frac=98.2398 lse_ratio=0.0641984 lse_err=0.000141425 lse_kappa=522.314 lse_ref=362.732 lse_floor_frac=1.15855 lse_len_frac=74.1474 lse_floorlen_frac=1.14073 lse_kappa_frac=0.0709797 
+
+== lkappa-q128-k1-h2-b1-s0
+sim: predicted rows=256 (copied 254 with the previous row's q) max_rescales=0 approx_model_calls=0
+O words equal (32768), LSE words equal (256)
+sk=1 B=1 kappa_max=522.314 lse_ratio=0.743563 lse_err=0.00163789 lse_kappa=522.314 lse_ref=362.04 lse_floor_frac=13.4176 lse_len_frac=858.726 lse_floorlen_frac=13.2112 lse_kappa_frac=0.82204 
+
+== len-k8192-p7-q128-k8192-h4-b1-s0
+sim: predicted rows=512 (copied 508 with the previous row's q) max_rescales=0 approx_model_calls=0
+O words equal (65536), LSE words equal (512)
+sk=8192 B=64 kappa_max=16.8895 o_ratio=0.327484 o_err=0.000891244 o_M=1.07129 o_kappa=12.97 o_err_over_M=0.000831936 o_floor_frac=0.567935 o_len_frac=0.851903 o_kappa_frac=8.40737 o_abs_frac=29905.2 o_ref=1.00089 o_got=1 o_where=b0,h3,i56,e72 o_y=1.00034 o_pre_err_over_M=0.000515243 o_pre_len_frac=0.527609 lse_ratio=0.512287 lse_err=0.000156518 lse_kappa=15.2617 lse_ref=13.2872 lse_floor_frac=1.2822 lse_len_frac=1.2822 lse_floorlen_frac=0.641098 lse_kappa_frac=2.68845 
+
+== len-k32768-p7-q128-k32768-h4-b1-s0
+sim: predicted rows=512 (copied 508 with the previous row's q) max_rescales=0 approx_model_calls=0
+O words equal (65536), LSE words equal (512)
+sk=32768 B=256 kappa_max=16.8895 o_ratio=0.457323 o_err=0.00267993 o_M=1.07129 o_kappa=12.97 o_err_over_M=0.00250159 o_floor_frac=1.70775 o_len_frac=0.640408 o_kappa_frac=25.2806 o_abs_frac=89923.5 o_ref=1.06127 o_got=1.05859 o_where=b0,h3,i40,e9 o_y=1.05907 o_pre_err_over_M=0.00205816 o_pre_len_frac=0.526888 lse_ratio=0.557154 lse_err=0.000374262 lse_kappa=15.2617 lse_ref=13.2874 lse_floor_frac=3.06595 lse_len_frac=0.766489 lse_floorlen_frac=0.613191 lse_kappa_frac=6.42855 
+
+== len-k131072-p7-q128-k131072-h4-b1-s0
+sim: predicted rows=512 (copied 508 with the previous row's q) max_rescales=0 approx_model_calls=0
+O words equal (65536), LSE words equal (512)
+sk=131072 B=1024 kappa_max=16.8895 o_ratio=0.484167 o_err=0.00891554 o_M=1.07129 o_kappa=12.97 o_err_over_M=0.00832225 o_floor_frac=5.68133 o_len_frac=0.532624 o_kappa_frac=84.1029 o_abs_frac=299156 o_ref=1.05872 o_got=1.0498 o_where=b0,h3,i72,e8 o_y=1.05026 o_pre_err_over_M=0.00789896 o_pre_len_frac=0.505534 lse_ratio=0.578573 lse_err=0.00123617 lse_kappa=15.2617 lse_ref=13.2883 lse_floor_frac=10.1267 lse_len_frac=0.632919 lse_floorlen_frac=0.595689 lse_kappa_frac=21.2332 
+
+== len-k1048576-p1-q128-k1048576-h4-b1-s0
+sim: predicted rows=512 (copied 508 with the previous row's q) max_rescales=0 approx_model_calls=0
+O words equal (65536), LSE words equal (512)
+sk=1048576 B=8192 kappa_max=16.8895 o_ratio=0.428506 o_err=0.0813084 o_M=1.49902 o_kappa=15.2866 o_err_over_M=0.0542409 o_floor_frac=37.0285 o_len_frac=0.433927 o_kappa_frac=465.078 o_abs_frac=2.72826e+06 o_ref=1.49635 o_got=1.41504 o_where=b0,h3,i96,e0 o_y=1.41548 o_pre_err_over_M=0.0539436 o_pre_len_frac=0.431549 lse_ratio=0.580807 lse_err=0.00918167 lse_kappa=15.2617 lse_ref=13.2963 lse_floor_frac=75.2162 lse_len_frac=0.587627 lse_floorlen_frac=0.583072 lse_kappa_frac=157.71 

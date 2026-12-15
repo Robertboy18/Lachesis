@@ -1,0 +1,40 @@
+name One lane allocates all 512 columns, issues an MMA (after the after-fence) and its commit, waits on the commit with an acquiring try_wait loop and loads the MMA's first column by tcgen05.ld with no tcgen05.fence::after_thread_sync: the load is not ordered after the MMA's write, so they race (bad)
+records PTX S:41113-41116, S:41264-41265, S:41301-41312; hardware/ledger/orders-async.md:48 (tc3)
+status PTX: asynchronous tcgen05 operations are not inherently ordered (S:41113-41116); an asynchronous tcgen05 operation is ordered after prior execution-ordering operations only when it follows a tcgen05.fence::after_thread_sync (S:41264-41265). PTX's own example puts the fence between this wait and this load (S:41301-41312). Ledger tc3 (an observed commit, then ordinary synchronization, before another warp's tcgen05.ld with no fence; here the same thread's): "refuted (not PTX's, the maintainers)": PTX names the after-fence, so the MMA's write and the load race, though the order held on B (T563, T565, another warp's load: hardware/index/query-loops-tcgen05.md:10)
+note The model's rule is departure D-ORD (SURFACE.md): base causality's program order alone (S:7329-7331) would order the load after the wait. The shape of tcgen05/alloc-lane5-mma-to-fresh-grant in one lane, with the after-fence moved from between the wait loop and the load to before the MMA and to after the load's wait, so that only the load lacks one. The wrong reading it is for: an ordinary instruction orders a later asynchronous tcgen05 operation without the fence.
+expect bad
+block 1
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 512;
+  mov.u32 %r0, 0;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;

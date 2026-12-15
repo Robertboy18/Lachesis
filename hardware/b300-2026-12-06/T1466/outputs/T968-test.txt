@@ -1,0 +1,38 @@
+Sun Dec  6 10:15:17 PM EST 2026
+TRIEDIT1 edited harness T968/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 29962 MiB, 0 %, 615.71.10
+== T968/test
+SANITY OK
+device=NVIDIA B300 SXM6 AC cc=10.3 grid=148 words=16384 trials=1024 l2=132644864 cold_tiles=8096 (506 MiB) tail_words=15360
+launch=0 arm=tensor mma-hop (target)            W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=1 arm=tensor mma-hop calibration         W0_over_W1_words=715068496 other=0 tiles=151552 timeouts=0
+launch=2 arm=tensor empty-commit-hop (target)   W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=3 arm=tensor empty-commit-hop calibration W0_over_W1_words=721874936 other=0 tiles=151552 timeouts=0
+launch=4 arm=tensor bulk-copy-hop (target)      W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=5 arm=tensor bulk-copy-hop calibration   W0_over_W1_words=671997728 other=0 tiles=151552 timeouts=0
+launch=6 arm=tensor back-to-back (diagnostic)   W0_over_W1_words=1262800736 other=0 tiles=151552 timeouts=0
+launch=7 arm=tensor mma-hop calibration         W0_over_W1_words=523279192 other=0 tiles=151552 timeouts=0
+launch=8 arm=tensor empty-commit-hop (target)   W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=9 arm=tensor empty-commit-hop calibration W0_over_W1_words=754724584 other=0 tiles=151552 timeouts=0
+launch=10 arm=tensor bulk-copy-hop (target)      W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=11 arm=tensor bulk-copy-hop calibration   W0_over_W1_words=668575280 other=0 tiles=151552 timeouts=0
+launch=12 arm=tensor back-to-back (diagnostic)   W0_over_W1_words=1258624696 other=0 tiles=151552 timeouts=0
+launch=13 arm=tensor mma-hop (target)            W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=14 arm=tensor empty-commit-hop (target)   W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=15 arm=tensor empty-commit-hop calibration W0_over_W1_words=902017416 other=0 tiles=151552 timeouts=0
+launch=16 arm=tensor bulk-copy-hop (target)      W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=17 arm=tensor bulk-copy-hop calibration   W0_over_W1_words=684680408 other=0 tiles=151552 timeouts=0
+launch=18 arm=tensor back-to-back (diagnostic)   W0_over_W1_words=1258405616 other=0 tiles=151552 timeouts=0
+launch=19 arm=tensor mma-hop (target)            W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=20 arm=tensor mma-hop calibration         W0_over_W1_words=716047432 other=0 tiles=151552 timeouts=0
+launch=21 arm=tensor empty-commit-hop calibration W0_over_W1_words=844977232 other=0 tiles=151552 timeouts=0
+launch=22 arm=tensor bulk-copy-hop (target)      W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=23 arm=tensor bulk-copy-hop calibration   W0_over_W1_words=664307000 other=0 tiles=151552 timeouts=0
+launch=24 arm=tensor back-to-back (diagnostic)   W0_over_W1_words=1259809816 other=0 tiles=151552 timeouts=0
+launch=25 arm=tensor mma-hop (target)            W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+launch=26 arm=tensor mma-hop calibration         W0_over_W1_words=753944696 other=0 tiles=151552 timeouts=0
+launch=27 arm=tensor empty-commit-hop (target)   W0_over_W1_words=0 other=0 tiles=151552 timeouts=0
+rc=0
+SANITY OK
+Sun Dec  6 10:15:28 PM EST 2026
+6, 29962 MiB, 4 %

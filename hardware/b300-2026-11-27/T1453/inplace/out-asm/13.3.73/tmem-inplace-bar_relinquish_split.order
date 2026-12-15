@@ -1,0 +1,17 @@
+sass op=relinquish barrier=bar cal=0 ops=1 arrives=1 waits=1 guarded_barriers=0 order=kept reconverge=no ldtm_wait=- crossing=- fences=FENCE.VIEW.ASYNC.T
+    /*0660*/         ELECT P0, URZ, PT wb=- wait=000000
+OP  /*0690*/         UVIRTCOUNT.DEALLOC.SMPOOL 0x80 wb=- wait=000000
+    /*06b0*/ @P0     STS.U8 [UR4+0x1c], R5 wb=- wait=000000
+    /*0730*/         BSSY.RECONVERGENT B0, 0x7a0 wb=- wait=000000
+    /*0790*/         BSYNC.RECONVERGENT B0 wb=- wait=001000
+    /*0800*/         BSSY.RECONVERGENT B0, 0x880 wb=- wait=000000
+    /*0870*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0880*/         BSSY.RECONVERGENT B0, 0x910 wb=- wait=000000
+    /*0900*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*09a0*/         BSSY.RECONVERGENT B0, 0xa10 wb=- wait=000000
+    /*0a00*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0a20*/         BSSY.RECONVERGENT B0, 0xa80 wb=- wait=000000
+    /*0a70*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0a90*/         BSSY.RECONVERGENT B0, 0xb00 wb=- wait=000000
+    /*0af0*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+BAR /*0b00*/         BAR.SYNC.DEFER_BLOCKING 0x5, 0xa0 wb=- wait=000000

@@ -1,0 +1,15 @@
+name LB relaxed .gpu across SMs with x at offset 128 and y at offset 384, across a 256-byte boundary: both loads read 1
+records T473 T473b T473c T247 T133 T264b T285 T334; hardware/index/dependencies.md:22; R22
+status HW+ · B (the A100 never reordered under 1 KiB: 0 of about 139M per row): across a 256-byte boundary (offsets 128 and 384, 128 bytes apart) the B300 reordered; at 256 bytes 4.2%. PTX does not order the relaxed loads before the stores
+note One thread per CTA; the two words are one array's elements, so their offsets are fixed relative to one 256-byte-aligned base.
+expect allowed
+grid 2
+decl .global .align 256 .u32 x[128];
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r1, [x+128];
+  st.relaxed.gpu.global.u32 [x+384], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [x+384];
+  st.relaxed.gpu.global.u32 [x+128], 1;
+reads 0 1
+reads 1 1

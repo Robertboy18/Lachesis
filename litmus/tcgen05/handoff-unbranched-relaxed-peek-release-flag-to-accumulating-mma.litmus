@@ -1,0 +1,166 @@
+name One unbranched relaxed peek of a commit's barrier, followed by a st.release.cta generation flag, orders another warp's elected accumulating tcgen05.mma after the peeked MMA
+records T700 (T704 for a tcgen05.st consumer, T711, T713, T716 for chains); hardware/index/tcgen05-handoffs.md:14 (Seam, Splice)
+status HW0 cal. (provisional) · B (0 stale of 1.14-1.15M true-peek lane checks per build in T700/T704 and 0 of 117K-492K in T711/T713/T716 vs 9-100% publish-first calibration)
+note Block 96 (warp 0 allocator, consumer and reader, thread 32 overwriting MMA producer, thread 64 nonblocking peek exporter; T700 test.cu:60-95, MODE 1, test.cu:27-35): warp 0 allocates 32 columns and primes column 0 of its lanes to 0; all three meet at barrier.sync 0, 96 between tcgen05.fence::before_thread_sync and tcgen05.fence::after_thread_sync (test.cu:62-63); thread 32 issues an overwriting tcgen05.mma.cta_group::1.kind::f16 (IDESC 0x08040010, D = 16.0, test.cu:69-70) and commits to bar1; thread 64 executes one unbranched mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar1], 0, publishes the generation by st.release.cta.shared::cta.u32 [flag], 1, polls ld.relaxed.cta.shared::cta.u32 [ack] until 1 and only then encodes the answer as selp.u32 %r3, ack, 0, %p1 into peek (test.cu:27-35: the release stores the generation and the SEL's true input is the late acknowledgement, so nothing holds the flag on the peek, README:1); warp 0 lane 0 polls ld.acquire.cta.shared::cta.u32 [flag] until 1, runs tcgen05.fence::after_thread_sync, issues an accumulating tcgen05.mma (adds 16.0 -> 32.0 = 0x42000000), commits to bar2, waits it and acknowledges by st.relaxed.cta.shared::cta.u32 [ack], 1 (test.cu:76-85). Outcome: peek = 1 while the final accumulator is 16.0 (0x41800000, the consumer MMA landed before the producer's overwrite; the record's bad class is any value but 32.0, test.cu:95).
+note Simplified: warp 0 stands for the record's consumer warp 4 (test.cu:75), the same Tensor Memory lane quarter 0-31 (S:41652-41665), merged with the allocator (test.cu:60); only lane 0, the record's elected MMA issuer (test.cu:79), polls the flag, for all 32 lanes (test.cu:76-77); the readback waits bar2 in place of the record's fenced __syncthreads (test.cu:89-94); priming column 0 to 0 replaces the record's unreset Tensor Memory; one trial (TRIALS 128, test.cu:6), no spins (test.cu:68, 74), flood arrivals (test.cu:88) or time-outs; zero-stride 128-byte operand for A[128*16], B[16*16] at LBO 128, SBO 256 (test.cu:9, 46, 64).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+expect unseen
+block 96
+decl .global .u32 peek;
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar1;
+local .shared .align 8 .b64 bar2;
+local .shared .align 4 .u32 flag;
+local .shared .align 4 .u32 ack;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @!%p15 bra ALLOC0;
+  mbarrier.init.shared::cta.b64 [bar1], 1;
+  mbarrier.init.shared::cta.b64 [bar2], 1;
+  st.shared.u32 [flag], 0;
+  st.shared.u32 [ack], 0;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  ALLOC0:
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r5, 0;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r5};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 96;
+  tcgen05.fence::after_thread_sync;
+  @!%p15 bra WAIT2;
+  LP:
+  ld.acquire.cta.shared::cta.u32 %r6, [flag];
+  setp.eq.u32 %p2, %r6, 1;
+  @!%p2 bra LP;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08040010;
+  setp.eq.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar2];
+  LC:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p5, [bar2], 0;
+  @!%p5 bra LC;
+  st.relaxed.cta.shared::cta.u32 [ack], 1;
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p3, [bar1], 0;
+  @!%p3 bra LW1;
+  WAIT2:
+  LW2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p4, [bar2], 0;
+  @!%p4 bra LW2;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  barrier.sync 1, 96;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 32
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 96;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08040010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar1];
+  barrier.sync 1, 96;
+thread 0 64
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 96;
+  tcgen05.fence::after_thread_sync;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar1], 0;
+  st.release.cta.shared::cta.u32 [flag], 1;
+  PA:
+  ld.relaxed.cta.shared::cta.u32 %r2, [ack];
+  setp.eq.u32 %p4, %r2, 1;
+  @!%p4 bra PA;
+  selp.u32 %r3, %r2, 0, %p1;
+  st.global.u32 [peek], %r3;
+  barrier.sync 1, 96;
+final peek = 1
+final out = 0x41800000

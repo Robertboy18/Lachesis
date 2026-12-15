@@ -1,0 +1,44 @@
+Sun Dec  6 10:26:29 PM EST 2026
+TRIEDIT1 edited harness T251/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=5, ptxas 13.3 sm_103a
+5, 2 MiB, 0 %, 615.71.10
+== T251/test
+SANITY OK
+T042c on NVIDIA B300 SXM6 AC, 148 SMs, 74 two-CTA clusters, 1 CTA(s) per SM by occupancy (must be 1), dynamic smem 120832 B, 256 threads per CTA
+globaltimer step 32 ns, 2.032 SM cycles per ns; pair rows 5.0 s each, 2048 iterations per cluster per launch
+
+== PAIR rows, query then store. Weak = rank 0's query true (r0 = 1). ==
+   QS: relaxed.cluster query (calibration, C-nta-107). QSA: acquire.cta query. QSAC: acquire.cluster query.
+QS relaxed query, then store F0 none                  trials 60166144  00:0 10:0 01:60166144 11:0  | weak(10|11) 0  (95% upper bound 5.0e-08 per trial)  | other-bad 0  late-iters 7714  aborted-CTAs 0  same-SM-clusters 0  launches 397
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 0 4205421 0]  [0 0 15603291 0]  [0 0 20389920 0]  [0 0 15683485 0]  [0 0 4284027 0]
+QS relaxed query, then store F6 mixed                 trials 60166144  00:0 10:0 01:59492178 11:673966  | weak(10|11) 673966  (1.12e-02 per trial)  | other-bad 0  late-iters 11382  aborted-CTAs 0  same-SM-clusters 0  launches 397
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 0 4094800 110621]  [0 0 15345189 258102]  [0 0 20178744 211176]  [0 0 15597472 86013]  [0 0 4275973 8054]
+QSA acquire.cta query, then store F0 none                  trials 60166144  00:0 10:0 01:60166144 11:0  | weak(10|11) 0  (95% upper bound 5.0e-08 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 397
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 0 4205421 0]  [0 0 15603291 0]  [0 0 20389920 0]  [0 0 15683485 0]  [0 0 4284027 0]
+QSA acquire.cta query, then store F6 mixed                 trials 60166144  00:0 10:0 01:59492614 11:673530  | weak(10|11) 673530  (1.12e-02 per trial)  | other-bad 0  late-iters 11463  aborted-CTAs 0  same-SM-clusters 0  launches 397
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 0 4094724 110697]  [0 0 15346041 257250]  [0 0 20178210 211710]  [0 0 15597616 85869]  [0 0 4276023 8004]
+QSAC acquire.cluster query, then store F0 none                  trials 60166144  00:0 10:0 01:60166144 11:0  | weak(10|11) 0  (95% upper bound 5.0e-08 per trial)  | other-bad 0  late-iters 7653  aborted-CTAs 0  same-SM-clusters 0  launches 397
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 0 4205421 0]  [0 0 15603291 0]  [0 0 20389920 0]  [0 0 15683485 0]  [0 0 4284027 0]
+QSAC acquire.cluster query, then store F6 mixed                 trials 60014592  00:5 10:0 01:59373723 11:640864  | weak(10|11) 640864  (1.07e-02 per trial)  | other-bad 0  late-iters 11290  aborted-CTAs 0  same-SM-clusters 0  launches 396
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [0 0 4087590 107238]  [2 0 15317156 246830]  [2 0 20138288 200270]  [1 0 15564692 79287]  [0 0 4265997 7239]
+
+== PAIR rows, controls under the mixed lever: GLB plain global LB (weak 11), LB-RA acq/rel cluster (11 must be 0). ==
+GLB plain global LB        F6 mixed                 trials 60014592  00:1257902 10:28216272 01:30538583 11:1835  | weak(11) 1835  (3.06e-05 per trial)  | other-bad 0  late-iters 0  aborted-CTAs 0  same-SM-clusters 0  launches 396
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [84511 2961785 1148435 97]  [341582 9304724 5917190 492]  [459166 9532733 10346004 657]  [305141 5382952 9955433 454]  [67502 1034078 3171521 135]
+LB-RA acq/rel cluster      F6 mixed                 trials 60166144  00:54404264 10:2876579 01:2885301 11:0  | weak(11) 0  (95% upper bound 5.0e-08 per trial)  | other-bad 0  late-iters 14022  aborted-CTAs 0  same-SM-clusters 0  launches 397
+      by skew bucket (sk1-sk0 <=-640 | -640..-192 | |d|<192 | 192..640 | >=640), codes 00/10/01/11:  [3671987 520222 13212 0]  [14093189 1212223 297879 0]  [18741520 825811 822589 0]  [14158877 304739 1219869 0]  [3738691 13584 531752 0]
+
+== SUMMARY (one line per row) ==
+QS relaxed query, then store F0 none                  trials 60166144   weak(10|11) 0
+QS relaxed query, then store F6 mixed                 trials 60166144   weak(10|11) 673966
+QSA acquire.cta query, then store F0 none                  trials 60166144   weak(10|11) 0
+QSA acquire.cta query, then store F6 mixed                 trials 60166144   weak(10|11) 673530
+QSAC acquire.cluster query, then store F0 none                  trials 60166144   weak(10|11) 0
+QSAC acquire.cluster query, then store F6 mixed                 trials 60014592   weak(10|11) 640864
+GLB plain global LB        F6 mixed                 trials 60014592   weak(11) 1835
+LB-RA acq/rel cluster      F6 mixed                 trials 60166144   weak(11) 0
+
+DONE
+rc=0
+SANITY OK
+Sun Dec  6 10:27:18 PM EST 2026
+5, 2 MiB, 0 %

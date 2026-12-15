@@ -1,0 +1,18 @@
+## Calibrated programs (at least one edge), by
+placement:	83 grid
+cycle:	21 rf+fr; 20 rf+rf; 15 fr+rf; 7 fr+fr; 5 co+rf; 5 rf+co; 3 fr+co; 3 co+fr; 1 rf+rf+fr; 1 co+rf+fr; 1 co+fr+fr; 1 fr+rf+rf
+ordering edges:	35 fence; 25 fence+rel; 12 acq+fence; 11 acq+rel
+weakenings calibrated:	41 fence-drop; 9 fence-scope; 9 release-relaxed; 8 acquire-relaxed+release-relaxed; 6 fence-drop+release-relaxed; 5 acquire-relaxed+fence-drop; 3 fence-drop+fence-scope; 1 acquire-relaxed; 1 acquire-relaxed+fence-scope
+
+## Rate with and without the programs overlapping litmus/ (loose counts include the strict ones)
+all	clean	strict: seen 0 of 24	calibrated: seen 0 of 78	upper95 0.0377
+all	race	strict: seen 0 of 3	calibrated: seen 0 of 5	upper95 0.4507
+without overlap	clean	strict: seen 0 of 24	calibrated: seen 0 of 77	upper95 0.0382
+without overlap	race	strict: seen 0 of 3	calibrated: seen 0 of 5	upper95 0.4507
+
+## Admitted files run: outcome seen at least once / at least K times, by placement and by weakening
+acquire-relaxed	29 run	seen 17	seen >= 3: 15
+fence-drop	113 run	seen 68	seen >= 3: 59
+fence-scope	87 run	seen 13	seen >= 3: 13
+grid	279 run	seen 126	seen >= 3: 110
+release-relaxed	50 run	seen 28	seen >= 3: 23

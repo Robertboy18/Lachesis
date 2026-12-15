@@ -1,0 +1,39 @@
+Sun Dec  6 10:07:59 PM EST 2026
+TRIEDIT1 edited harness T471/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 32839 MiB, 15 %, 615.71.10
+== T471/test
+SANITY OK
+arm 0 2+2W relaxed remote + relaxed local          stress 0 skew   0: trials 6062080  00:2876 10:6059172 01:32 11:0
+arm 0 2+2W relaxed remote + relaxed local          stress 0 skew  15: trials 6062080  00:2946 10:6059129 01:5 11:0
+arm 0 2+2W relaxed remote + relaxed local          stress 0 skew  63: trials 6062080  00:734 10:6059691 01:1655 11:0
+arm 0 2+2W relaxed remote + relaxed local          stress 1 skew   0: trials 6062080  00:2308 10:6059518 01:254 11:0
+arm 0 2+2W relaxed remote + relaxed local          stress 1 skew  15: trials 6062080  00:1800 10:6059485 01:795 11:0
+arm 0 2+2W relaxed remote + relaxed local          stress 1 skew  63: trials 6062080  00:1296 10:6059575 01:1209 11:0
+arm 1 2+2W release.cluster both, acquire query     stress 0 skew   0: trials 6062080  00:3043712 10:0 01:3018368 11:0
+arm 1 2+2W release.cluster both, acquire query     stress 0 skew  15: trials 6062080  00:3043961 10:0 01:3018119 11:0
+arm 1 2+2W release.cluster both, acquire query     stress 0 skew  63: trials 6062080  00:3119839 10:17 01:2942224 11:0
+arm 1 2+2W release.cluster both, acquire query     stress 1 skew   0: trials 6062080  00:6061642 10:279 01:159 11:0
+arm 1 2+2W release.cluster both, acquire query     stress 1 skew  15: trials 6062080  00:6061024 10:700 01:356 11:0
+arm 1 2+2W release.cluster both, acquire query     stress 1 skew  63: trials 6062080  00:6061476 10:417 01:187 11:0
+arm 2 2+2W fence.acq_rel.cluster between           stress 0 skew   0: trials 6062080  00:6062080 10:0 01:0 11:0
+arm 2 2+2W fence.acq_rel.cluster between           stress 0 skew  15: trials 6062080  00:6062080 10:0 01:0 11:0
+arm 2 2+2W fence.acq_rel.cluster between           stress 0 skew  63: trials 6062080  00:6062080 10:0 01:0 11:0
+arm 2 2+2W fence.acq_rel.cluster between           stress 1 skew   0: trials 6062080  00:6061230 10:746 01:104 11:0
+arm 2 2+2W fence.acq_rel.cluster between           stress 1 skew  15: trials 6062080  00:6061986 10:82 01:12 11:0
+arm 2 2+2W fence.acq_rel.cluster between           stress 1 skew  63: trials 6062080  00:6061960 10:109 01:11 11:0
+arm 3 2+2W fence.sc.cluster between (control)      stress 0 skew   0: trials 6062080  00:6062080 10:0 01:0 11:0
+arm 3 2+2W fence.sc.cluster between (control)      stress 0 skew  15: trials 6062080  00:6062080 10:0 01:0 11:0
+arm 3 2+2W fence.sc.cluster between (control)      stress 0 skew  63: trials 6062080  00:6062080 10:0 01:0 11:0
+arm 3 2+2W fence.sc.cluster between (control)      stress 1 skew   0: trials 6062080  00:6061885 10:168 01:27 11:0
+arm 3 2+2W fence.sc.cluster between (control)      stress 1 skew  15: trials 6062080  00:6061994 10:77 01:9 11:0
+arm 3 2+2W fence.sc.cluster between (control)      stress 1 skew  63: trials 6062080  00:6061837 10:211 01:32 11:0
+arm 4 SB calibration (T042b v4)                    stress 0 skew   0: trials 6062080  00:0 10:6061805 01:275 11:0
+arm 4 SB calibration (T042b v4)                    stress 0 skew  15: trials 6062080  00:0 10:6061173 01:907 11:0
+arm 4 SB calibration (T042b v4)                    stress 0 skew  63: trials 6062080  00:1 10:6060871 01:1208 11:0
+arm 4 SB calibration (T042b v4)                    stress 1 skew   0: trials 6062080  00:97 10:6060887 01:1044 11:52
+arm 4 SB calibration (T042b v4)                    stress 1 skew  15: trials 6062080  00:101 10:6060903 01:1021 11:55
+arm 4 SB calibration (T042b v4)                    stress 1 skew  63: trials 6062080  00:183 10:6060503 01:1382 11:12
+rc=0
+SANITY OK
+Sun Dec  6 10:08:17 PM EST 2026
+6, 30423 MiB, 1 %

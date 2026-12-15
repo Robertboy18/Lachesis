@@ -1,0 +1,108 @@
+name Issued tcgen05.cp copies and their tcgen05.commit are serviced to completion while the issuing warp never waits on the barrier and only spins on an observer flag
+records T821, T866; hardware/index/async-service.md:5
+status HW+ · B (56,832 of 56,832 trials per build in T821; 37,888 of 37,888 in T866)
+note Warp 0 allocates 32 Tensor Memory columns, primes shared matrix with 0x3c003c00 behind fence.proxy.async.shared::cta, issues tcgen05.cp.cta_group::1.128x256b (T821 test.cu:69) and tcgen05.commit.cta_group::1 on bar, and never queries bar, spinning on a relaxed shared flag that warp 1 sets only after observing bar's phase 0 complete. Whole warp 0 runs the warp-wide tcgen05 alloc/dealloc sites (S:41560-41569). Simplifications: one tcgen05.cp stands for 64, 32 columns for 512, flooding warps and the record's awaited drain commit before dealloc dropped (here the observer's wait precedes the dealloc through barrier.sync 1); the descriptor's LBO and SBO are 0, aliasing every core matrix onto matrix[0..127], where T821's are 128 and 256 bytes (test.cu:27); T821 zeroes its whole shared storage (test.cu:47), here each lane of warp 0 writes 0x3c003c00 to its own 16 bytes of matrix and fences them. Outcome: warp 0's spin reads flag = 1.
+expect allowed
+block 64
+local .shared .align 128 .b8 matrix[512];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 flag;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 1;
+  @%p15 st.shared.u32 [flag], 0;
+  shl.b32 %r28, %r31, 4;
+  mov.u32 %r29, matrix;
+  add.u32 %r29, %r29, %r28;
+  st.shared.v4.u32 [%r29], {0x3c003c00, 0x3c003c00, 0x3c003c00, 0x3c003c00};
+  fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  ld.shared.u32 %r0, [taddr];
+  barrier.sync 0, 64;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  @%p15 tcgen05.cp.cta_group::1.128x256b [%r0], %rd1;
+  @%p15 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  @!%p15 bra DONES;
+  LS:
+  ld.relaxed.cta.shared::cta.u32 %r2, [flag];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra LS;
+  DONES:
+  barrier.sync 1, 64;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 32
+  barrier.sync 0, 64;
+  LW:
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  st.relaxed.cta.shared::cta.u32 [flag], 1;
+  barrier.sync 1, 64;
+reads 0 _ 1

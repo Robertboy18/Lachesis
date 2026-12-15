@@ -1,0 +1,50 @@
+name A thread's tcgen05.mma reads a shared operand; after its commit, the acquiring wait loop and fence.proxy.async.shared::cta, the thread overwrites the operand with generic st.shared: the overwrite never reaches the MMA's read
+records triton-lang/triton#12339 (the first option: a fence.proxy.async after the completion wait, before the generic access to the reused tcgen05 operand buffer); PTX S:41415-41421 (tcgen05.mma's shared memory accesses are performed via the async proxy; accessing the same memory location across multiple proxies needs a cross-proxy fence, fence.proxy.async for the async proxy), S:27078-27102 (proxy fences), S:7343-7356 (proxy-preserved base causality order), S:41300-41315 (commit, wait loop); central kernel K:gluon-blocked-matmul (Gluon tutorial 06-tcgen05's blocked_matmul_kernel), whose edit E-px-commit (kernels/index.json) adds this fence; twin of proxies/tcgen05-mma-operand-generic-overwrite-after-commit-wait-no-proxy-fence-races
+status PTX clean
+note The tutorial's kernel is one warpgroup with no warp specialization: one elected thread issues the MMAs and commits, every thread waits on the MMA barrier, loads the accumulator with tcgen05.ld and stores its rows of c_smem with st.shared.v4. Cut to one thread, which is the issuer and the writer of the overlapping bytes (lane 0's rows of c_smem start at the buffer's offset 0, where a_smem's first bytes lie): it fills the 128-byte operand with f16 1.0 by st.shared and fence.proxy.async.shared::cta (standing for the K loop's TMA load, which writes in the async proxy), allocates 32 columns, runs tcgen05.fence::after_thread_sync (the central kernel's edit E1-tf-1 puts it before the MMA: without it the model orders no generic write before the MMA's read, D-ORD, SURFACE.md row 41415-41421, and the operand's own fill would race; tcgen05/alloc-then-own-mma-no-after-fence is judged `bad [race]` so), issues one non-accumulating tcgen05.mma (kind::f16, M = 128, N = 8, the descriptor aliasing every core matrix of A and B onto the 128 bytes, D = 16.0 in every cell, as tcgen05/alloc-then-own-mma-no-after-fence), commits to the barrier, waits in an acquiring retry loop, runs the after-fence and loads D's lane-0 cell (tcgen05.wait::ld), then overwrites the operand's first word (two f16 elements) with f16 2.0 by st.shared.u32 (the epilogue's c_smem store, cut to one word: with all 128 bytes overwritten the search ran out of memory) and stores the loaded word to out. D's cell (0, 0) is the sum over k of row 0's element k mod 8 squared, twice over (both operands alias the same bytes): 16.0 from the operand, 28.0 (0x41E00000) when the MMA reads both overwritten elements. The tutorial's later fence.proxy.async and TMA store of c_smem are cut: they follow the overwrite.
+note The only difference from the twin: fence.proxy.async.shared::cta after the wait loop and tcgen05.ld, before the overwriting st.shared (E-px-commit's placement after the accumulator wait).
+note Program clean (PTX): the MMA's async-proxy read of the operand is reported by the commit, whose arrival the thread's acquiring wait loop observes (S:41300-41315, S:29944-29946); the proxy fence after it orders that read before the thread's later generic writes (S:27092-27102), so the read precedes the overwrite in proxy-preserved causality order (S:7343-7356); the operand's first stores reach the MMA through fence.proxy.async and the after-fence (S:41415-41421, S:41255-41265); the load is waited before the dealloc. Forbidden: out = 28.0 (0x41E00000), the MMA reading the overwrite.
+expect forbidden
+program clean
+block 1
+decl .global .u32 out = 7;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  fence.proxy.async.shared::cta;
+  mov.u32 %r11, 0x40004000;
+  st.shared.u32 [matrix], %r11;
+  st.global.u32 [out], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+final out = 0x41E00000
+values 0

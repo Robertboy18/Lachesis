@@ -1,0 +1,46 @@
+First attempt
+
+$ bus cal
+gpu0  now: free
+gpu1  now: free
+gpu2  now: free
+gpu3  now: free
+gpu4  now: free
+gpu5  now: free
+gpu6  now: free
+gpu7  now: free
+$ bus ls
+no runs on the board
+$ nvidia-smi
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.
+$ ls /dev/nvidia*
+ls: cannot access '/dev/nvidia*': No such file or directory
+$ systemd-run --user --scope -p MemoryMax=128G /usr/bin/true
+Failed to connect to bus: Operation not permitted
+
+Retry on the B300 host, 2026-12-15T03:29:20-05:00
+
+The default private board state was read-only. The following two reads used a temporary AGENT_BUS_STATE directory.
+
+$ timeout 180 bus cal
+gpu0  now: free
+gpu1  now: free
+gpu2  now: free
+gpu3  now: free
+gpu4  now: free
+gpu5  now: free
+gpu6  now: free
+gpu7  now: free
+exit=0
+$ timeout 180 bus ls
+no runs on the board
+exit=0
+$ timeout 180 nvidia-smi
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.
+exit=9
+$ find /dev -maxdepth 2 -type c -name 'nvidia*' -printf '%p\n'
+$ timeout 180 systemd-run --user --scope -p MemoryMax=128G /usr/bin/true
+Failed to connect to bus: Operation not permitted
+exit=1
+
+The hardware scratch directory was absent and its parent was unwritable from the session. No board entry was created and no images were captured.

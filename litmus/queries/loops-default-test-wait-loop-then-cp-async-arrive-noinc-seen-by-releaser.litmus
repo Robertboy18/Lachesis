@@ -1,0 +1,29 @@
+name A cp.async.mbarrier.arrive.noinc after a default test_wait loop never completed its barrier before the loop's exiting query was answered: the releasing thread saw it before its arrive (T562 body 0, shape 1)
+records T562 body 0 shape 1 (<hw-outputs>/b4/T562/test.cu, out-test.txt, out-test-129.txt to -132.txt); hardware/index/query-loops.md:13; ledger qy10 (orders.md:85), qy8
+status CO · B H (T562 body 0 shape 1: early 0 of 18,944 per flood setting (64 and 0) under ptxas 12.9 and 13.0-13.3, against 18,944 of 18,944 with the signal before the wait (shape 0, the calibration); the H200 likewise, looped 0, R46; the signal follows the exit branch waiting on the query in every build; the observer's query and its arrive issue back to back, so latency also predicts the zeros)
+note T562's protocol, one CTA: count-one barriers a and b; thread 0 waits on a, then signals b; thread 32 after a 0-1,023-cycle delay makes one default test_wait of b and at once a default arrive on a (one asm block), then waits for b. Outcome: the observer's query true (out = 1), so the signal took effect before the wait's exiting query was answered.
+note Simplifications: one gate pair (the record's 32 per CTA), the delay and flooding warps dropped; the observer's answer stored as 1 (true) or 2 after its wait for b.
+note Expectation unseen: the signal follows the wait's exit branch as compiled; PTX gives no order from a lone wait, and the ledger's qy10 grants the loop-exit gate as a reading, its evidence compiled.
+expect unseen
+block 64
+decl .global .u32 out;
+local .shared .align 8 .b64 a;
+local .shared .align 8 .b64 b;
+thread 0 0
+  mbarrier.init.shared.b64 [a], 1;
+  mbarrier.init.shared.b64 [b], 1;
+  barrier.sync 0;
+  WL:
+  mbarrier.test_wait.parity.shared.b64 %p1, [a], 0;
+  @!%p1 bra WL;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [b];
+thread 0 32
+  barrier.sync 0;
+  mbarrier.test_wait.parity.shared.b64 %p3, [b], 0;
+  mbarrier.arrive.shared.b64 _, [a];
+  selp.u32 %r1, 1, 2, %p3;
+  WB:
+  mbarrier.test_wait.parity.shared.b64 %p4, [b], 0;
+  @!%p4 bra WB;
+  st.global.u32 [out], %r1;
+final out = 1

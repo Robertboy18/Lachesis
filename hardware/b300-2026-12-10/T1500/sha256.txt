@@ -1,0 +1,2 @@
+cb7742152e16c4e83f556f87cb275916ce0f8483592e47650212a5e89a8d4c9f  hardware/tests/issuer-store-proxy/test.cu
+0b95be8558cbadb8e09421776fccb84504c4c697155870e258af7e9c79386d2e  hardware/tests/issuer-store-proxy/run.sh

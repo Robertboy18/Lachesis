@@ -1,0 +1,24 @@
+name Repaired counted-barrier twin of async/exit-issuer-pending-cpasync-write-before-sibling-overwrite: exiting warp 0's pending cp.async.cg races with sibling warp 1's store behind bar.sync 0, 32
+records PTX S:20895-20901, S:20911-20912, S:7116-7119; T1033 (test-c.cu); hardware/index/async-service.md:8
+status PTX (racy); repaired twin of async/exit-issuer-pending-cpasync-write-before-sibling-overwrite avoiding D-EX's uncounted-barrier hang
+note async/exit-issuer-pending-cpasync-write-before-sibling-overwrite keeps T1033's uncounted bar.sync 0 after warp 0 exits, which under D-EX stops at bad [hang] even when the copy race is removed. Here warp 1 runs bar.sync 0, 32 (counting only warp 1's 32 threads), so warp 0 still exits with its weak cp.async.cg pending and the model reaches the data race between cp.async.cg and warp 1's st.shared.u32 [tile], 2 (S:20911-20912, S:7116-7119); moving LW before st.shared.u32 [tile], 2 makes the program clean.
+expect bad
+block 64
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared.b64 [bar], 1;
+  barrier.sync 1, 64;
+  cp.async.cg.shared.global [tile], [src], 16;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  exit;
+thread 0 32
+  barrier.sync 1, 64;
+  bar.sync 0, 32;
+  st.shared.u32 [tile], 2;
+  LW:
+  mbarrier.test_wait.parity.shared.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  ld.shared.u32 %r1, [tile];
+reads 1 1

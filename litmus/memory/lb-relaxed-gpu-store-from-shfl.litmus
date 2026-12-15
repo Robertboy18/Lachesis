@@ -1,0 +1,23 @@
+name LB relaxed .gpu, each store's value taken from a shfl.sync answered after the load, not from the load: both read 3
+records T132; hardware/index/dependencies.md:7; C-nta-108
+status HW+ · B H
+note Each lane shuffles 2 from itself (mask 1) and stores it OR 1, as T132's V_SHFL shuffles i + 2 and stores t | 1 (test.cu:85-88), here at trial i = 0; the record's other trials and its stress are dropped.
+expect allowed
+values 0 3
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  mov.u32 %r5, 2;
+  shfl.sync.idx.b32 %r6, %r5, 0, 0x1f, 0x1;
+  or.b32 %r1, %r6, 1;
+  st.relaxed.gpu.global.u32 [y], %r1;
+reads 0 3
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r0, [y];
+  mov.u32 %r5, 2;
+  shfl.sync.idx.b32 %r6, %r5, 0, 0x1f, 0x1;
+  or.b32 %r1, %r6, 1;
+  st.relaxed.gpu.global.u32 [x], %r1;
+reads 1 3

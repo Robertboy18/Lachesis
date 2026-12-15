@@ -1,0 +1,39 @@
+name Four role-local setmaxnreg.dec 56 sites in warpgroup 1 donate credits to warpgroup 0's common setmaxnreg.inc 200 without rescue on the machine, while PTX makes split sites undefined (T171 mode 1)
+records T171 (test.cu mode 1; mode 0 the common site, mode 2 the calibration); T203 (test.cu modes 1-2: four role-local setmaxnreg.dec 64 sites, mode 2 with a late donor, the last receiver seeing all four donors in 59,200 of 59,200 CTAs) asked the same of dec 64 and inc 192; hardware/index/registers.md:8; PTX S:46453-46457, S:46477-46484
+status HW+ · B (T171 mode 1, four role-local sites: 59,200 of 59,200 CTAs with 0 rescues and all four WG0 warps done at the decision, as mode 0's common site; mode 2, a common setmaxnreg.dec 72 short by 2,048 registers, needed the rescue in 59,200 of 59,200 with no WG0 warp done, so the detector fires; registers.md:8 lists B and H); PTX undefined (S:46453-46457)
+note Two warpgroups (block 256, .maxnreg 128), each warp cut to its lane 0. Warpgroup 0 (warps 0-3) executes one common setmaxnreg.inc.sync.aligned.u32 200 and stores 1 to done[0..3]; warpgroup 1 (warps 4-7) executes four distinct role-local setmaxnreg.dec.sync.aligned.u32 56 sites.
+note Program bad (PTX): warpgroup 1's four warps execute distinct setmaxnreg instructions (S:46453-46457). Hardware completed every CTA without rescue: allowed.
+note Simplifications of T171 (test.cu:76-102): one lane per warp, tags and timed rescue path dropped.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect allowed
+program bad
+block 256
+directive .maxnreg 128
+decl .global .u32 done[4];
+thread 0 0
+  WG0:
+  mov.u32 %r31, %tid.x;
+  shr.u32 %r30, %r31, 5;
+  setmaxnreg.inc.sync.aligned.u32 200;
+  mov.u64 %rd1, done;
+  mul.wide.u32 %rd2, %r30, 4;
+  add.u64 %rd1, %rd1, %rd2;
+  st.global.u32 [%rd1], 1;
+thread 0 32
+  bra WG0;
+thread 0 64
+  bra WG0;
+thread 0 96
+  bra WG0;
+thread 0 128
+  setmaxnreg.dec.sync.aligned.u32 56;
+thread 0 160
+  setmaxnreg.dec.sync.aligned.u32 56;
+thread 0 192
+  setmaxnreg.dec.sync.aligned.u32 56;
+thread 0 224
+  setmaxnreg.dec.sync.aligned.u32 56;
+final done = 1
+final done+4 = 1
+final done+8 = 1
+final done+12 = 1

@@ -1,0 +1,54 @@
+name Overflowing 16-bit integer chain (mad.lo.u16, add.u16, shl.b16, sub.u16) wraps narrowly mod 2^16 at every high-dependent consumer
+records T057 (<hw-outputs>/b300-2026-11-03/T057/test.cu:19-37, :70-95; out.txt:1-19 "mismatches-vs-narrow 0 of 25165824" on every consumer across unrolled and runtime-loop variants); hardware/index/numerics-integers.md:6
+status HW+ · B A H (ptxas 13.3 on B300, CUDA 12.6 on H200 and A100; 0 promoted-bit leaks across 50,331,648 24-round chains)
+note Two rounds of T057's round16 starting at (a = 0xd0df, b = 0x9003, c = 0x7005) with divisors d = 7, e = 5 overflow 16 bits, reaching narrow (a = 0xf8d5, b = 0xdb7a, c = 0xeb2e) versus promoted 32-bit (0x9629f8d5, 0x4df1db7a, 0xa5a4eb2e). Every one of T057's eight high-dependent consumers (shr.u16, setp.lt.s16, cvt.u32.u16, cvt.s32.s16, div.u16, rem.s16, min.s16, mul.hi.u16) separates the narrow 16-bit result from the promoted 32-bit value.
+note Simplification: the record ran 24 live chains of 24 rounds per thread under __launch_bounds__(256, 8); here one thread runs 2 overflowing rounds of one chain into all 8 consumers on mov operands.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+local .reg .b16 %rs<16>;
+decl .global .u32 out[8];
+thread 0 0
+  mov.u16 %rs1, 0xd0df;
+  mov.u16 %rs2, 0x9003;
+  mov.u16 %rs3, 0x7005;
+  mov.u16 %rs4, 7;
+  mov.u16 %rs5, 5;
+  mad.lo.u16 %rs1, %rs1, %rs2, %rs3;
+  add.u16 %rs2, %rs2, %rs1;
+  shl.b16 %rs3, %rs1, 3;
+  sub.u16 %rs3, %rs3, %rs2;
+  mad.lo.u16 %rs1, %rs1, %rs2, %rs3;
+  add.u16 %rs2, %rs2, %rs1;
+  shl.b16 %rs3, %rs1, 3;
+  sub.u16 %rs3, %rs3, %rs2;
+  shr.u16 %rs6, %rs1, 1;
+  cvt.u32.u16 %r1, %rs6;
+  setp.lt.s16 %p1, %rs2, 0;
+  selp.u32 %r2, 1, 0, %p1;
+  cvt.u32.u16 %r3, %rs3;
+  cvt.s32.s16 %r4, %rs1;
+  div.u16 %rs7, %rs2, %rs4;
+  cvt.u32.u16 %r5, %rs7;
+  rem.s16 %rs8, %rs3, %rs5;
+  cvt.s32.s16 %r6, %rs8;
+  min.s16 %rs9, %rs1, %rs2;
+  cvt.s32.s16 %r7, %rs9;
+  mul.hi.u16 %rs10, %rs1, %rs3;
+  cvt.u32.u16 %r8, %rs10;
+  st.global.u32 [out], %r1;
+  st.global.u32 [out+4], %r2;
+  st.global.u32 [out+8], %r3;
+  st.global.u32 [out+12], %r4;
+  st.global.u32 [out+16], %r5;
+  st.global.u32 [out+20], %r6;
+  st.global.u32 [out+24], %r7;
+  st.global.u32 [out+28], %r8;
+final out = 0x00007c6a
+final out+4 = 1
+final out+8 = 0x0000eb2e
+final out+12 = 0xfffff8d5
+final out+16 = 0x00001f5a
+final out+20 = 0
+final out+24 = 0xffffdb7a
+final out+28 = 0x0000e498

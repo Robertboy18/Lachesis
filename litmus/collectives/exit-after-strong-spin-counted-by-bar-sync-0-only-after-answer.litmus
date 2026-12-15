@@ -1,0 +1,24 @@
+name A warp's exit after a strong spin's true answer is counted by another warp's omitted-count bar.sync 0 only after the setter's store
+records T990, T987; hardware/index/collectives-exit.md:6 (DSS3220, qy10, F-barriers-1, F-barriers-27)
+status HW0 cal., as compiled · B A H: q-acquire-spin early 0 of 96,000 per build (ptxas 12.9, 13.0-13.3; T990, T987), store-to-pass at least 352-448 ns, while cal-nospin (warp 1 exits at once) was early in all 96,000 and T990's jittered cal-timed in 47,519-47,891; the A100 (a78, a79) and H200 (R193) the same
+note Placement kept: a waiter CTA of 64 threads (lane 0 of each warp here) and a setter CTA. Warp 1 spins on the global flag with ld.acquire.gpu and exits on its true answer; warp 0 runs bar.sync 0 (omitted count, so it completes once warp 1 has exited) and then stores passed = 1; the setter CTA reads passed and only then stores flag = 1 with st.release.gpu. The record times the barrier's completion against the setter's store with %globaltimer; here the order is observed by the setter's read of passed. Outcome: the setter reads passed = 1, the barrier having completed before its store.
+expect unseen
+grid 2
+block 64
+decl .global .u32 flag;
+decl .global .u32 passed;
+thread 0 0
+  bar.sync 0;
+  st.relaxed.gpu.global.u32 [passed], 1;
+thread 0 32
+  LF:
+  ld.acquire.gpu.global.u32 %r1, [flag];
+  setp.ne.u32 %p1, %r1, 0;
+  @!%p1 bra LF;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r4, [passed];
+  st.release.gpu.global.u32 [flag], 1;
+reads 1 1
+reads 2 1
+values 0 1

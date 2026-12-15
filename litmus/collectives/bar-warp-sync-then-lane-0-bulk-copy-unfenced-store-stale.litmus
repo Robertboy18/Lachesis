@@ -1,0 +1,94 @@
+name Row B2 (B1 without its proxy fences): each lane stores its 16 bytes, bar.warp.sync, lane 0 bulk-copies shared to global: the copy holds lane 1's old word
+records T1133; hardware/index/collectives-relays.md:11; DSS3497 br2 px2
+status HW+ · B H: stale in every word, lane 0's own included (155,189,248 of 155,189,248 and 4,810,866,688 of 4,810,866,688 per build on the B300; T1133 test-b row B2). PTX: accesses to one location across proxies need a cross-proxy fence (S:20836-20838)
+note All 32 lanes of the producer warp zero and then write their own 16 bytes, with the record's full-mask bar.warp.sync and a 512-byte copy. The record's decoy stores and flood warps are omitted. Lane 0 checks lane 1's word after wait_group 0 and fence.proxy.async.global.
+note The fences B2 drops are each lane's fence.proxy.async.shared::cta after its store (B1, T1133 test-b.cu:92-93); the zeroing's fence.proxy.async (test-b.cu:79-80) and the reader's fence.proxy.async.global after wait_group 0 (test-b.cu:61) are the record's and stay.
+expect allowed
+grid 1
+block 32
+decl .global .align 16 .u32 dst[128];
+local .shared .align 16 .u32 src[128];
+thread 0 0
+  PRODUCER:
+  mov.u32 %r4, %tid.x;
+  mul.lo.u32 %r4, %r4, 16;
+  mov.u32 %r2, src;
+  add.u32 %r4, %r2, %r4;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [%r4], {%r0, %r0, %r0, %r0};
+  fence.proxy.async;
+  bar.sync 0;
+  mov.u32 %r1, 1;
+  st.volatile.shared.v4.u32 [%r4], {%r1, %r1, %r1, %r1};
+  bar.warp.sync 0xffffffff;
+  setp.ne.u32 %p0, %r4, %r2;
+  @%p0 exit;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [%r2], 512;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  fence.proxy.async.global;
+  ld.relaxed.gpu.global.u32 %r3, [dst+16];
+thread 0 1
+  bra PRODUCER;
+thread 0 2
+  bra PRODUCER;
+thread 0 3
+  bra PRODUCER;
+thread 0 4
+  bra PRODUCER;
+thread 0 5
+  bra PRODUCER;
+thread 0 6
+  bra PRODUCER;
+thread 0 7
+  bra PRODUCER;
+thread 0 8
+  bra PRODUCER;
+thread 0 9
+  bra PRODUCER;
+thread 0 10
+  bra PRODUCER;
+thread 0 11
+  bra PRODUCER;
+thread 0 12
+  bra PRODUCER;
+thread 0 13
+  bra PRODUCER;
+thread 0 14
+  bra PRODUCER;
+thread 0 15
+  bra PRODUCER;
+thread 0 16
+  bra PRODUCER;
+thread 0 17
+  bra PRODUCER;
+thread 0 18
+  bra PRODUCER;
+thread 0 19
+  bra PRODUCER;
+thread 0 20
+  bra PRODUCER;
+thread 0 21
+  bra PRODUCER;
+thread 0 22
+  bra PRODUCER;
+thread 0 23
+  bra PRODUCER;
+thread 0 24
+  bra PRODUCER;
+thread 0 25
+  bra PRODUCER;
+thread 0 26
+  bra PRODUCER;
+thread 0 27
+  bra PRODUCER;
+thread 0 28
+  bra PRODUCER;
+thread 0 29
+  bra PRODUCER;
+thread 0 30
+  bra PRODUCER;
+thread 0 31
+  bra PRODUCER;
+reads 0 0
+values 0 1

@@ -1,0 +1,33 @@
+# T1441 (carry-hop, B300): no cold-fill words after direct-wait or relayed refills
+
+**Result.** The direct-wait row and all four hop questions read zero cold-fill words after the refill. Both early-commit calibrations left cold-fill words; the 2,000- and 4,000-cycle spins did too, while the 8,000- and 16,000-cycle spins did not. This is one run on one B300 and one ptxas build.
+
+**Status.** HW+ · B for cold-fill words seen in `cal_mma`, `cal_xcta`, `delay2000` and `delay4000` as compiled. The zero counts are calibrated observations for the direct and hop comparisons, but inc. for hardware-versus-compiler attribution: the run record contains no SASS, so it does not establish the legend's SASS condition for HW0 or CO. The cross-CTA question is also inc. against delay (no timing comparison). The two longest spins show only that those delays sufficed in this run.
+
+**Geometry.** A producer issues a cold 64 KiB linear bulk fill W0 into shared memory, in four 16 KiB copies counted on FULL. In the hop rows another warp observes FULL and signals EMPTY via a commit or a 16-byte bulk copy. The refiller waits on EMPTY before issuing a hot 64 KiB W1 into the same stage. In the cross-CTA rows the commit is multicast to both ranks of a two-CTA cluster and rank 1 refills rank 0's stage over DSMEM. The early calibrations put the MMAs and commit before the hop warp's FULL wait in PTX; `cal_xcta` does not gate W1 on W0's issue. The direct control instead has the producer wait on FULL and issue W1 immediately, without a hop. In spin rows the producer times the refill without waiting on EMPTY; the hop warp still runs. After draining the fills, rank 0 counts the upper 32 KiB of the stage, which the MMAs do not read. `w0_left` counts W0-pattern words left over the refill; `other` counts words of neither pattern. `hop_mean` and `hop_max` summarize the cycles between clock reads before the W0 and W1 fill sequences, a proxy for their issue interval, not timestamps of the copies or the hop alone. Cross-CTA zeros in those columns mean not measured.
+
+**Counts.** All rows reported `row_exit=0`; the run ended `DONE rc=0`. Raw lines identify the count line for each row in [`carryhop.out`](carryhop.out).
+
+| Row | `w0_left` | `other` | `checked` | `trials` | `hop_mean` | `hop_max` | Raw line |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `cal_mma` | 5,465,267,736 | 0 | 9,932,111,872 | 1,212,416 | 240 | 428 | 9 |
+| `observed` | 0 | 0 | 9,932,111,872 | 1,212,416 | 2,053 | 8,323 | 19 |
+| `q_mma` | 0 | 0 | 9,932,111,872 | 1,212,416 | 2,658 | 8,794 | 29 |
+| `q_empty` | 0 | 0 | 9,932,111,872 | 1,212,416 | 2,094 | 8,326 | 39 |
+| `q_bulk` | 0 | 0 | 9,932,111,872 | 1,212,416 | 2,461 | 8,346 | 49 |
+| `cal_xcta` | 24,208,544 | 0 | 4,966,055,936 | 606,208 | 0 | 0 | 59 |
+| `q_xcta` | 0 | 0 | 4,966,055,936 | 606,208 | 0 | 0 | 69 |
+| `delay2000` | 124,762,896 | 0 | 9,932,111,872 | 1,212,416 | 2,045 | 2,046 | 79 |
+| `delay4000` | 7,156,600 | 0 | 9,932,111,872 | 1,212,416 | 4,034 | 4,035 | 89 |
+| `delay8000` | 0 | 0 | 9,932,111,872 | 1,212,416 | 8,051 | 8,052 | 99 |
+| `delay16000` | 0 | 0 | 9,932,111,872 | 1,212,416 | 16,046 | 16,047 | 109 |
+
+**What the controls separate.** The two early calibrations show that both refill geometries can leave W0 on top. The two shorter spins show that waiting a fixed interval without the producer observing completion does not always suffice; the longest two spins show that delay can erase the signature. In `observed` the producer waits on FULL and refills at once, with no intervening hop. The sampled words all held W1, consistent with the observed fill having already landed and with no later completion needed to carry it for this refill. The 4,034-cycle spin still fires above `observed`'s 2,053-cycle mean. The final sample does not establish that W0 had finished writing when the wait returned or when W1 issued: W0 could still have written a word before W1 overwrote it.
+
+**What the hop questions separate.** `q_mma` (eight MMAs then commit) and `q_empty` (empty commit) read zero at means of 2,658 and 2,094 cycles, both below the firing 4,034-cycle spin. `q_bulk` (16-byte disjoint bulk copy) also reads zero, at a mean of 2,461 cycles below that same firing spin. Each meets the probe's mean-latency delay criterion, not a matched-delay test: the work differs, all three maxima exceed 4,034 cycles, and a FULL-dependent wait can be longer on slow-fill trials even with a lower overall mean. `q_xcta` reads zero against a firing `cal_xcta`, showing a contrast between the tested pre- and post-wait multicast-commit variants for the DSMEM refill; without a timed cross-CTA control it does not separate that null from delay. None of these zeros separates a hop carrying W0 from W0 having already landed when the issuer observed FULL. In particular, `q_bulk` does not establish that a bulk copy's completion carries an earlier fill, and the commit rows do not establish a distinct carriage rule.
+
+**Procedure.** The November 24, 2026 run used the carry-hop sources by git blob, `hardware/tests/carry-hop/run.sh` `a597c559ccccde96d0a709c6b4dbf9466dac929b`, `probe.ptx.in` `c556c5fbe7525ddb11de1acf64cf08b810fc139f`, `harness.cpp` `c8625d8b74a7b8c7ccf043cea30e36001cbea604` `hardware/tests/common/run.inc` `13788662eee069a19d68fca1aeff2d6455f06aa3` and `hardware/tests/common/driver.hpp` `737a4a701b9f27425d6e89460681da027ee479a9` (the directory now holds T1443's second version), with 64 trials per block, 128 launches per row, a 120 KiB dynamic shared window, and 148 blocks (74 clusters for the two-CTA rows). The raw banner reports `sm_103a`, offline ptxas 13.3 `V13.3.73` (`cuda_13.3.r13.3/compiler.38244171_0`), and an NVIDIA B300 SXM6 AC with 148 SMs and driver API version 13040. No other machine, build or repeat is represented here.
+
+**Acceptance.** Require `other=0`, a firing `cal_mma`, and zero W0 words in at least one billion checks each for `q_mma`, `q_empty` and `q_bulk`; compare `observed` with the same-CTA calibration and `q_xcta` with a firing `cal_xcta`. Only a firing spin at or above the row's mean meets the mean-delay criterion. These numerical checks passed for the applicable rows (9,932,111,872 checks per same-CTA row at defaults). The source acceptance also calls for preflight assembly with `ASSEMBLE_ONLY=1`, `PTXAS` and `SASS_DIR`, and a SASS check that `UTCBAR` follows the FULL retry-loop exit in `q_mma` and precedes it in `cal_mma`. That check was not verified from the archived material.
+
+**Files.** [Raw output](carryhop.out), byte-for-byte, with its [SHA-256 manifest](sha256.txt). The shared harness dependencies already exist at identical revisions in the checkout.

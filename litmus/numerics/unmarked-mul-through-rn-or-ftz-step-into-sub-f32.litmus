@@ -1,0 +1,33 @@
+name Unmarked mul.f32 fuses into unmarked sub.f32 through mul.rn.f32 x 1.0 and min.f32 t,t, while mul.ftz.f32 x 1.0 and add.f32 +0.0 stay separate
+records T221 (<hw-outputs>/b300-2026-11-03/T221/test.cu:32-44; out.txt:9-15 "B mul.ftz x1.0 separate 4096", "B add.f32 +0.0 separate 4096", "I min.f32 t,t fused 4096", "I mul.rn x1.0 fused 4096"); hardware/index/numerics.md:5
+status ptxas · B A H (ptxas 13.3 on B300, CUDA 12.6 on H200 and A100; 4,096 of 4,096 trials per variant)
+note On a = 1 + 2^-23 (0x3f800001), b = 1 - 2^-23 (0x3f7ffffe) and c = 1.0 (0x3f800000), ptxas contracts across value identities min.f32 t,t and mul.rn.f32 t, 1.0 (giving -2^-46 = 0xa8800000), and does not contract across non-identities mul.ftz.f32 t, 1.0 (which flushes subnormals) or add.f32 t, +0.0 (which flips -0.0 to +0.0), giving 0x00000000. The front end reads unmarked float mul/add/sub as unfused .rn (D-UNF), each computed alone.
+note Simplification: the record ran one 4,096-element kernel per variant reading operands from global memory; here one thread runs four T221 boundary/interior rows on mov operands.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed departs D-UNF
+block 1
+decl .global .u32 out[4];
+thread 0 0
+  mov.b32 %f1, 0x3f800001;
+  mov.b32 %f2, 0x3f7ffffe;
+  mov.b32 %f3, 0x3f800000;
+  mul.f32 %f4, %f1, %f2;
+  min.f32 %f5, %f4, %f4;
+  sub.f32 %f6, %f5, %f3;
+  st.global.u32 [out], %f6;
+  mul.f32 %f7, %f1, %f2;
+  mul.rn.f32 %f8, %f7, 0f3F800000;
+  sub.f32 %f9, %f8, %f3;
+  st.global.u32 [out+4], %f9;
+  mul.f32 %f10, %f1, %f2;
+  mul.ftz.f32 %f11, %f10, 0f3F800000;
+  sub.f32 %f12, %f11, %f3;
+  st.global.u32 [out+8], %f12;
+  mul.f32 %f13, %f1, %f2;
+  add.f32 %f14, %f13, 0f00000000;
+  sub.f32 %f15, %f14, %f3;
+  st.global.u32 [out+12], %f15;
+final out = 0xa8800000
+final out+4 = 0xa8800000
+final out+8 = 0x00000000
+final out+12 = 0x00000000

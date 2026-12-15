@@ -1,0 +1,256 @@
+04:36:19
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q0 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q0 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q0_m4 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q0_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q0_s16 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q0_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q0_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q0_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q0_m4_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q0_m4_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q0_s16_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q0_s16_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q2 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q2 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q2_m4 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q2_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q2_s16 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q2_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q2_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q2_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q2_m4_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q2_m4_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x32_q2_s16_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x32_q2_s16_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q0 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x64_q0 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q0_m4 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xw_x64_q0_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q0_s16 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x64_q0_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q0_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x64_q0_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q0_m4_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xw_x64_q0_m4_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q0_s16_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x64_q0_s16_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q2 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x64_q2 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q2_m4 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x64_q2_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q2_s16 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xw_x64_q2_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q2_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x64_q2_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q2_m4_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x64_q2_m4_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xw_x64_q2_s16_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xw_x64_q2_s16_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q0 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q0 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q0_m4 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q0_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q0_s16 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q0_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q0_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q0_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q0_m4_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q0_m4_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q0_s16_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xwr_x32_q0_s16_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q2 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q2 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q2_m4 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q2_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q2_s16 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q2_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q2_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q2_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q2_m4_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q2_m4_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x32_q2_s16_xm launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x32_q2_s16_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q0 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x64_q0 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q0_m4 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xwr_x64_q0_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q0_s16 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x64_q0_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q0_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit xwr_x64_q0_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q0_m4_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xwr_x64_q0_m4_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q0_s16_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xwr_x64_q0_s16_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q2 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xwr_x64_q2 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q2_m4 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xwr_x64_q2_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q2_s16 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xwr_x64_q2_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q2_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xwr_x64_q2_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q2_m4_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xwr_x64_q2_m4_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row xwr_x64_q2_s16_xm launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit xwr_x64_q2_s16_xm 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x32_q0 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.2
+exit st_x32_q0 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x32_q0_m4 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.2
+exit st_x32_q0_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x32_q0_s16 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.1
+exit st_x32_q0_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x32_q2 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.2
+exit st_x32_q2 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x32_q2_m4 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.1
+exit st_x32_q2_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x32_q2_s16 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.2
+exit st_x32_q2_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x64_q0 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.2
+exit st_x64_q0 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x64_q0_m4 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.2
+exit st_x64_q0_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x64_q0_s16 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.2
+exit st_x64_q0_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x64_q2 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.2
+exit st_x64_q2 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x64_q2_m4 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.2
+exit st_x64_q2_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row st_x64_q2_s16 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.2
+exit st_x64_q2_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x32_q0 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit addr_x32_q0 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x32_q0_m4 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit addr_x32_q0_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x32_q0_s16 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit addr_x32_q0_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x32_q2 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit addr_x32_q2 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x32_q2_m4 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit addr_x32_q2_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x32_q2_s16 launches=16 ctas=148 words=2483027968 expected=2483027968 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.1
+exit addr_x32_q2_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x64_q0 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit addr_x64_q0 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x64_q0_m4 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit addr_x64_q0_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x64_q0_s16 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit addr_x64_q0_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x64_q2 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit addr_x64_q2 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x64_q2_m4 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit addr_x64_q2_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=16
+row addr_x64_q2_s16 launches=16 ctas=148 words=4966055936 expected=4966055936 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=77594624 secs=0.2
+exit addr_x64_q2_s16 0
+04:40:02
+04:42:28
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x32_q0 launches=2 ctas=148 words=310378496 expected=310378496 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x32_q0 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x32_q0_m4 launches=2 ctas=148 words=310378496 expected=310378496 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x32_q0_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x32_q0_s16 launches=2 ctas=148 words=310378496 expected=310378496 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x32_q0_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x32_q2 launches=2 ctas=148 words=310378496 expected=310378496 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x32_q2 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x32_q2_m4 launches=2 ctas=148 words=310378496 expected=310378496 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x32_q2_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x32_q2_s16 launches=2 ctas=148 words=310378496 expected=310378496 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x32_q2_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x64_q0 launches=2 ctas=148 words=620756992 expected=620756992 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x64_q0 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x64_q0_m4 launches=2 ctas=148 words=620756992 expected=620756992 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x64_q0_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x64_q0_s16 launches=2 ctas=148 words=620756992 expected=620756992 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x64_q0_s16 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x64_q2 launches=2 ctas=148 words=620756992 expected=620756992 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x64_q2 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x64_q2_m4 launches=2 ctas=148 words=620756992 expected=620756992 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x64_q2_m4 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 trials=1024 launches=2
+row pmov_x64_q2_s16 launches=2 ctas=148 words=620756992 expected=620756992 hit=0 garbage=0 tmo=0 mma_tmo=0 followup=0 secs=0.0
+exit pmov_x64_q2_s16 0
+04:43:03

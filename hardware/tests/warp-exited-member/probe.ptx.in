@@ -1,0 +1,51 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+.visible .entry probe(.param .u64 out, .param .u64 payload)
+.reqntid 32
+{
+    .reg .pred leader, peer, member, retry;
+    .reg .b32 lane, rank, bits, start, now, wake, ack, one, zero, mask;
+    .reg .b64 result;
+    .shared .align 4 .b32 stamp;
+
+    mov.u32 lane, %laneid;
+    mov.u32 rank, %ctaid.x;
+    mov.u32 zero, 0;
+    mov.u32 one, 1;
+    setp.eq.u32 leader, lane, 0;
+    setp.eq.u32 peer, lane, PEER;
+    @leader st.shared.u32 [stamp], zero;
+    bar.sync 0;
+#if DROP
+    @peer exit;
+#else
+    @!peer bra before_sync;
+    mov.u32 start, %clock;
+peer_delay:
+    mov.u32 now, %clock;
+    sub.u32 wake, now, start;
+    setp.lt.u32 retry, wake, 1024;
+    @retry bra peer_delay;
+    st.shared.u32 [stamp], one;
+before_sync:
+#endif
+    mov.u32 mask, MASK;
+    shl.b32 bits, one, lane;
+    and.b32 bits, bits, mask;
+    setp.ne.u32 member, bits, 0;
+    @member bar.warp.sync MASK;
+    @!leader bra finish;
+    ld.shared.u32 ack, [stamp];
+    ld.param.u64 result, [out];
+    cvta.to.global.u64 result, result;
+    mad.wide.u32 result, rank, 16, result;
+    st.global.u32 [result+4], ack;
+    st.global.u32 [result+8], mask;
+    st.global.u32 [result+12], zero;
+    st.release.sys.global.u32 [result], one;
+finish:
+    bar.sync 1;
+    ret;
+}

@@ -1,0 +1,34 @@
+# The question's program in the drafts' litmus format (try/rounds4.litmus, header lines dropped), decided by schema binaries:
+# timeout 400 <work>/killers/tryall.sh rounds4.litmus 29 (2026-12-07, about 03:10 EST)
+#   rounds4	TRISYN1	m0	REFUSED	allowed	refused
+#   rounds4	TRISYN1	m29	REFUSED	allowed	refused
+#   rounds4	TRISYN2	m0	PASS	allowed	bad [race], outcome admitted
+#   rounds4	TRISYN2	m29	FAIL	allowed	clean, outcome forbidden
+# The expect line below only lets the tool score the run; it is not an expectation (this record gives none, and no litmus file was written).
+# refusal: bar 1: a counted barrier whose rounds are timing (its arrivals exceed one round, and its warps do not make its count or one arrives and uses it again)
+expect allowed
+block 128
+decl .global .u32 data;
+decl .global .u32 flag;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.global.u32 [data], %r1;
+  barrier.arrive 1, 64;
+thread 0 32
+  barrier.sync 1, 64;
+  mov.u32 %r1, 1;
+  st.relaxed.cta.global.u32 [flag], %r1;
+thread 0 64
+  LP:
+  ld.relaxed.cta.global.u32 %r2, [flag];
+  setp.ne.u32 %p1, %r2, 1;
+  @%p1 bra LP;
+  barrier.sync 1, 64;
+  ld.global.u32 %r3, [data];
+thread 0 96
+  LQ:
+  ld.relaxed.cta.global.u32 %r2, [flag];
+  setp.ne.u32 %p1, %r2, 1;
+  @%p1 bra LQ;
+  barrier.arrive 1, 64;
+reads 2 1 0

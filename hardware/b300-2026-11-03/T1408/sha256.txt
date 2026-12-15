@@ -1,0 +1,19 @@
+# SHA-256 of each filed file, its source under <work>/jobs/, and any change made in filing
+a7c8d096d7b3fdee0802b89429d7d6219e0550824a2a2094f8e0e6586e962b5e  run/hwtest1-bar-arrive-return.txt  <- hwtest1/hw/bar-arrive-return.txt
+72819ae9c3df0110158fec13b8353ac3dfb8e83dbf46d42329bb8103b1ea7ecb  run/hwtest1-status.txt  <- hwtest1/hw/status.txt
+7200d1ef10cafe86787af06fbb94f48771c14a04ff7890075757dc35ae96ce71  run/hwtest2-bar-arrive-return.txt  <- hwtest2/hw/bar-arrive-return.txt
+4659d22c3c0b4d442e9ab18ab056e0d85b41dd925eb3719885ee6b4266da9c18  run/hwtest2-status.txt  <- hwtest2/hw/status.txt
+efc11afd6f12d399e8d4b9980f956219b57d90e92be734962bf5bfc97352e7d7  sass/bar-arrive-return-bulk.early0.ptx  <- hwtest1/hw/sass/bar-arrive-return-bulk.early0.ptx
+e13f9e7c30888ff8d4c9b93a498b3be50ab7e3e6e465dc2ce21eb3b95515a115  sass/bar-arrive-return-bulk.early0.sass  <- hwtest1/hw/sass/bar-arrive-return-bulk.early0.sass
+5da18aee9782ea83977ac91743ad3928512a44a8465f51d9ac58af0111873a07  sass/bar-arrive-return-bulk.early1.ptx  <- hwtest1/hw/sass/bar-arrive-return-bulk.early1.ptx
+82d5fe026c4f84e00a2c73c52f3f6a7f8ea58b7c8bc660996dbf5b2b422d8c5f  sass/bar-arrive-return-bulk.early1.sass  <- hwtest1/hw/sass/bar-arrive-return-bulk.early1.sass
+956b2cc4c1e2d7bd57f2117770fa51e638edeb20e0534fb71c08054924ca5d76  sass/bar-arrive-return-store.early0.ptx  <- hwtest1/hw/sass/bar-arrive-return-store.early0.ptx
+dc375abf05fb52779490fb86dda1cad6437ebeca2141a0ce8968ed38fcfeefe3  sass/bar-arrive-return-store.early0.sass  <- hwtest1/hw/sass/bar-arrive-return-store.early0.sass
+09a8344c790f10fc31fe3dc77ec4e9ca9091b7b6611008d73d591e19553eefd4  sass/bar-arrive-return-store.early1.ptx  <- hwtest1/hw/sass/bar-arrive-return-store.early1.ptx
+3713c792f866b21f9ec41d4cfc72a16c2816067176e076f4066f2f0e60968386  sass/bar-arrive-return-store.early1.sass  <- hwtest1/hw/sass/bar-arrive-return-store.early1.sass
+65b5eac1252a30caa1351fc7b6193be8e931ec92b80a4a084fa19cba3910c6d6  sass/bar-arrive-return-tensor.early0.sass  <- hwtest1/hw/sass/bar-arrive-return-tensor.early0.sass, hwtest2/hw/sass/bar-arrive-return-tensor.early0.sass
+1942f78495acbc4f3eb7a3fe6edac92981303e5e14421b928a3f12316a520041  sass/bar-arrive-return-tensor.early1.sass  <- hwtest1/hw/sass/bar-arrive-return-tensor.early1.sass, hwtest2/hw/sass/bar-arrive-return-tensor.early1.sass
+f8f903e031b3cf59efbac8a44e33f1dd096d33ecb1e72fdc394371f0f5cb2e57  sass/hwtest1-bar-arrive-return-tensor.early0.ptx  <- hwtest1/hw/sass/bar-arrive-return-tensor.early0.ptx
+b1e6c7b9313a0b928263929590c1e994157af286e9d832a91991eca4724cf6ad  sass/hwtest1-bar-arrive-return-tensor.early1.ptx  <- hwtest1/hw/sass/bar-arrive-return-tensor.early1.ptx
+4acfbcfb29bdbc39d995baa8ac331dabadbbfc4bcfb86e76db63d63d023ac6fd  sass/hwtest2-bar-arrive-return-tensor.early0.ptx  <- hwtest2/hw/sass/bar-arrive-return-tensor.early0.ptx
+ad4f0d7ad9d4b940537da82252e4da2ea9ba765e7a65a8a0bbe32bec0f18363d  sass/hwtest2-bar-arrive-return-tensor.early1.ptx  <- hwtest2/hw/sass/bar-arrive-return-tensor.early1.ptx

@@ -1,0 +1,36 @@
+name A bulk copy's complete_tx completing phase 0, relayed by B's relaxed wait and relaxed arrive, was never read stale by C acquiring only phase 1
+records T1047 (test-b.cu, bulk row); hardware/index/async-chains.md:6
+status HW0 cal. (weak) · B H (0 stale of 14.8M epochs per row on B, 13.2M on H; in-flight calibration 8.2-13.3M stale)
+note One CTA, three warps (one lane each): P (warp 0) primes tile with 0, arms count-one barrier F with arrive.expect_tx.release.cta 16 and copies src (1s) into tile; B (warp 1) waits relaxed on F parity 0, completes phase 1 by a relaxed arrive on F, and sets go = 1 with st.release.cta; C (warp 2) polls go with ld.acquire.cta (T1047 test-b.cu:83-90, 166-170), waits acquiring on F parity 1, and loads tile. Simplifications: 16 bytes stand for 128, one epoch for the multi-epoch loop. Outcome: C reads the old 0.
+expect unseen
+block 96
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 F;
+local .shared .align 16 .b8 tile[16];
+local .shared .align 4 .b32 go;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [F], 1;
+  st.shared.u32 [tile], 0;
+  st.shared.u32 [go], 0;
+  fence.proxy.async.shared::cta;
+  barrier.sync 0, 96;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 %rd0, [F], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [F];
+thread 0 32
+  barrier.sync 0, 96;
+  LB:
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;
+  @!%p1 bra LB;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd0, [F];
+  st.release.cta.shared.u32 [go], 1;
+thread 0 64
+  barrier.sync 0, 96;
+  LG:
+  ld.acquire.cta.shared.u32 %r2, [go];
+  setp.ne.u32 %p3, %r2, 1;
+  @%p3 bra LG;
+  LC:
+  mbarrier.test_wait.parity.shared.b64 %p2, [F], 1;
+  @!%p2 bra LC;
+  ld.shared.u32 %r1, [tile];
+reads 2 1 0

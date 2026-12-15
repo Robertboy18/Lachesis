@@ -1,0 +1,74 @@
+# question rows: unit wait reader | rows builds | tiles | stale tiles | other tiles
+red rx atom | 54 6 | 79920000 | 0 | 0
+red rx atom K16 | 54 6 | 60480000 | 0 | 0
+red rx ld | 54 6 | 79920000 | 0 | 0
+red rx ld K16 | 54 6 | 60480000 | 0 | 0
+st rx atom | 54 6 | 79920000 | 0 | 0
+st rx atom K16 | 54 6 | 60480000 | 0 | 0
+st rx ld | 54 6 | 79920000 | 0 | 0
+st rx ld K16 | 54 6 | 60480000 | 0 | 0
+# poll rows: unit wait reader | rows | tiles | stale | other
+# calibration: unit wait reader flood | rows fired | rows fired at dly>=0 | stale tiles | mixed | min stale gap | stale gap<64
+red rx atom 0 | 18/36 | 0/18 | 2662652 | 886512 | 320 | 0
+red rx atom 1 | 18/36 | 0/18 | 2662390 | 888537 | 300 | 0
+red rx atom 2 | 36/36 | 18/18 | 5061368 | 630246 | 205 | 0
+red rx atom K16 0 | 18/36 | 0/18 | 2015103 | 671754 | 298 | 0
+red rx atom K16 1 | 18/36 | 0/18 | 2014978 | 672083 | 267 | 0
+red rx atom K16 2 | 36/36 | 18/18 | 2951145 | 266198 | 202 | 0
+red rx ld 0 | 18/36 | 0/18 | 2662647 | 886302 | 321 | 0
+red rx ld 1 | 18/36 | 0/18 | 2662424 | 878647 | 292 | 0
+red rx ld 2 | 36/36 | 18/18 | 5163857 | 691770 | 272 | 0
+red rx ld K16 0 | 18/36 | 0/18 | 2015112 | 671767 | 298 | 0
+red rx ld K16 1 | 18/36 | 0/18 | 2014975 | 671779 | 289 | 0
+red rx ld K16 2 | 36/36 | 18/18 | 3014396 | 177665 | 202 | 0
+st rx atom 0 | 18/36 | 0/18 | 2662646 | 887485 | 311 | 0
+st rx atom 1 | 18/36 | 0/18 | 2662298 | 890113 | 294 | 0
+st rx atom 2 | 36/36 | 18/18 | 5087885 | 672895 | 215 | 0
+st rx atom K16 0 | 18/36 | 0/18 | 2015041 | 671704 | 300 | 0
+st rx atom K16 1 | 18/36 | 0/18 | 2014899 | 672585 | 274 | 0
+st rx atom K16 2 | 36/36 | 18/18 | 2923337 | 350285 | 202 | 0
+st rx ld 0 | 18/36 | 0/18 | 2662635 | 887479 | 310 | 0
+st rx ld 1 | 18/36 | 0/18 | 2662370 | 887484 | 284 | 0
+st rx ld 2 | 36/36 | 18/18 | 5172941 | 721642 | 266 | 0
+st rx ld K16 0 | 18/36 | 0/18 | 2015031 | 671703 | 315 | 0
+st rx ld K16 1 | 18/36 | 0/18 | 2014889 | 671719 | 221 | 0
+st rx ld K16 2 | 36/36 | 18/18 | 2982655 | 203881 | 202 | 0
+# calibration: largest dly >= 0 with a stale tile: unit wait reader flood size dly
+red rx atom 2 1 0
+red rx atom 2 1024 0
+red rx atom 2 32 0
+red rx atom K16 2 1 0
+red rx atom K16 2 1024 0
+red rx atom K16 2 32 0
+red rx ld 2 1 0
+red rx ld 2 1024 0
+red rx ld 2 32 0
+red rx ld K16 2 1 0
+red rx ld K16 2 1024 0
+red rx ld K16 2 32 0
+st rx atom 2 1 0
+st rx atom 2 1024 0
+st rx atom 2 32 0
+st rx atom K16 2 1 0
+st rx atom K16 2 1024 0
+st rx atom K16 2 32 0
+st rx ld 2 1 0
+st rx ld 2 1024 0
+st rx ld 2 32 0
+st rx ld K16 2 1 0
+st rx ld K16 2 1024 0
+st rx ld K16 2 32 0
+# negative: flood size | rows | shared stale / reads | global stale / reads
+# edge per file: question shapes whose own calibration fired before and after the issue
+edge run-st-red-rx-12.9.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-13.0.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-13.1.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-13.2.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-13.3.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-jit.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-k16-12.9.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-k16-13.0.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-k16-13.1.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-k16-13.2.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-k16-13.3.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-rx-k16-jit.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}

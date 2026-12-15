@@ -1,0 +1,25 @@
+PASS | mma=4(B 4) commit=2(B 2) copy=3(B 3) wait=44(B 38) arrive=11(B 9) gpu=8(B 2) cctl=16(B 2) clock=4(B 4) t516_shape=0 instructions=928(B 864)
+  gpu 00930 MEMBAR.ALL.GPU wait_mask=0x02
+  gpu 00ca0 @P0 MEMBAR.ALL.GPU wait_mask=0x02
+  gpu 01dc0 MEMBAR.ALL.GPU wait_mask=0x04
+  gpu 02430 MEMBAR.ALL.GPU wait_mask=0x08
+  gpu 02870 @P1 MEMBAR.ALL.GPU wait_mask=0x01
+  gpu 02b80 MEMBAR.ALL.GPU wait_mask=0x04
+  gpu 02d90 @P3 MEMBAR.ALL.GPU wait_mask=0x01
+  gpu 02e90 MEMBAR.ALL.GPU wait_mask=0x01
+  cctl 009b0 CCTL.IVALL wait_mask=0x00
+  cctl 00ba0 @P1 CCTL.IVALL wait_mask=0x02
+  cctl 01d00 @P1 CCTL.IVALL wait_mask=0x01
+  cctl 02300 @P0 CCTL.IVALL wait_mask=0x01
+  cctl 02380 @P0 CCTL.IVALL wait_mask=0x04
+  cctl 027e0 @P0 CCTL.IVALL wait_mask=0x01
+  cctl 02ae0 @P0 CCTL.IVALL wait_mask=0x02
+  cctl 02d10 @P1 CCTL.IVALL wait_mask=0x01
+  cctl 02f10 CCTL.IVALL wait_mask=0x00
+  cctl 03450 @P1 CCTL.IVALL wait_mask=0x02
+  cctl 03520 @P1 CCTL.IVALL wait_mask=0x01
+  cctl 03630 @P0 CCTL.IVALL wait_mask=0x01
+  cctl 036a0 @P0 CCTL.IVALL wait_mask=0x04
+  cctl 03700 @P0 CCTL.IVALL wait_mask=0x01
+  cctl 037c0 @P0 CCTL.IVALL wait_mask=0x02
+  cctl 03820 @P1 CCTL.IVALL wait_mask=0x01

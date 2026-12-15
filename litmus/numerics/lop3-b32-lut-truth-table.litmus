@@ -1,0 +1,23 @@
+name lop3.b32 evaluates bit i of immLut at index 4*a_i + 2*b_i + c_i across all 32 bit positions
+records T1156 (<hw-outputs>/b300-2026-11-03/T1156/test.cu:12, :160-175; out-test.txt:7-8 "cases=1048576 bad_word=0 ... ea_disagree=0", "controls reverse_input_diff=653184 first_input_diff=961726"); hardware/index/numerics-integers.md:13; PTX S:16364-16395
+status HW+ · B A H (ptxas 12.9 and 13.0-13.3 on B300, CUDA 12.6 on H200 and A100; 0 mismatches across all 256 immLut values and 4,096 input words)
+note With a = 0x000000f0, b = 0x000000cc and c = 0x000000aa, bit k in 0..7 has 4*a_k + 2*b_k + c_k = k and bits 8..31 have (0, 0, 0), so lop3.b32 reproduces immLut = 234 (0xea, bit 0 = 0) as 0x000000ea (whereas reversed index order a_k + 2*b_k + 4*c_k gives 0x000000d6) and immLut = 149 (0x95, bit 0 = 1) as 0xffffff95. On d13's nibble mask (a = 0x12345678, b = 0x000f000f, c = 0x64006400), immLut = 234 computes (a & b) | c = 0x64046408.
+note Simplification: the record swept all 256 immLut values across 4,096 global-memory inputs (its .BoolOp predicate forms live in companion lop3-boolop-b32-predicate-and-sink.litmus); here one thread runs three separating inputs on mov operands.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 out[3];
+thread 0 0
+  mov.b32 %r1, 0x000000f0;
+  mov.b32 %r2, 0x000000cc;
+  mov.b32 %r3, 0x000000aa;
+  lop3.b32 %r4, %r1, %r2, %r3, 234;
+  lop3.b32 %r5, %r1, %r2, %r3, 149;
+  st.global.u32 [out], %r4;
+  st.global.u32 [out+4], %r5;
+  mov.b32 %r6, 0x12345678;
+  lop3.b32 %r7, %r6, 0x000f000f, 0x64006400, 234;
+  st.global.u32 [out+8], %r7;
+final out = 0x000000ea
+final out+4 = 0xffffff95
+final out+8 = 0x64046408

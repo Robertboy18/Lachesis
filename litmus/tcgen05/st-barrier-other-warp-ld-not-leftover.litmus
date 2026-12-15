@@ -1,0 +1,32 @@
+name Warp 0's lane 0 allocates all 512 columns and stores 1 to column 0, waits ::st, runs tcgen05.fence::before_thread_sync and bar.sync; warp 4's lane 0 (warpgroup 1's warp 0, the same lanes) runs tcgen05.fence::after_thread_sync and loads the cell: not 0
+records PTX S:41255-41265 (the tcgen05 fences around a barrier), S:42137-42141 (tcgen05.wait::st)
+status PTX
+note Moved from Tests/Tmem.lean (st_other_warp's second conjunct): its search takes about 150 s under the runs search and 65 s under the grown one, since a grant covers its cells (Env.span); its other conjuncts are st-barrier-other-warp-ld-reads-store and st-no-wait-barrier-other-warp-ld-races. The second barrier orders warp 4's load before warp 0's free. Wrong reading separated: the barrier not carrying the store to the other warp's load (it reads the grant's leftover contents).
+note A 512-column grant starts at column 0, so the address is the immediate 0.
+expect forbidden
+program clean
+block 160
+decl .global .u32 out;
+local .shared .align 4 .b32 a;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 512;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 1;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0, 64;
+  bar.sync 1, 64;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+thread 0 128
+  mov.u32 %r0, 0;
+  bar.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r2;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 1, 64;
+final out = 0

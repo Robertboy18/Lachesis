@@ -1,0 +1,27 @@
+name fence.acq_rel.cta before (not after) a one-shot relaxed.cta test_wait of the phase another warp completes with a .release.cta arrive after a relaxed store to shared x, then an independent ld.relaxed.cta of x: the query true and the load old (T303 arm 6, shared)
+records T303 arm 6, shared space, flood lever 1 (<hw-outputs>/b4/T303/test.cu, out.txt); hardware/index/query-gates.md:5 ("an acquire fence after the query (one before it left 98.8% stale)"); twin with the fence after the query: queries/gate-one-shot-relaxed-test-wait-fence-acq-rel-cta-then-relaxed-load
+status HW+ · B only, ptxas 13.3 (T303 arm 6, shared, lever 1: 1,507,849 stale of 1,526,806 true answers, 98.8%; the unfenced calibration, arm 0, 1,122,068 stale of 1,177,406 true answers in the same run)
+note A fence before the query orders nothing between the query and the later load; PTX gives the stale read no order to break (and since December 7 a single query outside a retry loop orders nothing): allowed. The wrong reading this file separates: an acquire fence anywhere near a query makes it acquiring.
+note Simplifications of T303 (test.cu, SPACE 1): one trial (parity 0), x's old value 0 and new 1; the per-trial spins, the flood warps and the drain loop are dropped; the barrier is initialized before a barrier.sync both threads join. Producer: lane 0 of warp 0; consumer: lane 0 of warp 1, whose asm block is copied.
+expect allowed
+block 64
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [x], 0;
+  barrier.sync 1, 64;
+  st.relaxed.cta.shared::cta.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+thread 0 32
+  barrier.sync 1, 64;
+  fence.acq_rel.cta;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  ld.relaxed.cta.shared::cta.u32 %r1, [x];
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+final out = 1
+final val = 0

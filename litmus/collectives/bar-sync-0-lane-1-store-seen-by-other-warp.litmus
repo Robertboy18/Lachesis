@@ -1,0 +1,24 @@
+name Lane 1 of warp 0 stores data, then warp 0's lanes 0 and 1 and warp 1 (lane 32 alone) meet at one bar.sync 0; warp 1's lane 0 loads data after it: the load is not stale
+records T1471 (hardware/b300-2026-12-07/T1471/README.md: rows bar_global_q and bar_shared_q, k = 1, 17, 31 and the lane-0 control); PTX S:26712-26716 (the barrier "guarantees that when the barrier completes, prior memory accesses requested by this thread are performed relative to all threads participating in the barrier"), S:7273-7274 (a bar.sync synchronizes with a bar.sync on the same barrier), S:26734-26737 (.aligned: all threads in the CTA execute the same barrier instruction), S:26755 (bar.sync is barrier.sync.aligned)
+status PTX · T1471: HW0 cal., delay? B (B300, ptxas 13.3, 12.9 and the driver JIT: 0 stale of 38.8M trials per storing lane, k = 1, 17, 31 and 0, in every form and both spaces; in the same run the store moved after the barrier and the load moved above it read stale; a non-participant's store clock-stamped before the last warp's barrier stamp was never missed either, so delay alone may explain the zero)
+note The most common CTA-barrier publication: a store by a lane other than its warp's first before bar.sync 0, read by another warp after it (K:c47-ampere-streamk:2203-2212: every lane's st.shared, bar.sync 0, then ld.shared.v4 of words other lanes stored; K:cub-exclusive-sum:92-105). Every participating thread's prior accesses are performed when the barrier completes (S:26712-26716), lane 1's included; lane 1's store precedes its bar.sync in program order, which synchronizes with lane 32's bar.sync (S:7273-7274), which precedes its load: the store happens before the load, which cannot read the 0 it overwrote. Forbidden. The wrong reading this file separates: a warp arrives once, at its first lane, releasing only that lane's earlier accesses (D-WBAR), under which lane 1's store and lane 32's load race and the stale load is admitted.
+note Every running thread runs one body, so all meet at one bar.sync 0 (S:26734-26737); lane 1 stores and lane 32 (warp 1, alone in its warp in a 33-thread block) loads under predicates on %tid.x, as the record's lane k and reader do; lane 0 only meets the barrier, so the storing lane is not its warp's first. Simplifications against the record: warp 0's lanes 2-31 are unlisted, so not launched (Tools/Runner.lean's format doc), the barrier waiting only for the launched threads (Env.ctaSize, weight; PTX's non-exited threads, S:26702-26707), as collectives/named-barrier-publishes-store does, since whole 32-lane warps are beyond the runners (at 0958fef80 the 64-thread form of this file and its twin ended in a search gap ordering objects, events per object [128, 192, 96, 96, 64]; this form in one at [66, 39, 36, 3, 33], as named-barrier-publishes-store does there at [66, 37, 34, 3, 33]); two warps for its four (its warps 2 and 3 only meet the barrier in the bar.sync 0 rows); one store of 1 into a global word zero at launch (S:4179-4181) for the per-trial values, so no priming barrier is needed (the record's shared rows gave the same zero); lane 1 stands for the record's k = 1, 17 and 31; one barrier for its per-trial spin and loop.
+expect forbidden
+program clean
+note Program clean (PTX), reading .aligned's "all threads in CTA will execute the same barrier instruction" (S:26734-26737) as the CTA's non-exited threads, the ones the barrier waits for (S:26702-26707), here with warp 0 partly launched: the one conflicting pair, lane 1's store and lane 32's load, is ordered by the barrier as above; every other access is by one thread (S:7116-7119).
+block 33
+decl .global .u32 data;
+thread 0 32
+  CTA:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 1;
+  setp.eq.u32 %p1, %r0, 32;
+  @%p0 st.global.u32 [data], 1;
+  bar.sync 0;
+  @%p1 ld.global.u32 %r1, [data];
+thread 0 0
+  bra CTA;
+thread 0 1
+  bra CTA;
+reads 0 0
+values 0 1

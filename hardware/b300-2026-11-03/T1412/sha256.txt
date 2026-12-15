@@ -1,0 +1,11 @@
+# SHA-256 of each filed file, its source under <work>/jobs/, and any change made in filing
+72819ae9c3df0110158fec13b8353ac3dfb8e83dbf46d42329bb8103b1ea7ecb  run/hwtest1-status.txt  <- hwtest1/hw/status.txt
+203ede9c055546a4b3b809338a46e4fc128c60921940c18c3b763f06be5094cd  run/hwtest1-tmem-grant-handoff.txt  <- hwtest1/hw/tmem-grant-handoff.txt
+4659d22c3c0b4d442e9ab18ab056e0d85b41dd925eb3719885ee6b4266da9c18  run/hwtest2-status.txt  <- hwtest2/hw/status.txt
+8ddc20cc33fe4b838d7e9c79c3505489016748931afb33523cc3fceb93484d1d  run/hwtest2-tmem-grant-handoff.txt  <- hwtest2/hw/tmem-grant-handoff.txt
+bbc54ebbbf17f4c305db0d4ffbc509b4c6802930be015603e2a44823ece6b7e1  sass/tmem-grant-handoff-fenced_acquire.ptx  <- hwtest1/hw/sass/tmem-grant-handoff-fenced_acquire.ptx, hwtest2/hw/sass/tmem-grant-handoff-fenced_acquire.ptx
+c7230a9fb594cce61d23c6e86974cc33ee995d98829195d63daec5c46cf96254  sass/tmem-grant-handoff-fenced_acquire.sass  <- hwtest1/hw/sass/tmem-grant-handoff-fenced_acquire.sass, hwtest2/hw/sass/tmem-grant-handoff-fenced_acquire.sass
+0040b7a8e3f6fe243ff84da647bc1508fc27a3b453845a6cae2578f1a5eb7bfe  sass/tmem-grant-handoff-handoff_first.ptx  <- hwtest1/hw/sass/tmem-grant-handoff-handoff_first.ptx, hwtest2/hw/sass/tmem-grant-handoff-handoff_first.ptx
+94422fea0c1c912f7d33c93a55f304d89a3733a711b2c8d09f7395c85b3e03e6  sass/tmem-grant-handoff-handoff_first.sass  <- hwtest1/hw/sass/tmem-grant-handoff-handoff_first.sass, hwtest2/hw/sass/tmem-grant-handoff-handoff_first.sass
+da96435bbf4863ff4719ff456f4464255ad789ec16d1ce009047a952aeb830ec  sass/tmem-grant-handoff-relaxed.ptx  <- hwtest1/hw/sass/tmem-grant-handoff-relaxed.ptx, hwtest2/hw/sass/tmem-grant-handoff-relaxed.ptx
+4c3b52b732031296362324da1ac8e78d69aa22eead374d04b5b354044c317344  sass/tmem-grant-handoff-relaxed.sass  <- hwtest1/hw/sass/tmem-grant-handoff-relaxed.sass, hwtest2/hw/sass/tmem-grant-handoff-relaxed.sass

@@ -1,0 +1,80 @@
+## Verdicts (originals | twins), program part x outcome part
+orig	clean	forbidden	408
+orig	clean	admitted	276
+orig	race	admitted	234
+orig	race	open	86
+orig	undecided	open	30
+orig	undecided	admitted	27
+orig	race	forbidden	21
+orig	bad	forbidden	17
+orig	bad	admitted	1
+twin	clean	admitted	1350
+twin	race	admitted	918
+twin	clean	forbidden	206
+twin	race	open	133
+twin	undecided	admitted	129
+twin	undecided	open	47
+twin	bad	forbidden	33
+twin	race	forbidden	3
+twin	bad	admitted	2
+forbidden verdicts whose guard failed (not counted as forbidden): 50 b0004 b0146 b0152 b0273 b0328 b0448 b0465 b0540 b0583 b0597 b0607 b0626 b0676 b0683 b0862 b0923 b1010 b0004t0 b0004t1 b0004t3
+
+## Runs (files whose program is clean or race)
+clean	not run	2240
+race	not run	1395
+
+## Wrongly ruled out: outcome forbidden (guard passed), seen on the GPU
+
+## Called clean (or race) but hung, faulted, or gave a value no write to its location gives
+
+## Programs
+1	original bad/admitted
+17	original bad/forbidden
+276	original clean/admitted
+331	original clean/forbidden: 0 of 2 edges calibrated
+74	original clean/forbidden: 0 of 3 edges calibrated
+1	original clean/forbidden: 0 of 4 edges calibrated
+2	original clean/forbidden: 0 of 6 edges calibrated
+234	original race/admitted
+15	original race/forbidden: 0 of 2 edges calibrated
+6	original race/forbidden: 0 of 3 edges calibrated
+86	original race/open
+27	original undecided/admitted
+30	original undecided/open
+
+## Rate over strictly calibrated (every edge)
+
+## Rate over calibrated (at least one edge)
+
+## Per weakened edge (each twin), and per edge x placement
+acquire-relaxed	twin clean/forbidden: 7; twin not run: 97; twin race/forbidden: 1
+acquire-relaxed @ cluster	twin clean/forbidden: 1; twin not run: 18
+acquire-relaxed @ cta	twin clean/forbidden: 6; twin not run: 46; twin race/forbidden: 1
+acquire-relaxed @ grid	twin not run: 29
+acquire-relaxed @ warp	twin not run: 4
+bar-sync-arrive	twin clean/forbidden: 42; twin not run: 16; twin race/open: 4
+bar-sync-arrive @ cta	twin clean/forbidden: 42; twin not run: 16; twin race/open: 4
+cluster-arrive-relaxed	twin clean/forbidden: 26; twin not run: 14; twin race/forbidden: 1; twin race/open: 1
+cluster-arrive-relaxed @ cluster	twin clean/forbidden: 26; twin not run: 14; twin race/forbidden: 1; twin race/open: 1
+collective-drop	twin not run: 15
+collective-drop @ warp	twin not run: 15
+fence-drop	twin clean/forbidden: 89; twin not run: 333; twin race/forbidden: 1
+fence-drop @ cluster	twin clean/forbidden: 18; twin not run: 56; twin race/forbidden: 1
+fence-drop @ cta	twin clean/forbidden: 59; twin not run: 135
+fence-drop @ grid	twin not run: 113
+fence-drop @ warp	twin clean/forbidden: 12; twin not run: 29
+fence-scope	twin clean/forbidden: 10; twin not run: 148
+fence-scope @ cluster	twin clean/forbidden: 10; twin not run: 61
+fence-scope @ grid	twin not run: 87
+proxy-fence-drop	twin clean/forbidden: 9; twin not run: 1
+proxy-fence-drop @ cluster	twin clean/forbidden: 1
+proxy-fence-drop @ cta	twin clean/forbidden: 5; twin not run: 1
+proxy-fence-drop @ warp	twin clean/forbidden: 3
+release-relaxed	twin clean/forbidden: 20; twin not run: 113
+release-relaxed @ cluster	twin clean/forbidden: 9; twin not run: 22
+release-relaxed @ cta	twin clean/forbidden: 10; twin not run: 35
+release-relaxed @ grid	twin not run: 50
+release-relaxed @ warp	twin clean/forbidden: 1; twin not run: 6
+
+## Strictly calibrated programs
+

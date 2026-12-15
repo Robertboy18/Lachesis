@@ -1,0 +1,13 @@
+sass_check=PASS 10 in the actor window, waits [], fences [], clocks 2; flood loop 8 STS; no-wait path 10 instructions
+actor_ops IMAD.MOV.U32 ISETP.NE.U32.OR BRA IMAD.MOV.U32 BRA CS2R CS2R LDC.64 UMOV IMAD.WIDE.U32
+actor window (10 instructions, from STS.128@0bd0 to UBLKCP.G.S@0c50):
+  0b50 @P1 IMAD.MOV.U32 R3, RZ, RZ, R12                                 wb- rb- waits[sb2]
+  0b60 ISETP.NE.U32.OR P0, PT, R3, UR6, P0                              wb- rb- waits[-]
+  0b70 @!P0 BRA 0xc00                                                   wb- rb- waits[-]
+  0be0 IMAD.MOV.U32 R3, RZ, RZ, R8                                      wb- rb- waits[sb2]
+  0bf0 @P0 BRA 0xb80                                                    wb- rb- waits[-]
+  0c00 CS2R R8, SR_CLOCKLO                                              wb- rb- waits[-]
+  0c10 CS2R R10, SR_CLOCKLO                                             wb- rb- waits[-]
+  0c20 LDC.64 R6, c[0x0][0x390]                                         wb2 rb- waits[-]
+  0c30 UMOV UR7, 0x3000                                                 wb- rb- waits[-]
+  0c40 IMAD.WIDE.U32 R12, R34, R25, RZ                                  wb- rb- waits[-]

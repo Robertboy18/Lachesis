@@ -1,0 +1,55 @@
+name Relayed at its issue, a bulk fill lands over the peer's generic overwrite
+records T1090 (test-b.cu); hardware/index/async-relays.md:13; hardware/ledger/orders-async.md ac10
+status HW+ · B H (4.5-10.3% of words lost)
+note T1090: in a two-CTA cluster rank 1 (home) fills its own TILE with 1s by a bulk copy counted on FULL and relays to rank 0's GO; rank 0 waits on GO, overwrites rank 1's TILE with 2s by st.shared::cluster and arrives .release.cluster on rank 1's DONE; rank 1 waits on DONE and reads TILE. 16 bytes stand for 4 KiB; one overwriting lane for 32; the six-warp shared-store flood on the home SM is dropped. Outcome: rank 1 reads the fill's 1 (the overwrite lost).
+note Row 0 (calibration): the relaxed .cluster arrive at the fill's issue (rank 1 still awaits FULL before the end).
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 FULL;
+local .shared .align 8 .b64 GO;
+local .shared .align 8 .b64 DONE;
+local .shared .align 16 .b8 TILE[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [GO], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, DONE;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, TILE;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LG:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [GO], 0;
+  @!%p1 bra LG;
+  mov.u32 %r0, 2;
+  st.shared::cluster.u32 [%r8], %r0;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [FULL], 1;
+  mbarrier.init.shared::cta.b64 [DONE], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, GO;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [FULL], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [TILE], [src], 16, [FULL];
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r6];
+  LF:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [FULL], 0;
+  @!%p2 bra LF;
+  LD:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [DONE], 0;
+  @!%p1 bra LD;
+  ld.shared.u32 %r1, [TILE];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 1

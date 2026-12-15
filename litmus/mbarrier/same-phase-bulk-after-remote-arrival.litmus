@@ -1,0 +1,41 @@
+name Acquire observes a local participant's same-object bulk copy when a remote relaxed arrival completes the phase
+records PTX S:28989-28994, S:29967-29969, S:21281-21285, S:21326-21328
+status PTX
+note Phase 0 needs the local release arrival, its same-object bulk completion, and a remote relaxed .cta arrival. The CTA 0 waiter must see the bulk copy requested before the local release arrival. Cluster barriers bracket the lifetime of the shared word and tile.
+note Kept from probe The row of S:29967-29969 in Lachesis/SURFACE.md:177 names this file. Without the proxy fence below, the model's MISS (bad [race], outcome admitted) was the prime's race with the copy's write (SURFACE.md:177); with it, at head, the default search reaches no answer within 300 s, and one given 1500 s ends after 840 s: FAIL forbidden UNDECIDED no fault found, outcome not found (program bound), execs 13824.
+note Added the publication of the generic prime of tile to the async proxy (probe, 760e760b5, never had it), fence.proxy.async.shared::cta after st.shared.u32 [tile], 0: without it the prime and the bulk copy's write of tile are accesses of one location by two proxies with no cross-proxy fence (S:20837-20839), not ordered in proxy-preserved base causality order (S:7345-7354), so they race (S:7116-7119) and the waiter's read could take the prime's 0 for a reason other than the one this test is about (the other side's audit, issue #1073, 1073.md:28). The prime keeps the read off never-written shared memory; the fence publishes it to the async proxy before the opening round (S:27098-27102).
+expect forbidden
+grid 2
+cluster 2
+block 2
+decl .global .align 16 .u32 src[4] = {1, 0, 0, 0};
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  st.shared.u32 [tile], 0;
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [bar], 16;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 1
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r2, bar;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r3];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

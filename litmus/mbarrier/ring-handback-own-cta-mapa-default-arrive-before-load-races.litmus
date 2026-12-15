@@ -1,0 +1,36 @@
+name A slot handed back by a default arrive through mapa to the CTA's own empty barrier before the consumer loads it: the load races with the producer's overwrite
+records PTX: S:7116-7119 (data race); S:49983-49986 and S:50021-50025 (.reqnctapercluster 1, 1, 1 with .explicitcluster: a launch in explicit clusters of one CTA), S:20540-20553 (mapa gives the address in CTA b corresponding to a; here b is the CTA's own rank), S:29488-29490 and S:29496-29500 (a default arrive is .release at .cta), S:29944-29946, S:29950-29951 (a default try_wait is .acquire.cta), S:7097-7108 (two .cta operations in one CTA are morally strong), S:7278-7280 (synchronizes); kernel K:c92-moe-grouped-gemm:1156 (consumer's try_wait on the full barrier), :1165 (ld.shared.v4 of the slot), :1168 (fence.proxy.async.shared::cta), :1175-1176 (mapa to %cluster_ctarank, set at :545, then mbarrier.arrive.shared::cluster.b64 on the empty barrier), :2064 (the scheduler's try_wait on the empty barrier), :2087 (its st.shared.v4 refill of the slot), :2090 (proxy fence), :2096 (local arrive on the full barrier); twin of mbarrier/ring-handback-own-cta-mapa-default-arrive-overwrite-not-read with the consumer's load moved after its arrive
+status PTX
+note As the twin (the production shape of the 7 kernels' remote-arrive handback in a 1x1x1 cluster, K:c92-moe-grouped-gemm:1165-1176), but warp 1's lane arrives on empty through mapa of its own %cluster_ctarank before it loads the slot. The producer's wait observes that arrive and its write of 5 follows, but the load comes after the arrive in program order, so nothing orders it with the write of 5 (a release orders only what precedes it, S:7170-7171): the two conflict unordered, a data race (S:7116-7119). The wrong reading this file separates: an arrive releases the consumer's later accesses too, or a handback orders the whole consumer thread.
+note Simplifications as in the twin.
+expect bad
+block 64
+directive .explicitcluster
+directive .reqnctapercluster 1, 1, 1
+local .shared .b64 full;
+local .shared .b64 empty;
+local .shared .u32 slot;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  barrier.sync 0;
+  st.shared.u32 [slot], 3;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.shared::cta.b64 _, [full];
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  st.shared.u32 [slot], 5;
+thread 0 32
+  barrier.sync 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  fence.proxy.async.shared::cta;
+  mov.u32 %r1, empty;
+  mov.u32 %r3, %cluster_ctarank;
+  mapa.shared::cluster.u32 %r2, %r1, %r3;
+  mbarrier.arrive.shared::cluster.b64 _, [%r2];
+  ld.shared.u32 %r0, [slot];
+reads 1 5
+values 0 3 5

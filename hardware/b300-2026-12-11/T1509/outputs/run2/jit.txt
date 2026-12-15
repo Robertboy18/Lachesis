@@ -1,0 +1,23 @@
+== jit jit-in.ptx
+driver 13050
+jit CUDA_SUCCESS
+error log: 
+info log: 
+cubin 170522 bytes
+exit 0
+== jit probe.ptx
+driver 13050
+jit CUDA_SUCCESS
+error log: 
+info log: 
+cubin 12002 bytes
+exit 0
+== jit probe-arrive.ptx
+driver 13050
+jit CUDA_ERROR_INVALID_PTX
+error log: ptxas application ptx input, line 9; error   : Arguments mismatch for instruction 'barrier.arrive'
+ptxas application ptx input, line 14; error   : Arguments mismatch for instruction 'bar.arrive'
+ptxas fatal   : Ptx assembly aborted due to errors
+
+info log: 
+exit 1

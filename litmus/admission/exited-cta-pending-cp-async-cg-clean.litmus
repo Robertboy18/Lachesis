@@ -1,0 +1,36 @@
+name A CTA stamps its shared buffer, checks it, issues 16-byte cp.async.cg.shared.global copies with cp.async.commit_group, and every thread exits without cp.async.wait_all
+records T780 (test.cu, mode 0); hardware/index/admission-exit.md:7
+status HW+ (launch completes and SM holds slot until copies finish), HW0 cal. (0 foreign words across 10.07G B300, 8.19G H200 and 11.41G A100 checked words per source) · B H A
+note T780 (test.cu:28-33, 48-61, mode 0): each CTA stamps its shared buffer with 0xA0000000-tagged words, synchronizes, checks the words via volatile shared loads, synchronizes, issues 16-byte cp.async.cg.shared.global copies of 0x50000000-tagged words into its own shared memory, runs cp.async.commit_group, records issue/exit timestamps, and exits with no cp.async.wait_all. Simplifications: 1 CTA of 2 warps (threads 0 and 32), each issuing one 16-byte copy, stands for six waves of 256-thread CTAs issuing 192 KiB of copies (160 KiB on A100); clock64 pass delays and smid records become exited = 1 (a litmus file cannot place a same-SM successor wave). Own-CTA shared writes have Origin = home, so exiting with cp.async.cg pending does not trigger Exec.OutsideLifetime.
+note Source branch, commit bf96c0ed611271268eb6da0297dcd12c77de46cc.
+expect allowed
+block 64
+decl .global .align 16 .u32 src[8] = {0x50000000, 0x50000001, 0x50000002, 0x50000003, 0x50000004, 0x50000005, 0x50000006, 0x50000007};
+decl .global .u32 exited;
+local .shared .align 16 .u32 sm[8];
+thread 0 0
+  st.shared.u32 [sm], 0xA0000000;
+  st.shared.u32 [sm+4], 0xA0000001;
+  st.shared.u32 [sm+8], 0xA0000002;
+  st.shared.u32 [sm+12], 0xA0000003;
+  bar.sync 0;
+  ld.volatile.shared.u32 %r1, [sm];
+  bar.sync 0;
+  cp.async.cg.shared.global [sm], [src], 16;
+  cp.async.commit_group;
+  st.global.u32 [exited], 1;
+  exit;
+thread 0 32
+  st.shared.u32 [sm+16], 0xA0000004;
+  st.shared.u32 [sm+20], 0xA0000005;
+  st.shared.u32 [sm+24], 0xA0000006;
+  st.shared.u32 [sm+28], 0xA0000007;
+  bar.sync 0;
+  ld.volatile.shared.u32 %r1, [sm+16];
+  bar.sync 0;
+  cp.async.cg.shared.global [sm+16], [src+16], 16;
+  cp.async.commit_group;
+  exit;
+reads 0 0xA0000000
+reads 1 0xA0000004
+final exited = 1

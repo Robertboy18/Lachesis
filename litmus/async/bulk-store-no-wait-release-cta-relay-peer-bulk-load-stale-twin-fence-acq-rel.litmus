@@ -1,0 +1,49 @@
+name A bulk store not waited before a bare .release.cta remote arrive is read stale by the peer's bulk load; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T602 (test-b.cu, R53); hardware/index/async-relays.md:10; hardware/ledger/orders-async.md ac11; T1466 (T602 test-b.cu variant 2 "no wait (calibration)", reps 0-3)
+status HW+ · B: 2 "no wait (calibration)" 0 280550816 540672000 80 ;; 2 "no wait (calibration)" 1 280658592 540672000 80 ;; 2 "no wait (calibration)" 2 280724000 540672000 80 ;; 2 "no wait (calibration)" 3 280627840 540672000 80 (T1466: T602 test-b.cu variant 2 "no wait (calibration)", reps 0-3, rerun with the edit, ptxas 13.3, sm_103a)
+note Original status (bulk-store-no-wait-release-cta-relay-peer-bulk-load-stale.litmus): HW+ · B H (51-52%; H 44%)
+note T602: CTA 0 bulk-stores its tile (1s) to global, Variant 2: no wait (calibration). then arrives remotely (bare .release.cta) on CTA 1's barrier; CTA 1 waits, bulk-loads the same global bytes into its tile on a second barrier, waits and reads. The global slot first holds 0s; 16 bytes stand for 32 KiB read back tail first. Outcome: CTA 1 reads the old 0.
+note Variant 2: no wait (calibration).
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+note Twin of async/bulk-store-no-wait-release-cta-relay-peer-bulk-load-stale.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T602 test-b.cu variant 2 "no wait (calibration)", reps 0-3: 2 "no wait (calibration)" 0 280550816 540672000 80 ;; 2 "no wait (calibration)" 1 280658592 540672000 80 ;; 2 "no wait (calibration)" 2 280724000 540672000 80 ;; 2 "no wait (calibration)" 3 280627840 540672000 80). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 out[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 8 .b64 lbar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [tile], 16;
+  cp.async.bulk.commit_group;
+
+  mbarrier.arrive.shared::cluster.b64 _, [%r6];
+  cp.async.bulk.wait_group 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.init.shared::cta.b64 [lbar], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [lbar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [out], 16, [lbar];
+  LL:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [lbar], 0;
+  @!%p1 bra LL;
+  ld.shared.u32 %r1, [tile];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

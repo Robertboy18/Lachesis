@@ -1,0 +1,34 @@
+name cvt-sat-f16-f32-f64-clamp-and-nan
+expect allowed
+note PTX 9.4 S:20106-20107: .sat on cvt to .f16, .f32 and .f64 limits the result to [0.0, 1.0], a NaN to +0.0; interior values are rounded in the mode. -0.0 giving +0.0 (y1) is the model's reading of the range's lower end (Ex.sat), which the text leaves open.
+block 1
+
+decl .global .u32 y0;
+decl .global .u32 y1;
+decl .global .u32 y2;
+decl .global .u32 y3;
+decl .global .u64 d0;
+local .reg .b16 %rs<4>;
+local .reg .f64 %fd<2>;
+
+thread 0 0
+  cvt.sat.f32.f32 %r0, 0f7F800000;
+  st.global.u32 [y0], %r0;
+  cvt.sat.f32.f32 %r1, 0f80000000;
+  st.global.u32 [y1], %r1;
+  cvt.sat.f32.f32 %r2, 0f7FC01234;
+  st.global.u32 [y2], %r2;
+  cvt.rn.sat.f16.f32 %rs0, 0f3F000000;
+  cvt.rn.sat.f16.f32 %rs1, 0fBF800000;
+  mov.b32 %r3, {%rs0, %rs1};
+  st.global.u32 [y3], %r3;
+  mov.u32 %r4, 5;
+  cvt.rn.sat.f64.s32 %fd0, %r4;
+  st.global.f64 [d0], %fd0;
+
+final y0 = 0x3F800000
+final y1 = 0x00000000
+final y2 = 0x00000000
+final y3 = 0x00003800
+final d0 = 0x00000000
+final d0+4 = 0x3FF00000

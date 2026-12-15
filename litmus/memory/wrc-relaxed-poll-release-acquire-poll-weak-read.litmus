@@ -1,0 +1,29 @@
+name WRC across three CTAs: X stores x relaxed; Y polls x relaxed then releases y; Z polls y acquiring, then its weak load of x reads X's store
+records PTX S:7252-7256 (observation order), S:7278-7280 (synchronizes with), S:7329-7341 (base causality), S:7343-7348 (proxy-preserved for generic accesses), S:7356-7365 (causality order: observation then proxy-preserved base causality), S:7576-7577 (Causality), S:7116-7119 (data race), S:7099-7108 (morally strong)
+status PTX
+note a check, aimed at a model without PTX's observation-then-path clause of causality order (S:7364-7365; the mutation probe's variant without it passed the suite unchanged). X's store precedes Y's read in observation order (morally strong, Y reads it), Y's read precedes Z's weak load of x in base causality order (program order, Y's release synchronizing with Z's acquire, program order), so X's store precedes Z's load in causality order: x = 0 is forbidden (S:7576-7577).
+note Both loops exit only on the value 1, so every finished run has Y reading X's store and Z reading Y's release.
+expect forbidden
+program clean
+note Program clean (PTX): x's store and Y's read are morally strong (relaxed, .gpu, one GPU), y's accesses are morally strong, and X's store precedes Z's weak load of x in causality order in every finished run (S:7356-7365), so no pair races (S:7116-7119).
+grid 3
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.relaxed.gpu.global.u32 [x], %r1;
+thread 1 0
+  LX:
+  ld.relaxed.gpu.global.u32 %r2, [x];
+  setp.ne.u32 %p1, %r2, 1;
+  @%p1 bra LX;
+  mov.u32 %r3, 1;
+  st.release.gpu.global.u32 [y], %r3;
+thread 2 0
+  LY:
+  ld.acquire.gpu.global.u32 %r4, [y];
+  setp.ne.u32 %p2, %r4, 1;
+  @%p2 bra LY;
+  ld.global.u32 %r5, [x];
+reads 1 1
+reads 2 1 0

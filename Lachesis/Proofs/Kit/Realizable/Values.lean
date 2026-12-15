@@ -1,0 +1,138 @@
+import Proofs.Kit.Real
+import Proofs.Kit.Launch
+
+/-!
+# Read values across growing runs
+
+Pack words of a common width. Preserve the sources of an earlier read when
+new writes follow it. The last two lemmas give choices for allocation and CAS retry.
+-/
+
+namespace Lachesis.Realizable
+
+/-- `Proofs/Kit/Step.lean`'s bits_pack at a variable width, bytes and cells alike. -/
+theorem slice (k : Nat) : ∀ (ws : List Nat), (∀ w ∈ ws, w < 2 ^ k) → ∀ (i w : Nat), ws[i]? = some w →
+    bits (ws.foldr (fun w n => w + 2 ^ k * n) 0) (k * i) k = w
+  | [], _, _, _, h => by simp at h
+  | y :: ys, hb, 0, w, h => by
+    simp only [List.getElem?_cons_zero, Option.some.injEq] at h
+    subst h
+    simp only [bits, List.foldr_cons, Nat.mul_zero, pow_zero, Nat.div_one]
+    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (hb _ (by simp))]
+  | y :: ys, hb, i + 1, w, h => by
+    simp only [List.getElem?_cons_succ] at h
+    have ih := slice k ys (fun z hz => hb z (by simp [hz])) i w h
+    simp only [bits, List.foldr_cons] at ih ⊢
+    generalize List.foldr (fun w n => w + 2 ^ k * n) 0 ys = N at ih ⊢
+    have hd : (y + 2 ^ k * N) / 2 ^ k = N := by
+      rw [Nat.add_mul_div_left _ _ (Nat.two_pow_pos k), Nat.div_eq_of_lt (hb y (by simp)), Nat.zero_add]
+    rw [Nat.mul_succ, Nat.add_comm _ k, pow_add, ← Nat.div_div_eq_div_mul, hd, ih]
+
+/-- A packed base-`2^k` number of digits each below `2^k` fits the total width (`Exec.Returns`'s number bound). -/
+theorem pack_lt (k : Nat) : ∀ (ws : List Nat), (∀ w ∈ ws, w < 2 ^ k) →
+    ws.foldr (fun w n => w + 2 ^ k * n) 0 < 2 ^ (k * ws.length)
+  | [], _ => by simp
+  | y :: ys, hb => by
+    have hy := hb y (by simp)
+    have ih := pack_lt k ys (fun z hz => hb z (by simp [hz]))
+    have key : y + 2 ^ k * ys.foldr (fun w n => w + 2 ^ k * n) 0 < 2 ^ k * 2 ^ (k * ys.length) :=
+      calc y + 2 ^ k * ys.foldr (fun w n => w + 2 ^ k * n) 0
+          < 2 ^ k + 2 ^ k * ys.foldr (fun w n => w + 2 ^ k * n) 0 := by omega
+        _ = 2 ^ k * (ys.foldr (fun w n => w + 2 ^ k * n) 0 + 1) := by ring
+        _ ≤ 2 ^ k * 2 ^ (k * ys.length) := by gcongr; omega
+    simpa only [List.foldr_cons, List.length_cons, Nat.mul_succ, pow_add] using
+      key.trans_eq (Nat.mul_comm (2 ^ k) (2 ^ (k * ys.length)))
+
+variable {I : Ids} {E : Type} {G : Exec I E} {src : E → I.Loc → Prop}
+
+section Preserve
+
+variable {F : Type} {H : Exec I F} {ρ : E → Nat} {σ : F → Nat} (f : E → F)
+
+/-- Every source of an old read is old. A growing event set needs
+preservation of comparisons, never numerical equality of ranks. -/
+theorem latest (same : ∀ a b, ρ a < ρ b ↔ σ (f a) < σ (f b))
+    (late : ∀ w, H.Writes w → ∀ r, σ w < σ (f r) → ∃ a, w = f a)
+    (reads : ∀ e, H.Reads (f e) ↔ G.Reads e) (init : ∀ e, H.IsInit (f e) ↔ G.IsInit e)
+    (writes : ∀ e, H.Writes (f e) ↔ G.Writes e) (fp : ∀ e, H.fp (f e) = G.fp e)
+    (r : E) (w : F) (l : I.Loc) :
+    Gen.Latest H σ w l (f r) ↔ ∃ a, w = f a ∧ Gen.Latest G ρ a l r := by
+  have loc (e) : H.In (f e) l ↔ G.In e l := by rw [Exec.In,fp]; rfl
+  constructor
+  · rintro ⟨hr,hi,hl,hw,hm,hlt,hmax⟩
+    obtain ⟨a,rfl⟩ := late w hw r hlt
+    refine ⟨a,rfl,(reads _).mp hr,mt (init _).mpr hi,(loc _).mp hl,(writes _).mp hw,(loc _).mp hm,
+      (same _ _).mpr hlt,?_⟩
+    intro z hz hz' hz''
+    have h := hmax _ ((writes _).mpr hz) ((loc _).mpr hz') ((same _ _).mp hz'')
+    exact le_of_not_gt (fun h' => not_lt_of_ge h ((same _ _).mp h'))
+  · rintro ⟨a,rfl,hr,hi,hl,hw,hm,hlt,hmax⟩
+    refine ⟨(reads _).mpr hr,mt (init _).mp hi,(loc _).mpr hl,(writes _).mpr hw,(loc _).mpr hm,
+      (same _ _).mp hlt,?_⟩
+    intro z hz hz' hz''
+    obtain ⟨b,rfl⟩ := late z hz r hz''
+    have h := hmax _ ((writes _).mp hz) ((loc _).mp hz') ((same _ _).mpr hz'')
+    exact le_of_not_gt (fun h' => not_lt_of_ge h ((same _ _).mpr h'))
+
+/-- Reuse an old Returns proof across an embedding of events that preserves
+footprints, values and space. The number's width bound transfers because the
+space is preserved. -/
+theorem keep {src' : F → I.Loc → Prop} {ls : List I.Loc} {v : Val}
+    (space : H.space = G.space)
+    (fp : ∀ w, H.fp (f w) = G.fp w) (wv : ∀ w, H.wv (f w) = G.wv w)
+    (sources : ∀ w l, src' w l ↔ ∃ a, w = f a ∧ src a l)
+    (ret : G.Returns src ls v) : H.Returns src' ls v := by
+  constructor
+  · rintro ⟨w,l,hs,ho⟩
+    obtain ⟨a,rfl,h⟩ := (sources w l).mp hs
+    obtain ⟨b,m,hb,hb',he⟩ := ret.1 ⟨a,l,h,(wv a) ▸ ho⟩
+    exact ⟨f b,m,(sources _ _).mpr ⟨b,rfl,hb⟩,by rwa [wv],he.trans (wv b).symm⟩
+  · intro ho
+    have no (a l) (h : src a l) : (G.wv a).obj = false := by
+      rw [← wv]; exact ho _ _ ((sources _ _).mpr ⟨a,rfl,h⟩)
+    obtain ⟨⟨n,hvn,hnb⟩,slice⟩ := ret.2 no
+    refine ⟨⟨n,hvn,?_⟩,?_⟩
+    · rw [space]; exact hnb
+    · intro w l i j x hs hi hj hx
+      obtain ⟨a,rfl,h⟩ := (sources w l).mp hs
+      rw [fp] at hj
+      rw [space,wv] at hx
+      rw [space]
+      exact slice _ _ _ _ _ h hi hj hx
+
+#print axioms latest
+#print axioms keep
+
+end Preserve
+
+open Front
+
+/-- Allocation can rechoose its base after reading the true allocator state.
+This includes the address guard on the cells, for every size and CTA. -/
+theorem grant {ℓ : KLaunch} {d : KDecoded} {v : Val} {k : Nat} (c t : Nat)
+    (ok : (Cond.room k).eval v = some true) :
+    ∃ b, v.fits b k ∧ ((ℓ.env d c t).span (32 * b) 128 (32 * k)).isSome := by
+  cases v <;> simp only [Cond.eval, reduceCtorEq, Option.some.injEq] at ok
+  obtain ⟨b,_,h⟩ := List.any_eq_true.mp ok
+  refine ⟨b,h,?_⟩
+  simp only [TmemState.fits, allocUnits, tmemCols, unitCols, Bool.and_eq_true, decide_eq_true_eq] at h
+  apply mapM_isSome
+  intro x hx
+  simp only [List.mem_flatMap, List.mem_range, List.mem_map] at hx
+  obtain ⟨r,hr,n,hn,rfl⟩ := hx
+  have h1 : tmemAt (32 * b) r n / 65536 < 128 := by simp only [tmemAt,Nat.reducePow]; omega
+  have h2 : tmemAt (32 * b) r n % 65536 < 512 := by simp only [tmemAt,Nat.reducePow]; omega
+  simp [KLaunch.env, threadEnv, KLaunch.locate, Vars.locateIn, tmemLane, tmemCol, tmemCols, h1, h2]
+
+/-- The first attempt of a folded CAS loop leaves every bit that can be
+tested unchanged. A value outside the comparator's width is truncated. -/
+theorem retry {b c x k : Nat} {e : Cond} (still : b = c ∨ e.eval (.num b) = some true) :
+    (Upd.cas b c k e).eval (.num x) = some (.num (x % 2 ^ (8 * k))) := by
+  by_cases h : x % 2 ^ (8 * k) = b
+  · rcases still with rfl | he <;> simp_all [Upd.eval, AtomUpd.apply]
+  · simp [Upd.eval, AtomUpd.apply, h]
+
+#print axioms grant
+#print axioms retry
+
+end Lachesis.Realizable

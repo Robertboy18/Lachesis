@@ -1,0 +1,19 @@
+name A thread's own later bulk copy of its generic global store reads the old value without fence.proxy.async.global
+records T375; hardware/index/proxies-global.md:14
+status HW+ (5-24% under a store flood) · B H
+note One lane stores 1 to a global word, then bulk-copies its line to shared memory, waits for the copy and reads it. Store flood dropped. Outcome: the copy is stale (0).
+expect allowed
+block 1
+decl .global .align 16 .u32 x[4];
+local .shared .align 8 .b64 bfull;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bfull], 1;
+  st.global.u32 [x], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bfull], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [x], 16, [bfull];
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bfull], 0;
+  @!%p2 bra LB;
+  ld.shared.u32 %r1, [tile];
+reads 0 0

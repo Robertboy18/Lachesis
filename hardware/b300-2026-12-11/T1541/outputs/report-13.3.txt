@@ -1,0 +1,51 @@
+== run5/13.3/run.txt
+  q_flag       trials   7729996 stale         0 (  0.00%) marker         0 nomark 0 meanlag 8144
+  q_bar        trials   7741648 stale         0 (  0.00%) marker         0 nomark 0 meanlag 6183
+  q_mbar       trials   7744408 stale         0 (  0.00%) marker         0 nomark 0 meanlag 9590
+  q_self       trials   7725059 stale         0 (  0.00%) marker         0 nomark 0 meanlag 10384
+  c_nowait     trials   7693882 stale   7689367 ( 99.94%) marker   7689367 nomark 0 meanlag 1167
+  c_early      trials   7678515 stale   7676816 ( 99.98%) marker   7676816 nomark 0 meanlag 1055
+  c_bar        trials   7717404 stale   7716336 ( 99.99%) marker   7716336 nomark 0 meanlag 905
+  c_mbar       trials   7664008 stale   7662615 ( 99.98%) marker   7662615 nomark 0 meanlag 804
+  c_delay0     trials   7689088 stale   7689052 (100.00%) marker   7689052 nomark 0 meanlag 504
+  c_delay64    trials   7686272 stale   7686228 (100.00%) marker   7686228 nomark 0 meanlag 411
+  c_delay128   trials   7686701 stale   7686668 (100.00%) marker   7686668 nomark 0 meanlag 438
+  c_delay192   trials   7687439 stale   7687417 (100.00%) marker   7687417 nomark 0 meanlag 381
+  c_delay256   trials   7695613 stale   7695515 (100.00%) marker   7695515 nomark 0 meanlag 490
+  c_delay320   trials   7679872 stale   7679666 (100.00%) marker   7679666 nomark 0 meanlag 725
+  c_delay384   trials   7669244 stale   7667607 ( 99.98%) marker   7667607 nomark 0 meanlag 1133
+  c_delay512   trials   7671604 stale   7670557 ( 99.99%) marker   7670557 nomark 0 meanlag 988
+  c_delay640   trials   7669905 stale   7667464 ( 99.97%) marker   7667464 nomark 0 meanlag 1141
+  c_delay768   trials   7664545 stale   7614107 ( 99.34%) marker   7614107 nomark 0 meanlag 2001
+  c_delay1024  trials   7670404 stale   7465163 ( 97.32%) marker   7465163 nomark 0 meanlag 1610
+  c_delay1280  trials   7663164 stale   6845083 ( 89.32%) marker   6845083 nomark 0 meanlag 2950
+  c_delay1536  trials   7667377 stale   6693135 ( 87.29%) marker   6693135 nomark 0 meanlag 2810
+  c_delay2048  trials   7678182 stale   6015396 ( 78.34%) marker   6015396 nomark 0 meanlag 3623
+  c_delay3072  trials   8037649 stale   3347394 ( 41.65%) marker   3347394 nomark 0 meanlag 6870
+  c_delay4096  trials   8069659 stale   2440317 ( 30.24%) marker   2440317 nomark 0 meanlag 7137
+  x_flag       trials   3711470 stale         0 (  0.00%) marker         0 nomark 0 meanlag 4621
+  x_bar        trials   3765224 stale         0 (  0.00%) marker         0 nomark 0 meanlag 4409
+  x_nowait     trials   3768571 stale    775536 ( 20.58%) marker    775536 nomark 0 meanlag 2240
+  x_barnw      trials   3757360 stale    932135 ( 24.81%) marker    932135 nomark 0 meanlag 1941
+  x_delay0     trials   3972878 stale   3944059 ( 99.27%) marker   3944059 nomark 0 meanlag 430
+  x_delay64    trials   3970589 stale   3867982 ( 97.42%) marker   3867982 nomark 0 meanlag 424
+  x_delay128   trials   3967699 stale   3702550 ( 93.32%) marker   3702550 nomark 0 meanlag 754
+  x_delay192   trials   3936034 stale   3451778 ( 87.70%) marker   3451778 nomark 0 meanlag 1246
+  x_delay256   trials   3932174 stale   3279701 ( 83.41%) marker   3279701 nomark 0 meanlag 1106
+  x_delay320   trials   3927416 stale   2715742 ( 69.15%) marker   2715742 nomark 0 meanlag 1301
+  x_delay384   trials   3913412 stale   2302602 ( 58.84%) marker   2302602 nomark 0 meanlag 4310
+  x_delay512   trials   3857706 stale   1505679 ( 39.03%) marker   1505679 nomark 0 meanlag 2678
+  x_delay640   trials   3789632 stale    883871 ( 23.32%) marker    883871 nomark 0 meanlag 3466
+  x_delay768   trials   3732103 stale    596169 ( 15.97%) marker    596169 nomark 0 meanlag 2679
+  x_delay1024  trials   3675070 stale    290212 (  7.90%) marker    290212 nomark 0 meanlag 4388
+  x_delay1280  trials   3650382 stale     95017 (  2.60%) marker     95017 nomark 0 meanlag 3852
+  x_delay1536  trials   3617700 stale      3333 (  0.09%) marker      3333 nomark 0 meanlag 2752
+  x_delay2048  trials   3580265 stale      2148 (  0.06%) marker      2148 nomark 0 meanlag 9522
+  x_delay3072  trials   3554421 stale       763 (  0.02%) marker       763 nomark 0 meanlag 10279
+  x_delay4096  trials   3553474 stale       524 (  0.01%) marker       524 nomark 0 meanlag 12334
+  q_flag: stale 0; delay rows predict at least 2607341 over 4734792 trials (2995204 past the last delay bin, 4224 cycles; 112629 at or past 8,128 cycles)
+  q_bar: stale 0; delay rows predict at least 2750048 over 4786558 trials (2955090 past the last delay bin, 4224 cycles; 82455 at or past 8,128 cycles)
+  q_mbar: stale 0; delay rows predict at least 2707300 over 4798032 trials (2946376 past the last delay bin, 4224 cycles; 52190 at or past 8,128 cycles)
+  q_self: stale 0; delay rows predict at least 2564603 over 4736043 trials (2989016 past the last delay bin, 4224 cycles; 102558 at or past 8,128 cycles)
+  x_flag: stale 0; delay rows predict at least 119121 over 3696706 trials (14764 past the last delay bin, 4160 cycles; 2047 at or past 8,128 cycles)
+  x_bar: stale 0; delay rows predict at least 114837 over 3706455 trials (58769 past the last delay bin, 4160 cycles; 2475 at or past 8,128 cycles)

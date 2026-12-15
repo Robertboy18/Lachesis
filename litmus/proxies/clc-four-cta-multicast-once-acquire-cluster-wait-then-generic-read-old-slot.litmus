@@ -1,0 +1,75 @@
+name In a four-CTA cluster a peer CTA's generic read of its multicast try_cancel response right after one mbarrier.try_wait.parity.acquire.cluster that answers true, the read predicated on it in the same asm statement returns the slot's old bytes (never seen)
+records T1224 (test-b.cu MODE 2; MODE 0, a store to the slot at swept delays before the wait, the calibration); hardware/ledger/orders-async.md:13 (ac15); <hw-outputs>/b4/T1224/test-b.cu, out-test-b*.txt
+status HW0 cal., delay? · B only (T1224 MODE 2 summed over ranks 0-3 and builds 12.9-13.3 in out-test-b*.txt: 0 differing of 1,120,527 trials (54,909 false answers dropped); MODE 0's store before the wait lost to the response in a share of trials at every rank, e.g. 82-96 of 307-308 on rank 0 at delay 0 across the five builds (out-test-b*.txt); ac15: the matched predictions measure exposure since an observed completion, the zeros bounding any completion-to-landing lag below the path to the access)
+note T1224 test-b.cu, four-CTA clusters (cluster 1 at CTAs 4-7 cancellable, as litmus/proxies/clc-four-cta-multicast-observed-completion-before-peer-overwrite.litmus): every rank's thread fills its 16-byte slot with an old marker, initializes its count-1 mbarrier, runs fence.mbarrier_init.release.cluster and fence.proxy.async.shared::cta and arms the barrier for 16 bytes; after the cluster barrier rank 0 issues one multicast clusterlaunchcontrol.try_cancel to all four ranks; each rank then waits by one mbarrier.try_wait.parity.acquire.cluster that answers true, the read predicated on it in the same asm statement and reads its slot with ld.volatile.shared. Outcome: rank 1 reads the old marker 7 (the record's 0x5a5a5a5a; the response's word 0 is the cancelled cluster's first CTA x, 4).
+note Simplifications: rank 1 stands for the four sampled ranks (ranks 2 and 3 only wait); one request for the per-round requests; the issue timestamp handoff, the swept delay before the query (0-4,096 ns plus 16 ns per CTA, test-b.cu:47-49), the .acquire.cta wait loop draining the barrier after the one-shot read (test-b.cu:69), the globaltimer reads, the flood (FLOOD 1) and the closing spin are dropped; the v4 read is cut to word 0; every thread ends at the cluster barrier so no CTA exits while a response may land.
+note Expectation unseen: never seen, not separated from delay (ac15 open); PTX gives try_cancel no implicit proxy fence (S:30336-30379; its example presumes one for a later read, S:30441-30449), so its text does not settle the read.
+expect unseen
+grid 8
+cluster 4
+decl .global .u32 out;
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [resp], {%r0, %r0, %r0, %r0};
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mbar], 16;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [mbar];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 1 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [resp], {%r0, %r0, %r0, %r0};
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mbar], 16;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p2, [mbar], 0;
+  @%p2 ld.volatile.shared.u32 %r2, [resp];
+  selp.u32 %r3, 1, 2, %p2;
+  st.global.u32 [out], %r3;
+  LW1:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW1;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 2 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [resp], {%r0, %r0, %r0, %r0};
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mbar], 16;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  LW2:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW2;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 3 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [resp], {%r0, %r0, %r0, %r0};
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mbar], 16;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  LW3:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW3;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+reads 1 7
+final out = 1

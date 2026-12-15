@@ -1,0 +1,47 @@
+name Relayed before its fill's wait, a bulk copy's data is read stale by the peer's generic DSMEM read
+records T399 (test.cu, test-b.cu); hardware/index/async-relays-fills.md:11; hardware/ledger/orders-async.md ac3 ac4
+status HW+ · B (46-47%)
+note T399: rank 0 fills its own tile (0s before, 1s after) by a bulk copy on its barrier and relays to rank 1 by a remote arrive; rank 1 waits and reads rank 0's tile by generic DSMEM reads. 16 bytes stand for 8 KiB. Outcome: rank 1 reads the old 0.
+note T399 test.cu mode 0 (calibration, test.cu:61): the relay leaves before the fill's wait, and the producer has no fence after its wait. The record's waits are relaxed try_wait loops (test.cu:19-21), written here with default .acquire semantics; the reader keeps its fence.acquire.cta (test.cu:69-70).
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  mbarrier.arrive.release.cta.shared::cluster.b64 _, [%r6];
+  L0:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L1:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L1;
+  fence.acquire.cta;
+  ld.shared::cluster.u32 %r1, [%r8];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

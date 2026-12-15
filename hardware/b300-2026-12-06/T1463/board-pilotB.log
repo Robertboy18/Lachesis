@@ -1,0 +1,26 @@
+built <work>/runs/pilotB/13.3-p8-f1/test with Build cuda_13.3.r13.3/compiler.38244171_0 -DNPADS=8 -DFLOOD=1
+ROW q_direct     clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 74
+ROW k_direct     clusters 74 launches 1 trials 370000 cells 189440000 fresh 5736960 stale 183703040 other 0 stale_trials 358795 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subp
+ROW k_direct_d   clusters 74 launches 1 trials 370000 cells 189440000 fresh 188807680 stale 632320 other 0 stale_trials 1235 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpart
+ROW q_relay      clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 74
+ROW k_relay      clusters 74 launches 1 trials 370000 cells 189440000 fresh 186816 stale 189253184 other 0 stale_trials 369636 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpa
+ROW q_first      clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 74
+ROW k_first      clusters 74 launches 1 trials 370000 cells 189440000 fresh 502784 stale 188937216 other 0 stale_trials 369018 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpa
+ROW q_peer       clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 74
+ROW k_peer       clusters 74 launches 1 trials 370000 cells 189440000 fresh 255488 stale 189184512 other 0 stale_trials 369501 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpa
+ROW q_other_w1   clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 74
+ROW q_other_w4   clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 74
+ROW q_other_lane clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 74
+ROW k_other_w1   clusters 74 launches 1 trials 370000 cells 189440000 fresh 227008 stale 189212992 other 0 stale_trials 369559 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpa
+ROW q_other_nofence clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition
+ROW t_empty      clusters 74 launches 1 trials 370000 cells 189440000 fresh 94720000 stale 94720000 other 0 stale_trials 185000 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subp
+ROW n_store      clusters 74 launches 1 trials 0 cells 0 fresh 0 stale 0 other 0 stale_trials 0 long 0 same_sm 0 store_words 2960000 store_stale 1342353 rank0_ctas 74 warp1_same_subpartition 0 warp4_s
+ROW c_store      clusters 74 launches 1 trials 0 cells 0 fresh 0 stale 0 other 0 stale_trials 0 long 0 same_sm 0 store_words 2960000 store_stale 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_su
+ROW q_other_xsm  clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 74
+ROW k_other_xsm  clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 74
+ROW k_first_order clusters 74 launches 1 trials 370000 cells 189440000 fresh 189402112 stale 37888 other 0 stale_trials 74 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartit
+ROW q_first_order clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 7
+ROW k_first_order2 clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 
+ROW q_first_order2 clusters 74 launches 1 trials 370000 cells 189440000 fresh 189440000 stale 0 other 0 stale_trials 0 long 0 same_sm 0 rank0_ctas 74 warp1_same_subpartition 0 warp4_same_subpartition 
+exit=0
+[agent-bus] exit=0 at 2026-12-06T21:30:30-05:00

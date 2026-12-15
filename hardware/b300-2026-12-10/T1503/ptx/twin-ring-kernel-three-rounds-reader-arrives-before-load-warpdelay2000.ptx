@@ -1,0 +1,94 @@
+.version 9.0
+.target sm_90
+.address_size 64
+
+.visible .entry ring(
+	.param .u64 ring_param_0,
+	.param .u32 ring_param_1
+)
+{
+	.reg .b64 	%dl0, %dl1, %dl2;
+	.reg .b32 	%dlc;
+	.reg .pred 	%dlp;
+	.reg .pred 	%p<4>;
+	.reg .b32 	%r<16>;
+	.reg .b64 	%rd<5>;
+	.shared .align 8 .b8 full[16];
+	.shared .align 8 .b8 empty[16];
+	.shared .align 8 .b8 slot[16];
+
+	ld.param.u64 	%rd1, [ring_param_0];
+	ld.param.u32 	%r1, [ring_param_1];
+	mov.u32 	%r2, %ntid.x;
+	add.s32 	%r3, %r2, -1;
+	mov.u32 	%r4, %tid.x;
+	setp.ne.s32 	%p1, %r4, 0;
+	@%p1 bra 	$L__BB0_2;
+	mbarrier.init.shared.b64 	[full], 1;
+	mbarrier.init.shared.b64 	[full+8], 1;
+	mbarrier.init.shared.b64 	[empty], %r3;
+	mbarrier.init.shared.b64 	[empty+8], %r3;
+$L__BB0_2:
+	bar.sync 	0;
+	mov.u32 	%r5, 0;
+	mov.u32 	%r6, 0;
+	@%p1 bra 	$L__BB0_6;
+$L__BB0_3:
+	setp.ge.u32 	%p2, %r5, %r1;
+	@%p2 bra 	$L__BB0_9;
+	shr.u32 	%r7, %r5, 1;
+	not.b32 	%r8, %r7;
+	and.b32 	%r9, %r8, 1;
+	and.b32 	%r10, %r5, 1;
+	shl.b32 	%r11, %r10, 3;
+	mov.u32 	%r12, empty;
+	add.s32 	%r13, %r12, %r11;
+$L__BB0_4:
+	mbarrier.try_wait.parity.shared::cta.b64 	%p3, [%r13], %r9;
+	@!%p3 bra 	$L__BB0_4;
+	mov.u32 	%r12, slot;
+	add.s32 	%r14, %r12, %r11;
+	st.shared.u32 	[%r14], %r5;
+	mov.u32 	%r12, full;
+	add.s32 	%r14, %r12, %r11;
+	mbarrier.arrive.shared.b64 	%rd2, [%r14];
+	add.s32 	%r5, %r5, 1;
+	bra 	$L__BB0_3;
+$L__BB0_6:
+	setp.ge.u32 	%p2, %r5, %r1;
+	@%p2 bra 	$L__BB0_8;
+	shr.u32 	%r7, %r5, 1;
+	and.b32 	%r9, %r7, 1;
+	and.b32 	%r10, %r5, 1;
+	shl.b32 	%r11, %r10, 3;
+	mov.u32 	%r12, full;
+	add.s32 	%r13, %r12, %r11;
+$L__BB0_7:
+	mbarrier.try_wait.parity.shared::cta.b64 	%p3, [%r13], %r9;
+	@!%p3 bra 	$L__BB0_7;
+	mov.u32 %r12, empty;
+	add.s32 %r14, %r12, %r11;
+	mbarrier.arrive.shared.b64 %rd2, [%r14];
+	mov.u32 	%r12, slot;
+	add.s32 	%r14, %r12, %r11;
+	mov.u32 	%dlc, %tid.x;
+	shr.u32 	%dlc, %dlc, 5;
+	mul.wide.u32 	%dl2, %dlc, 2000;
+	mov.u64 	%dl0, %clock64;
+DLY:
+	mov.u64 	%dl1, %clock64;
+	sub.u64 	%dl1, %dl1, %dl0;
+	setp.lt.u64 	%dlp, %dl1, %dl2;
+	@%dlp bra 	DLY;
+	ld.shared.u32 	%r15, [%r14];
+	add.s32 	%r6, %r6, %r15;
+	add.s32 	%r5, %r5, 1;
+	bra 	$L__BB0_6;
+$L__BB0_8:
+	cvta.to.global.u64 	%rd3, %rd1;
+	mul.wide.u32 	%rd4, %r4, 4;
+	add.s64 	%rd3, %rd3, %rd4;
+	st.global.u32 	[%rd3], %r6;
+$L__BB0_9:
+	ret;
+}

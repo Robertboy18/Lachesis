@@ -1,0 +1,733 @@
+device=NVIDIA B300 SXM6 AC sm=10.3 sms=148 grid=2368 reps=8 driver=13050 runtime=13030
+row cal_k2_r0    delay    0 ranks issuer trials 4758 differing 4470 nomark 0 meanlag 208 secs 0.00
+bin cal_k2_r0    delay    0 ranks issuer cycles 128..191 n 2370 differing 2361
+bin cal_k2_r0    delay    0 ranks issuer cycles 192..255 n 1766 differing 1607
+bin cal_k2_r0    delay    0 ranks issuer cycles 256..319 n 316 differing 246
+bin cal_k2_r0    delay    0 ranks issuer cycles 320..383 n 121 differing 101
+bin cal_k2_r0    delay    0 ranks issuer cycles 384..447 n 60 differing 49
+bin cal_k2_r0    delay    0 ranks issuer cycles 448..511 n 78 differing 61
+bin cal_k2_r0    delay    0 ranks issuer cycles 512..575 n 27 differing 25
+bin cal_k2_r0    delay    0 ranks issuer cycles 576..639 n 14 differing 14
+bin cal_k2_r0    delay    0 ranks issuer cycles 640..703 n 4 differing 4
+bin cal_k2_r0    delay    0 ranks issuer cycles 704..767 n 2 differing 2
+row cal_k2_r0    delay    0 ranks others trials 4758 differing 4530 nomark 0 meanlag 185 secs 0.00
+bin cal_k2_r0    delay    0 ranks others cycles 128..191 n 2893 differing 2884
+bin cal_k2_r0    delay    0 ranks others cycles 192..255 n 1731 differing 1571
+bin cal_k2_r0    delay    0 ranks others cycles 256..319 n 132 differing 75
+bin cal_k2_r0    delay    0 ranks others cycles 320..383 n 2 differing 0
+row cal_k2_r0    delay  128 ranks issuer trials 4753 differing 4151 nomark 0 meanlag 240 secs 0.00
+bin cal_k2_r0    delay  128 ranks issuer cycles 192..255 n 3908 differing 3585
+bin cal_k2_r0    delay  128 ranks issuer cycles 256..319 n 774 differing 505
+bin cal_k2_r0    delay  128 ranks issuer cycles 320..383 n 55 differing 48
+bin cal_k2_r0    delay  128 ranks issuer cycles 384..447 n 11 differing 8
+bin cal_k2_r0    delay  128 ranks issuer cycles 448..511 n 5 differing 5
+row cal_k2_r0    delay  128 ranks others trials 4753 differing 4140 nomark 0 meanlag 239 secs 0.00
+bin cal_k2_r0    delay  128 ranks others cycles 192..255 n 3963 differing 3632
+bin cal_k2_r0    delay  128 ranks others cycles 256..319 n 766 differing 493
+bin cal_k2_r0    delay  128 ranks others cycles 320..383 n 24 differing 15
+row cal_k2_r0    delay  256 ranks issuer trials 4751 differing 3355 nomark 0 meanlag 362 secs 0.00
+bin cal_k2_r0    delay  256 ranks issuer cycles 320..383 n 3774 differing 2903
+bin cal_k2_r0    delay  256 ranks issuer cycles 384..447 n 936 differing 440
+bin cal_k2_r0    delay  256 ranks issuer cycles 448..511 n 41 differing 12
+row cal_k2_r0    delay  256 ranks others trials 4751 differing 3351 nomark 0 meanlag 363 secs 0.00
+bin cal_k2_r0    delay  256 ranks others cycles 320..383 n 3743 differing 2892
+bin cal_k2_r0    delay  256 ranks others cycles 384..447 n 957 differing 448
+bin cal_k2_r0    delay  256 ranks others cycles 448..511 n 51 differing 11
+row cal_k2_r0    delay  384 ranks issuer trials 4754 differing 1872 nomark 0 meanlag 484 secs 0.00
+bin cal_k2_r0    delay  384 ranks issuer cycles 448..511 n 4018 differing 1796
+bin cal_k2_r0    delay  384 ranks issuer cycles 512..575 n 736 differing 76
+row cal_k2_r0    delay  384 ranks others trials 4754 differing 1893 nomark 0 meanlag 483 secs 0.00
+bin cal_k2_r0    delay  384 ranks others cycles 448..511 n 4020 differing 1822
+bin cal_k2_r0    delay  384 ranks others cycles 512..575 n 732 differing 71
+bin cal_k2_r0    delay  384 ranks others cycles 576..639 n 2 differing 0
+row cal_k2_r0    delay  512 ranks issuer trials 4756 differing 900 nomark 0 meanlag 606 secs 0.00
+bin cal_k2_r0    delay  512 ranks issuer cycles 576..639 n 4451 differing 899
+bin cal_k2_r0    delay  512 ranks issuer cycles 640..703 n 305 differing 1
+row cal_k2_r0    delay  512 ranks others trials 4756 differing 887 nomark 0 meanlag 606 secs 0.00
+bin cal_k2_r0    delay  512 ranks others cycles 576..639 n 4450 differing 883
+bin cal_k2_r0    delay  512 ranks others cycles 640..703 n 306 differing 4
+row cal_k2_r0    delay  640 ranks issuer trials 4745 differing 143 nomark 0 meanlag 730 secs 0.00
+bin cal_k2_r0    delay  640 ranks issuer cycles 704..767 n 4556 differing 143
+bin cal_k2_r0    delay  640 ranks issuer cycles 768..831 n 189 differing 0
+row cal_k2_r0    delay  640 ranks others trials 4745 differing 150 nomark 0 meanlag 730 secs 0.00
+bin cal_k2_r0    delay  640 ranks others cycles 704..767 n 4539 differing 150
+bin cal_k2_r0    delay  640 ranks others cycles 768..831 n 206 differing 0
+row cal_k2_r0    delay  768 ranks issuer trials 4736 differing 0 nomark 0 meanlag 857 secs 0.00
+bin cal_k2_r0    delay  768 ranks issuer cycles 832..895 n 4569 differing 0
+bin cal_k2_r0    delay  768 ranks issuer cycles 896..959 n 167 differing 0
+row cal_k2_r0    delay  768 ranks others trials 4736 differing 0 nomark 0 meanlag 858 secs 0.00
+bin cal_k2_r0    delay  768 ranks others cycles 832..895 n 4567 differing 0
+bin cal_k2_r0    delay  768 ranks others cycles 896..959 n 169 differing 0
+row cal_k2_r0    delay 1024 ranks issuer trials 4736 differing 0 nomark 0 meanlag 1113 secs 0.00
+bin cal_k2_r0    delay 1024 ranks issuer cycles 1088..1151 n 4575 differing 0
+bin cal_k2_r0    delay 1024 ranks issuer cycles 1152..1215 n 161 differing 0
+row cal_k2_r0    delay 1024 ranks others trials 4736 differing 0 nomark 0 meanlag 1113 secs 0.00
+bin cal_k2_r0    delay 1024 ranks others cycles 1088..1151 n 4585 differing 0
+bin cal_k2_r0    delay 1024 ranks others cycles 1152..1215 n 151 differing 0
+row cal_k2_r0    delay 1280 ranks issuer trials 4736 differing 0 nomark 0 meanlag 1369 secs 0.00
+bin cal_k2_r0    delay 1280 ranks issuer cycles 1344..1407 n 4580 differing 0
+bin cal_k2_r0    delay 1280 ranks issuer cycles 1408..1471 n 156 differing 0
+row cal_k2_r0    delay 1280 ranks others trials 4736 differing 0 nomark 0 meanlag 1369 secs 0.00
+bin cal_k2_r0    delay 1280 ranks others cycles 1344..1407 n 4591 differing 0
+bin cal_k2_r0    delay 1280 ranks others cycles 1408..1471 n 145 differing 0
+row cal_k2_r0    delay 1536 ranks issuer trials 4736 differing 0 nomark 0 meanlag 1626 secs 0.00
+bin cal_k2_r0    delay 1536 ranks issuer cycles 1600..1663 n 4579 differing 0
+bin cal_k2_r0    delay 1536 ranks issuer cycles 1664..1727 n 157 differing 0
+row cal_k2_r0    delay 1536 ranks others trials 4736 differing 0 nomark 0 meanlag 1626 secs 0.00
+bin cal_k2_r0    delay 1536 ranks others cycles 1600..1663 n 4595 differing 0
+bin cal_k2_r0    delay 1536 ranks others cycles 1664..1727 n 141 differing 0
+row cal_k2_r0    delay 2048 ranks issuer trials 4736 differing 0 nomark 0 meanlag 2138 secs 0.00
+bin cal_k2_r0    delay 2048 ranks issuer cycles 2112..2175 n 4591 differing 0
+bin cal_k2_r0    delay 2048 ranks issuer cycles 2176..2239 n 145 differing 0
+row cal_k2_r0    delay 2048 ranks others trials 4736 differing 0 nomark 0 meanlag 2138 secs 0.00
+bin cal_k2_r0    delay 2048 ranks others cycles 2112..2175 n 4578 differing 0
+bin cal_k2_r0    delay 2048 ranks others cycles 2176..2239 n 158 differing 0
+row cal_k2_r0    delay 2560 ranks issuer trials 4736 differing 0 nomark 0 meanlag 2650 secs 0.00
+bin cal_k2_r0    delay 2560 ranks issuer cycles 2624..2687 n 4588 differing 0
+bin cal_k2_r0    delay 2560 ranks issuer cycles 2688..2751 n 148 differing 0
+row cal_k2_r0    delay 2560 ranks others trials 4736 differing 0 nomark 0 meanlag 2650 secs 0.00
+bin cal_k2_r0    delay 2560 ranks others cycles 2624..2687 n 4586 differing 0
+bin cal_k2_r0    delay 2560 ranks others cycles 2688..2751 n 150 differing 0
+row cal_k2_r0    delay 3072 ranks issuer trials 4736 differing 0 nomark 0 meanlag 3162 secs 0.00
+bin cal_k2_r0    delay 3072 ranks issuer cycles 3136..3199 n 4586 differing 0
+bin cal_k2_r0    delay 3072 ranks issuer cycles 3200..3263 n 150 differing 0
+row cal_k2_r0    delay 3072 ranks others trials 4736 differing 0 nomark 0 meanlag 3162 secs 0.00
+bin cal_k2_r0    delay 3072 ranks others cycles 3136..3199 n 4583 differing 0
+bin cal_k2_r0    delay 3072 ranks others cycles 3200..3263 n 153 differing 0
+row cal_k2_r0    delay 4096 ranks issuer trials 4736 differing 0 nomark 0 meanlag 4186 secs 0.00
+bin cal_k2_r0    delay 4096 ranks issuer cycles 4160..4223 n 4585 differing 0
+bin cal_k2_r0    delay 4096 ranks issuer cycles 4224..4287 n 151 differing 0
+row cal_k2_r0    delay 4096 ranks others trials 4736 differing 0 nomark 0 meanlag 4185 secs 0.00
+bin cal_k2_r0    delay 4096 ranks others cycles 4160..4223 n 4586 differing 0
+bin cal_k2_r0    delay 4096 ranks others cycles 4224..4287 n 150 differing 0
+row q_k2_r0      delay    0 ranks issuer trials 4755 differing 0 nomark 0 meanlag 607 secs 0.00
+bin q_k2_r0      delay    0 ranks issuer cycles 256..319 n 1 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 320..383 n 414 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 384..447 n 567 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 448..511 n 159 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 512..575 n 905 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 576..639 n 802 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 640..703 n 530 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 704..767 n 416 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 768..831 n 716 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 832..895 n 199 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 896..959 n 18 differing 0
+bin q_k2_r0      delay    0 ranks issuer cycles 960..1023 n 28 differing 0
+row q_k2_r0      delay    0 ranks others trials 4755 differing 0 nomark 0 meanlag 608 secs 0.00
+bin q_k2_r0      delay    0 ranks others cycles 320..383 n 401 differing 0
+bin q_k2_r0      delay    0 ranks others cycles 384..447 n 596 differing 0
+bin q_k2_r0      delay    0 ranks others cycles 448..511 n 151 differing 0
+bin q_k2_r0      delay    0 ranks others cycles 512..575 n 881 differing 0
+bin q_k2_r0      delay    0 ranks others cycles 576..639 n 806 differing 0
+bin q_k2_r0      delay    0 ranks others cycles 640..703 n 550 differing 0
+bin q_k2_r0      delay    0 ranks others cycles 704..767 n 369 differing 0
+bin q_k2_r0      delay    0 ranks others cycles 768..831 n 753 differing 0
+bin q_k2_r0      delay    0 ranks others cycles 832..895 n 213 differing 0
+bin q_k2_r0      delay    0 ranks others cycles 896..959 n 8 differing 0
+bin q_k2_r0      delay    0 ranks others cycles 960..1023 n 27 differing 0
+row ref_k2_r0    delay    0 ranks issuer trials 4752 differing 0 nomark 0 meanlag 606 secs 0.00
+bin ref_k2_r0    delay    0 ranks issuer cycles 320..383 n 420 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 384..447 n 612 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 448..511 n 143 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 512..575 n 842 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 576..639 n 802 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 640..703 n 582 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 704..767 n 394 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 768..831 n 706 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 832..895 n 188 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 896..959 n 15 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 960..1023 n 45 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 1024..1087 n 1 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 1088..1151 n 1 differing 0
+bin ref_k2_r0    delay    0 ranks issuer cycles 1152..1215 n 1 differing 0
+row ref_k2_r0    delay    0 ranks others trials 4752 differing 0 nomark 0 meanlag 606 secs 0.00
+bin ref_k2_r0    delay    0 ranks others cycles 320..383 n 434 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 384..447 n 593 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 448..511 n 140 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 512..575 n 885 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 576..639 n 777 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 640..703 n 580 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 704..767 n 393 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 768..831 n 699 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 832..895 n 202 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 896..959 n 16 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 960..1023 n 30 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 1024..1087 n 1 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 1088..1151 n 1 differing 0
+bin ref_k2_r0    delay    0 ranks others cycles 1152..1215 n 1 differing 0
+row cal_k2_r1    delay    0 ranks issuer trials 4748 differing 4074 nomark 0 meanlag 213 secs 0.00
+bin cal_k2_r1    delay    0 ranks issuer cycles 128..191 n 1619 differing 1618
+bin cal_k2_r1    delay    0 ranks issuer cycles 192..255 n 2838 differing 2290
+bin cal_k2_r1    delay    0 ranks issuer cycles 256..319 n 278 differing 160
+bin cal_k2_r1    delay    0 ranks issuer cycles 320..383 n 13 differing 6
+row cal_k2_r1    delay    0 ranks others trials 4748 differing 4064 nomark 0 meanlag 214 secs 0.00
+bin cal_k2_r1    delay    0 ranks others cycles 128..191 n 1575 differing 1572
+bin cal_k2_r1    delay    0 ranks others cycles 192..255 n 2844 differing 2296
+bin cal_k2_r1    delay    0 ranks others cycles 256..319 n 313 differing 187
+bin cal_k2_r1    delay    0 ranks others cycles 320..383 n 16 differing 9
+row cal_k2_r1    delay  128 ranks issuer trials 4747 differing 3932 nomark 0 meanlag 241 secs 0.00
+bin cal_k2_r1    delay  128 ranks issuer cycles 192..255 n 3191 differing 2713
+bin cal_k2_r1    delay  128 ranks issuer cycles 256..319 n 1540 differing 1215
+bin cal_k2_r1    delay  128 ranks issuer cycles 320..383 n 16 differing 4
+row cal_k2_r1    delay  128 ranks others trials 4747 differing 3921 nomark 0 meanlag 241 secs 0.00
+bin cal_k2_r1    delay  128 ranks others cycles 192..255 n 3218 differing 2714
+bin cal_k2_r1    delay  128 ranks others cycles 256..319 n 1507 differing 1199
+bin cal_k2_r1    delay  128 ranks others cycles 320..383 n 22 differing 8
+row cal_k2_r1    delay  256 ranks issuer trials 4752 differing 3297 nomark 0 meanlag 356 secs 0.00
+bin cal_k2_r1    delay  256 ranks issuer cycles 320..383 n 3884 differing 3019
+bin cal_k2_r1    delay  256 ranks issuer cycles 384..447 n 823 differing 270
+bin cal_k2_r1    delay  256 ranks issuer cycles 448..511 n 45 differing 8
+row cal_k2_r1    delay  256 ranks others trials 4752 differing 3287 nomark 0 meanlag 356 secs 0.00
+bin cal_k2_r1    delay  256 ranks others cycles 320..383 n 3838 differing 2983
+bin cal_k2_r1    delay  256 ranks others cycles 384..447 n 871 differing 294
+bin cal_k2_r1    delay  256 ranks others cycles 448..511 n 43 differing 10
+row cal_k2_r1    delay  384 ranks issuer trials 4750 differing 1884 nomark 0 meanlag 481 secs 0.00
+bin cal_k2_r1    delay  384 ranks issuer cycles 448..511 n 4103 differing 1814
+bin cal_k2_r1    delay  384 ranks issuer cycles 512..575 n 647 differing 70
+row cal_k2_r1    delay  384 ranks others trials 4750 differing 1902 nomark 0 meanlag 481 secs 0.00
+bin cal_k2_r1    delay  384 ranks others cycles 448..511 n 4141 differing 1827
+bin cal_k2_r1    delay  384 ranks others cycles 512..575 n 608 differing 75
+bin cal_k2_r1    delay  384 ranks others cycles 576..639 n 1 differing 0
+row cal_k2_r1    delay  512 ranks issuer trials 4756 differing 914 nomark 0 meanlag 605 secs 0.00
+bin cal_k2_r1    delay  512 ranks issuer cycles 576..639 n 4391 differing 908
+bin cal_k2_r1    delay  512 ranks issuer cycles 640..703 n 365 differing 6
+row cal_k2_r1    delay  512 ranks others trials 4756 differing 908 nomark 0 meanlag 605 secs 0.00
+bin cal_k2_r1    delay  512 ranks others cycles 576..639 n 4386 differing 904
+bin cal_k2_r1    delay  512 ranks others cycles 640..703 n 370 differing 4
+row cal_k2_r1    delay  640 ranks issuer trials 4739 differing 174 nomark 0 meanlag 730 secs 0.00
+bin cal_k2_r1    delay  640 ranks issuer cycles 704..767 n 4582 differing 174
+bin cal_k2_r1    delay  640 ranks issuer cycles 768..831 n 157 differing 0
+row cal_k2_r1    delay  640 ranks others trials 4739 differing 174 nomark 0 meanlag 730 secs 0.00
+bin cal_k2_r1    delay  640 ranks others cycles 704..767 n 4587 differing 174
+bin cal_k2_r1    delay  640 ranks others cycles 768..831 n 152 differing 0
+row cal_k2_r1    delay  768 ranks issuer trials 4736 differing 0 nomark 0 meanlag 858 secs 0.00
+bin cal_k2_r1    delay  768 ranks issuer cycles 832..895 n 4571 differing 0
+bin cal_k2_r1    delay  768 ranks issuer cycles 896..959 n 165 differing 0
+row cal_k2_r1    delay  768 ranks others trials 4736 differing 0 nomark 0 meanlag 858 secs 0.00
+bin cal_k2_r1    delay  768 ranks others cycles 832..895 n 4571 differing 0
+bin cal_k2_r1    delay  768 ranks others cycles 896..959 n 165 differing 0
+row cal_k2_r1    delay 1024 ranks issuer trials 4736 differing 0 nomark 0 meanlag 1114 secs 0.00
+bin cal_k2_r1    delay 1024 ranks issuer cycles 1088..1151 n 4589 differing 0
+bin cal_k2_r1    delay 1024 ranks issuer cycles 1152..1215 n 147 differing 0
+row cal_k2_r1    delay 1024 ranks others trials 4736 differing 0 nomark 0 meanlag 1114 secs 0.00
+bin cal_k2_r1    delay 1024 ranks others cycles 1088..1151 n 4588 differing 0
+bin cal_k2_r1    delay 1024 ranks others cycles 1152..1215 n 148 differing 0
+row cal_k2_r1    delay 1280 ranks issuer trials 4736 differing 0 nomark 0 meanlag 1370 secs 0.00
+bin cal_k2_r1    delay 1280 ranks issuer cycles 1344..1407 n 4583 differing 0
+bin cal_k2_r1    delay 1280 ranks issuer cycles 1408..1471 n 153 differing 0
+row cal_k2_r1    delay 1280 ranks others trials 4736 differing 0 nomark 0 meanlag 1370 secs 0.00
+bin cal_k2_r1    delay 1280 ranks others cycles 1344..1407 n 4581 differing 0
+bin cal_k2_r1    delay 1280 ranks others cycles 1408..1471 n 155 differing 0
+row cal_k2_r1    delay 1536 ranks issuer trials 4736 differing 0 nomark 0 meanlag 1626 secs 0.00
+bin cal_k2_r1    delay 1536 ranks issuer cycles 1600..1663 n 4597 differing 0
+bin cal_k2_r1    delay 1536 ranks issuer cycles 1664..1727 n 139 differing 0
+row cal_k2_r1    delay 1536 ranks others trials 4736 differing 0 nomark 0 meanlag 1626 secs 0.00
+bin cal_k2_r1    delay 1536 ranks others cycles 1600..1663 n 4595 differing 0
+bin cal_k2_r1    delay 1536 ranks others cycles 1664..1727 n 141 differing 0
+row cal_k2_r1    delay 2048 ranks issuer trials 4736 differing 0 nomark 0 meanlag 2138 secs 0.00
+bin cal_k2_r1    delay 2048 ranks issuer cycles 2112..2175 n 4582 differing 0
+bin cal_k2_r1    delay 2048 ranks issuer cycles 2176..2239 n 154 differing 0
+row cal_k2_r1    delay 2048 ranks others trials 4736 differing 0 nomark 0 meanlag 2138 secs 0.00
+bin cal_k2_r1    delay 2048 ranks others cycles 2112..2175 n 4583 differing 0
+bin cal_k2_r1    delay 2048 ranks others cycles 2176..2239 n 153 differing 0
+row cal_k2_r1    delay 2560 ranks issuer trials 4736 differing 0 nomark 0 meanlag 2650 secs 0.00
+bin cal_k2_r1    delay 2560 ranks issuer cycles 2624..2687 n 4581 differing 0
+bin cal_k2_r1    delay 2560 ranks issuer cycles 2688..2751 n 155 differing 0
+row cal_k2_r1    delay 2560 ranks others trials 4736 differing 0 nomark 0 meanlag 2650 secs 0.00
+bin cal_k2_r1    delay 2560 ranks others cycles 2624..2687 n 4573 differing 0
+bin cal_k2_r1    delay 2560 ranks others cycles 2688..2751 n 163 differing 0
+row cal_k2_r1    delay 3072 ranks issuer trials 4736 differing 0 nomark 0 meanlag 3162 secs 0.00
+bin cal_k2_r1    delay 3072 ranks issuer cycles 3136..3199 n 4579 differing 0
+bin cal_k2_r1    delay 3072 ranks issuer cycles 3200..3263 n 157 differing 0
+row cal_k2_r1    delay 3072 ranks others trials 4736 differing 0 nomark 0 meanlag 3162 secs 0.00
+bin cal_k2_r1    delay 3072 ranks others cycles 3136..3199 n 4578 differing 0
+bin cal_k2_r1    delay 3072 ranks others cycles 3200..3263 n 158 differing 0
+row cal_k2_r1    delay 4096 ranks issuer trials 4736 differing 0 nomark 0 meanlag 4187 secs 0.00
+bin cal_k2_r1    delay 4096 ranks issuer cycles 4160..4223 n 4587 differing 0
+bin cal_k2_r1    delay 4096 ranks issuer cycles 4224..4287 n 149 differing 0
+row cal_k2_r1    delay 4096 ranks others trials 4736 differing 0 nomark 0 meanlag 4187 secs 0.00
+bin cal_k2_r1    delay 4096 ranks others cycles 4160..4223 n 4593 differing 0
+bin cal_k2_r1    delay 4096 ranks others cycles 4224..4287 n 143 differing 0
+row q_k2_r1      delay    0 ranks issuer trials 4739 differing 0 nomark 0 meanlag 617 secs 0.00
+bin q_k2_r1      delay    0 ranks issuer cycles 256..319 n 21 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 320..383 n 364 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 384..447 n 495 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 448..511 n 446 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 512..575 n 492 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 576..639 n 933 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 640..703 n 594 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 704..767 n 167 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 768..831 n 872 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 832..895 n 239 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 896..959 n 23 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 960..1023 n 91 differing 0
+bin q_k2_r1      delay    0 ranks issuer cycles 1088..1151 n 2 differing 0
+row q_k2_r1      delay    0 ranks others trials 4739 differing 0 nomark 0 meanlag 616 secs 0.00
+bin q_k2_r1      delay    0 ranks others cycles 256..319 n 22 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 320..383 n 387 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 384..447 n 492 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 448..511 n 435 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 512..575 n 486 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 576..639 n 918 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 640..703 n 600 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 704..767 n 176 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 768..831 n 858 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 832..895 n 261 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 896..959 n 18 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 960..1023 n 84 differing 0
+bin q_k2_r1      delay    0 ranks others cycles 1088..1151 n 2 differing 0
+row ref_k2_r1    delay    0 ranks issuer trials 4740 differing 0 nomark 0 meanlag 615 secs 0.00
+bin ref_k2_r1    delay    0 ranks issuer cycles 256..319 n 24 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 320..383 n 333 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 384..447 n 475 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 448..511 n 487 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 512..575 n 515 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 576..639 n 908 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 640..703 n 702 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 704..767 n 159 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 768..831 n 820 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 832..895 n 212 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 896..959 n 7 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 960..1023 n 97 differing 0
+bin ref_k2_r1    delay    0 ranks issuer cycles 1024..1087 n 1 differing 0
+row ref_k2_r1    delay    0 ranks others trials 4740 differing 0 nomark 0 meanlag 616 secs 0.00
+bin ref_k2_r1    delay    0 ranks others cycles 256..319 n 18 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 320..383 n 313 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 384..447 n 489 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 448..511 n 492 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 512..575 n 526 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 576..639 n 899 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 640..703 n 698 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 704..767 n 176 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 768..831 n 804 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 832..895 n 224 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 896..959 n 9 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 960..1023 n 91 differing 0
+bin ref_k2_r1    delay    0 ranks others cycles 1024..1087 n 1 differing 0
+row cal_k4_r0    delay    0 ranks issuer trials 2463 differing 2239 nomark 0 meanlag 211 secs 0.00
+bin cal_k4_r0    delay    0 ranks issuer cycles 128..191 n 1189 differing 1189
+bin cal_k4_r0    delay    0 ranks issuer cycles 192..255 n 876 differing 754
+bin cal_k4_r0    delay    0 ranks issuer cycles 256..319 n 184 differing 116
+bin cal_k4_r0    delay    0 ranks issuer cycles 320..383 n 120 differing 90
+bin cal_k4_r0    delay    0 ranks issuer cycles 384..447 n 29 differing 25
+bin cal_k4_r0    delay    0 ranks issuer cycles 448..511 n 49 differing 49
+bin cal_k4_r0    delay    0 ranks issuer cycles 512..575 n 14 differing 14
+bin cal_k4_r0    delay    0 ranks issuer cycles 576..639 n 2 differing 2
+row cal_k4_r0    delay    0 ranks others trials 7389 differing 6588 nomark 0 meanlag 189 secs 0.00
+bin cal_k4_r0    delay    0 ranks others cycles 128..191 n 4305 differing 4298
+bin cal_k4_r0    delay    0 ranks others cycles 192..255 n 2573 differing 2038
+bin cal_k4_r0    delay    0 ranks others cycles 256..319 n 447 differing 246
+bin cal_k4_r0    delay    0 ranks others cycles 320..383 n 64 differing 6
+row cal_k4_r0    delay  128 ranks issuer trials 2464 differing 1658 nomark 0 meanlag 270 secs 0.00
+bin cal_k4_r0    delay  128 ranks issuer cycles 192..255 n 1533 differing 1136
+bin cal_k4_r0    delay  128 ranks issuer cycles 256..319 n 563 differing 273
+bin cal_k4_r0    delay  128 ranks issuer cycles 320..383 n 166 differing 67
+bin cal_k4_r0    delay  128 ranks issuer cycles 384..447 n 82 differing 62
+bin cal_k4_r0    delay  128 ranks issuer cycles 448..511 n 41 differing 41
+bin cal_k4_r0    delay  128 ranks issuer cycles 512..575 n 60 differing 60
+bin cal_k4_r0    delay  128 ranks issuer cycles 576..639 n 19 differing 19
+row cal_k4_r0    delay  128 ranks others trials 7392 differing 4917 nomark 0 meanlag 253 secs 0.00
+bin cal_k4_r0    delay  128 ranks others cycles 192..255 n 5035 differing 3745
+bin cal_k4_r0    delay  128 ranks others cycles 256..319 n 1699 differing 845
+bin cal_k4_r0    delay  128 ranks others cycles 320..383 n 579 differing 292
+bin cal_k4_r0    delay  128 ranks others cycles 384..447 n 78 differing 34
+bin cal_k4_r0    delay  128 ranks others cycles 448..511 n 1 differing 1
+row cal_k4_r0    delay  256 ranks issuer trials 2463 differing 1310 nomark 0 meanlag 381 secs 0.00
+bin cal_k4_r0    delay  256 ranks issuer cycles 320..383 n 1648 differing 928
+bin cal_k4_r0    delay  256 ranks issuer cycles 384..447 n 531 differing 210
+bin cal_k4_r0    delay  256 ranks issuer cycles 448..511 n 192 differing 90
+bin cal_k4_r0    delay  256 ranks issuer cycles 512..575 n 67 differing 57
+bin cal_k4_r0    delay  256 ranks issuer cycles 576..639 n 22 differing 22
+bin cal_k4_r0    delay  256 ranks issuer cycles 640..703 n 3 differing 3
+row cal_k4_r0    delay  256 ranks others trials 7389 differing 3948 nomark 0 meanlag 372 secs 0.00
+bin cal_k4_r0    delay  256 ranks others cycles 320..383 n 5201 differing 3107
+bin cal_k4_r0    delay  256 ranks others cycles 384..447 n 1718 differing 672
+bin cal_k4_r0    delay  256 ranks others cycles 448..511 n 448 differing 166
+bin cal_k4_r0    delay  256 ranks others cycles 512..575 n 22 differing 3
+row cal_k4_r0    delay  384 ranks issuer trials 2464 differing 475 nomark 0 meanlag 500 secs 0.00
+bin cal_k4_r0    delay  384 ranks issuer cycles 448..511 n 1655 differing 311
+bin cal_k4_r0    delay  384 ranks issuer cycles 512..575 n 623 differing 98
+bin cal_k4_r0    delay  384 ranks issuer cycles 576..639 n 181 differing 63
+bin cal_k4_r0    delay  384 ranks issuer cycles 640..703 n 5 differing 3
+row cal_k4_r0    delay  384 ranks others trials 7392 differing 1423 nomark 0 meanlag 500 secs 0.00
+bin cal_k4_r0    delay  384 ranks others cycles 448..511 n 4938 differing 959
+bin cal_k4_r0    delay  384 ranks others cycles 512..575 n 1949 differing 277
+bin cal_k4_r0    delay  384 ranks others cycles 576..639 n 496 differing 187
+bin cal_k4_r0    delay  384 ranks others cycles 640..703 n 9 differing 0
+row cal_k4_r0    delay  512 ranks issuer trials 2464 differing 128 nomark 0 meanlag 631 secs 0.00
+bin cal_k4_r0    delay  512 ranks issuer cycles 576..639 n 1639 differing 108
+bin cal_k4_r0    delay  512 ranks issuer cycles 640..703 n 644 differing 14
+bin cal_k4_r0    delay  512 ranks issuer cycles 704..767 n 179 differing 6
+bin cal_k4_r0    delay  512 ranks issuer cycles 768..831 n 2 differing 0
+row cal_k4_r0    delay  512 ranks others trials 7392 differing 376 nomark 0 meanlag 631 secs 0.00
+bin cal_k4_r0    delay  512 ranks others cycles 576..639 n 4909 differing 317
+bin cal_k4_r0    delay  512 ranks others cycles 640..703 n 1965 differing 49
+bin cal_k4_r0    delay  512 ranks others cycles 704..767 n 514 differing 10
+bin cal_k4_r0    delay  512 ranks others cycles 768..831 n 4 differing 0
+row cal_k4_r0    delay  640 ranks issuer trials 2462 differing 59 nomark 0 meanlag 759 secs 0.00
+bin cal_k4_r0    delay  640 ranks issuer cycles 704..767 n 1612 differing 58
+bin cal_k4_r0    delay  640 ranks issuer cycles 768..831 n 662 differing 1
+bin cal_k4_r0    delay  640 ranks issuer cycles 832..895 n 181 differing 0
+bin cal_k4_r0    delay  640 ranks issuer cycles 896..959 n 7 differing 0
+row cal_k4_r0    delay  640 ranks others trials 7386 differing 155 nomark 0 meanlag 759 secs 0.00
+bin cal_k4_r0    delay  640 ranks others cycles 704..767 n 4799 differing 149
+bin cal_k4_r0    delay  640 ranks others cycles 768..831 n 1982 differing 6
+bin cal_k4_r0    delay  640 ranks others cycles 832..895 n 593 differing 0
+bin cal_k4_r0    delay  640 ranks others cycles 896..959 n 12 differing 0
+row cal_k4_r0    delay  768 ranks issuer trials 2459 differing 27 nomark 0 meanlag 885 secs 0.00
+bin cal_k4_r0    delay  768 ranks issuer cycles 832..895 n 1637 differing 27
+bin cal_k4_r0    delay  768 ranks issuer cycles 896..959 n 651 differing 0
+bin cal_k4_r0    delay  768 ranks issuer cycles 960..1023 n 170 differing 0
+bin cal_k4_r0    delay  768 ranks issuer cycles 1024..1087 n 1 differing 0
+row cal_k4_r0    delay  768 ranks others trials 7377 differing 79 nomark 0 meanlag 886 secs 0.00
+bin cal_k4_r0    delay  768 ranks others cycles 832..895 n 4843 differing 79
+bin cal_k4_r0    delay  768 ranks others cycles 896..959 n 1990 differing 0
+bin cal_k4_r0    delay  768 ranks others cycles 960..1023 n 536 differing 0
+bin cal_k4_r0    delay  768 ranks others cycles 1024..1087 n 8 differing 0
+row cal_k4_r0    delay 1024 ranks issuer trials 2461 differing 0 nomark 0 meanlag 1143 secs 0.00
+bin cal_k4_r0    delay 1024 ranks issuer cycles 1088..1151 n 1633 differing 0
+bin cal_k4_r0    delay 1024 ranks issuer cycles 1152..1215 n 628 differing 0
+bin cal_k4_r0    delay 1024 ranks issuer cycles 1216..1279 n 198 differing 0
+bin cal_k4_r0    delay 1024 ranks issuer cycles 1280..1343 n 2 differing 0
+row cal_k4_r0    delay 1024 ranks others trials 7383 differing 0 nomark 0 meanlag 1144 secs 0.00
+bin cal_k4_r0    delay 1024 ranks others cycles 1088..1151 n 4807 differing 0
+bin cal_k4_r0    delay 1024 ranks others cycles 1152..1215 n 1960 differing 0
+bin cal_k4_r0    delay 1024 ranks others cycles 1216..1279 n 602 differing 0
+bin cal_k4_r0    delay 1024 ranks others cycles 1280..1343 n 14 differing 0
+row cal_k4_r0    delay 1280 ranks issuer trials 2460 differing 0 nomark 0 meanlag 1397 secs 0.00
+bin cal_k4_r0    delay 1280 ranks issuer cycles 1344..1407 n 1619 differing 0
+bin cal_k4_r0    delay 1280 ranks issuer cycles 1408..1471 n 658 differing 0
+bin cal_k4_r0    delay 1280 ranks issuer cycles 1472..1535 n 182 differing 0
+bin cal_k4_r0    delay 1280 ranks issuer cycles 1536..1599 n 1 differing 0
+row cal_k4_r0    delay 1280 ranks others trials 7380 differing 0 nomark 0 meanlag 1397 secs 0.00
+bin cal_k4_r0    delay 1280 ranks others cycles 1344..1407 n 4915 differing 0
+bin cal_k4_r0    delay 1280 ranks others cycles 1408..1471 n 1913 differing 0
+bin cal_k4_r0    delay 1280 ranks others cycles 1472..1535 n 543 differing 0
+bin cal_k4_r0    delay 1280 ranks others cycles 1536..1599 n 9 differing 0
+row cal_k4_r0    delay 1536 ranks issuer trials 2462 differing 0 nomark 0 meanlag 1655 secs 0.00
+bin cal_k4_r0    delay 1536 ranks issuer cycles 1600..1663 n 1627 differing 0
+bin cal_k4_r0    delay 1536 ranks issuer cycles 1664..1727 n 639 differing 0
+bin cal_k4_r0    delay 1536 ranks issuer cycles 1728..1791 n 194 differing 0
+bin cal_k4_r0    delay 1536 ranks issuer cycles 1792..1855 n 2 differing 0
+row cal_k4_r0    delay 1536 ranks others trials 7386 differing 0 nomark 0 meanlag 1656 secs 0.00
+bin cal_k4_r0    delay 1536 ranks others cycles 1600..1663 n 4861 differing 0
+bin cal_k4_r0    delay 1536 ranks others cycles 1664..1727 n 1933 differing 0
+bin cal_k4_r0    delay 1536 ranks others cycles 1728..1791 n 578 differing 0
+bin cal_k4_r0    delay 1536 ranks others cycles 1792..1855 n 14 differing 0
+row cal_k4_r0    delay 2048 ranks issuer trials 2463 differing 0 nomark 0 meanlag 2167 secs 0.00
+bin cal_k4_r0    delay 2048 ranks issuer cycles 2112..2175 n 1615 differing 0
+bin cal_k4_r0    delay 2048 ranks issuer cycles 2176..2239 n 640 differing 0
+bin cal_k4_r0    delay 2048 ranks issuer cycles 2240..2303 n 205 differing 0
+bin cal_k4_r0    delay 2048 ranks issuer cycles 2304..2367 n 3 differing 0
+row cal_k4_r0    delay 2048 ranks others trials 7389 differing 0 nomark 0 meanlag 2167 secs 0.00
+bin cal_k4_r0    delay 2048 ranks others cycles 2112..2175 n 4812 differing 0
+bin cal_k4_r0    delay 2048 ranks others cycles 2176..2239 n 2039 differing 0
+bin cal_k4_r0    delay 2048 ranks others cycles 2240..2303 n 525 differing 0
+bin cal_k4_r0    delay 2048 ranks others cycles 2304..2367 n 13 differing 0
+row cal_k4_r0    delay 2560 ranks issuer trials 2461 differing 0 nomark 0 meanlag 2678 secs 0.00
+bin cal_k4_r0    delay 2560 ranks issuer cycles 2624..2687 n 1634 differing 0
+bin cal_k4_r0    delay 2560 ranks issuer cycles 2688..2751 n 637 differing 0
+bin cal_k4_r0    delay 2560 ranks issuer cycles 2752..2815 n 189 differing 0
+bin cal_k4_r0    delay 2560 ranks issuer cycles 2816..2879 n 1 differing 0
+row cal_k4_r0    delay 2560 ranks others trials 7383 differing 0 nomark 0 meanlag 2677 secs 0.00
+bin cal_k4_r0    delay 2560 ranks others cycles 2624..2687 n 4898 differing 0
+bin cal_k4_r0    delay 2560 ranks others cycles 2688..2751 n 1966 differing 0
+bin cal_k4_r0    delay 2560 ranks others cycles 2752..2815 n 511 differing 0
+bin cal_k4_r0    delay 2560 ranks others cycles 2816..2879 n 8 differing 0
+row cal_k4_r0    delay 3072 ranks issuer trials 2461 differing 0 nomark 0 meanlag 3189 secs 0.00
+bin cal_k4_r0    delay 3072 ranks issuer cycles 3136..3199 n 1617 differing 0
+bin cal_k4_r0    delay 3072 ranks issuer cycles 3200..3263 n 666 differing 0
+bin cal_k4_r0    delay 3072 ranks issuer cycles 3264..3327 n 174 differing 0
+bin cal_k4_r0    delay 3072 ranks issuer cycles 3328..3391 n 4 differing 0
+row cal_k4_r0    delay 3072 ranks others trials 7383 differing 0 nomark 0 meanlag 3190 secs 0.00
+bin cal_k4_r0    delay 3072 ranks others cycles 3136..3199 n 4816 differing 0
+bin cal_k4_r0    delay 3072 ranks others cycles 3200..3263 n 2036 differing 0
+bin cal_k4_r0    delay 3072 ranks others cycles 3264..3327 n 523 differing 0
+bin cal_k4_r0    delay 3072 ranks others cycles 3328..3391 n 8 differing 0
+row cal_k4_r0    delay 4096 ranks issuer trials 2461 differing 0 nomark 0 meanlag 4214 secs 0.00
+bin cal_k4_r0    delay 4096 ranks issuer cycles 4160..4223 n 1673 differing 0
+bin cal_k4_r0    delay 4096 ranks issuer cycles 4224..4287 n 596 differing 0
+bin cal_k4_r0    delay 4096 ranks issuer cycles 4288..4351 n 191 differing 0
+bin cal_k4_r0    delay 4096 ranks issuer cycles 4352..4415 n 1 differing 0
+row cal_k4_r0    delay 4096 ranks others trials 7383 differing 0 nomark 0 meanlag 4215 secs 0.00
+bin cal_k4_r0    delay 4096 ranks others cycles 4160..4223 n 4924 differing 0
+bin cal_k4_r0    delay 4096 ranks others cycles 4224..4287 n 1897 differing 0
+bin cal_k4_r0    delay 4096 ranks others cycles 4288..4351 n 547 differing 0
+bin cal_k4_r0    delay 4096 ranks others cycles 4352..4415 n 15 differing 0
+row q_k4_r0      delay    0 ranks issuer trials 2463 differing 0 nomark 0 meanlag 536 secs 0.00
+bin q_k4_r0      delay    0 ranks issuer cycles 320..383 n 529 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 384..447 n 400 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 448..511 n 193 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 512..575 n 410 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 576..639 n 361 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 640..703 n 213 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 704..767 n 161 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 768..831 n 77 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 832..895 n 47 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 896..959 n 36 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 960..1023 n 8 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 1024..1087 n 15 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 1088..1151 n 7 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 1152..1215 n 4 differing 0
+bin q_k4_r0      delay    0 ranks issuer cycles 1216..1279 n 2 differing 0
+row q_k4_r0      delay    0 ranks others trials 7389 differing 0 nomark 0 meanlag 536 secs 0.00
+bin q_k4_r0      delay    0 ranks others cycles 320..383 n 1648 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 384..447 n 1151 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 448..511 n 562 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 512..575 n 1239 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 576..639 n 1063 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 640..703 n 658 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 704..767 n 461 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 768..831 n 244 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 832..895 n 143 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 896..959 n 111 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 960..1023 n 27 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 1024..1087 n 43 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 1088..1151 n 21 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 1152..1215 n 12 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 1216..1279 n 4 differing 0
+bin q_k4_r0      delay    0 ranks others cycles 1280..1343 n 2 differing 0
+row ref_k4_r0    delay    0 ranks issuer trials 2463 differing 0 nomark 0 meanlag 538 secs 0.00
+bin ref_k4_r0    delay    0 ranks issuer cycles 320..383 n 562 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 384..447 n 385 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 448..511 n 185 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 512..575 n 392 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 576..639 n 354 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 640..703 n 225 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 704..767 n 122 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 768..831 n 73 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 832..895 n 61 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 896..959 n 61 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 960..1023 n 25 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 1024..1087 n 7 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 1088..1151 n 6 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 1152..1215 n 3 differing 0
+bin ref_k4_r0    delay    0 ranks issuer cycles 1216..1279 n 2 differing 0
+row ref_k4_r0    delay    0 ranks others trials 7389 differing 0 nomark 0 meanlag 537 secs 0.00
+bin ref_k4_r0    delay    0 ranks others cycles 320..383 n 1704 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 384..447 n 1165 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 448..511 n 521 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 512..575 n 1217 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 576..639 n 1002 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 640..703 n 714 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 704..767 n 366 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 768..831 n 202 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 832..895 n 181 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 896..959 n 187 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 960..1023 n 76 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 1024..1087 n 23 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 1088..1151 n 20 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 1152..1215 n 7 differing 0
+bin ref_k4_r0    delay    0 ranks others cycles 1216..1279 n 4 differing 0
+row cal_k4_r1    delay    0 ranks issuer trials 2460 differing 1765 nomark 0 meanlag 228 secs 0.00
+bin cal_k4_r1    delay    0 ranks issuer cycles 128..191 n 550 differing 549
+bin cal_k4_r1    delay    0 ranks issuer cycles 192..255 n 1403 differing 997
+bin cal_k4_r1    delay    0 ranks issuer cycles 256..319 n 410 differing 211
+bin cal_k4_r1    delay    0 ranks issuer cycles 320..383 n 87 differing 7
+bin cal_k4_r1    delay    0 ranks issuer cycles 384..447 n 10 differing 1
+row cal_k4_r1    delay    0 ranks others trials 7380 differing 5245 nomark 0 meanlag 230 secs 0.00
+bin cal_k4_r1    delay    0 ranks others cycles 128..191 n 1601 differing 1593
+bin cal_k4_r1    delay    0 ranks others cycles 192..255 n 4206 differing 2953
+bin cal_k4_r1    delay    0 ranks others cycles 256..319 n 1270 differing 671
+bin cal_k4_r1    delay    0 ranks others cycles 320..383 n 274 differing 27
+bin cal_k4_r1    delay    0 ranks others cycles 384..447 n 29 differing 1
+row cal_k4_r1    delay  128 ranks issuer trials 2462 differing 1486 nomark 0 meanlag 260 secs 0.00
+bin cal_k4_r1    delay  128 ranks issuer cycles 192..255 n 1265 differing 906
+bin cal_k4_r1    delay  128 ranks issuer cycles 256..319 n 953 differing 485
+bin cal_k4_r1    delay  128 ranks issuer cycles 320..383 n 201 differing 81
+bin cal_k4_r1    delay  128 ranks issuer cycles 384..447 n 41 differing 14
+bin cal_k4_r1    delay  128 ranks issuer cycles 448..511 n 2 differing 0
+row cal_k4_r1    delay  128 ranks others trials 7386 differing 4478 nomark 0 meanlag 261 secs 0.00
+bin cal_k4_r1    delay  128 ranks others cycles 192..255 n 3654 differing 2650
+bin cal_k4_r1    delay  128 ranks others cycles 256..319 n 3010 differing 1527
+bin cal_k4_r1    delay  128 ranks others cycles 320..383 n 615 differing 264
+bin cal_k4_r1    delay  128 ranks others cycles 384..447 n 104 differing 37
+bin cal_k4_r1    delay  128 ranks others cycles 448..511 n 3 differing 0
+row cal_k4_r1    delay  256 ranks issuer trials 2453 differing 1282 nomark 0 meanlag 374 secs 0.00
+bin cal_k4_r1    delay  256 ranks issuer cycles 320..383 n 1704 differing 1007
+bin cal_k4_r1    delay  256 ranks issuer cycles 384..447 n 542 differing 205
+bin cal_k4_r1    delay  256 ranks issuer cycles 448..511 n 191 differing 70
+bin cal_k4_r1    delay  256 ranks issuer cycles 512..575 n 16 differing 0
+row cal_k4_r1    delay  256 ranks others trials 7359 differing 3827 nomark 0 meanlag 374 secs 0.00
+bin cal_k4_r1    delay  256 ranks others cycles 320..383 n 5141 differing 3014
+bin cal_k4_r1    delay  256 ranks others cycles 384..447 n 1617 differing 598
+bin cal_k4_r1    delay  256 ranks others cycles 448..511 n 557 differing 213
+bin cal_k4_r1    delay  256 ranks others cycles 512..575 n 44 differing 2
+row cal_k4_r1    delay  384 ranks issuer trials 2463 differing 463 nomark 0 meanlag 503 secs 0.00
+bin cal_k4_r1    delay  384 ranks issuer cycles 448..511 n 1616 differing 301
+bin cal_k4_r1    delay  384 ranks issuer cycles 512..575 n 681 differing 109
+bin cal_k4_r1    delay  384 ranks issuer cycles 576..639 n 161 differing 53
+bin cal_k4_r1    delay  384 ranks issuer cycles 640..703 n 5 differing 0
+row cal_k4_r1    delay  384 ranks others trials 7389 differing 1348 nomark 0 meanlag 503 secs 0.00
+bin cal_k4_r1    delay  384 ranks others cycles 448..511 n 4859 differing 842
+bin cal_k4_r1    delay  384 ranks others cycles 512..575 n 2042 differing 346
+bin cal_k4_r1    delay  384 ranks others cycles 576..639 n 475 differing 160
+bin cal_k4_r1    delay  384 ranks others cycles 640..703 n 13 differing 0
+row cal_k4_r1    delay  512 ranks issuer trials 2461 differing 114 nomark 0 meanlag 630 secs 0.00
+bin cal_k4_r1    delay  512 ranks issuer cycles 576..639 n 1641 differing 101
+bin cal_k4_r1    delay  512 ranks issuer cycles 640..703 n 634 differing 10
+bin cal_k4_r1    delay  512 ranks issuer cycles 704..767 n 184 differing 3
+bin cal_k4_r1    delay  512 ranks issuer cycles 768..831 n 2 differing 0
+row cal_k4_r1    delay  512 ranks others trials 7383 differing 341 nomark 0 meanlag 630 secs 0.00
+bin cal_k4_r1    delay  512 ranks others cycles 576..639 n 4845 differing 293
+bin cal_k4_r1    delay  512 ranks others cycles 640..703 n 1988 differing 28
+bin cal_k4_r1    delay  512 ranks others cycles 704..767 n 542 differing 20
+bin cal_k4_r1    delay  512 ranks others cycles 768..831 n 8 differing 0
+row cal_k4_r1    delay  640 ranks issuer trials 2463 differing 56 nomark 0 meanlag 758 secs 0.00
+bin cal_k4_r1    delay  640 ranks issuer cycles 704..767 n 1584 differing 56
+bin cal_k4_r1    delay  640 ranks issuer cycles 768..831 n 674 differing 0
+bin cal_k4_r1    delay  640 ranks issuer cycles 832..895 n 201 differing 0
+bin cal_k4_r1    delay  640 ranks issuer cycles 896..959 n 4 differing 0
+row cal_k4_r1    delay  640 ranks others trials 7389 differing 181 nomark 0 meanlag 758 secs 0.00
+bin cal_k4_r1    delay  640 ranks others cycles 704..767 n 4779 differing 178
+bin cal_k4_r1    delay  640 ranks others cycles 768..831 n 2031 differing 3
+bin cal_k4_r1    delay  640 ranks others cycles 832..895 n 565 differing 0
+bin cal_k4_r1    delay  640 ranks others cycles 896..959 n 14 differing 0
+row cal_k4_r1    delay  768 ranks issuer trials 2459 differing 27 nomark 0 meanlag 885 secs 0.00
+bin cal_k4_r1    delay  768 ranks issuer cycles 832..895 n 1609 differing 27
+bin cal_k4_r1    delay  768 ranks issuer cycles 896..959 n 648 differing 0
+bin cal_k4_r1    delay  768 ranks issuer cycles 960..1023 n 199 differing 0
+bin cal_k4_r1    delay  768 ranks issuer cycles 1024..1087 n 3 differing 0
+row cal_k4_r1    delay  768 ranks others trials 7377 differing 81 nomark 0 meanlag 886 secs 0.00
+bin cal_k4_r1    delay  768 ranks others cycles 832..895 n 4814 differing 81
+bin cal_k4_r1    delay  768 ranks others cycles 896..959 n 1965 differing 0
+bin cal_k4_r1    delay  768 ranks others cycles 960..1023 n 583 differing 0
+bin cal_k4_r1    delay  768 ranks others cycles 1024..1087 n 15 differing 0
+row cal_k4_r1    delay 1024 ranks issuer trials 2460 differing 1 nomark 0 meanlag 1143 secs 0.00
+bin cal_k4_r1    delay 1024 ranks issuer cycles 1088..1151 n 1612 differing 1
+bin cal_k4_r1    delay 1024 ranks issuer cycles 1152..1215 n 648 differing 0
+bin cal_k4_r1    delay 1024 ranks issuer cycles 1216..1279 n 196 differing 0
+bin cal_k4_r1    delay 1024 ranks issuer cycles 1280..1343 n 4 differing 0
+row cal_k4_r1    delay 1024 ranks others trials 7380 differing 3 nomark 0 meanlag 1143 secs 0.00
+bin cal_k4_r1    delay 1024 ranks others cycles 1088..1151 n 4852 differing 3
+bin cal_k4_r1    delay 1024 ranks others cycles 1152..1215 n 1953 differing 0
+bin cal_k4_r1    delay 1024 ranks others cycles 1216..1279 n 558 differing 0
+bin cal_k4_r1    delay 1024 ranks others cycles 1280..1343 n 17 differing 0
+row cal_k4_r1    delay 1280 ranks issuer trials 2458 differing 0 nomark 0 meanlag 1399 secs 0.00
+bin cal_k4_r1    delay 1280 ranks issuer cycles 1344..1407 n 1641 differing 0
+bin cal_k4_r1    delay 1280 ranks issuer cycles 1408..1471 n 608 differing 0
+bin cal_k4_r1    delay 1280 ranks issuer cycles 1472..1535 n 203 differing 0
+bin cal_k4_r1    delay 1280 ranks issuer cycles 1536..1599 n 6 differing 0
+row cal_k4_r1    delay 1280 ranks others trials 7374 differing 0 nomark 0 meanlag 1400 secs 0.00
+bin cal_k4_r1    delay 1280 ranks others cycles 1344..1407 n 4853 differing 0
+bin cal_k4_r1    delay 1280 ranks others cycles 1408..1471 n 1900 differing 0
+bin cal_k4_r1    delay 1280 ranks others cycles 1472..1535 n 610 differing 0
+bin cal_k4_r1    delay 1280 ranks others cycles 1536..1599 n 11 differing 0
+row cal_k4_r1    delay 1536 ranks issuer trials 2463 differing 0 nomark 0 meanlag 1653 secs 0.00
+bin cal_k4_r1    delay 1536 ranks issuer cycles 1600..1663 n 1632 differing 0
+bin cal_k4_r1    delay 1536 ranks issuer cycles 1664..1727 n 630 differing 0
+bin cal_k4_r1    delay 1536 ranks issuer cycles 1728..1791 n 197 differing 0
+bin cal_k4_r1    delay 1536 ranks issuer cycles 1792..1855 n 4 differing 0
+row cal_k4_r1    delay 1536 ranks others trials 7389 differing 0 nomark 0 meanlag 1654 secs 0.00
+bin cal_k4_r1    delay 1536 ranks others cycles 1600..1663 n 4882 differing 0
+bin cal_k4_r1    delay 1536 ranks others cycles 1664..1727 n 1898 differing 0
+bin cal_k4_r1    delay 1536 ranks others cycles 1728..1791 n 597 differing 0
+bin cal_k4_r1    delay 1536 ranks others cycles 1792..1855 n 12 differing 0
+row cal_k4_r1    delay 2048 ranks issuer trials 2460 differing 0 nomark 0 meanlag 2166 secs 0.00
+bin cal_k4_r1    delay 2048 ranks issuer cycles 2112..2175 n 1623 differing 0
+bin cal_k4_r1    delay 2048 ranks issuer cycles 2176..2239 n 643 differing 0
+bin cal_k4_r1    delay 2048 ranks issuer cycles 2240..2303 n 187 differing 0
+bin cal_k4_r1    delay 2048 ranks issuer cycles 2304..2367 n 7 differing 0
+row cal_k4_r1    delay 2048 ranks others trials 7380 differing 0 nomark 0 meanlag 2166 secs 0.00
+bin cal_k4_r1    delay 2048 ranks others cycles 2112..2175 n 4854 differing 0
+bin cal_k4_r1    delay 2048 ranks others cycles 2176..2239 n 1957 differing 0
+bin cal_k4_r1    delay 2048 ranks others cycles 2240..2303 n 556 differing 0
+bin cal_k4_r1    delay 2048 ranks others cycles 2304..2367 n 13 differing 0
+row cal_k4_r1    delay 2560 ranks issuer trials 2460 differing 0 nomark 0 meanlag 2679 secs 0.00
+bin cal_k4_r1    delay 2560 ranks issuer cycles 2624..2687 n 1589 differing 0
+bin cal_k4_r1    delay 2560 ranks issuer cycles 2688..2751 n 666 differing 0
+bin cal_k4_r1    delay 2560 ranks issuer cycles 2752..2815 n 198 differing 0
+bin cal_k4_r1    delay 2560 ranks issuer cycles 2816..2879 n 7 differing 0
+row cal_k4_r1    delay 2560 ranks others trials 7380 differing 0 nomark 0 meanlag 2678 secs 0.00
+bin cal_k4_r1    delay 2560 ranks others cycles 2624..2687 n 4847 differing 0
+bin cal_k4_r1    delay 2560 ranks others cycles 2688..2751 n 1963 differing 0
+bin cal_k4_r1    delay 2560 ranks others cycles 2752..2815 n 555 differing 0
+bin cal_k4_r1    delay 2560 ranks others cycles 2816..2879 n 15 differing 0
+row cal_k4_r1    delay 3072 ranks issuer trials 2458 differing 0 nomark 0 meanlag 3189 secs 0.00
+bin cal_k4_r1    delay 3072 ranks issuer cycles 3136..3199 n 1619 differing 0
+bin cal_k4_r1    delay 3072 ranks issuer cycles 3200..3263 n 654 differing 0
+bin cal_k4_r1    delay 3072 ranks issuer cycles 3264..3327 n 178 differing 0
+bin cal_k4_r1    delay 3072 ranks issuer cycles 3328..3391 n 7 differing 0
+row cal_k4_r1    delay 3072 ranks others trials 7374 differing 0 nomark 0 meanlag 3190 secs 0.00
+bin cal_k4_r1    delay 3072 ranks others cycles 3136..3199 n 4800 differing 0
+bin cal_k4_r1    delay 3072 ranks others cycles 3200..3263 n 1971 differing 0
+bin cal_k4_r1    delay 3072 ranks others cycles 3264..3327 n 591 differing 0
+bin cal_k4_r1    delay 3072 ranks others cycles 3328..3391 n 12 differing 0
+row cal_k4_r1    delay 4096 ranks issuer trials 2459 differing 0 nomark 0 meanlag 4215 secs 0.00
+bin cal_k4_r1    delay 4096 ranks issuer cycles 4160..4223 n 1640 differing 0
+bin cal_k4_r1    delay 4096 ranks issuer cycles 4224..4287 n 608 differing 0
+bin cal_k4_r1    delay 4096 ranks issuer cycles 4288..4351 n 206 differing 0
+bin cal_k4_r1    delay 4096 ranks issuer cycles 4352..4415 n 5 differing 0
+row cal_k4_r1    delay 4096 ranks others trials 7377 differing 0 nomark 0 meanlag 4215 secs 0.00
+bin cal_k4_r1    delay 4096 ranks others cycles 4160..4223 n 4865 differing 0
+bin cal_k4_r1    delay 4096 ranks others cycles 4224..4287 n 1932 differing 0
+bin cal_k4_r1    delay 4096 ranks others cycles 4288..4351 n 562 differing 0
+bin cal_k4_r1    delay 4096 ranks others cycles 4352..4415 n 18 differing 0
+row q_k4_r1      delay    0 ranks issuer trials 2463 differing 0 nomark 0 meanlag 556 secs 0.00
+bin q_k4_r1      delay    0 ranks issuer cycles 256..319 n 1 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 320..383 n 260 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 384..447 n 550 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 448..511 n 292 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 512..575 n 414 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 576..639 n 236 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 640..703 n 271 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 704..767 n 206 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 768..831 n 73 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 832..895 n 56 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 896..959 n 53 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 960..1023 n 24 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 1024..1087 n 17 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 1088..1151 n 8 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 1152..1215 n 1 differing 0
+bin q_k4_r1      delay    0 ranks issuer cycles 1216..1279 n 1 differing 0
+row q_k4_r1      delay    0 ranks others trials 7389 differing 0 nomark 0 meanlag 556 secs 0.00
+bin q_k4_r1      delay    0 ranks others cycles 256..319 n 2 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 320..383 n 814 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 384..447 n 1626 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 448..511 n 867 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 512..575 n 1255 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 576..639 n 700 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 640..703 n 836 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 704..767 n 569 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 768..831 n 245 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 832..895 n 174 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 896..959 n 141 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 960..1023 n 79 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 1024..1087 n 57 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 1088..1151 n 18 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 1152..1215 n 3 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 1216..1279 n 1 differing 0
+bin q_k4_r1      delay    0 ranks others cycles 1280..1343 n 2 differing 0
+row ref_k4_r1    delay    0 ranks issuer trials 2461 differing 0 nomark 0 meanlag 557 secs 0.00
+bin ref_k4_r1    delay    0 ranks issuer cycles 256..319 n 2 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 320..383 n 269 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 384..447 n 616 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 448..511 n 230 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 512..575 n 396 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 576..639 n 233 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 640..703 n 275 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 704..767 n 192 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 768..831 n 60 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 832..895 n 41 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 896..959 n 78 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 960..1023 n 38 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 1024..1087 n 22 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 1088..1151 n 7 differing 0
+bin ref_k4_r1    delay    0 ranks issuer cycles 1152..1215 n 2 differing 0
+row ref_k4_r1    delay    0 ranks others trials 7383 differing 0 nomark 0 meanlag 557 secs 0.00
+bin ref_k4_r1    delay    0 ranks others cycles 256..319 n 5 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 320..383 n 835 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 384..447 n 1833 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 448..511 n 650 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 512..575 n 1218 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 576..639 n 677 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 640..703 n 828 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 704..767 n 588 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 768..831 n 186 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 832..895 n 122 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 896..959 n 229 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 960..1023 n 115 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 1024..1087 n 70 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 1088..1151 n 23 differing 0
+bin ref_k4_r1    delay    0 ranks others cycles 1152..1215 n 4 differing 0
+exit 0

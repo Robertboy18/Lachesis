@@ -1,0 +1,702 @@
+== census-12.9-sm_100a.sass
+ - st_sync
+   0090 STTM tmem[UR4], R3                                      wr=- rd=- wait=000000
+   00a0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   00b0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40                       wr=- rd=- wait=000001
+   00c0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - read_arrive
+   0070 UBLKCP.G.S [UR6], [UR4], UR5                            wr=- rd=1 wait=000100
+   0090 DEPBAR.LE SB0, 0x0                                      wr=- rd=- wait=000000
+   00a0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [UR4], R0                                           wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - ld_arrive
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 NOP                                                     wr=- rd=- wait=000000
+   00a0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - st_arrive
+   0020 NOP                                                     wr=- rd=- wait=000000
+   0100 DEPBAR.LE SB0, 0x36                                     wr=- rd=- wait=000000
+   0110 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4             wr=0 rd=- wait=000000
+   0190 DEPBAR.LE SB0, 0x36                                     wr=- rd=- wait=000000
+   01a0 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4             wr=0 rd=- wait=000000
+   0280 STS [R0], R5                                            wr=- rd=0 wait=000000
+   02c0 STS [R0], R3                                            wr=- rd=0 wait=000000
+   0300 NOP                                                     wr=- rd=- wait=000000
+   0350 STTM tmem[UR4], R3                                      wr=- rd=- wait=000000
+   0360 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   0370 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000001
+   0380 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   03e0 NOP                                                     wr=- rd=- wait=000000
+   03f0 NOP                                                     wr=- rd=- wait=000000
+   0400 NOP                                                     wr=- rd=- wait=000000
+   0410 NOP                                                     wr=- rd=- wait=000000
+   0420 NOP                                                     wr=- rd=- wait=000000
+   0430 NOP                                                     wr=- rd=- wait=000000
+   0440 NOP                                                     wr=- rd=- wait=000000
+   0450 NOP                                                     wr=- rd=- wait=000000
+   0460 NOP                                                     wr=- rd=- wait=000000
+   0470 NOP                                                     wr=- rd=- wait=000000
+== census-13.0-sm_100a.sass
+ - st_sync
+   0090 STTM tmem[UR4], R3                                      wr=- rd=- wait=000000
+   00a0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   00b0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40                       wr=- rd=- wait=000001
+   00c0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - read_arrive
+   0070 UBLKCP.G.S [UR6], [UR4], UR5                            wr=- rd=1 wait=000100
+   0090 DEPBAR.LE SB0, 0x0                                      wr=- rd=- wait=000000
+   00a0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [UR4], R0                                           wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - ld_arrive
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 NOP                                                     wr=- rd=- wait=000000
+   00a0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - st_arrive
+   0030 NOP                                                     wr=- rd=- wait=000000
+   0100 DEPBAR.LE SB0, 0x36                                     wr=- rd=- wait=000000
+   0110 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4             wr=0 rd=- wait=000000
+   0160 DEPBAR.LE SB0, 0x36                                     wr=- rd=- wait=000000
+   0170 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4             wr=0 rd=- wait=000000
+   01e0 STS [R0], R3                                            wr=- rd=0 wait=000000
+   0220 STS [R0], R3                                            wr=- rd=0 wait=000000
+   02a0 STTM tmem[UR4], R3                                      wr=- rd=- wait=000000
+   02b0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   02c0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000001
+   02d0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0330 NOP                                                     wr=- rd=- wait=000000
+   0340 NOP                                                     wr=- rd=- wait=000000
+   0350 NOP                                                     wr=- rd=- wait=000000
+   0360 NOP                                                     wr=- rd=- wait=000000
+   0370 NOP                                                     wr=- rd=- wait=000000
+   0380 NOP                                                     wr=- rd=- wait=000000
+   0390 NOP                                                     wr=- rd=- wait=000000
+   03a0 NOP                                                     wr=- rd=- wait=000000
+   03b0 NOP                                                     wr=- rd=- wait=000000
+   03c0 NOP                                                     wr=- rd=- wait=000000
+   03d0 NOP                                                     wr=- rd=- wait=000000
+   03e0 NOP                                                     wr=- rd=- wait=000000
+   03f0 NOP                                                     wr=- rd=- wait=000000
+== census-13.1-sm_100a.sass
+ - st_sync
+   0090 STTM tmem[UR4], R3                                      wr=- rd=- wait=000000
+   00a0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   00b0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40                       wr=- rd=- wait=000001
+   00c0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - read_arrive
+   0070 UBLKCP.G.S [UR6], [UR4], UR5                            wr=- rd=1 wait=000100
+   0090 DEPBAR.LE SB0, 0x0                                      wr=- rd=- wait=000000
+   00a0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [UR4], R0                                           wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - ld_arrive
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 NOP                                                     wr=- rd=- wait=000000
+   00a0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - st_arrive
+   0030 NOP                                                     wr=- rd=- wait=000000
+   0100 DEPBAR.LE SB0, 0x36                                     wr=- rd=- wait=000000
+   0110 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4             wr=0 rd=- wait=000000
+   0160 DEPBAR.LE SB0, 0x36                                     wr=- rd=- wait=000000
+   0170 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4             wr=0 rd=- wait=000000
+   01e0 STS [R0], R3                                            wr=- rd=0 wait=000000
+   0220 STS [R0], R3                                            wr=- rd=0 wait=000000
+   02a0 STTM tmem[UR4], R3                                      wr=- rd=- wait=000000
+   02b0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   02c0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000001
+   02d0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0330 NOP                                                     wr=- rd=- wait=000000
+   0340 NOP                                                     wr=- rd=- wait=000000
+   0350 NOP                                                     wr=- rd=- wait=000000
+   0360 NOP                                                     wr=- rd=- wait=000000
+   0370 NOP                                                     wr=- rd=- wait=000000
+   0380 NOP                                                     wr=- rd=- wait=000000
+   0390 NOP                                                     wr=- rd=- wait=000000
+   03a0 NOP                                                     wr=- rd=- wait=000000
+   03b0 NOP                                                     wr=- rd=- wait=000000
+   03c0 NOP                                                     wr=- rd=- wait=000000
+   03d0 NOP                                                     wr=- rd=- wait=000000
+   03e0 NOP                                                     wr=- rd=- wait=000000
+   03f0 NOP                                                     wr=- rd=- wait=000000
+== census-13.2-sm_100a.sass
+ - st_sync
+   0090 STTM tmem[UR4], R3                                      wr=- rd=- wait=000000
+   00a0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   00b0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40                       wr=- rd=- wait=000001
+   00c0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - read_arrive
+   0070 UBLKCP.G.S [UR6], [UR4], UR5                            wr=- rd=1 wait=000100
+   0090 DEPBAR.LE SB0, 0x0                                      wr=- rd=- wait=000000
+   00a0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [UR4], R0                                           wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - ld_arrive
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 NOP                                                     wr=- rd=- wait=000000
+   00a0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - st_arrive
+   0030 NOP                                                     wr=- rd=- wait=000000
+   0100 DEPBAR.LE SB0, 0x36                                     wr=- rd=- wait=000000
+   0110 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4             wr=0 rd=- wait=000000
+   0160 DEPBAR.LE SB0, 0x36                                     wr=- rd=- wait=000000
+   0170 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4             wr=0 rd=- wait=000000
+   01e0 STS [R0], R3                                            wr=- rd=0 wait=000000
+   0220 STS [R0], R3                                            wr=- rd=0 wait=000000
+   02a0 STTM tmem[UR4], R3                                      wr=- rd=- wait=000000
+   02b0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   02c0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000001
+   02d0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0330 NOP                                                     wr=- rd=- wait=000000
+   0340 NOP                                                     wr=- rd=- wait=000000
+   0350 NOP                                                     wr=- rd=- wait=000000
+   0360 NOP                                                     wr=- rd=- wait=000000
+   0370 NOP                                                     wr=- rd=- wait=000000
+   0380 NOP                                                     wr=- rd=- wait=000000
+   0390 NOP                                                     wr=- rd=- wait=000000
+   03a0 NOP                                                     wr=- rd=- wait=000000
+   03b0 NOP                                                     wr=- rd=- wait=000000
+   03c0 NOP                                                     wr=- rd=- wait=000000
+   03d0 NOP                                                     wr=- rd=- wait=000000
+   03e0 NOP                                                     wr=- rd=- wait=000000
+   03f0 NOP                                                     wr=- rd=- wait=000000
+== census-13.3-sm_100a.sass
+ - st_sync
+   0090 STTM tmem[UR4], R3                                      wr=- rd=- wait=000000
+   00a0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   00b0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40                       wr=- rd=- wait=000001
+   00c0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - read_arrive
+   0070 UBLKCP.G.S [UR6], [UR4], UR5                            wr=- rd=1 wait=000100
+   0090 DEPBAR.LE SB0, 0x0                                      wr=- rd=- wait=000000
+   00a0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [UR4], R0                                           wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - ld_arrive
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 NOP                                                     wr=- rd=- wait=000000
+   00a0 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - st_arrive
+   0040 NOP                                                     wr=- rd=- wait=000000
+   00c0 DEPBAR.LE SB0, 0x36                                     wr=- rd=- wait=000000
+   00d0 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4             wr=0 rd=- wait=000000
+   0130 DEPBAR.LE SB0, 0x36                                     wr=- rd=- wait=000000
+   0140 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4             wr=0 rd=- wait=000000
+   01b0 STS [R0], R5                                            wr=- rd=0 wait=000000
+   0220 STTM tmem[UR4], R3                                      wr=- rd=- wait=000000
+   0230 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   0240 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000001
+   0250 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0280 NOP                                                     wr=- rd=- wait=000000
+   0290 NOP                                                     wr=- rd=- wait=000000
+   02a0 NOP                                                     wr=- rd=- wait=000000
+   02b0 NOP                                                     wr=- rd=- wait=000000
+   02c0 NOP                                                     wr=- rd=- wait=000000
+   02d0 NOP                                                     wr=- rd=- wait=000000
+   02e0 NOP                                                     wr=- rd=- wait=000000
+   02f0 NOP                                                     wr=- rd=- wait=000000
+== census2-12.9.sass
+ - ld_noarrive_wait
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - ld_arrive3
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 NOP                                                     wr=- rd=- wait=000000
+   0090 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000001
+   00c0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+== census2-13.0.sass
+ - ld_noarrive_wait
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - ld_arrive3
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 NOP                                                     wr=- rd=- wait=000000
+   0090 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000001
+   00c0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+== census2-13.1.sass
+ - ld_noarrive_wait
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - ld_arrive3
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 NOP                                                     wr=- rd=- wait=000000
+   0090 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000001
+   00c0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+== census2-13.2.sass
+ - ld_noarrive_wait
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - ld_arrive3
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 NOP                                                     wr=- rd=- wait=000000
+   0090 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000001
+   00c0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+== census2-13.3.sass
+ - ld_noarrive_wait
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000000
+   00b0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00e0 NOP                                                     wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+ - ld_arrive3
+   0060 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0070 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0080 NOP                                                     wr=- rd=- wait=000000
+   0090 BAR.ARV 0x1, 0x40                                       wr=- rd=- wait=000001
+   00c0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   00f0 NOP                                                     wr=- rd=- wait=000000
+   0100 NOP                                                     wr=- rd=- wait=000000
+   0110 NOP                                                     wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+== census3-12.9.sass
+ - ld_red
+   0070 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0080 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0090 NOP                                                     wr=- rd=- wait=000000
+   00a0 BAR.RED.POPC.DEFER_BLOCKING 0x1, 0x40, P0               wr=- rd=- wait=000001
+   00f0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+   0180 NOP                                                     wr=- rd=- wait=000000
+   0190 NOP                                                     wr=- rd=- wait=000000
+   01a0 NOP                                                     wr=- rd=- wait=000000
+   01b0 NOP                                                     wr=- rd=- wait=000000
+   01c0 NOP                                                     wr=- rd=- wait=000000
+   01d0 NOP                                                     wr=- rd=- wait=000000
+   01e0 NOP                                                     wr=- rd=- wait=000000
+   01f0 NOP                                                     wr=- rd=- wait=000000
+ - st_red
+   00a0 STTM tmem[UR4], R2                                      wr=- rd=- wait=000000
+   00b0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   00c0 BAR.RED.OR.DEFER_BLOCKING 0x1, 0x40, P0                 wr=- rd=- wait=000001
+   00f0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+   0180 NOP                                                     wr=- rd=- wait=000000
+   0190 NOP                                                     wr=- rd=- wait=000000
+   01a0 NOP                                                     wr=- rd=- wait=000000
+   01b0 NOP                                                     wr=- rd=- wait=000000
+   01c0 NOP                                                     wr=- rd=- wait=000000
+   01d0 NOP                                                     wr=- rd=- wait=000000
+   01e0 NOP                                                     wr=- rd=- wait=000000
+   01f0 NOP                                                     wr=- rd=- wait=000000
+== census3-13.0.sass
+ - ld_red
+   0070 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0080 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0090 NOP                                                     wr=- rd=- wait=000000
+   00a0 BAR.RED.POPC.DEFER_BLOCKING 0x1, 0x40, P0               wr=- rd=- wait=000001
+   00f0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+   0180 NOP                                                     wr=- rd=- wait=000000
+   0190 NOP                                                     wr=- rd=- wait=000000
+   01a0 NOP                                                     wr=- rd=- wait=000000
+   01b0 NOP                                                     wr=- rd=- wait=000000
+   01c0 NOP                                                     wr=- rd=- wait=000000
+   01d0 NOP                                                     wr=- rd=- wait=000000
+   01e0 NOP                                                     wr=- rd=- wait=000000
+   01f0 NOP                                                     wr=- rd=- wait=000000
+ - st_red
+   00a0 STTM tmem[UR4], R2                                      wr=- rd=- wait=000000
+   00b0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   00c0 BAR.RED.OR.DEFER_BLOCKING 0x1, 0x40, P0                 wr=- rd=- wait=000001
+   00f0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+   0180 NOP                                                     wr=- rd=- wait=000000
+   0190 NOP                                                     wr=- rd=- wait=000000
+   01a0 NOP                                                     wr=- rd=- wait=000000
+   01b0 NOP                                                     wr=- rd=- wait=000000
+   01c0 NOP                                                     wr=- rd=- wait=000000
+   01d0 NOP                                                     wr=- rd=- wait=000000
+   01e0 NOP                                                     wr=- rd=- wait=000000
+   01f0 NOP                                                     wr=- rd=- wait=000000
+== census3-13.1.sass
+ - ld_red
+   0070 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0080 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0090 NOP                                                     wr=- rd=- wait=000000
+   00a0 BAR.RED.POPC.DEFER_BLOCKING 0x1, 0x40, P0               wr=- rd=- wait=000001
+   00f0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+   0180 NOP                                                     wr=- rd=- wait=000000
+   0190 NOP                                                     wr=- rd=- wait=000000
+   01a0 NOP                                                     wr=- rd=- wait=000000
+   01b0 NOP                                                     wr=- rd=- wait=000000
+   01c0 NOP                                                     wr=- rd=- wait=000000
+   01d0 NOP                                                     wr=- rd=- wait=000000
+   01e0 NOP                                                     wr=- rd=- wait=000000
+   01f0 NOP                                                     wr=- rd=- wait=000000
+ - st_red
+   00a0 STTM tmem[UR4], R2                                      wr=- rd=- wait=000000
+   00b0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   00c0 BAR.RED.OR.DEFER_BLOCKING 0x1, 0x40, P0                 wr=- rd=- wait=000001
+   00f0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+   0180 NOP                                                     wr=- rd=- wait=000000
+   0190 NOP                                                     wr=- rd=- wait=000000
+   01a0 NOP                                                     wr=- rd=- wait=000000
+   01b0 NOP                                                     wr=- rd=- wait=000000
+   01c0 NOP                                                     wr=- rd=- wait=000000
+   01d0 NOP                                                     wr=- rd=- wait=000000
+   01e0 NOP                                                     wr=- rd=- wait=000000
+   01f0 NOP                                                     wr=- rd=- wait=000000
+== census3-13.2.sass
+ - ld_red
+   0070 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0080 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0090 NOP                                                     wr=- rd=- wait=000000
+   00a0 BAR.RED.POPC.DEFER_BLOCKING 0x1, 0x40, P0               wr=- rd=- wait=000001
+   00f0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+   0180 NOP                                                     wr=- rd=- wait=000000
+   0190 NOP                                                     wr=- rd=- wait=000000
+   01a0 NOP                                                     wr=- rd=- wait=000000
+   01b0 NOP                                                     wr=- rd=- wait=000000
+   01c0 NOP                                                     wr=- rd=- wait=000000
+   01d0 NOP                                                     wr=- rd=- wait=000000
+   01e0 NOP                                                     wr=- rd=- wait=000000
+   01f0 NOP                                                     wr=- rd=- wait=000000
+ - st_red
+   00a0 STTM tmem[UR4], R2                                      wr=- rd=- wait=000000
+   00b0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   00c0 BAR.RED.OR.DEFER_BLOCKING 0x1, 0x40, P0                 wr=- rd=- wait=000001
+   00f0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+   0180 NOP                                                     wr=- rd=- wait=000000
+   0190 NOP                                                     wr=- rd=- wait=000000
+   01a0 NOP                                                     wr=- rd=- wait=000000
+   01b0 NOP                                                     wr=- rd=- wait=000000
+   01c0 NOP                                                     wr=- rd=- wait=000000
+   01d0 NOP                                                     wr=- rd=- wait=000000
+   01e0 NOP                                                     wr=- rd=- wait=000000
+   01f0 NOP                                                     wr=- rd=- wait=000000
+== census3-13.3.sass
+ - ld_red
+   0070 LDTM R2, tmem[UR4]                                      wr=- rd=- wait=000000
+   0080 LDTM R3, tmem[UR4+0x1]                                  wr=0 rd=- wait=000000
+   0090 NOP                                                     wr=- rd=- wait=000000
+   00a0 BAR.RED.POPC.DEFER_BLOCKING 0x1, 0x40, P0               wr=- rd=- wait=000001
+   00f0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+   0180 NOP                                                     wr=- rd=- wait=000000
+   0190 NOP                                                     wr=- rd=- wait=000000
+   01a0 NOP                                                     wr=- rd=- wait=000000
+   01b0 NOP                                                     wr=- rd=- wait=000000
+   01c0 NOP                                                     wr=- rd=- wait=000000
+   01d0 NOP                                                     wr=- rd=- wait=000000
+   01e0 NOP                                                     wr=- rd=- wait=000000
+   01f0 NOP                                                     wr=- rd=- wait=000000
+ - st_red
+   00a0 STTM tmem[UR4], R2                                      wr=- rd=- wait=000000
+   00b0 FENCE.VIEW.ASYNC.T                                      wr=0 rd=- wait=000000
+   00c0 BAR.RED.OR.DEFER_BLOCKING 0x1, 0x40, P0                 wr=- rd=- wait=000001
+   00f0 STS [R0+0x40], R3                                       wr=- rd=- wait=000000
+   0120 NOP                                                     wr=- rd=- wait=000000
+   0130 NOP                                                     wr=- rd=- wait=000000
+   0140 NOP                                                     wr=- rd=- wait=000000
+   0150 NOP                                                     wr=- rd=- wait=000000
+   0160 NOP                                                     wr=- rd=- wait=000000
+   0170 NOP                                                     wr=- rd=- wait=000000
+   0180 NOP                                                     wr=- rd=- wait=000000
+   0190 NOP                                                     wr=- rd=- wait=000000
+   01a0 NOP                                                     wr=- rd=- wait=000000
+   01b0 NOP                                                     wr=- rd=- wait=000000
+   01c0 NOP                                                     wr=- rd=- wait=000000
+   01d0 NOP                                                     wr=- rd=- wait=000000
+   01e0 NOP                                                     wr=- rd=- wait=000000
+   01f0 NOP                                                     wr=- rd=- wait=000000

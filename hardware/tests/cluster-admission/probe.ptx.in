@@ -1,0 +1,71 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+.extern .shared .align 16 .b8 dynamic[];
+
+.visible .entry probe(.param .u64 out, .param .u64 counter, .param .u64 budget,
+                     .param .u32 target_clusters, .param .u32 mode)
+.reqntid 128
+{
+    .reg .pred leader, rank0, wave, done, retry;
+    .reg .b32 tid, cta, rank, want_clusters, seen, shape, flag;
+    .reg .b64 result, tally, start, now, elapsed, limit;
+
+    mov.u32 tid, %tid.x;
+    mov.u32 cta, %ctaid.x;
+    mov.u32 rank, %cluster_ctarank;
+    ld.param.u32 shape, [mode];
+    setp.eq.u32 leader, tid, 0;
+    setp.eq.u32 rank0, rank, 0;
+    setp.eq.u32 wave, shape, 0;
+    @leader st.volatile.shared.u32 [dynamic], rank;
+    @!wave bra admission;
+
+    @!leader bra wave_join;
+    ld.param.u64 result, [out];
+    cvta.to.global.u64 result, result;
+    mad.wide.u32 result, cta, 16, result;
+    ld.param.u64 limit, [budget];
+    mov.u64 start, %globaltimer;
+wave_spin:
+    mov.u64 now, %globaltimer;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 retry, elapsed, limit;
+    @retry bra wave_spin;
+    st.global.v2.u64 [result], {start, now};
+wave_join:
+    bar.sync 0;
+    ret;
+
+admission:
+    barrier.cluster.arrive.aligned;
+    barrier.cluster.wait.aligned;
+    @!rank0 bra admission_join;
+    @!leader bra admission_join;
+    ld.param.u64 result, [out];
+    cvta.to.global.u64 result, result;
+    mad.wide.u32 result, cta, 16, result;
+    ld.param.u64 tally, [counter];
+    cvta.to.global.u64 tally, tally;
+    ld.param.u64 limit, [budget];
+    ld.param.u32 want_clusters, [target_clusters];
+    red.release.gpu.global.add.u32 [tally], 1;
+    mov.u64 start, %globaltimer;
+poll:
+    ld.acquire.gpu.global.u32 seen, [tally];
+    setp.eq.u32 done, seen, want_clusters;
+    @done bra record;
+    mov.u64 now, %globaltimer;
+    sub.u64 elapsed, now, start;
+    setp.lt.u64 retry, elapsed, limit;
+    @retry bra poll;
+record:
+    selp.u32 flag, 1, 0, done;
+    st.global.u32 [result], flag;
+    st.global.u32 [result+4], seen;
+admission_join:
+    barrier.cluster.arrive.aligned;
+    barrier.cluster.wait.aligned;
+    ret;
+}

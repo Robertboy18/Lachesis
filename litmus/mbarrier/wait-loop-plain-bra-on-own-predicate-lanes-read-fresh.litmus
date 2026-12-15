@@ -1,0 +1,32 @@
+name Two lanes of one warp each wait in a default try_wait.parity retry loop closed by a plain bra on its own predicate, then load the word another warp stored before its arrive: neither load is stale
+records triton-lang/triton#12170 (the expected form: `@!complete bra waitLoop;`, as every mbarrier wait loop of PTX's own text); PTX S:29940-29961 (a successful default try_wait acquires the phase), S:29488-29490 (a default arrive releases), S:7278-7280; twin of mbarrier/wait-loop-bra-uni-on-own-predicate-lanes-may-diverge
+status PTX clean
+note Placement: lanes 0 and 1 of warp 0 stand for the waiting warp (Triton's wait loops run in every lane of the warp), lane 32 (warp 1) for the warp completing the phase; the other lanes are unlisted, so not launched (Tools/Runner.lean's format doc). Lane 0 initializes the barrier (count 1) and x = 0, the warps meet at bar.sync 0, lane 32 stores x = 1 and arrives (default .release.cta), lanes 0 and 1 wait in Triton's loop (default try_wait.parity, .acquire.cta) and load x. Triton's suspend-time hint is not in its loop; the sm_80 test_wait form is not written.
+note The only difference from the twin: the loop's back edge is a plain bra, which promises nothing about the lanes' predicates.
+note Program clean (PTX): each lane leaves the loop only on its own true try_wait, an acquire pattern on the phase that lane 32's release arrive completes after its store of x (S:29940-29961, S:29488-29490, S:7278-7280), so the store happens before each lane's load; the init and x's first store precede the bar.sync both warps join (S:26712-26716). Forbidden: lane 1 reads the old 0.
+expect forbidden
+program clean
+block 33
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  W0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r1, 0;
+  @%p15 st.shared.u32 [x], %r1;
+  bar.sync 0;
+  waitLoop:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra waitLoop;
+  ld.shared.u32 %r2, [x];
+thread 0 1
+  bra W0;
+thread 0 32
+  mov.u32 %r1, 1;
+  bar.sync 0;
+  st.shared.u32 [x], %r1;
+  mbarrier.arrive.shared::cta.b64 %rd0, [bar];
+reads 1 0
+values 0 1

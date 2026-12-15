@@ -1,0 +1,23 @@
+name Non-divisible outer step (box {4, 3} steps {1, 2}) samples ceil(3/2) = 2 rows (0 and 2) and credits 32 bytes
+records T1174 (outer traversal steps take ceil(box/step) samples per dimension, packed, credited in full); hardware/index/tensor-maps.md:10
+status HW+ · B (T1174: ranks 2-5, outer steps 1-8, barriers armed with 4·∏ceil(box/step) bytes)
+note A 2D u32 load with box {4, 3} and steps {1, 2} samples rows 0 and 2, packed at tile and tile+16, the barrier armed with 32 bytes; floor(3/2) = 1 row would leave tile+16 and hang the barrier.
+expect allowed
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[16] = {1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4};
+decl .global .u32 a;
+tensormap m = g .u32 dims {4, 4} strides {16} box {4, 3} steps {1, 2} swizzle none
+local .shared .align 1024 .b8 tile[256];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;
+  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile+16];
+  st.global.u32 [a], %r1;
+final a = 3

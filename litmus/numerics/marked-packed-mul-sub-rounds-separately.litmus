@@ -1,0 +1,15 @@
+name Explicitly rounded packed multiply and subtract forbid the fused residual
+records T1555
+status CO, sm_100a, ptxas 12.9.41, 12.9.86 and 13.0.88 compiler bug
+expect forbidden
+note S:11662–11667 and S:11776–11781 require separate rounding with explicit .rn. T1555 emits FFMA2 even under --fmad=false on those versions. Replace the compiled probe's three uniform parameters with their literal values.
+block 1
+decl .global .align 8 .b64 out;
+thread 0 0
+  mov.b64 %rd1, 0x3f8000013f800001;
+  mov.b64 %rd2, 0x3f7ffffe3f7ffffe;
+  mov.b64 %rd3, 0x3f8000003f800000;
+  mul.rn.f32x2 %rd4, %rd1, %rd2;
+  sub.rn.f32x2 %rd5, %rd4, %rd3;
+  st.global.b64 [out], %rd5;
+final out:8 = 0xa8800000a8800000

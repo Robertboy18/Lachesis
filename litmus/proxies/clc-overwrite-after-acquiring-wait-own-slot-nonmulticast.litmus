@@ -1,0 +1,23 @@
+name A generic overwrite of the response slot right after a .cta acquiring wait on non-multicast try_cancel's complete_tx is never clobbered by a late response write
+records T1095 T1172 (form 0); hardware/index/proxies-clc-writes.md:5,6; ledger ac15 (not PTX's: PTX's example presumes a proxy fence, S:30441-30449)
+status HW0 cal., beyond delay · B: T1172 form 0 mode 1 (acquiring .cta wait, then a 16-byte marker store) lost 0 of 28,416 per build (ptxas 12.9, 13.0-13.3), where the same-bin delayed-store calibration predicts about 26,000 per mode (hardware/index/proxies-clc-writes.md:6); T1095 Q_ACQUIRE lost 0 of 16,384 per build, its early-store calibration 16,384 of 16,384 (its delay rows did not delay)
+note Write-side sibling of proxies/clc-read-after-acquiring-wait-generic. Placement kept: one lane, one-CTA cluster (grid 2). The slot starts at 9s (fenced before the request); after non-multicast try_cancel and an acquiring .cta wait, the lane overwrites the slot with 7s via st.shared.v4.u32 (the record's 16-byte marker) with no proxy fence, then fences and reads word 0. Outcome: the read returns 1 (the cancelled CTA 1's response overwriting 7) instead of 7.
+expect unseen
+grid 2
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  st.shared.u32 [resp], 9;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [full];
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  mov.u32 %r7, 7;
+  st.shared.v4.u32 [resp], {%r7, %r7, %r7, %r7};
+  fence.proxy.async.shared::cta;
+  ld.shared.u32 %r1, [resp];
+reads 0 1
+values 0 1 7 9

@@ -1,0 +1,28 @@
+name A default (.acquire.cta) try_wait peek whose false answer falls back to a retry loop on the same barrier and whose true answer skips it, then a load of the word another warp stored before its release arrive: the load reads the old value (T498 V3)
+records T498 V3 (<hw-outputs>/b4/T498/test.cu, out-test.txt, out-test-129.txt); hardware/index/query-gates.md:8; ledger qy10 (orders.md:85); PTX S:29940-29961
+status CO, HW0 cal. · B only (T498 V3: 0 stale of 606,208 true answers in each of two runs under ptxas 13.3 and 12.9, the load following the loop's exit branch, which waits on the final query; the single-query calibration, V0, stale in 3,124 and 3,154 of 606,208 trials under 13.3)
+note T498 V3 (test.cu, peek-and-skip): consumer warp 0 lane 0 peeks with mbarrier.try_wait.parity.shared::cta, does independent work (a clock read, dropped), runs the asm retry loop only if the peek was false, then ld.shared x; producer warp 1 lane 0 stores x = t, then mbarrier.arrive.release.cta, the barrier's only arrival. Outcome: the load reads the old x (val = 0).
+note Simplifications: one trial (the record's 4,096 per CTA, a 16-2,063-cycle producer delay, six warps flooding private barriers: dropped); x starts 0 (the record's trial number t-1); the load's value stored to a global word.
+note PTX forbids val = 0 on both paths: whether the default (.acquire.cta) peek returns true or falls back to the default try_wait loop, a true acquiring try_wait precedes ld.shared and synchronizes with the completed phase's .release.cta arrive (S:29940-29961, S:7278-7280). Under D-Q1 (December 7 rule; SURFACE.md), the peek's true path is a single query outside a retry loop and orders nothing (expect unseen: order not granted); the hardware zero is CO (the load follows the loop's exit branch). With effects before the fallback loop: litmus/queries/peek-acquire-effects-fallback-loop-then-load-stale.litmus (T587 V1).
+expect unseen
+block 64
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [x], 0;
+  barrier.sync 1, 64;
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @%p1 bra SKIP;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  SKIP:
+  ld.shared.u32 %r1, [x];
+  st.global.u32 [val], %r1;
+thread 0 32
+  barrier.sync 1, 64;
+  st.shared.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+final val = 0

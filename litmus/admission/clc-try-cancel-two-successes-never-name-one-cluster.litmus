@@ -1,0 +1,49 @@
+name two try_cancel successes from two clusters never name one cluster
+records PTX S:30342-30344 ("no other successful response from other clusterlaunchcontrol.try_cancel operations from the same grid will contain that id")
+status PTX
+note Grid 3, cluster 1: CTAs 0 and 1 each claim once; CTA 2 writes ran2 if it runs. Outcome: both succeed naming CTA 2. Decided in Lean: Tests/Clc.lean tc_twice (one success and one failure admitted).
+expect forbidden
+grid 3
+cluster 1
+decl .global .u32 ok0;
+decl .global .u32 x0;
+decl .global .u32 ok1;
+decl .global .u32 x1;
+decl .global .u32 ran2;
+local .reg .b128 %rq<2>;
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW0;
+  ld.shared.b128 %rq0, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  selp.u32 %r1, 1, 2, %p2;
+  mov.u32 %r2, 99;
+  @%p2 clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 %r2, %rq0;
+  st.global.u32 [ok0], %r1;
+  st.global.u32 [x0], %r2;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW1;
+  ld.shared.b128 %rq0, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  selp.u32 %r1, 1, 2, %p2;
+  mov.u32 %r2, 99;
+  @%p2 clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 %r2, %rq0;
+  st.global.u32 [ok1], %r1;
+  st.global.u32 [x1], %r2;
+thread 2 0
+  st.global.u32 [ran2], 1;
+final ok0 = 1
+final x0 = 2
+final ok1 = 1
+final x1 = 2

@@ -1,0 +1,117 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+pattern=A blocks=148 pairs=74 trials_per_unit=4096 line=512 queue=98304 dynamic_shared_bytes=117760 cta_footprint=118784 shared_per_sm=233472 predicted_ctas_per_sm=1
+stale launch=0 pair=0 trial=0 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6263 r_lag=2404
+stale launch=0 pair=0 trial=1 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6294 r_lag=3534
+stale launch=0 pair=0 trial=2 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6288 r_lag=3554
+stale launch=0 pair=0 trial=3 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6260 r_lag=3913
+stale launch=0 pair=0 trial=4 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6302 r_lag=3671
+stale launch=0 pair=0 trial=5 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6301 r_lag=3979
+stale launch=0 pair=0 trial=6 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6316 r_lag=3649
+stale launch=0 pair=0 trial=7 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6299 r_lag=3995
+stale launch=0 pair=0 trial=8 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6294 r_lag=4293
+stale launch=0 pair=0 trial=9 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6298 r_lag=3978
+stale launch=0 pair=0 trial=10 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6344 r_lag=4000
+stale launch=0 pair=0 trial=11 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6319 r_lag=3978
+stale launch=0 pair=0 trial=12 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6369 r_lag=4110
+stale launch=0 pair=0 trial=13 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6313 r_lag=4320
+stale launch=0 pair=0 trial=14 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6331 r_lag=4563
+stale launch=0 pair=0 trial=15 w_sm=0 r_sm=74 old=128 other=0 w_cycles=6263 r_lag=3822
+progress launches=501 valid=151855104 stale=151849513 missing=0 flag_timeouts=0
+progress launches=1010 valid=306135040 stale=306123288 missing=0 flag_timeouts=0
+progress launches=1320 valid=400097280 stale=400017697 missing=0 flag_timeouts=0
+progress launches=1583 valid=479813632 stale=479654936 missing=0 flag_timeouts=0
+progress launches=1846 valid=559529984 stale=559292455 missing=0 flag_timeouts=0
+launches=2106 seconds=60.0
+valid=638337024 stale=638021677 old_words=81666774656 other_words=0 prime_not_old=0 flag_timeouts=0 missing=0
+pair_launches_absent=0 moved=0 moved_trials=0 aborted=0
+stale_old_words=128 trials=638021677
+w_cycles [4096,8192) trials=637852714 stale=637654645
+w_cycles [262144,524288) trials=6 stale=4
+w_cycles [524288,1048576) trials=52552 stale=39916
+w_cycles [1048576,2097152) trials=40855 stale=30925
+w_cycles [2097152,4194304) trials=12877 stale=9831
+w_cycles [4194304,8388608) trials=378020 stale=286356
+r_lag [256,512) trials=182 stale=0
+r_lag [512,1024) trials=1514 stale=53
+r_lag [1024,2048) trials=139949 stale=139049
+r_lag [2048,4096) trials=298736491 stale=298736038
+r_lag [4096,8192) trials=339146951 stale=339146519
+r_lag [524288,1048576) trials=32208 stale=17
+r_lag [1048576,2097152) trials=26036 stale=1
+r_lag [2097152,4194304) trials=9940 stale=0
+r_lag [4194304,8388608) trials=243753 stale=0
+stale_pair=0 sm=0,74 trials=8626176 fired=8622173
+stale_pair=1 sm=1,75 trials=8626176 fired=8622337
+stale_pair=2 sm=2,76 trials=8626176 fired=8622016
+stale_pair=3 sm=3,77 trials=8626176 fired=8621952
+stale_pair=4 sm=4,78 trials=8626176 fired=8621497
+stale_pair=5 sm=5,79 trials=8626176 fired=8621864
+stale_pair=6 sm=6,80 trials=8626176 fired=8621431
+stale_pair=7 sm=7,81 trials=8626176 fired=8621246
+stale_pair=8 sm=8,82 trials=8626176 fired=8621225
+stale_pair=9 sm=9,83 trials=8626176 fired=8621308
+stale_pair=10 sm=10,84 trials=8626176 fired=8622185
+stale_pair=11 sm=11,85 trials=8626176 fired=8622171
+stale_pair=12 sm=12,86 trials=8626176 fired=8622235
+stale_pair=13 sm=13,87 trials=8626176 fired=8622070
+stale_pair=14 sm=14,88 trials=8626176 fired=8622118
+stale_pair=15 sm=15,89 trials=8626176 fired=8622211
+stale_pair=16 sm=16,90 trials=8626176 fired=8621360
+stale_pair=17 sm=17,91 trials=8626176 fired=8621356
+stale_pair=18 sm=18,92 trials=8626176 fired=8621286
+stale_pair=19 sm=19,93 trials=8626176 fired=8621583
+stale_pair=20 sm=20,94 trials=8626176 fired=8622091
+stale_pair=21 sm=21,95 trials=8626176 fired=8622186
+stale_pair=22 sm=22,96 trials=8626176 fired=8621199
+stale_pair=23 sm=23,97 trials=8626176 fired=8621293
+stale_pair=24 sm=24,98 trials=8626176 fired=8621450
+stale_pair=25 sm=25,99 trials=8626176 fired=8621266
+stale_pair=26 sm=26,100 trials=8626176 fired=8622180
+stale_pair=27 sm=27,101 trials=8626176 fired=8622222
+stale_pair=28 sm=28,102 trials=8626176 fired=8622187
+stale_pair=29 sm=29,103 trials=8626176 fired=8622277
+stale_pair=30 sm=30,104 trials=8626176 fired=8622161
+stale_pair=31 sm=31,105 trials=8626176 fired=8622230
+stale_pair=32 sm=32,106 trials=8626176 fired=8621373
+stale_pair=33 sm=33,107 trials=8626176 fired=8621216
+stale_pair=34 sm=34,108 trials=8626176 fired=8622087
+stale_pair=35 sm=35,109 trials=8626176 fired=8621964
+stale_pair=36 sm=36,110 trials=8626176 fired=8622192
+stale_pair=37 sm=37,111 trials=8626176 fired=8622268
+stale_pair=38 sm=38,112 trials=8626176 fired=8622173
+stale_pair=39 sm=39,113 trials=8626176 fired=8622447
+stale_pair=40 sm=40,114 trials=8626176 fired=8622358
+stale_pair=41 sm=41,115 trials=8626176 fired=8622296
+stale_pair=42 sm=42,116 trials=8626176 fired=8622127
+stale_pair=43 sm=43,117 trials=8626176 fired=8622093
+stale_pair=44 sm=44,118 trials=8626176 fired=8622134
+stale_pair=45 sm=45,119 trials=8626176 fired=8622092
+stale_pair=46 sm=46,120 trials=8626176 fired=8622022
+stale_pair=47 sm=47,121 trials=8626176 fired=8621985
+stale_pair=48 sm=48,122 trials=8626176 fired=8622297
+stale_pair=49 sm=49,123 trials=8626176 fired=8622190
+stale_pair=50 sm=50,124 trials=8626176 fired=8622238
+stale_pair=51 sm=51,125 trials=8626176 fired=8622215
+stale_pair=52 sm=52,126 trials=8626176 fired=8621911
+stale_pair=53 sm=53,127 trials=8626176 fired=8622008
+stale_pair=54 sm=54,128 trials=8626176 fired=8622114
+stale_pair=55 sm=55,129 trials=8626176 fired=8622192
+stale_pair=56 sm=56,130 trials=8626176 fired=8622206
+stale_pair=57 sm=57,131 trials=8626176 fired=8622264
+stale_pair=58 sm=58,132 trials=8626176 fired=8622010
+stale_pair=59 sm=59,133 trials=8626176 fired=8622000
+stale_pair=60 sm=60,134 trials=8626176 fired=8621979
+stale_pair=61 sm=61,135 trials=8626176 fired=8622157
+stale_pair=62 sm=62,136 trials=8626176 fired=8622147
+stale_pair=63 sm=63,137 trials=8626176 fired=8622015
+stale_pair=64 sm=64,138 trials=8626176 fired=8622109
+stale_pair=65 sm=65,139 trials=8626176 fired=8621932
+stale_pair=66 sm=66,140 trials=8626176 fired=8621845
+stale_pair=67 sm=67,141 trials=8626176 fired=8621976
+stale_pair=68 sm=68,142 trials=8626176 fired=8621792
+stale_pair=69 sm=69,143 trials=8626176 fired=8621758
+stale_pair=70 sm=70,144 trials=8626176 fired=8621172
+stale_pair=71 sm=71,145 trials=8626176 fired=8621374
+stale_pair=72 sm=72,146 trials=8626176 fired=8621248
+stale_pair=73 sm=73,147 trials=8626176 fired=8621335
+row_exit=0

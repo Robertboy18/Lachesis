@@ -1,0 +1,108 @@
+Thu Dec 10 04:01:34 AM EST 2026
+0, NVIDIA B300 SXM6 AC, 620.70.10, 37016 MiB, 100 %
+1, NVIDIA B300 SXM6 AC, 620.70.10, 97634 MiB, 100 %
+2, NVIDIA B300 SXM6 AC, 620.70.10, 225068 MiB, 100 %
+3, NVIDIA B300 SXM6 AC, 620.70.10, 81773 MiB, 100 %
+4, NVIDIA B300 SXM6 AC, 620.70.10, 35672 MiB, 100 %
+5, NVIDIA B300 SXM6 AC, 620.70.10, 215282 MiB, 0 %
+6, NVIDIA B300 SXM6 AC, 620.70.10, 68064 MiB, 100 %
+7, NVIDIA B300 SXM6 AC, 620.70.10, 171017 MiB, 100 %
+device=NVIDIA B300 SXM6 AC sm_count=148 cc=10.3 driver=13050 trials=4096 launches=20
+ROW cas_p3_wgds_qs   clusters 45 eligible 3438689 stale 0 other 0 timeouts 3875 relay_timeouts 2674 xq_same_tpc 0 of 900
+ROW cas_p3_wgds_cals clusters 45 eligible 3466005 stale 0 other 0 timeouts 3072 relay_timeouts 1965 xq_same_tpc 0 of 900
+ROW cas_pw_wgds_qs   clusters 45 eligible 3524458 stale 0 other 0 timeouts 2176 relay_timeouts 1963 xq_same_tpc 0 of 900
+ROW cas_pw_wgds_cals clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW cas_pr_wgds_qs   clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW cas_pr_wgds_cals clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW add_p3_wgds_qs   clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW add_p3_wgds_cals clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW add_pw_wgds_qs   clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW add_pw_wgds_cals clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW add_pr_wgds_qs   clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW add_pr_wgds_cals clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW exch_p3_wgds_qs  clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW exch_p3_wgds_cals clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW exch_pw_wgds_qs  clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW exch_pw_wgds_cals clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW exch_pr_wgds_qs  clusters 45 eligible 3686400 stale 0 other 0 timeouts 0 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW exch_pr_wgds_cals clusters 45 eligible 3610400 stale 0 other 0 timeouts 584 relay_timeouts 490 xq_same_tpc 0 of 900
+ROW red_p3_wgds_qs   clusters 45 eligible 2770728 stale 0 other 0 timeouts 4317 relay_timeouts 3857 xq_same_tpc 0 of 900
+ROW red_p3_wgds_cals clusters 45 eligible 2818473 stale 0 other 0 timeouts 3469 relay_timeouts 3038 xq_same_tpc 0 of 900
+ROW red_pw_wgds_qs   clusters 45 eligible 2784118 stale 0 other 0 timeouts 4342 relay_timeouts 3953 xq_same_tpc 0 of 900
+ROW red_pw_wgds_cals clusters 45 eligible 2766115 stale 0 other 0 timeouts 3485 relay_timeouts 3106 xq_same_tpc 0 of 900
+ROW red_pr_wgds_qs   clusters 45 eligible 2826094 stale 0 other 0 timeouts 4316 relay_timeouts 3779 xq_same_tpc 0 of 900
+ROW red_pr_wgds_cals clusters 45 eligible 2828543 stale 0 other 0 timeouts 3445 relay_timeouts 2969 xq_same_tpc 0 of 900
+ROW wide_p3_wgds_qs  clusters 45 eligible 3447966 stale 0 other 0 timeouts 3883 relay_timeouts 2647 xq_same_tpc 0 of 900
+ROW wide_p3_wgds_cals clusters 45 eligible 3479007 stale 0 other 0 timeouts 3112 relay_timeouts 2016 xq_same_tpc 0 of 900
+ROW ends_p3_wgds_qs  clusters 45 eligible 3680926 stale 0 other 0 timeouts 3228 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW ends_p3_wgds_cals clusters 45 eligible 3681566 stale 0 other 0 timeouts 2524 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW cas_po_wgds_qs   clusters 45 eligible 3441940 stale 0 other 0 timeouts 3912 relay_timeouts 2258 xq_same_tpc 0 of 900
+ROW cas_po_wgds_cals clusters 45 eligible 3420052 stale 0 other 0 timeouts 3081 relay_timeouts 1681 xq_same_tpc 0 of 900
+ROW clu_po_wgds_qs   clusters 45 eligible 3449745 stale 0 other 0 timeouts 3929 relay_timeouts 2267 xq_same_tpc 0 of 900
+ROW clu_po_wgds_cals clusters 45 eligible 3427030 stale 0 other 0 timeouts 3062 relay_timeouts 1619 xq_same_tpc 0 of 900
+ROW cas_p3_wsdg_qs   clusters 45 eligible 3204199 stale 0 other 0 timeouts 4001 relay_timeouts 2915 xq_same_tpc 0 of 900
+ROW cas_p3_wsdg_cals clusters 45 eligible 3193133 stale 0 other 0 timeouts 3177 relay_timeouts 2319 xq_same_tpc 0 of 900
+ROW cas_pw_wsdg_qs   clusters 45 eligible 3014227 stale 0 other 0 timeouts 4240 relay_timeouts 3970 xq_same_tpc 0 of 900
+ROW cas_pw_wsdg_cals clusters 45 eligible 2982322 stale 0 other 0 timeouts 3340 relay_timeouts 3124 xq_same_tpc 0 of 900
+ROW cas_pr_wsdg_qs   clusters 45 eligible 3200511 stale 0 other 0 timeouts 4008 relay_timeouts 2544 xq_same_tpc 0 of 900
+ROW cas_pr_wsdg_cals clusters 45 eligible 3306000 stale 0 other 0 timeouts 3161 relay_timeouts 1956 xq_same_tpc 0 of 900
+ROW add_p3_wsdg_qs   clusters 45 eligible 3037100 stale 0 other 0 timeouts 4176 relay_timeouts 3753 xq_same_tpc 0 of 900
+ROW add_p3_wsdg_cals clusters 45 eligible 3041856 stale 0 other 0 timeouts 3315 relay_timeouts 2931 xq_same_tpc 0 of 900
+ROW add_pw_wsdg_qs   clusters 45 eligible 2909737 stale 0 other 0 timeouts 4251 relay_timeouts 4016 xq_same_tpc 0 of 900
+ROW add_pw_wsdg_cals clusters 45 eligible 2833955 stale 0 other 0 timeouts 3346 relay_timeouts 3103 xq_same_tpc 0 of 900
+ROW add_pr_wsdg_qs   clusters 45 eligible 2907615 stale 0 other 0 timeouts 4242 relay_timeouts 3831 xq_same_tpc 0 of 900
+ROW add_pr_wsdg_cals clusters 45 eligible 2933302 stale 0 other 0 timeouts 3384 relay_timeouts 3031 xq_same_tpc 0 of 900
+ROW exch_p3_wsdg_qs  clusters 45 eligible 3016408 stale 0 other 0 timeouts 4160 relay_timeouts 3703 xq_same_tpc 0 of 900
+ROW exch_p3_wsdg_cals clusters 45 eligible 3084409 stale 0 other 0 timeouts 3291 relay_timeouts 2920 xq_same_tpc 0 of 900
+ROW exch_pw_wsdg_qs  clusters 45 eligible 2904748 stale 0 other 0 timeouts 4228 relay_timeouts 3979 xq_same_tpc 0 of 900
+ROW exch_pw_wsdg_cals clusters 45 eligible 2901986 stale 0 other 0 timeouts 3326 relay_timeouts 3078 xq_same_tpc 0 of 900
+ROW exch_pr_wsdg_qs  clusters 45 eligible 2889997 stale 0 other 0 timeouts 4247 relay_timeouts 3818 xq_same_tpc 0 of 900
+ROW exch_pr_wsdg_cals clusters 45 eligible 2973941 stale 0 other 0 timeouts 3398 relay_timeouts 3022 xq_same_tpc 0 of 900
+ROW red_p3_wsdg_qs   clusters 45 eligible 2757056 stale 0 other 0 timeouts 4289 relay_timeouts 3880 xq_same_tpc 0 of 900
+ROW red_p3_wsdg_cals clusters 45 eligible 2812190 stale 0 other 0 timeouts 3425 relay_timeouts 3089 xq_same_tpc 0 of 900
+ROW red_pw_wsdg_qs   clusters 45 eligible 2745496 stale 0 other 0 timeouts 4375 relay_timeouts 4133 xq_same_tpc 0 of 900
+ROW red_pw_wsdg_cals clusters 45 eligible 2698055 stale 0 other 0 timeouts 3502 relay_timeouts 3307 xq_same_tpc 0 of 900
+ROW red_pr_wsdg_qs   clusters 45 eligible 2890981 stale 0 other 0 timeouts 4279 relay_timeouts 3873 xq_same_tpc 0 of 900
+ROW red_pr_wsdg_cals clusters 45 eligible 2894126 stale 0 other 0 timeouts 3407 relay_timeouts 3018 xq_same_tpc 0 of 900
+ROW wide_p3_wsdg_qs  clusters 45 eligible 3164676 stale 0 other 0 timeouts 3988 relay_timeouts 2880 xq_same_tpc 0 of 900
+ROW wide_p3_wsdg_cals clusters 45 eligible 3252932 stale 0 other 0 timeouts 3172 relay_timeouts 2251 xq_same_tpc 0 of 900
+ROW ends_p3_wsdg_qs  clusters 45 eligible 3681285 stale 0 other 0 timeouts 2943 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW ends_p3_wsdg_cals clusters 45 eligible 3682117 stale 0 other 0 timeouts 2256 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW cas_p3_wsds_qs   clusters 45 eligible 3536680 stale 0 other 0 timeouts 4148 relay_timeouts 3025 xq_same_tpc 0 of 900
+ROW cas_p3_wsds_cals clusters 45 eligible 3562580 stale 0 other 0 timeouts 3289 relay_timeouts 2237 xq_same_tpc 0 of 900
+ROW cas_pw_wsds_qs   clusters 45 eligible 3460330 stale 0 other 0 timeouts 4225 relay_timeouts 3918 xq_same_tpc 0 of 900
+ROW cas_pw_wsds_cals clusters 45 eligible 3497648 stale 0 other 0 timeouts 3372 relay_timeouts 3099 xq_same_tpc 0 of 900
+ROW cas_pr_wsds_qs   clusters 45 eligible 3557131 stale 0 other 0 timeouts 4105 relay_timeouts 2652 xq_same_tpc 0 of 900
+ROW cas_pr_wsds_cals clusters 45 eligible 3542365 stale 0 other 0 timeouts 3289 relay_timeouts 2048 xq_same_tpc 0 of 900
+ROW add_p3_wsds_qs   clusters 45 eligible 3451299 stale 0 other 0 timeouts 4229 relay_timeouts 3739 xq_same_tpc 0 of 900
+ROW add_p3_wsds_cals clusters 45 eligible 3450025 stale 0 other 0 timeouts 3334 relay_timeouts 2900 xq_same_tpc 0 of 900
+ROW add_pw_wsds_qs   clusters 45 eligible 3438201 stale 0 other 0 timeouts 4259 relay_timeouts 3920 xq_same_tpc 0 of 900
+ROW add_pw_wsds_cals clusters 45 eligible 3456117 stale 0 other 0 timeouts 3373 relay_timeouts 3088 xq_same_tpc 0 of 900
+ROW add_pr_wsds_qs   clusters 45 eligible 3408259 stale 0 other 0 timeouts 4315 relay_timeouts 3819 xq_same_tpc 0 of 900
+ROW add_pr_wsds_cals clusters 45 eligible 3363640 stale 0 other 0 timeouts 3466 relay_timeouts 3040 xq_same_tpc 0 of 900
+ROW exch_p3_wsds_qs  clusters 45 eligible 3488273 stale 0 other 0 timeouts 4202 relay_timeouts 3728 xq_same_tpc 0 of 900
+ROW exch_p3_wsds_cals clusters 45 eligible 3453885 stale 0 other 0 timeouts 3364 relay_timeouts 2952 xq_same_tpc 0 of 900
+ROW exch_pw_wsds_qs  clusters 45 eligible 3426311 stale 0 other 0 timeouts 4233 relay_timeouts 3934 xq_same_tpc 0 of 900
+ROW exch_pw_wsds_cals clusters 45 eligible 3484703 stale 0 other 0 timeouts 3385 relay_timeouts 3098 xq_same_tpc 0 of 900
+ROW exch_pr_wsds_qs  clusters 45 eligible 3366175 stale 0 other 0 timeouts 4337 relay_timeouts 3867 xq_same_tpc 0 of 900
+ROW exch_pr_wsds_cals clusters 45 eligible 3357776 stale 0 other 0 timeouts 3475 relay_timeouts 3044 xq_same_tpc 0 of 900
+ROW red_p3_wsds_qs   clusters 45 eligible 3278124 stale 0 other 0 timeouts 4345 relay_timeouts 3904 xq_same_tpc 0 of 900
+ROW red_p3_wsds_cals clusters 45 eligible 3194063 stale 0 other 0 timeouts 3481 relay_timeouts 3087 xq_same_tpc 0 of 900
+ROW red_pw_wsds_qs   clusters 45 eligible 3183568 stale 0 other 0 timeouts 4371 relay_timeouts 4102 xq_same_tpc 0 of 900
+ROW red_pw_wsds_cals clusters 45 eligible 3205377 stale 0 other 0 timeouts 3515 relay_timeouts 3308 xq_same_tpc 0 of 900
+ROW red_pr_wsds_qs   clusters 45 eligible 3363192 stale 0 other 0 timeouts 4327 relay_timeouts 3820 xq_same_tpc 0 of 900
+ROW red_pr_wsds_cals clusters 45 eligible 3394231 stale 0 other 0 timeouts 3470 relay_timeouts 3064 xq_same_tpc 0 of 900
+ROW wide_p3_wsds_qs  clusters 45 eligible 3559278 stale 0 other 0 timeouts 4165 relay_timeouts 2999 xq_same_tpc 0 of 900
+ROW wide_p3_wsds_cals clusters 45 eligible 3556974 stale 0 other 0 timeouts 3279 relay_timeouts 2228 xq_same_tpc 0 of 900
+ROW ends_p3_wsds_qs  clusters 45 eligible 3681362 stale 0 other 0 timeouts 3514 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW ends_p3_wsds_cals clusters 45 eligible 3682135 stale 0 other 0 timeouts 2789 relay_timeouts 0 xq_same_tpc 0 of 900
+exit=0
+Thu Dec 10 04:02:28 AM EST 2026
+0, 22638 MiB, 19 %
+1, 97636 MiB, 100 %
+2, 225068 MiB, 100 %
+3, 81775 MiB, 100 %
+4, 35672 MiB, 100 %
+5, 215282 MiB, 0 %
+6, 68064 MiB, 100 %
+7, 173777 MiB, 100 %

@@ -1,0 +1,11 @@
+name A cvta of a shared symbol plus an in-range offset is the generic address of the variable's byte
+records PTX S:19543 (cvta.space.size p, var+imm), S:19557-19562 (the generic address of a variable, with an optional offset), S:5652-5661 (generic addressing of the shared window)
+status PTX
+note a check: the accepted side of cvta-shared-symbol-offset-past-slot.litmus. s+4 lies within s, so the generic store writes s's second word.
+expect allowed
+local .shared .align 4 .b8 s[8];
+thread 0 0
+  cvta.shared.u64 %rd0, s+4;
+  mov.u32 %r0, 7;
+  st.u32 [%rd0], %r0;
+final s+4 = 7

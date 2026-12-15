@@ -1,0 +1,6 @@
+PASS
+arm W: 5480 instructions (B 4768)
+ok   mbarrier wait probes (SYNCS.*PHASECHK*): 165 in B, 165 here, unchanged expected
+ok   MEMBAR: 9 in B (0 .ALL.GPU), 9 here (0 .ALL.GPU); unchanged expected
+ok   CCTL: 2 in B, 2 here (unchanged expected); spellings ['CCTL.IVALL']
+ok   setmaxnreg plan: entry 96 registers (B 128), releases to [48, 80], softmax asks [128] (128 planned): met; spill stores 1220 B, loads 1476 B (B: 0, 0; reported)

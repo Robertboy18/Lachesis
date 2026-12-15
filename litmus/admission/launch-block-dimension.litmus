@@ -1,0 +1,12 @@
+name A block with 1025 threads exceeds PTX's x-dimension limit
+records PTX S:46661-46687 (%ntid range), CUDA launch limit in old D194
+status PTX launch applicability
+note Thread 1024 exists in the synthetic grid description, but this is not a permitted CUDA block dimension. The outcome records whether the decoder enforces the old premise.
+note Kept from probe The model at merged head: PASS: faults not searched, outcome admitted. Open corner (SURFACE.md, the old surface's D194): the front end takes a block of 1025 threads, which S:46661-46687 caps at 1024 and the machines refuse to launch.
+expect unseen
+block 1025
+decl .global .u32 out;
+thread 0 1024
+  mov.u32 %r0, %tid.x;
+  st.global.u32 [out], %r0;
+final out = 1024

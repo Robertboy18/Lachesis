@@ -1,0 +1,25 @@
+name A bulk copy whose issuing warp exits right after issuing it, waiting on nothing, is serviced: a sibling warp sees the barrier complete with the copied bytes (completion after the exit is the record's timing, not the outcome's)
+records T1002 (test-b.cu), T1019 T1050; hardware/index/async-service.md:6
+status HW+ · B H (148 of 148 CTAs per build)
+note T1002: lane 0 of warp 0 issues a bulk copy (16 KiB there, 16 bytes of 1s here) with complete_tx on bar and its warp exits at once; warp 1 waits on bar and reads the destination. The flood rows (T1019, T1050) are dropped. Outcome: the sibling reads the copied 1.
+expect allowed
+block 64
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mbarrier.init.shared.b64 [bar], 1;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.shared.b64 _, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  exit;
+thread 0 32
+  barrier.sync 0;
+  LW:
+  mbarrier.test_wait.parity.shared.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  ld.shared.u32 %r1, [tile];
+reads 1 1

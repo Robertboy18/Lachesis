@@ -1,0 +1,26 @@
+Sat Dec  5 07:18:24 PM EST 2026
+0, NVIDIA B300 SXM6 AC, 615.71.10, 69288 MiB, 100 %
+1, NVIDIA B300 SXM6 AC, 615.71.10, 75393 MiB, 100 %
+2, NVIDIA B300 SXM6 AC, 615.71.10, 17484 MiB, 0 %
+3, NVIDIA B300 SXM6 AC, 615.71.10, 226489 MiB, 100 %
+4, NVIDIA B300 SXM6 AC, 615.71.10, 73635 MiB, 100 %
+5, NVIDIA B300 SXM6 AC, 615.71.10, 1950 MiB, 0 %
+6, NVIDIA B300 SXM6 AC, 615.71.10, 172847 MiB, 100 %
+7, NVIDIA B300 SXM6 AC, 615.71.10, 5 MiB, 0 %
+device=NVIDIA B300 SXM6 AC sm_count=148 cc=10.3 driver=13040 iters=50000 launches=4 cluster=2 r_rank=1
+ROW l_k_commit_d_f0 ctas 148 trials 29600000 words 484966400000 stale 10551865176 other 0 fired 8080737 long 0 gap_unit cycles gap_mean 532 gap_min -5961 gap_max 3428 fired/trials_by_gap <-1024 3531651/3533528 [-1024,0) 4549086/7398645 [0,1024) 0/7408820 >=1024 0/11259007
+ROW l_k_commit_d_f1 ctas 148 trials 29600000 words 484966400000 stale 6437547048 other 0 fired 8023180 long 0 gap_unit cycles gap_mean 412 gap_min -3657 gap_max 3493 fired/trials_by_gap <-1024 4373070/4426692 [-1024,0) 3650110/7383278 [0,1024) 0/7404614 >=1024 0/10385416
+ROW l_k_commit_d_f2 ctas 148 trials 29600000 words 484966400000 stale 4863016872 other 0 fired 6534672 long 0 gap_unit cycles gap_mean 597 gap_min -5561 gap_max 3571 fired/trials_by_gap <-1024 3014043/3053264 [-1024,0) 3520629/7470671 [0,1024) 0/7371369 >=1024 0/11704696
+ROW x_k_commit_d_f0 ctas 148 trials 14800000 words 242483200000 stale 3472427240 other 0 fired 3370924 long 0 gap_unit ns gap_mean 296 gap_min -318048 gap_max 309248 fired/trials_by_gap <-1024 2126/2131 [-1024,0) 3368798/5098560 [0,1024) 0/7518512 >=1024 0/2180797 same_tpc 296
+ROW x_k_commit_d_f1 ctas 148 trials 14800000 words 242483200000 stale 4209556216 other 0 fired 3871881 long 0 gap_unit ns gap_mean 225 gap_min -1568 gap_max 1696 fired/trials_by_gap <-1024 17686/17686 [-1024,0) 3854195/5593680 [0,1024) 0/7503647 >=1024 0/1684987 same_tpc 296
+ROW x_k_commit_d_f2 ctas 148 trials 14800000 words 242483200000 stale 315134320 other 0 fired 696892 long 0 gap_unit ns gap_mean 308 gap_min -1280 gap_max 1760 fired/trials_by_gap <-1024 915/1152 [-1024,0) 695977/5016807 [0,1024) 0/7518000 >=1024 0/2264041 same_tpc 296
+exit=0
+Sat Dec  5 07:18:37 PM EST 2026
+0, 69688 MiB, 100 %
+1, 75393 MiB, 100 %
+2, 17484 MiB, 0 %
+3, 226489 MiB, 100 %
+4, 79631 MiB, 100 %
+5, 1950 MiB, 0 %
+6, 172847 MiB, 100 %
+7, 5 MiB, 0 %

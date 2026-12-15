@@ -1,0 +1,10 @@
+name 64-bit load of leftover shared memory stored to global u64 can place 7 in high word out+4 (T651)
+records T651; PTX S:4177-4179
+status HW+ · B H A (T651 leftover shared contents)
+expect allowed
+decl .global .align 8 .u64 out;
+local .shared .align 8 .u64 s;
+thread 0 0
+  ld.shared.u64 %rd1, [s];
+  st.global.u64 [out], %rd1;
+final out+4 = 7

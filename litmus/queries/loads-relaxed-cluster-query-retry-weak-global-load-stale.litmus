@@ -1,0 +1,34 @@
+name A retry of a relaxed.cluster test_wait on a peer CTA's release.cluster remote arrive, each try followed by a weak global load of the word the peer stored before arriving: the true try's load reads the old value (T681 arm 4)
+records T681 arm 4 (<hw-outputs>/b4/T681/test.cu, out-test.txt, out-test-129.txt to -132.txt); hardware/index/query-loads.md:10; ledger ra5 (orders.md:66); DSF2401 (Weft)
+status HW+ · B H (T681 arm 4: stale in 1,280,000 of 1,280,000 true answers under ptxas 13.3, 12.9 and 13.0-13.2, the weak LDG.E reading the SM's old L1 line; the H200 alike, R75)
+note T681's protocol, a two-CTA cluster per trial: rank 1's thread 0 stores the trial's value to a global word (st.global.u32), then arrives remotely on rank 0's count-one barrier (mbarrier.arrive.release.cluster.shared::cluster through mapa); rank 0's warp 0 retries until lane 0's query answers true, each try being one asm block: lane 0's mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64, then every lane's ld.global.u32 of the word, then selp of the answer (broadcast by shfl); the load counted is the true try's. Outcome: the true try's load read the old value (val = 0).
+note Simplifications: one trial and one lane (lane 0, whose predicated query runs; the record's other lanes load and wait on lane 0's answer), the delay, ack handshake and flooding warps dropped; the retry written as the loop it compiles to (the load before the branch on the answer); the loaded value stored to a global word.
+note Expectation allowed: a machine showed the stale load in every true try; a relaxed query acquires nothing.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 g;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  L:
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  ld.global.u32 %r1, [g];
+  @!%p1 bra L;
+  st.global.u32 [val], %r1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  st.global.u32 [g], 1;
+  mov.u32 %r3, bar;
+  mapa.shared::cluster.u32 %r2, %r3, 0;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final val = 0

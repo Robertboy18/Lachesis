@@ -1,0 +1,26 @@
+Sun Dec  6 10:18:34 PM EST 2026
+TRIEDIT1 edited harness T984/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T984/test-b
+SANITY OK
+# CLC multicast foreign-buffer WAR, queued loads (DSC3217); NVIDIA B300 SXM6 AC; SMs=148 CTAs=9472 threads=256 shared=122880; bare must fire; success/failure and equal-response exclusions printed; budget=48000ms
+BARE-P0 1 samples=568320 new=191286 other=0 old=377034 equal-excluded=0 success=559440 failure=8880 success-new=188320/559440 failure-new=2966/8880 mean-gap=898.9 responses=568320 launches=120 ms=54 cuda=no error
+BARE-P0 1 bins(start:samples/new/other): 384:54/20/0 448:3685/1988/0 512:9622/5091/0 576:22163/8648/0 640:37315/12553/0 704:55880/17611/0 768:70020/24572/0 832:99216/37580/0 896:95587/31734/0 960:59238/20761/0 1024:43089/12975/0 1088:25836/6500/0 1152:20292/4909/0 1216:11575/1954/0 1280:12867/4245/0 1344:1053/115/0 1408:822/30/0 1472:6/0/0
+BARE-P32 1 samples=568320 new=568230 other=0 old=90 equal-excluded=0 success=559440 failure=8880 success-new=559353/559440 failure-new=8877/8880 mean-gap=73.9 responses=568320 launches=120 ms=70 cuda=no error
+BARE-P32 1 bins(start:samples/new/other): 64:568320/568230/0
+FENCED-P32 1 samples=568320 new=0 other=0 old=568320 equal-excluded=0 success=559440 failure=8880 success-new=0/559440 failure-new=0/8880 mean-gap=2463.1 responses=568320 launches=120 ms=71 cuda=no error
+FENCED-P32 1 bins(start:samples/new/other): 1984:228/0/0 2048:14225/0/0 2112:22187/0/0 2176:52264/0/0 2240:46252/0/0 2304:43224/0/0 2368:54482/0/0 2432:42997/0/0 2496:112159/0/0 2560:124157/0/0 2624:25318/0/0 2688:13439/0/0 2752:5692/0/0 2816:2262/0/0 2880:1636/0/0 2944:660/0/0 3008:125/0/0 3072:121/0/0 3136:114/0/0 3200:204/0/0 3264:247/0/0 3328:706/0/0 3392:604/0/0 3456:891/0/0 3520:1307/0/0 3584:1180/0/0 3648:497/0/0 3712:494/0/0 3776:38/0/0 3840:487/0/0 3904:123/0/0
+D256-P32 1 samples=568320 new=0 other=0 old=568320 equal-excluded=0 success=559440 failure=8880 success-new=0/559440 failure-new=0/8880 mean-gap=3716.3 responses=568320 launches=120 ms=75 cuda=no error
+D256-P32 1 bins(start:samples/new/other): 3648:193405/0/0 3712:374915/0/0
+DLONG-P32 1 samples=568320 new=0 other=0 old=568320 equal-excluded=0 success=559440 failure=8880 success-new=0/559440 failure-new=0/8880 mean-gap=10992.5 responses=568320 launches=120 ms=103 cuda=no error
+DLONG-P32 1 bins(start:samples/new/other): 4096+:568320/0/0
+BARE-P96 1 samples=568320 new=568320 other=0 old=0 equal-excluded=0 success=559440 failure=8880 success-new=559440/559440 failure-new=8880/8880 mean-gap=392.6 responses=568320 launches=120 ms=142 cuda=no error
+BARE-P96 1 bins(start:samples/new/other): 64:21307/21307/0 128:74705/74705/0 192:159348/159348/0 256:45078/45078/0 320:18778/18778/0 384:23163/23163/0 448:46728/46728/0 512:67837/67837/0 576:8889/8889/0 640:16321/16321/0 704:38761/38761/0 768:21940/21940/0 832:17035/17035/0 896:6910/6910/0 960:1463/1463/0 1024:57/57/0
+FENCED-P96 1 samples=568320 new=0 other=0 old=568320 equal-excluded=0 success=559440 failure=8880 success-new=0/559440 failure-new=0/8880 mean-gap=4080.0 responses=568320 launches=120 ms=138 cuda=no error
+FENCED-P96 1 bins(start:samples/new/other): 2432:68/0/0 2496:2046/0/0 2560:1105/0/0 2624:2930/0/0 2688:3940/0/0 2752:3993/0/0 2816:2563/0/0 2880:2600/0/0 2944:3025/0/0 3008:2647/0/0 3072:11088/0/0 3136:10260/0/0 3200:9527/0/0 3264:6692/0/0 3328:18492/0/0 3392:17191/0/0 3456:25849/0/0 3520:25407/0/0 3584:18156/0/0 3648:26530/0/0 3712:19182/0/0 3776:16357/0/0 3840:13740/0/0 3904:10138/0/0 3968:7968/0/0 4032:11831/0/0 4096+:294995/0/0
+DLONG-P96 1 samples=568320 new=0 other=0 old=568320 equal-excluded=0 success=559440 failure=8880 success-new=0/559440 failure-new=0/8880 mean-gap=11299.0 responses=568320 launches=120 ms=140 cuda=no error
+DLONG-P96 1 bins(start:samples/new/other): 4096+:568320/0/0
+rc=0
+SANITY OK
+Sun Dec  6 10:18:42 PM EST 2026
+3, 2 MiB, 0 %

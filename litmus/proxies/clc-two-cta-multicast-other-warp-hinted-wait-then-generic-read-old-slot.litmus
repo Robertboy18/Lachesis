@@ -1,0 +1,48 @@
+name In a two-CTA cluster a warp other than the issuer's, in the receiving rank, reads its multicast try_cancel response with ld.shared.v2.b64 right after its own hinted try_wait.parity loop observes completion, with no proxy fence, and returns the slot's old bytes (never seen)
+records T1487 (q_k2_r1, ranks others; calibration cal_k2_r1); hardware/index/proxies-clc-writes.md (T1487); T1224 (four ranks, one-shot .acquire.cta wait, litmus/proxies/clc-four-cta-multicast-once-acquire-cta-wait-then-generic-read-old-slot.litmus)
+status HW0 cal., beyond delay (same-bin; the read follows the wait loop with no fence, so the machine decides) · B (B300; ptxas 12.9, 13.0-13.3 and the driver JIT): row K 2, R 1, other ranks read 0 differing of 14,556,662 over six builds; the calibration, the same reader before its wait at delays 0-1,024 cycles after the request, differed in 2,085,236 of 2,431,062 at delay 0 (13.3), and its per-bin rates predicted 450,116-478,124 differing reads per build
+note T1487 hardware/tests/clc-mcast-read/test.cu, probe<2,1,1>: grid 16 x SMs of two-CTA clusters (cluster 1 here, CTAs 2-3, cancellable), 64 threads per CTA. Each rank's thread 0 writes a 16-byte marker over its slot, initializes its count-one barrier, runs fence.mbarrier_init.release.cluster and fence.proxy.async.shared::cta and arms the barrier with expect_tx 16 (fa4-clc-causal:780-785); after a cluster barrier rank 0's thread 0 issues one multicast try_cancel and waits; in each rank warp 1's lane 0 waits with the kernels' loop, mbarrier.try_wait.parity.shared::cta.b64 with a 10,000,000 suspend hint (the default .acquire.cta), then reads the slot with ld.shared.v2.b64 (fa4-clc-causal:788-798). Outcome: rank 1's reader returns the marker in the response's first eight bytes.
+note Simplifications: the marker is 7 in each eight-byte half (the record's 0x5a5a5a5a in each word); in the record rank 0's warp 1 reads too (counted apart as the issuing rank), here rank 0's reader is folded into the issuer, which waits without reading; the receiving rank's thread 0 does not wait, its reader's wait and the closing cluster barrier keeping the CTA alive; the clock reads, the fence.proxy.async and reference re-read after the read, the counters, the closing __syncthreads and mbarrier.inval are dropped; every listed thread ends at the cluster barrier so no CTA exits while a response may land.
+note Expectation unseen: PTX gives try_cancel no implicit proxy fence (S:30336-30379) and its example reads the response after a wait with no fence of its own (S:30441-30449); departure D-CLCF grants the order from the records.
+expect unseen
+grid 4
+cluster 2
+block 64
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mov.b64 %rd0, 7;
+  st.shared.v2.b64 [resp], {%rd0, %rd0};
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mbar], 16;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [mbar];
+  LW0:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [mbar], 0, 10000000;
+  @!%p1 bra LW0;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mov.b64 %rd0, 7;
+  st.shared.v2.b64 [resp], {%rd0, %rd0};
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mbar], 16;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 32
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LW2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [mbar], 0, 10000000;
+  @!%p2 bra LW2;
+  ld.shared.v2.b64 {%rd1, %rd2}, [resp];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 2 0x00000000000000070000000000000007

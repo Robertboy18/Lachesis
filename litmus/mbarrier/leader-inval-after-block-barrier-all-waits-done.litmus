@@ -1,0 +1,26 @@
+name A leader invalidates the CTA's mbarrier after the block's barrier, which every thread reaches only after its own wait for phase 0: no wait can follow the inval
+records NVIDIA/TransformerEngine#3647 (its fix); PTX S:29201-29209, S:29236-29241 (the ISA's own pattern: bar.sync, then @t0 mbarrier.inval), S:26702-26706
+status PTX clean: each thread's wait precedes its bar.sync arrival in program order, and the inval follows thread 0's completed bar.sync, so every mbarrier operation on the object precedes its invalidation
+note Twin of mbarrier/leader-inval-after-own-wait-before-block-barrier-other-warp-waiting: the same program with the inval moved below the bar.sync 0, as the report's fix and the ISA's examples place it.
+expect unseen
+program clean
+block 64
+decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 dst[16];
+thread 0 0
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 1;
+  bar.sync 0;
+  @%p15 mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  @%p15 cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dst], [src], 16, [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  bar.sync 0;
+  @%p15 mbarrier.inval.shared::cta.b64 [bar];
+  exit;
+thread 0 32
+  bra START;

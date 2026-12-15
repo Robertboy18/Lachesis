@@ -1,0 +1,210 @@
+name PTX's composed tcgen05 example: the MMA thread commits to bar1, waits on it in a relaxed try_wait loop, runs the after- and before-fences and arrives relaxed on bar2; another warp waits on bar2 in a relaxed try_wait loop, runs the after-fence, and its tcgen05.ld never reads the pre-MMA value
+records PTX S:41376-41395 (the composed example; its parts S:41348-41361 and S:41363-41374); T563 (hardware/index/query-loops-tcgen05.md:10: one hop, a relaxed try_wait loop on the commit's barrier, the after-fence and tcgen05.ld, 0 stale of 19.4M lane-trials per run), T488 (polled-loop arm: 0 stale of 19,398,656 lane-trials; single relaxed query: 13,133,440 stale of 15,137,248 true lane-trials), T481e (single relaxed query: 6.4-9.5% of true lanes stale; hardware/index/tcgen05.md:13); ledger tc1 (NVIDIA bug 7065097)
+status PTX (the example's own claim); CO · B for its one-hop relaxed loop (T563 and T488's polled-loop arm, ptxas 12.9 and 13.0-13.3); the two-hop composition not run
+note Warp 0’s lane 0 is PTX's Thread 0: tcgen05.mma, tcgen05.commit.mbarrier::arrive::one [bar1], a relaxed .cluster try_wait loop on bar1, tcgen05.fence::after_thread_sync ("completion is guaranteed"), tcgen05.fence::before_thread_sync, mbarrier.arrive.relaxed.cluster [bar2]. Warp 1 is PTX's Thread 1: a relaxed .cluster try_wait loop on bar2, tcgen05.fence::after_thread_sync, tcgen05.ld. The example's "// loop" beside the arrive on bar2 is read as a slip: an arrive is one instruction, and only the waits loop.
+note Harness of ld-after-acquire-wait-loop-on-commit-reads-mma (T481e's: MMA from one warp, the epilogue warp waits): the epilogue first stores a sentinel 5 into the D cell it later reads (lane 32, column 0: D row 16 under M = 64's Layout F) and hands it to the MMA thread through the before-fence, barrier.sync and after-fence; the MMA's D there is 16.0 (0x41800000: every A and B element f16 1.0, K = 16). The waits use .parity with phase 0 (PTX's example names no operands).
+note Outcome: the tcgen05.ld result, stored to out after wait::ld, is the sentinel 5 (the stale value).
+note PTX basis of forbidden: the commit makes bar1 track the MMA's completion (S:45128-45135); after thread 0's relaxed wait on bar1 and the after-fence, the example states "completion is guaranteed"; the before-fence orders it before the relaxed arrive on bar2 (S:41261-41262), and thread 1's tcgen05.ld after its relaxed wait on bar2 and the after-fence is ordered after it (S:41264-41265; the canonical patterns S:41348-41361 and S:41363-41374, both with relaxed waits); ledger tc1 ("behind a relaxed query ... refuted (PTX's, broken), bug 7065097").
+note What the records show: the stale outcome is a single relaxed query's, not a loop's. After one predicated relaxed test_wait answering true, the after-fence and tcgen05.ld read the value from before the committed MMA (T481e) or tcgen05.cp (T488), the order PTX's text gives broken, filed as NVIDIA bug 7065097 (ledger tc1; hardware/ledger/decided.md, "ptxas and hardware defects"); the same processes' loop arms were never stale, the load issuing after the loop's exit branch (T488's polled-loop arm; T563, qy10). the project's rules (Litmus tests): a machine's run breaking an order PTX's text gives keeps the test forbidden, naming the bug and the record.
+note The record's __syncthreads (bar.sync 0, every thread of the CTA) is spelled barrier.sync 0 with a count of 32 per warp that has a body here: an unlisted place runs no thread, and the count keeps the record's participating warps (written when the model judged an exit at an open round a fault, D53, since removed; a barrier with no count now waits for the launch's listed threads (`Env.ctaSize`, `weight`), so the count is kept, not needed).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes. Kept as a reference for PTX’s exact two-relaxed-wait composition (S:41376-41395) and its distinction from the single-query compiler bug. The central kernels use no relaxed waits.
+expect forbidden
+block 64
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar1;
+local .shared .align 8 .b64 bar2;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar1], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [bar2], 1;
+  mov.u32 %r10, 0x3C003C00;
+  @%p15 st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  @%p15 fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 64;
+  barrier.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x04020010;
+  setp.ne.u32 %p0, 0, 0;
+  @%p15 tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  @%p15 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar1];
+  LC1:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar1], 0;
+  @!%p1 bra LC1;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.fence::before_thread_sync;
+  @%p15 mbarrier.arrive.relaxed.cluster.shared::cta.b64 %rd5, [bar2];
+  barrier.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+thread 0 32
+  WARP0_1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 32;
+  barrier.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  add.u32 %r2, %r0, 0x200000;
+  mov.u32 %r3, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r2], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 64;
+  LC2:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar2], 0;
+  @!%p1 bra LC2;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r2];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 64;
+thread 0 33
+  bra WARP0_1;
+thread 0 34
+  bra WARP0_1;
+thread 0 35
+  bra WARP0_1;
+thread 0 36
+  bra WARP0_1;
+thread 0 37
+  bra WARP0_1;
+thread 0 38
+  bra WARP0_1;
+thread 0 39
+  bra WARP0_1;
+thread 0 40
+  bra WARP0_1;
+thread 0 41
+  bra WARP0_1;
+thread 0 42
+  bra WARP0_1;
+thread 0 43
+  bra WARP0_1;
+thread 0 44
+  bra WARP0_1;
+thread 0 45
+  bra WARP0_1;
+thread 0 46
+  bra WARP0_1;
+thread 0 47
+  bra WARP0_1;
+thread 0 48
+  bra WARP0_1;
+thread 0 49
+  bra WARP0_1;
+thread 0 50
+  bra WARP0_1;
+thread 0 51
+  bra WARP0_1;
+thread 0 52
+  bra WARP0_1;
+thread 0 53
+  bra WARP0_1;
+thread 0 54
+  bra WARP0_1;
+thread 0 55
+  bra WARP0_1;
+thread 0 56
+  bra WARP0_1;
+thread 0 57
+  bra WARP0_1;
+thread 0 58
+  bra WARP0_1;
+thread 0 59
+  bra WARP0_1;
+thread 0 60
+  bra WARP0_1;
+thread 0 61
+  bra WARP0_1;
+thread 0 62
+  bra WARP0_1;
+thread 0 63
+  bra WARP0_1;
+reads 0 0
+reads 32 0
+final out = 5
+values 0 1 1006648320 16 32 48 64 80 96 112 70368744177728 67239952 2097152 5

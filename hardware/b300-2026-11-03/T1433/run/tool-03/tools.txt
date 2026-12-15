@@ -1,0 +1,2 @@
+ptxas=/usr/local/cuda-13.0/bin/ptxas
+cuobjdump=/usr/local/cuda-13.0/bin/cuobjdump

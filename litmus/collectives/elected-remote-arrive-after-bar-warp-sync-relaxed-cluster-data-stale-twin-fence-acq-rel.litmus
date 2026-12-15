@@ -1,0 +1,44 @@
+name Two-CTA cluster: rank 0's lane 1 stores into rank 1's data (st.relaxed.cluster), bar.warp.sync 0x3 with lane 0, elect.sync; the elected lane 0 arrives remotely (relaxed) on rank 1's count-one mbarrier; rank 1's acquire.cluster wait, then its load of data, is stale; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T1132; hardware/index/collectives-relays.md:10; DSS3497 br2; T1466 (T1132 test.cu Q2 (sensitivity: Q1 with arrive.relaxed.cluster))
+status HW+ · B: Q2 sensitivity: Q1 with arrive.relaxed.cluster                     | slot0 464/19398656 | slots1-31 14262/601358336 (T1466: T1132 test.cu Q2 (sensitivity: Q1 with arrive.relaxed.cluster), rerun with the edit, ptxas 13.3, sm_103a); calibration T1132 test.cu Q3 calibration (elected arrive first, then late stores), both rows: Q3 calibration: elected arrive first, then late stores             | slot0 6107247/19398656 | slots1-31 181301067/601358336 ;; Q3 calibration: elected arrive first, then late stores             | slot0 6112784/19398656 | slots1-31 181452865/601358336
+note Original status (elected-remote-arrive-after-bar-warp-sync-relaxed-cluster-data-stale.litmus): HW+ · B H (Q2): up to 143,912 stale. PTX: a relaxed arrive releases nothing
+note The record's rank 0 warp is 32 lanes with decoy stores first; here lanes 0 and 1 (block 2; rank 1's lane 1 is unlisted, so not launched). Rank 1 initializes the barrier and data (0) and publishes them by fence.mbarrier_init.release.cluster and a default barrier.cluster round. The wait is shaped exiting at its first true answer. Lanes 0 and 1 meet at one bar.warp.sync and elect.sync site (the record's one source line); a closing release/acquire cluster round after rank 0's arrive and rank 1's load keeps rank 1 alive until rank 0's remote store and arrive are performed (S:1666-1669, S:26921-26924).
+note Twin of collectives/elected-remote-arrive-after-bar-warp-sync-relaxed-cluster-data-stale.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T1132 test.cu Q2 (sensitivity: Q1 with arrive.relaxed.cluster): Q2 sensitivity: Q1 with arrive.relaxed.cluster                     | slot0 464/19398656 | slots1-31 14262/601358336). The full fence also orders the fencing thread's earlier accesses (st.shared.u32 [data], 0) before its later operations.
+expect allowed
+grid 2
+block 2
+cluster 2
+local .shared .b64 bar;
+local .shared .u32 data;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  bra S;
+thread 0 1
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r4, data;
+  mapa.shared::cluster.u32 %r5, %r4, 1;
+  st.relaxed.cluster.shared::cluster.u32 [%r5], 1;
+  S:
+  bar.warp.sync 0x3;
+  elect.sync %r9|%p2, 0x3;
+  mov.u32 %r6, bar;
+  mapa.shared::cluster.u32 %r7, %r6, 1;
+  @%p2 mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r7];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  st.shared.u32 [data], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.relaxed.cluster.shared::cta.u32 %r1, [data];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 2 0

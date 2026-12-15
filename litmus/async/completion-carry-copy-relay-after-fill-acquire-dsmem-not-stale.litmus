@@ -1,0 +1,53 @@
+name A bulk copy's completion on a cluster peer's barrier, issued after the fill's acquire: the peer acquiring only that completion never read the stage stale over DSMEM (P1, remote)
+records T1461 (hardware/tests/completion-carry/test.cu, rows x_q_copy_f0-f2); hardware/index/async-chains.md:9; hardware/ledger/orders-async.md RS-a-32
+status HW0 cal. · B (0 of 88.8M trials on the peer SM of W's TPC and 39.6M on another TPC, three floods, ptxas 13.3 and 12.9; calibration x_k_copy 5.0-95.8% per flood, build and placement; reads begun after W's FULL return with no chain from it, all remote k_ rows: 0 of 277.2M, split by %globaltimer)
+note P1 with R in rank 1: W (rank 0) fills its own stage (0s before, 1s after) on FULL and acquires FULL at .cluster; it then makes a relaxed .cluster arrive.expect_tx of 16 on rank 1's EMPTY and a 16-byte bulk copy into rank 1's pad completing on that EMPTY; R (rank 1) acquires EMPTY at .cluster and reads rank 0's stage by ld.shared::cluster. PTX gives no order (S:7240-7244). Outcome: R reads the old 0. 16 bytes stand for 64 KiB (one copy for the record's four 16 KiB copies from a cold source); one reading thread for 32 lanes; one trial for the record's loop, whose per-trial ACK hand-off is omitted; the old bytes (0s) come here from W's generic store and proxy fence, in the record from the previous trial's fill. R's 4096 128-bit loads per trial, tail first, are one 32-bit load of the stage's last word, and the floods are dropped. The record's CLUSTER=4 placement (R in rank 3, off W's TPC) is written as rank 1 of a two-CTA cluster.
+note Races: under PTX's text nothing orders the fill's write of the stage before R's weak load, since the fill reaches R only through W's relay, which carries nothing of it (above), and the fill's async-proxy write and R's generic load are not morally strong; so the program races (S:7118-7119). The expectation is unseen, not forbidden: never observed, with calibrations firing in the same processes. A model may admit R = 0, or forbid it by taking the order from hardware for the class the records cannot refute: an asynchronous write whose completion a thread observed is final for every later read causally after that observation, whatever relays it (T1461: reads begun after W's FULL return with no chain from it, 0 of 365.3M local and 277.2M remote trials; T1443 for later writes), marked as a looser departure, B300 only, provisional.
+note Prologue: the record's __syncthreads and aligned cluster round after the init fence (hardware/tests/completion-carry/test.cu:149-151) are one non-aligned barrier.cluster.arrive/wait, its default release and acquire, by each CTA's one thread: the record's other lanes are unlisted, so not launched (block 1), and the cluster barrier waits only for the launched threads (Env.cluSize; PTX's non-exited threads, S:26910-26917).
+expect unseen
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+decl .global .align 16 .b8 src16[16];
+local .shared .align 16 .b8 stage[16];
+local .shared .align 16 .b8 pad[16];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [full], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, empty;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r5, pad;
+  mapa.shared::cluster.u32 %r7, %r5, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [full], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage], [src], 16, [full];
+  LF:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  mbarrier.arrive.expect_tx.relaxed.cluster.shared::cluster.b64 _, [%r6], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r7], [src16], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, stage;
+  mapa.shared::cluster.u32 %r8, %r5, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LE:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p2, [empty], 0;
+  @!%p2 bra LE;
+  ld.shared::cluster.u32 %r1, [%r8+12];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

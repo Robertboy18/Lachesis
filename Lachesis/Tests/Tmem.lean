@@ -1,0 +1,787 @@
+import Tools.Runner
+
+/-! # EVT: Tensor Memory decided on steps and programs (never lands)
+
+The allocator's rules (`TmemState`, `Upd.alloc`/`dealloc`/`relinquish`, `Cond.room`, `Exec.Leak`, the thread step's
+`tcStep` with `ArgOk`) and the accesses' (`tcgen05.ld`, `st`, `wait`: `tcIssue`, `Env.tcCells`, `TcShape.off`), each
+decided on both sides: on one step of one lane (`Instr.step`, `decide`, or `native_decide` where a grant's or free's
+4,096 cells are more than `decide` unfolds) against an instance
+given by hand, as `Prog.Met` reads it off the runs, and on whole programs through the checker (`Runner.summary`,
+`native_decide`: its faults and whether the outcome is admitted, the search exhaustive within its bounds). Each
+statement's doc names the wrong reading it separates. -/
+
+namespace Lachesis.Tmem
+
+open Lachesis Runner
+
+/-! ## Steps -/
+
+/-- A cell's location in the step tests: its address plus 10^6, for a lane below 128 and a column below 512
+(`Front.Vars.locateIn`'s range). -/
+def cellAt (a : Nat) : Nat := 1000000 + a
+
+/-- One instruction at pc 0 for the lane of `%tid.x` `t`, its warp's lanes 0 and 1 launched; registers `Fin 3`; the
+allocator at location 0; the shared slot `[4, 8)` its address is written to; the Tensor Memory cells (`cellAt`); the
+warp's instances at 200 on. -/
+def envT (t : Nat) (i : Instr (Fin 3)) : Env (Fin 3) Nat :=
+  { code := [(none, i), (none, .exit)], tid := t,
+    locate := fun sp al a =>
+      if sp = .sp .shared ∧ 4 ≤ a ∧ a < 8 ∧ a % al = 0 then some a
+      else if sp = .sp .tmem ∧ a / 2 ^ 16 < 128 ∧ a % 2 ^ 16 < 512 then some (cellAt a) else none,
+    wgLanes := 3 * 2 ^ (32 * (t % 128 / 32)), ctaSize := 32, cluSize := 2, round := fun m => m, bar := fun _ => 100, meet := fun k => 200 + k,
+    alloc := some 0 }
+
+/-- The cells of every lane in the `32·k` columns from address `a`. -/
+def cellsAt (a k : Nat) : List Nat :=
+  (List.range 128).flatMap fun r => (List.range (32 * k)).map fun c => cellAt (a + 2 ^ 16 * r + c)
+
+/-- Every lane below `n` present, offering `x` at line 0. -/
+def all (n x : Nat) : Offers := fun k => if k.val < n then some ⟨0, x⟩ else none
+
+/-- A meeting at instance `i`, its arrival and its wait reading no arrivals (a step reads no value of the word). -/
+def met (i : Offers) : Meet := (i, .arrived 0, .arrived 0)
+
+/-- A lane's rendezvous at its warp's first `tcgen05` instance (location 200), offering `x` at line 0 and reading
+instance `i`: its meeting and weak arrival, then its weak wait for the warp's two lanes (S:41560–41561; weak: D-TL). -/
+def rdv (x : Nat) (i : Offers) : List (List (Ev Nat)) :=
+  [[.meet 200 ⟨0, x⟩ i, .acc ⟨[200], .rmw .weak .rendezvousArrive none (.arrived 0)⟩],
+   [.acc ⟨[200], .read .weak (.wait (.reached 2)) (.arrived 0)⟩]]
+
+/-- An allocator holding the allocations `as` (each its first unit and its units), the next bounded by `cap`. -/
+def held (as : List (Nat × Nat)) (cap : Nat := 16) : Val :=
+  .tmem ⟨as.foldl (fun s (b, k) => s.set b k) (List.replicate 16 0), cap⟩
+
+/-- `tcgen05.alloc [4], 32` (one unit). -/
+def alloc32 : Instr (Fin 3) := .alloc (.imm 4) (.imm 32)
+
+/-- The record a lane's step emits, or `none` where it has no step. -/
+def recOf (t : Nat) (i : Instr (Fin 3)) (c : Choice i) : Option (StepOut Nat) :=
+  (Instr.step (envT t i) {} i c).map (·.1)
+
+/-- The fault flag after a lane's step. -/
+def faultOf (t : Nat) (i : Instr (Fin 3)) (c : Choice i) : Option Bool :=
+  (Instr.step (envT t i) {} i c).map (·.2.fault)
+
+/-- Lane 0 allocating 32 columns from a free allocator at unit 0: its rendezvous (`rdv`), a blocking read-modify-write
+of the allocator waiting for room, its grant of the cells of all 128 lanes in columns 0–31, reading them unheld, and its
+weak store of the address 0 (lane 0, column 0), then its second weak arrival at the instance's word and its wait for
+it, which every lane takes (`alloc_mate`). Wrong readings separated: the store before the grant (one stage), a release
+store, the address in units rather than columns, the allocation before the warp's lanes have all arrived; a grant of
+lane 0's cells alone, or of none; the grant's read fixed unheld, which leaves no run where every cell it covers holds data (then
+`Exec.Returns` gives a number): with 7 chosen, it reads 7; no second arrival, the mates running on past an allocation
+waiting for room (`litmus/tcgen05/alloc-blocked-warp-mate-waits-hangs`). -/
+theorem alloc_free : recOf 0 alloc32 (met (all 1 32), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) =
+    some ⟨rdv 32 (all 1 32) ++
+      [[.acc ⟨[0], .rmw .weak (.alloc 0 1) (some (.wait (.room 1))) (.tmem TmemState.init)⟩],
+       [.acc ⟨(cellsAt 0 1), .rmw .weak (.alloc 0 1) none .unheld⟩],
+       [.acc ⟨[4, 5, 6, 7], .write .weak 0⟩],
+       [.acc ⟨[200], .rmw .weak .rendezvousArrive none (.arrived 1)⟩],
+       [.acc ⟨[200], .read .weak (.wait (.reached 3)) (.arrived 3)⟩]], []⟩ ∧
+    (recOf 0 alloc32 (met (all 1 32), .tmem TmemState.init, 0, .num 7, .arrived 1, .arrived 3, .num 0, false)).map (·.own[3]?) =
+      some (some [.acc ⟨(cellsAt 0 1), .rmw .weak (.alloc 0 1) none (.num 7)⟩]) := by native_decide
+
+/-- With unit 0 held, a grant at unit 1 writes column 32 (`alloc-two-warps-share-512-columns`' second grant). -/
+theorem alloc_next :
+    (recOf 0 alloc32 (met (all 1 32), held [(0, 1)], 1, .unheld, .arrived 1, .arrived 3, .num 0, false)).map (·.own[4]?) =
+    some (some [.acc ⟨[4, 5, 6, 7], .write .weak 32⟩]) := by native_decide
+
+/-- No grant overlaps a held unit: with unit 0 held there is no step at base 0. Wrong reading separated: the column-0
+grant (the old front end's). -/
+theorem alloc_held : recOf 0 alloc32 (met (all 1 32), held [(0, 1)], 0, .unheld, .arrived 1, .arrived 3, .num 0, false) = none := by
+  decide
+
+/-- A grant is size-aligned (D-TA): 64 columns (two units) at unit 1 have no step though units 1 and 2 are free. -/
+theorem alloc_misaligned :
+    recOf 0 (.alloc (.imm 4) (.imm 64)) (met (all 1 64), held [(0, 1)], 1, .unheld, .arrived 1, .arrived 3, .num 0, false) = none :=
+  by decide
+
+/-- `nCols` must be a power of 2 in [32, 512] (S:41472–41473): 48 has no step. -/
+theorem alloc_48 :
+    recOf 0 (.alloc (.imm 4) (.imm 48)) (met (all 1 48), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) =
+      none :=
+  by decide
+
+/-- The allocation waits for room: it answers false where no aligned range is free, even with enough free units in
+total (units 0, 2, 4, … held: eight free, no two adjacent aligned ones), so a count would let it through. -/
+theorem room_fragmented : (Cond.room 2).eval (held ((List.range 8).map ((2 * ·, 1)))) = some false ∧
+    (Cond.room 1).eval (held ((List.range 8).map ((2 * ·, 1)))) = some true := by decide
+
+/-- A full allocator answers false for any size; freed, true. -/
+theorem room_full : (Cond.room 1).eval (held ((List.range 16).map ((·, 1)))) = some false ∧
+    (Cond.room 16).eval (held []) = some true := by decide
+
+/-- A lane other than the lowest launched meets, then waits for the performing lane's second arrival at the instance's
+word (three arrivals: the warp's two and that one): S:41445–41451, S:41560–41561. Wrong readings separated: every lane
+allocates (the old warp-wide instruction performed by each lane); the lane running on past its warp's allocation
+(`litmus/tcgen05/alloc-blocked-warp-mate-waits-hangs`, hole 2). -/
+theorem alloc_mate :
+    (recOf 1 alloc32 (met (all 2 32), .tmem TmemState.init, 0, .unheld, .num 0, .arrived 3, .num 0, false)).map (·.own) =
+      some (rdv 32 (all 2 32) ++ [[.acc ⟨[200], .read .weak (.wait (.reached 3)) (.arrived 3)⟩]]) := by
+  decide
+
+/-- An instance lacking a lane, as one exited would (undefined, S:41568–41569), is no fault of the step: lane 0's step
+is the same as with the whole warp, and its wait at the instance's word, counting the warp's two lanes, never answers
+for a lane that never arrives (D-EX, `Step.syncEvs`): `alloc_lane_exits` hangs. -/
+theorem alloc_absent_no_fault :
+    faultOf 0 alloc32 (met (all 1 32), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) = some false ∧
+    faultOf 0 alloc32 (met (all 2 32), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) = some false := by
+  native_decide
+
+/-- The lowest launched lane performs (`Env.leads`), whatever the instance: with lane 0 absent from the instance (a
+prefix of the runs where it has not arrived), lane 1 meets and waits; in a launch holding lane 1 but not lane 0, lane 1
+performs (its rendezvous's two stages, then the allocator's, the grant's, the store's, its second arrival and its wait).
+Wrong readings separated:
+the lowest lane present in the instance, which in such a prefix makes lane 1 allocate and then lane 0 again; lane 0 by
+number, which leaves a warp launched without lane 0 allocating nothing (`litmus/tcgen05/alloc-warp-without-lane-0`). -/
+theorem alloc_leads : (recOf 1 alloc32 (met fun k => if k.val = 1 then some ⟨0, 32⟩ else none, .tmem TmemState.init,
+    0, .unheld, .arrived 1, .arrived 3, .num 0, false)).map (·.own.length) = some 3 ∧
+    (Instr.step { envT 1 alloc32 with wgLanes := 2 } {} alloc32 (met fun k => if k.val = 1 then some ⟨0, 32⟩ else none,
+      .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false)).map (·.1.own.length) = some 7 := by native_decide
+
+/-- The lanes must give one `nCols` (S:41568–41569): lane 1 offering 64 faults lane 0's step. -/
+theorem alloc_ncols_differ : faultOf 0 alloc32 (met fun k => if k.val = 0 then some ⟨0, 32⟩ else
+    if k.val = 1 then some ⟨0, 64⟩ else none, .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) =
+    some true := by
+  native_decide
+
+/-- Allocating after the CTA relinquished the right to allocate (the bound 0) is undefined (S:41509–41512); before,
+defined. -/
+theorem alloc_after_relinquish : (Upd.alloc 0 1).eval (held [] 0) = none ∧ ((Upd.alloc 0 1).eval (held [])).isSome ∧
+    Upd.relinquish.eval (held [(0, 1)] 1) = some (held [(0, 1)] 0) := by decide
+
+/-- A larger allocation after a smaller one is undefined (S:41469–41470; PTX 9.5); an equal or smaller one is not. -/
+theorem alloc_grows : (Upd.alloc 2 2).eval (held [(0, 1)] 1) = none ∧ ((Upd.alloc 1 1).eval (held [(0, 1)] 1)).isSome ∧
+    ((Upd.alloc 2 1).eval (held [(0, 2)] 2)).isSome := by decide
+
+/-- A deallocation frees held units and is undefined on free ones ("taddr must point to a previous Tensor Memory
+allocation", S:41454–41455): column 0 frees held unit 0; column 32 names unit 1, free. -/
+theorem dealloc_held : (Upd.dealloc 0 1).eval (held [(0, 1)]) = some (.tmem TmemState.init) ∧
+    (Upd.dealloc 32 1).eval (held [(0, 1)]) = none := by decide
+
+/-- The address must be an allocation's: a unit's first column (16 is not), lane 0 (`0x10000` is lane 1), its units
+within the 512 columns (480 with two units reaches column 544, which unit arithmetic modulo 16 units would wrap to
+unit 0). Wrong reading separated: the address divided into units, its remainder and lane dropped. -/
+theorem dealloc_bad_addr : (Upd.dealloc 16 1).eval (held [(0, 1)]) = none ∧
+    (Upd.dealloc 0x10000 1).eval (held [(0, 1)]) = none ∧ (Upd.dealloc 480 2).eval (held [(0, 1), (15, 1)]) = none ∧
+    ((Upd.dealloc 448 2).eval (held [(14, 2)])).isSome := by decide
+
+/-- A deallocation names one allocation whole (D-TD): two adjacent one-unit allocations freed by one two-unit
+deallocation, or either half of a two-unit allocation freed, is undefined; the whole two-unit one is freed. Wrong
+reading separated: the freed units read off the free units alone, the rule before, which freed the first. -/
+theorem dealloc_whole : (Upd.dealloc 0 2).eval (held [(0, 1), (1, 1)]) = none ∧
+    (Upd.dealloc 0 1).eval (held [(0, 2)]) = none ∧ (Upd.dealloc 32 1).eval (held [(0, 2)]) = none ∧
+    (Upd.dealloc 0 2).eval (held [(0, 2)]) = some (.tmem TmemState.init) := by decide
+
+/-- A grant and a free on a cell (`Upd.eval`): the grant turns an unheld cell into leftover contents and is undefined
+on a held one; the free turns data unheld (leftover contents read as a number, `Exec.Returns`) and is undefined on an
+unheld cell. Wrong readings
+separated: a grant keeping the cell's value (T1195 refuted it), or zeroing it (T1152 and T1154 kept it); a free of a
+cell no allocation holds defined. -/
+theorem cell_grant_free : (Upd.alloc 0 1).eval .unheld = some .leftover ∧ (Upd.alloc 0 1).eval (.num 7) = none ∧
+    (Upd.dealloc 0 1).eval (.num 7) = some .unheld ∧ (Upd.dealloc 0 1).eval .unheld = none := by decide
+
+/-- The performing lane's deallocation names its address: `tcgen05.dealloc 32, 32` updates the allocator and frees
+the cells of all 128 lanes in columns 32–63, at one stage, the free reading what the cells hold; with unit 1 not held
+it steps all the same, its update undefined (`Invalid`), not a stuck step whose instance decides it; at `0x10000` (lane
+1) its 128 lanes leave the Tensor Memory and it has no step. Wrong readings separated: the address checked in the step
+against the allocator or the instance's leader; a free of lane 0's cells alone. -/
+theorem dealloc_addr :
+    (recOf 0 (.dealloc (.imm 32) (.imm 32)) (met (all 1 (Nat.pair 32 32)), held [(1, 1)], .num 0, .num 0, false)).map
+      (·.own.getLast?) =
+      some (some [.acc ⟨[0], .rmw .weak (.dealloc 32 1) none (held [(1, 1)])⟩,
+        .acc ⟨(cellsAt 32 1), .rmw .weak (.dealloc 32 1) none (.num 0)⟩]) ∧
+    (recOf 0 (.dealloc (.imm 32) (.imm 32)) (met (all 1 (Nat.pair 32 32)), held [(0, 1)], .num 0, .num 0, false)).isSome ∧
+    recOf 0 (.dealloc (.imm 0x10000) (.imm 32)) (met (all 1 (Nat.pair 32 0x10000)), held [(0, 1)], .num 0, .num 0, false) = none := by
+  native_decide
+
+/-- The lanes name one allocation (`tcStep`: each offers `Nat.pair nCols taddr`, D-DT): lane 0's step, with `taddr` 0
+and `nCols` 32, faults at an instance where lane 1 offers `taddr` 32 (inside the allocation at 0 but not its address)
+or `nCols` 64, and not where it offers the same. Wrong reading separated: an offer of `nCols` alone, which passes the
+first. The reading that judges only the performing lane's `taddr` is separated on programs, where
+each lane's offer is its own step's (`dealloc_taddr_programs`). -/
+theorem dealloc_lanes_one_taddr :
+    faultOf 0 (.dealloc (.imm 0) (.imm 32)) (met (fun k => if k.val = 0 then some ⟨0, Nat.pair 32 0⟩ else
+      if k.val = 1 then some ⟨0, Nat.pair 32 32⟩ else none), held [(0, 1)], .num 0, .num 0, false) = some true ∧
+    faultOf 0 (.dealloc (.imm 0) (.imm 32)) (met (fun k => if k.val = 0 then some ⟨0, Nat.pair 32 0⟩ else
+      if k.val = 1 then some ⟨0, Nat.pair 64 0⟩ else none), held [(0, 1)], .num 0, .num 0, false) = some true ∧
+    faultOf 0 (.dealloc (.imm 0) (.imm 32)) (met (all 2 (Nat.pair 32 0)), held [(0, 1)], .num 0, .num 0, false) = some false := by
+  native_decide
+
+/-! ## Programs -/
+
+/-- I13a's shape on one thread: allocate 32 columns, read the address, free them, store 1. -/
+def allocFree : String :=
+  "name alloc, read the address, dealloc, exit: clean\nstatus PTX S:41445-41465\nexpect allowed\nprogram clean\nblock 1\ndecl .global .u32 out;\nlocal .shared .align 4 .b32 taddr;\nthread 0 0\n  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;\n  ld.shared.u32 %r0, [taddr];\n  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;\n  mov.u32 %r1, 1;\n  st.global.u32 [out], %r1;\nfinal out = 1\n"
+
+/-- I13b's shape: no dealloc before the exit. -/
+def allocLeak : String :=
+  "name alloc and exit without dealloc: bad\nstatus PTX S:41464-41465\nexpect bad\nblock 1\nlocal .shared .align 4 .b32 taddr;\nthread 0 0\n  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;\n"
+
+/-- An allocation after `relinquish_alloc_permit`. -/
+def allocAfterRelinquish : String :=
+  "name relinquish, then alloc: bad\nstatus PTX S:41509-41512\nexpect bad\nblock 1\nlocal .shared .align 4 .b32 taddr;\nthread 0 0\n  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;\n  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;\n  ld.shared.u32 %r0, [taddr];\n  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;\n"
+
+/-- 32, then 64 columns (`litmus/tcgen05/alloc-larger-after-smaller-is-bad` on one thread, its frees dropped): the
+second allocation is undefined, and the first is never freed. -/
+def allocGrows : String :=
+  "name 32 then 64 columns: bad\nstatus PTX S:41469-41470\nexpect bad\nblock 1\nlocal .shared .align 4 .b32 a;\nlocal .shared .align 4 .b32 b;\nthread 0 0\n  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 32;\n  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [b], 64;\n"
+
+/-- A two-thread warp at one body (`bra JOIN`) whose lane 1 skips the alloc by its guard: lane 0 waits for it for good,
+a hang where PTX calls the program undefined (S:41563–41566). -/
+def allocLaneSkips : String :=
+  "name lane 1 skips the alloc by its guard at the line lane 0 runs: lane 0 waits for it for good\nstatus PTX S:41563-41569\nexpect bad\nblock 2\nlocal .shared .align 4 .b32 a;\nthread 0 0\n  JOIN:\n  mov.u32 %r1, %tid.x;\n  setp.eq.u32 %p0, %r1, 0;\n  @%p0 tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 32;\nthread 0 1\n  bra JOIN;\n"
+
+/-- Lane 1 exits before its warp's `tcgen05.alloc` (undefined, S:41568–41569: "or if any thread in the warp has
+exited"): lane 0 waits for it for good, a hang (D-EX). -/
+def allocLaneExits : String :=
+  "name lane 1 exits before its warp's tcgen05.alloc; lane 0 allocates, frees and stores\nrecords PTX S:41568-41569 (all threads of the warp must execute the same tcgen05.alloc: undefined)\nexpect bad\nblock 2\ndecl .global .u32 out;\nlocal .shared .align 4 .b32 a;\nthread 0 0\n  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 32;\n  ld.shared.u32 %r0, [a];\n  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;\n  st.global.u32 [out], 1;\nthread 0 1\n  exit;\nfinal out = 1\n"
+
+/-- A `tcgen05.fence` is one event of its kind: the step emits the fence the instruction carries. -/
+theorem fence_step : (Instr.step (envT 0 (.fence .tcAfter)) {} (.fence .tcAfter) ()).map (·.1) =
+    some ⟨[[.fence .tcAfter]], []⟩ := by decide
+
+/-- A deallocation at column 16 of a 32-column grant at column 0 (the fresh check's `deallocMisaligned`): undefined
+("taddr must point to a previous Tensor Memory allocation", S:41454–41455), and the grant never freed. Wrong reading
+separated: the address checked in the step against the instance's leader, which a hand-chosen instance escapes. -/
+def deallocMisaligned : String :=
+  "name dealloc at column 16: bad\nstatus PTX S:41454-41455\nexpect bad\nblock 1\nlocal .shared .align 4 .b32 taddr;\nthread 0 0\n  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;\n  ld.shared.u32 %r0, [taddr];\n  add.u32 %r0, %r0, 16;\n  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;\n"
+
+theorem alloc_free_clean : summary allocFree = some ([], true) := by native_decide
+
+theorem alloc_leak : summary allocLeak = some (["leak"], true) := by native_decide
+
+theorem alloc_after_relinquish_invalid : summary allocAfterRelinquish = some (["invalid"], true) := by native_decide
+
+theorem alloc_grows_invalid : summary allocGrows = some (["invalid", "leak"], true) := by native_decide
+
+/-- A guard every lane of the warp evaluates identically, false (S:41563–41566 allows it, as the warps but one of a
+Gluon matmul kernel studied skip their `@%p1 tcgen05.alloc`): no lane joins, and both relinquish at
+one line. -/
+def allocWarpSkips : String :=
+  "name every lane skips the alloc by its guard, then both relinquish at one line: clean\nstatus PTX S:41563-41566\nexpect allowed\nprogram clean\nblock 2\nlocal .shared .align 4 .b32 a;\nthread 0 0\n  JOIN:\n  mov.u32 %r1, %tid.x;\n  setp.eq.u32 %p0, %r1, 5;\n  @%p0 tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 32;\n  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;\nthread 0 1\n  bra JOIN;\n"
+
+/-- Both lanes run `tcgen05.relinquish_alloc_permit`, each at a line of its own (a litmus file's threads run one code,
+each entering at its own body): not "the same" instruction (S:41563–41566), undefined (`MeetOk`'s one line, D-WARP). -/
+def allocTwoSites : String :=
+  "name both lanes of a two-thread warp run tcgen05.relinquish_alloc_permit, each at a line of its own: undefined\nstatus PTX S:41563-41566 (all threads in the warp must execute the same tcgen05 instruction)\nexpect bad\nblock 2\nthread 0 0\n  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;\nthread 0 1\n  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;\n"
+
+/-- The pairs: a lane skipping the instruction its mates run, or exited before it, holds them (wrong reading
+separated: a missing lane counted as arrived, which certified `allocLaneExits` clean before this layer); a guard false
+for the whole warp is fine (wrong reading separated: a false guard on an `.aligned` instruction undefined, D-AG before
+this layer); two lanes at two lines are undefined (at one line they meet:
+`litmus/tcgen05/alloc-two-lanes-one-line-clean`, whose search is too long for a Lean test). -/
+theorem alloc_guards_exits : summary allocLaneSkips = some (["hang"], false) ∧
+    summary allocLaneExits = some (["hang"], false) ∧ summary allocWarpSkips = some ([], true) ∧
+    summary allocTwoSites = some (["undefined"], true) := by native_decide
+
+theorem dealloc_misaligned_invalid : summary deallocMisaligned = some (["invalid", "leak"], true) := by native_decide
+
+/-- `litmus/tcgen05/dealloc-nonleader-taddr-outside-allocation-bad` without its relinquish and store: lane 1 passes
+`taddr` 32, inside the warp's 512-column allocation at 0 but not its address ("taddr must point to a previous Tensor
+Memory allocation", S:41454–41455). -/
+def deallocTaddrDiffer : String :=
+  "name lane 1 passes tcgen05.dealloc taddr 32, inside the allocation at 0 but not its address: undefined\nstatus PTX S:41454-41455\nexpect bad\nblock 2\nlocal .shared .align 4 .b32 slot;\nthread 0 0\n  mov.u32 %r1, 0;\n  JOIN:\n  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;\n  bar.warp.sync 0xffffffff;\n  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r1, 512;\nthread 0 1\n  mov.u32 %r1, 32;\n  bra JOIN;\n"
+
+/-- Its twin: both lanes pass the allocation's address 0 (512 columns, the only place they fit). -/
+def deallocTaddrOne : String :=
+  "name both lanes pass tcgen05.dealloc the allocation's address 0: clean\nstatus PTX S:41454-41455\nexpect allowed\nprogram clean\nblock 2\nlocal .shared .align 4 .b32 slot;\nthread 0 0\n  mov.u32 %r1, 0;\n  JOIN:\n  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;\n  bar.warp.sync 0xffffffff;\n  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r1, 512;\nthread 0 1\n  mov.u32 %r1, 0;\n  bra JOIN;\n"
+
+/-- Every lane's `taddr` counts (`tcStep`): the two addresses fault the meeting, bad [undefined] with its run; one address
+is clean. Wrong reading separated: only the performing lane's `taddr` judged, which certified the first clean. -/
+theorem dealloc_taddr_programs : summary deallocTaddrDiffer = some (["undefined"], true) ∧
+    summary deallocTaddrOne = some ([], true) := by native_decide
+
+/-! ## Accesses: `tcgen05.ld`, `st`, `wait` -/
+
+/-- The record and register 0 after a lane's step, or `none` where it has no step. -/
+def stepC (t : Nat) (i : Instr (Fin 3)) (c : Choice i) : Option (StepOut Nat × Option Nat) :=
+  (Instr.step (envT t i) {} i c).map fun (r, s) => (r, s.regs 0)
+
+/-- `tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r0}, [a]`. -/
+def ld1 (a : Nat) : Instr (Fin 3) := .tcLd .s32x32b [0] (.imm a) 0 0
+
+/-- A lane's `tcgen05.ld` at `taddr` 0: its issue, then its warp's rendezvous offering the address, then, as the issue's
+unit work, a read of its own lane's cell (lane 0, column 0); the register holds the value read from the step on (an
+ordering through a register dependency is respected, S:41396–41400). Wrong readings separated: the read as the
+thread's own access (nothing for `wait::ld` to report, `TrackedByArm`), the register written only at the wait. -/
+theorem ld_cell : stepC 0 (ld1 0) (met (all 1 0), [(.num 5, 5)]) =
+    some (⟨[.issue .tcLd] :: rdv 0 (all 1 0), [[⟨[cellAt 0], .read .weak (.feed .tmem) (.num 5)⟩]]⟩, some 5) := by
+  decide
+
+/-- A lane's `tcgen05.st` of 7 at `taddr` 0: its issue, its meeting, and the write of its cell as unit work. -/
+theorem st_cell : (stepC 0 (.tcSt .s32x32b (.imm 0) 0 0 [.imm 7]) (met (all 1 0))).map (·.1) =
+    some ⟨[.issue .tcSt] :: rdv 0 (all 1 0), [[⟨[cellAt 0], .write .weak 7⟩]]⟩ := by decide
+
+/-- `tcgen05.wait::ld` and `wait::st` are their warp's rendezvous, then the completion wait of the kind they name
+(`AsyncWait.tcLd`, `AsyncWait.tcSt`, reporting the thread's prior loads or stores, S:42137–42141). -/
+theorem wait_kinds : (stepC 0 (.tcWait false) (met (all 1 0))).map (·.1) =
+      some ⟨rdv 0 (all 1 0) ++ [[.asyncWait .tcLd]], []⟩ ∧
+    (stepC 0 (.tcWait true) (met (all 1 0))).map (·.1) =
+      some ⟨rdv 0 (all 1 0) ++ [[.asyncWait .tcSt]], []⟩ := by decide
+
+/-- The access restriction (S:41648–41675): warp `w` of a warpgroup reaches lanes `32·w … 32·w + 31`. Lane 1 of warp 1
+(`%tid.x` 33) reads lane 33 from its chunk's base `0x200000` (lane 32); from lane 0 (warp 0's chunk) and from lane 128
+(no lane) it has no step. Warp 5 is warp 1 of its warpgroup, so `%tid.x` 161 reads lane 33 too. Wrong readings
+separated: no restriction; the warp's rank in the CTA rather than in its warpgroup; the lane taken from `%tid.x`
+rather than from the lane in the warp. -/
+theorem ld_quarter : (stepC 33 (ld1 0x200000) (met (all 2 0x200000), [(.num 5, 5)])).map (·.1.unit) =
+      some [[⟨[cellAt 0x210000], .read .weak (.feed .tmem) (.num 5)⟩]] ∧
+    stepC 33 (ld1 0) (met (all 2 0), [(.num 5, 5)]) = none ∧
+    stepC 33 (ld1 0x800000) (met (all 2 0x800000), [(.num 5, 5)]) = none ∧
+    (stepC 161 (ld1 0x200000) (met (all 2 0x200000), [(.num 5, 5)])).map (·.1.unit) =
+      some [[⟨[cellAt 0x210000], .read .weak (.feed .tmem) (.num 5)⟩]] := by decide
+
+/-- `.16x256b` (Figure 189, S:39444–39463, `TcShape.off`): lane 5's four registers lie at lanes 1 and 9, columns 2 and 3 (its quad's pair of
+columns, its row and the row 8 below); `.x2`'s next four at columns 10 and 11. Wrong readings separated: `.32x32b`'s
+row per lane; registers along the row before the second row. -/
+theorem ld_16x256b :
+    (List.range 8).map (fun j => TcShape.s16x256b.off 5 j 0) =
+      [(1, 2), (1, 3), (9, 2), (9, 3), (1, 10), (1, 11), (9, 10), (9, 11)] := by decide
+
+/-- `.16x32bx2` (Figure 190, S:39464–39483; S:41754–41757): lanes 0–15 read their own row from the base, lanes 16–31 the row 16 below theirs from
+the base plus the immediate half-split offset (in columns): lane 17's register 2 at lane 1, column 2 + 8. -/
+theorem ld_16x32bx2 : TcShape.s16x32bx2.off 1 2 8 = (1, 2) ∧ TcShape.s16x32bx2.off 17 2 8 = (1, 10) := by
+  decide
+
+/-- The lanes must name one `taddr` (S:41900, `ArgOk`): lane 1 offering another address faults lane 0's step. -/
+theorem ld_taddr_differ : (Instr.step (envT 0 (ld1 0)) {} (ld1 0) (met fun k => if k.val = 0 then some ⟨0, 0⟩ else
+    if k.val = 1 then some ⟨0, 32⟩ else none, [(.num 5, 5)])).map (·.2.fault) = some true := by decide
+
+/-- Warp 1's only thread (`%tid.x` 32) loads lane 0, warp 0's: undefined (S:41648–41675); from lane 32, its own
+chunk, a cell no allocation holds (`Val.unheld`): a read of an object's state, `Invalid` (S:38652–38656: Tensor Memory
+"is dynamically allocated"). Wrong readings separated: an access checked against no allocation (the rule before, clean
+but for a leftover read); a never-granted cell read as leftover contents (`bad [leftover]`). -/
+def ldChunk (a : Nat) : String :=
+  s!"name warp 1 loads Tensor Memory lane {a / 65536}\nstatus PTX S:41648-41675\nexpect allowed\nblock 64\ndecl .global .u32 out;\nthread 0 32\n  mov.u32 %r0, {a};\n  tcgen05.ld.sync.aligned.32x32b.x1.b32 \{%r2}, [%r0];\n  tcgen05.wait::ld.sync.aligned;\n  mov.u32 %r1, 1;\n  st.global.u32 [out], %r1;\nfinal out = 1\n"
+
+theorem ld_chunk : summary (ldChunk 0) = some (["undefined"], true) ∧
+    summary (ldChunk 0x200000) = some (["invalid"], true) :=
+  by native_decide
+
+/-! ## `tcgen05.mma` and `tcgen05.cp` -/
+
+/-- T1057's A descriptor (`litmus/tcgen05/descriptor-kind-f8f6f4-e4m3-same-swizzle-byte-map`): K-major, 128-byte
+swizzle, SBO 1024, start `ap = amat + 128` with `amat` at 1024, base offset `(ap >> 7) & 7` = 1. -/
+def descT1057 : Nat := 72 + 2 ^ 16 + 64 * 2 ^ 32 + 2 ^ 46 + 2 ^ 49 + 2 * 2 ^ 61
+
+/-- The byte map (S:39490–39644, Table 50): row 0's second 16-byte chunk at `amat + 144` (T1057's marker, K = 16 of
+1-byte elements), row 1's first chunk swizzled with phase 1 to `1296`. Wrong readings separated: no swizzle (1280); the
+base offset ignored (1312). -/
+theorem desc_t1057 :
+    (Desc.of descT1057).map (fun d => (d.address false 1 0 16, d.address false 1 1 0)) = some (1168, 1296) := by decide
+
+/-- An M = 64, N = 8 `kind::f16` instruction descriptor: f32 D (bits 4–5), f16 A and B (codes 0), N/8 at bit 17, M/16
+at bit 24 (Table 51, S:40011–40035). -/
+def idesc64x8 : Nat := 16 + 2 ^ 17 + 4 * 2 ^ 24
+
+/-- K-major unswizzled descriptors: A from 0, B from 16384, 16-byte chunks 128 bytes apart (LBO), 8-row groups 256. -/
+def descA : Nat := 8 * 2 ^ 16 + 16 * 2 ^ 32 + 2 ^ 46
+def descB : Nat := 1024 + 8 * 2 ^ 16 + 16 * 2 ^ 32 + 2 ^ 46
+
+/-- The instruction descriptor's forms (`IDesc.of`, Table 51): `idesc64x8` decodes, as it does with the sparsity
+selector set (bits 0–1, read only when sparse, S:40039–40046); each of bits 2, 3, 6, 13, 14, 23, 29, 30 and 31 set gives
+none (PTX's fixed fields and D182). Wrong readings separated: the selector judged (bits 0–1 none); a field not judged
+(one of those bits decoding). -/
+theorem idesc_forms : (IDesc.of idesc64x8).isSome ∧ (IDesc.of (idesc64x8 + 3)).isSome ∧
+    [2, 3, 6, 13, 14, 23, 29, 30, 31].all (fun b => (IDesc.of (idesc64x8 + 2 ^ b)).isNone) := by decide
+
+/-- The shared memory descriptor's forms (`Desc.of`, Table 49): `descA` decodes, as it does with swizzling code 2, 4 or
+6; bit 14, 15, 30, 31, 47, 52, 53, 54 or 60 set, bit 46 clear (bits 46–48 not `0b001`) or swizzling code 1, 3, 5 or 7
+give none (PTX's fixed bits and D229). Wrong readings separated: code 1 read as another 128-byte swizzle; bit 52 or 53
+ignored; bits 46–48 unchecked. -/
+theorem desc_forms : (Desc.of descA).isSome ∧ [2, 4, 6].all (fun c => (Desc.of (descA + c * 2 ^ 61)).isSome) ∧
+    [14, 15, 30, 31, 47, 52, 53, 54, 60].all (fun b => (Desc.of (descA + 2 ^ b)).isNone) ∧
+    (Desc.of (descA - 2 ^ 46)).isNone ∧ [1, 3, 5, 7].all (fun c => (Desc.of (descA + c * 2 ^ 61)).isNone) := by decide
+
+/-- `envT` with shared bytes at their addresses and Tensor Memory cells (`cellAt`). -/
+def envM (i : Instr (Fin 3)) : Env (Fin 3) Nat :=
+  { envT 0 i with
+    locate := fun sp _ a => if sp = .sp .shared then some a else
+      if sp = .sp .tmem ∧ a / 2 ^ 16 < 128 ∧ a % 2 ^ 16 < 512 then some (cellAt a) else none }
+
+/-- `tcgen05.mma.cta_group::1.kind::f16 [0], descA, descB, idesc64x8, {ms}, en`. -/
+def mma64 (ms : List Nat) (en : Nat) : Instr (Fin 3) :=
+  .mma .f16 (.imm 0) 0 (.imm descA) none (.imm descB) (.imm idesc64x8) (ms.map .imm) (.imm en)
+
+/-- A's row 0 holds 1.0 (f16 `0x3C00`) at K = 0, B's column 0 holds 2.0 (`0x4000`) at K = 0, the rest 0: one packed
+little-endian number per operand (`Env.mmaReads`). -/
+def vs64 : List Val := [.num 0x3C00, .num 0x4000]
+
+/-- D's values MMA-Sim gives (`Mma.outs`) on `vs`. -/
+def outs64 (ms : List Nat) (en : Nat) (vs : List Val) : List (Option Nat) :=
+  match (envM (mma64 ms en)).mmaOf {} .f16 (.imm 0) 0 (.imm descA) none (.imm descB) (.imm idesc64x8) (ms.map .imm)
+      (.imm en) with
+  | some x => match x.arith 103 with
+    | some f => x.outs f vs
+    | none => []
+  | none => []
+
+/-- The step on D's values `ws`: its unit's `.src` reads, `.acc` reads, writes, and D's total footprint cells, or none. -/
+def mmaStep (ms : List Nat) (en : Nat) (vs : List Val) (ws : List Nat) : Option (Nat × Nat × Nat × Nat) :=
+  (Instr.step (envM (mma64 ms en)) {} (mma64 ms en) [(vs, ws)]).map fun (r, _) =>
+    ((r.unit.flatten.filter fun | ⟨_, .read .weak (.feed .src) _⟩ => true | _ => false).length,
+     (r.unit.flatten.filter fun | ⟨_, .read .weak (.feed .acc) _⟩ => true | _ => false).length,
+     (r.unit.flatten.filter fun | ⟨_, .write ..⟩ => true | _ => false).length,
+     (r.unit.flatten.foldl (fun n b => match b with | ⟨ds, .write ..⟩ => n + ds.length | _ => n) 0))
+
+/-- D = A·B (`en` 0): D[0,0] = 1.0 · 2.0 = 2.0 (f32 `0x40000000`, MMA-Sim's), D[0,1] and D[1,0] 0; the unit emits one
+`.src` read for A and one for B, no C read, and one write over all 64 × 8 cells. Wrong readings separated: A's row taken
+from a column (D[1,0] would be 2.0), C read without `enable-input-d`. -/
+theorem mma_d00 : (outs64 [] 0 vs64).take 2 = [some 0x40000000, some 0] ∧ (outs64 [] 0 vs64)[8]? = some (some 0) ∧
+    mmaStep [] 0 vs64 ((outs64 [] 0 vs64).map (·.getD 0)) = some (2, 0, 1, 512) := by native_decide
+
+/-- With `enable-input-d` D's 512 cells are read in one `.acc` read (S:44111–44118): C's 1.0 (f32 `0x3F800000`) at
+D[0,0] gives 3.0 (`0x40400000`); a D value MMA-Sim does not give has no step. -/
+theorem mma_accumulate :
+    (outs64 [] 1 (vs64 ++ [.num 0x3F800000])).head? = some (some 0x40400000) ∧
+    mmaStep [] 1 (vs64 ++ [.num 0])
+      ((outs64 [] 1 (vs64 ++ [.num 0])).map (·.getD 0)) = some (2, 1, 1, 512) ∧
+    mmaStep [] 0 vs64 (List.replicate 512 0) = none := by native_decide
+
+/-- The disable-output-lane mask (S:44171–44180): bit 0 of the first word leaves lane 0, D's row 0, unwritten (one write
+of 504 cells; when every row is masked, no C read and no D write); bit 1 of the second word, lane 33, row 17 (M = 64's
+lanes `32·(r/16) + r mod 16`). Wrong reading separated: the mask indexed by row rather than by lane (row 33). -/
+theorem mma_mask :
+    (mmaStep [1, 0, 0, 0] 0 vs64 ((outs64 [1, 0, 0, 0] 0 vs64).map (·.getD 0))).map (·.2.2) = some (1, 504) ∧
+    mmaStep [0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF] 1 vs64 [] = some (2, 0, 0, 0) ∧
+    (IDesc.of idesc64x8).map (fun i =>
+        ({ toIDesc := i, kind := .f16, aTmem := false, d := 0, a := descA, b := descB, accumulate := false,
+           masks := [0, 2, 0, 0] } : Mma).rows) = some ((List.range 64).filter (· ≠ 17)) := by native_decide
+
+/-- An unmeasured path (A's type E5M2, code 1 under `kind::f8f6f4`) has no step (D15). -/
+theorem mma_unmeasured :
+    (IDesc.of (idesc64x8 + 2 ^ 7)).map (fun i =>
+        (({ toIDesc := i, kind := .f8f6f4, aTmem := false, d := 0, a := descA, b := descB, accumulate := false,
+            masks := [] } : Mma).arith 103).isNone) = some true := by native_decide
+
+/-- `tcgen05.cp.cta_group::1.128x256b [0], descA`: one shared read of 4096 bytes through the descriptor, then one copy
+into 1024 Tensor Memory cells, row `r`'s word `j` from byte `16r + ...` to lane `r`, column `j`: word (1, 0) at bytes
+32..35 of the footprint holds addresses `[16, 17, 18, 19]` (rows 16 bytes apart in a core matrix) and maps to cell 8 at
+lane 1, column 0. Wrong readings separated: words along the lane (word 1 to lane 1), rows as consecutive 32-byte runs
+(byte 32). -/
+theorem cp_words : (Instr.step (envM (.tcCp (.imm 0) 0 (.imm descA))) {} (.tcCp (.imm 0) 0 (.imm descA))
+    [.num 0]).map (fun (r, _) => match r.unit.flatten with
+      | [⟨ls, .read .weak (.feed .src) (.num 0)⟩, ⟨cs, .copy 0⟩] =>
+        some (ls.length, (ls.drop 32).take 4, cs.length, cs[8]?)
+      | _ => none) =
+    some (some (4096, [16, 17, 18, 19], 1024, some (cellAt (2 ^ 16)))) := by native_decide
+
+/-! ## PTX's pipelined pairs (`Exec.pipes`, `Exec.Pipe`) -/
+
+/-- Two `tcgen05` operations of one thread, the first issued as `a` (record 0) with access `x`, the second as `b`
+(record 1, thread `t`) with access `y`, at Tensor Memory cells 0 and 1; the checker's `pipe` decides `Exec.Pipe` on
+them (events 3 and 5). -/
+def pipePair (a b : AsyncOp) (x y : Access Nat Nat .unit) (t : Nat := 0) : Check.Layout :=
+  { locs := 2, tmem := [0, 1], answer := fun _ => none,
+    evs := #[.init 0 (.num 0), .init 1 (.num 0), .own 0 0 0 (.issue a), .unit 2 x, .own t 1 0 (.issue b), .unit 4 y] }
+
+/-- Whether the first operation's access is pipelined before the second's. -/
+def piped (a b : AsyncOp) (x y : Access Nat Nat .unit) (t : Nat := 0) : Bool := (pipePair a b x y t).prog.pipe 3 5
+
+/-- An M128 N16 MMA's issue with D at `d` (A by descriptor, or in Tensor Memory at `a`), and other shapes. -/
+def m128 (d : Nat) (a : Option Nat := none) : AsyncOp := .mma d (128, 16) a
+def aRd : Access Nat Nat .unit := ⟨[0], .read .weak (.feed .tmem) (.num 0)⟩
+def shRd : Access Nat Nat .unit := ⟨[0], .read .weak (.feed .src) (.num 0)⟩
+def cRd : Access Nat Nat .unit := ⟨[0], .read .weak (.feed .acc) (.num 0)⟩
+def dWr : Access Nat Nat .unit := ⟨[0], .write .weak 7⟩
+
+/-- An MMA's Tensor Memory A read (`AsyncOperand.tmem`) before a later MMA's D write, whatever their accumulators (S:41171,
+no premise); the other way round no pair (T934: a later A read reads the old value,
+`pipe-mma-d-write-then-later-mma-tmem-a-read-reorders`), and an MMA's shared-memory read (`AsyncOperand.src`) is in no pair
+(S:41411–41413). Wrong readings separated: a premise of equal accumulators; a D → A pair; shared A or B reads paired
+when `Pipe` drops its footprint check. -/
+theorem pipe_a_then_d : piped (m128 64 (some 0)) (m128 0) aRd dWr = true ∧
+    piped (m128 0) (m128 64 (some 0)) dWr aRd = false ∧
+    piped (m128 64 (some 0)) (m128 0) shRd dWr = false := by decide
+
+/-- D writes and C reads pair only at the same accumulator address and shape, D's M × N (S:41177–41181), even when
+`disable-output-lane` masks give them different footprints (no `SameFp` or `Overlap` premise on `Pipe`): an accumulating
+chain at one address pairs both ways, varying masks included; the same first cell at M64 and M128 (`first_head_same_cell_does_not_show_same_accumulator_shape`; T951 open), overlapping accumulators at other addresses
+([16] and [32] N32, T935's) and another N at the same address do not. Another K at the same address and N issues the
+same (`AsyncOp.mma` carries no K; T942: `kind::f16` and `kind::f8f6f4` there kept issue order). Wrong readings separated:
+per-cell footprints or footprint overlap as the premise; the address alone. -/
+theorem pipe_accumulator : piped (m128 0) (m128 0) dWr dWr = true ∧ piped (m128 0) (m128 0) dWr cRd = true ∧
+    piped (m128 0) (m128 0) cRd dWr = true ∧
+    piped (m128 0) (m128 0) (⟨[0], .write .weak 7⟩) (⟨[1], .write .weak 8⟩) = true ∧
+    piped (.mma 0 (64, 16) none) (m128 0) dWr dWr = false ∧
+    piped (.mma 16 (128, 32) none) (.mma 32 (128, 32) none) dWr dWr = false ∧
+    piped (m128 0) (.mma 0 (128, 32) none) dWr cRd = false := by decide
+
+/-- D-C4: the same two MMAs at one accumulator, the second issued by another lane of the warp (thread 1), are no
+pipelined pair, where PTX pipelines a pair "from the same warp" (S:41165–41168, S:41179–41181), across threads of the
+warp ordered by synchronization (S:41258–41259), so their D writes are unordered here and race (`Race`); in one thread
+they pair (`pipe_accumulator`). Wrong reading separated: pipelining by warp. -/
+theorem pipe_accumulator_other_lane : piped (m128 0) (m128 0) dWr dWr 1 = false := by decide
+
+/-- A copy's write before a later MMA's A read only with A at the copy's address (S:41183); a copy at column 1 meeting
+A at 0 in a cell (`copyToMmaOverlap`; T950 open) is no pair; an MMA's A read before a later copy's write,
+no premise (S:41173). Wrong reading separated: per-cell footprints as the premise. -/
+theorem pipe_copy : piped (.tcCp 0) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd = true ∧
+    piped (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd = false ∧
+    piped (m128 64 (some 0)) (.tcCp 1) aRd (⟨[0], .copy 0⟩) = true := by decide
+
+/-- `tcgen05.st` before `ld` or `st`, `ld` before `st`, no premise (S:41191–41195); within one thread (D-C4: another
+thread of the warp, here 16, is no pair, `first_head_pipe_requires_same_tmem_lane_issuer`). -/
+theorem pipe_ld_st : piped .tcSt .tcLd (⟨[0], .write .weak 7⟩) (⟨[0], .read .weak (.feed .tmem) (.num 7)⟩) = true ∧
+    piped .tcLd .tcSt (⟨[0], .read .weak (.feed .tmem) (.num 7)⟩) (⟨[0], .write .weak 7⟩) = true ∧
+    piped .tcSt .tcLd (⟨[0], .write .weak 7⟩) (⟨[0], .read .weak (.feed .tmem) (.num 7)⟩) 16 = false := by decide
+
+/-- The model's relation itself on the shifted copy: no pipelined pair (S:41183), where per-cell rule gave one. -/
+theorem pipe_copy_shift_model :
+    ¬(pipePair (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd).exec.Pipe 3 5 := by
+  rintro ⟨-, -, i, j, a, b, ⟨hu, hi⟩, ⟨hu', hj⟩, -, hp⟩
+  have e2 : (pipePair (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd).exec.ev 2 = .own 0 0 0 (.issue (.tcCp 1)) := rfl
+  have e3 : (pipePair (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd).exec.ev 3 = .unit 2 ⟨[0], .copy 0⟩ := rfl
+  have e4 : (pipePair (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd).exec.ev 4 =
+      .own 0 1 0 (.issue (m128 64 (some 0))) := rfl
+  have e5 : (pipePair (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd).exec.ev 5 = .unit 4 aRd := rfl
+  simp only [Exec.issueOf, e3, e5, Option.some.injEq] at hu hu'
+  subst hu hu'
+  simp only [Exec.asyncOp, e2, e4, Option.some.injEq] at hi hj
+  subst hi hj
+  simp only [Exec.operand?, Exec.acc?, e3, e5, Op.mapR, Option.bind_some, Option.getD_some, Option.bind_none, Option.getD_none] at hp
+  simp [aRd, Op.operand?, Exec.pipes, m128] at hp
+
+/-! ## The MMA's operands and its accumulator -/
+
+/-- A Tensor Memory address is 32 bits (S:38627–38641, S:44150–44152): D at 8 with offset −8 (`2^32 − 8`, as the
+front end decodes `[%r+-8]`) is 0, and so is A in Tensor Memory at 8 with offset −8; a descriptor A is unchanged.
+Wrong reading separated: A's sum modulo `2^64` (a check's: `2^32`). -/
+theorem mma_addr_wraps :
+    let x := (envM (mma64 [] 0)).mmaOf {} .f16 (.imm 8) (2 ^ 32 - 8) (.imm 8) (some (2 ^ 32 - 8)) (.imm descB)
+      (.imm idesc64x8) [] (.imm 0)
+    let y := (envM (mma64 [] 0)).mmaOf {} .f16 (.imm 8) 0 (.imm descA) none (.imm descB) (.imm idesc64x8) [] (.imm 0)
+    (x.map fun x => (x.d, x.a), y.map (·.a)) = (some (0, 0), some descA) := by decide
+
+/-- An MMA unit (its issue event 1) reading its accumulator cell (event 2) and writing D there (event 3). -/
+def selfFeed : Check.Layout :=
+  { locs := 1, tmem := [0], answer := fun _ => none,
+    evs := #[.init 0 (.num 0), .own 0 0 0 (.issue (m128 0)), .unit 1 ⟨[0], .read .weak (.feed .acc) (.num 0x3F800000)⟩,
+      .unit 1 ⟨[0], .write .weak 0x3F800000⟩] }
+
+/-- An MMA's D write depends on its unit's reads (`Exec.Dep`, D = A·B + D, S:44111–44118), so its C read of its own D
+write is thin air (S:7474–7477, `NoThinAir`: `model_admits_accumulator_feedback` admitted it), while
+reading the cell's earlier value is not. Wrong reading separated: `Dep` (a copy's source and reads-from
+only). -/
+theorem mma_no_self_feed : Check.Real.ntaB selfFeed.prog ⟨#[[], [], [3], []], #[[0, 3]], []⟩ = false ∧
+    Check.Real.ntaB selfFeed.prog ⟨#[[], [], [0], []], #[[0, 3]], []⟩ = true := by decide
+
+/-- A `cp.async` (issue 2) reading X (location 0, event 3) and zero-filling Z (location 1, event 4), and a bulk copy
+(issue 5) reading Z (event 6) into X (event 7) (scrutiny, `ProbeZeroFill`). -/
+def zeroFill : Check.Layout :=
+  { locs := 2, shared := [1], answer := fun _ => none,
+    evs := #[.init 0 (.num 5), .init 1 (.num 7), .own 0 0 0 (.issue .cpAsync), .unit 2 ⟨[0], .read .weak (.feed .src) (.num 0)⟩,
+      .unit 2 ⟨[1], .write .weak 0⟩, .own 1 0 0 (.issue .bulkGroup), .unit 5 ⟨[1], .read .weak (.feed .src) (.num 0)⟩, .unit 5 ⟨[0], .copy 6⟩] }
+
+/-- Only an MMA computes what it writes: `cp.async`'s zero fill is a constant, so its read reading the copy of the fill
+(4 → 6 → 7 → 3) is no thin air. Wrong reading separated: every unit's write depending on its unit's reads. -/
+theorem zero_fill_not_fed : (Check.Real.depPairs zeroFill.prog ++
+      Check.Real.rfPairs zeroFill.prog ⟨#[[], [], [], [7], [], [], [4], []], #[[0, 7], [1, 4]], []⟩).contains (3, 4) = false ∧
+    Check.Real.ntaB zeroFill.prog ⟨#[[], [], [], [7], [], [], [4], []], #[[0, 7], [1, 4]], []⟩ = true := by decide
+
+/-- The model's relations themselves (`Exec.Pipe`, `Exec.NoThinAir`, `Exec.Dep`), where the theorems above decide the
+checker's: two MMAs' D writes at one accumulator are a pipelined pair; the MMA reading its own D write as C is thin
+air; `cp.async`'s zero fill depends on nothing it read. -/
+theorem pipe_accumulator_model : (pipePair (m128 0) (m128 0) dWr dWr).exec.Pipe 3 5 :=
+  ⟨⟨2, _, rfl, rfl⟩, ⟨4, _, rfl, rfl⟩, 2, 4, m128 0, m128 0, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,
+    ⟨0, 0, 1, 0, 0, _, _, rfl, rfl, .inl (show (0 : Nat) < 1 by decide)⟩, by decide⟩
+
+theorem mma_self_feed_model :
+    ¬({ selfFeed.exec with rf := fun w l r => w = 3 ∧ l = 0 ∧ r = 2 } : Exec Check.NatIds Nat).NoThinAir := fun h =>
+  h 3 rfl (by rintro ⟨l, v, hv⟩; cases hv)
+    (.tail (.single (.inr (.inr ⟨0, rfl, rfl, rfl⟩))) (.inr (.inl ⟨rfl, 1, 0, (128, 16), none, [0], _, 0x3F800000, ⟨rfl, rfl⟩, rfl⟩)))
+
+theorem zero_fill_model :
+    ¬({ zeroFill.exec with rf := fun w l r => (w = 7 ∧ l = 0 ∧ r = 3) ∨ (w = 4 ∧ l = 1 ∧ r = 6) } :
+      Exec Check.NatIds Nat).Dep 3 4 := by
+  rintro (⟨i, fp, h⟩ | ⟨-, i, d, s, t, fp, w, n, ⟨hu, hi⟩, h⟩ | ⟨l, h⟩)
+  · cases h
+  · change some 2 = some i at hu; cases hu
+    change some AsyncOp.cpAsync = some _ at hi; cases hi
+  · simp at h
+
+/-! ## A Tensor Memory address's displacement
+
+`[t+k]`'s `k` is a constant byte offset, signed 32-bit (S:5588–5595, `Front.disp`), the same check as `[r+k]`'s and
+`[x+k]`'s: within the range it is the 32-bit pattern the step adds to `t` (`Front.tmemOf`); outside it the decode
+refuses by name, where it had wrapped it into the range. -/
+
+/-- One thread loading Tensor Memory at `[%r0+k]`, `k` as written. -/
+def tmemLd (k : String) : String :=
+  s!"expect unseen\nthread 0 0\n  mov.u32 %r0, 0;\n  tcgen05.ld.sync.aligned.32x32b.x1.b32 \{%r1}, [%r0+{k}];\n"
+
+/-- The decoded load's offset, or the decode's message. -/
+def tmemOff (k : String) : Except String (Option Nat) := do
+  let d := (← Front.readLitmus (tmemLd k)).d
+  pure (d.threads.head?.bind fun th => th.env.code.findSome? fun | (_, .tcLd _ _ _ o _) => some o | _ => none)
+
+/-- Within the range: the offset itself, up to `2^31 - 1`. -/
+theorem tmem_disp_in_range :
+    (tmemOff "4").toOption = some (some 4) ∧ (tmemOff "2147483647").toOption = some (some (2 ^ 31 - 1)) := by
+  native_decide
+
+/-- Past it, refused by name (it had wrapped to `0` and to `-2^31`). -/
+theorem tmem_disp_refused :
+    (match tmemOff "4294967296", tmemOff "2147483648" with
+      | .error a, .error b => [a, b].all ("refused: an address offset outside the signed 32-bit range".isPrefixOf ·)
+      | _, _ => false) = true := by
+  native_decide
+
+#print axioms Lachesis.Tmem.tmem_disp_in_range
+#print axioms Lachesis.Tmem.tmem_disp_refused
+
+/-! ## Location width (`Space.bits`) and whole-operand `tcgen05` events -/
+
+/-- An MMA unit (issue 2) writing D's first two 32-bit Tensor Memory cells `[0, 1]` as one event (`D[0,0] = 2.0 =
+0x40000000`, `D[0,1] = 4.0 = 0x40800000`), and a `tcgen05.ld` unit (issue 4) reading cell `1`, part of D (`S:38618–38619`,
+`S:41878–41918`). -/
+def mmaLdLayout (v : Nat) : Check.Layout :=
+  { locs := 2, tmem := [0, 1], answer := fun _ => none,
+    evs := #[.init 0 (.num 0), .init 1 (.num 0),
+      .own 0 0 0 (.issue (m128 0)), .unit 2 ⟨[0, 1], .write .weak (0x40000000 + 2 ^ 32 * 0x40800000)⟩,
+      .own 0 0 1 (.issue .tcLd), .unit 4 ⟨[1], .read .weak (.feed .tmem) (.num v)⟩] }
+
+/-- The execution of `mmaLdLayout v` in which `tcgen05.ld` reads cell `1` from the MMA's D write (event 3). -/
+def mmaLdExec (v : Nat) : Exec Check.NatIds Nat :=
+  { (mmaLdLayout v).exec with rf := fun w l r => w = 3 ∧ l = 1 ∧ r = 5 }
+
+/-- The faults found across every admitted realization of `D`. -/
+def progFaults (D : Check.Layout) : List String :=
+  let P := D.prog
+  (P.admittedRuns.flatMap fun (W, F) => Check.Wit.faults P W F).eraseDups
+
+/-- `Space.bits .tmem = 32` (S:38618–38619): `Instr.step` packs `D[0,0] = 2.0` (`0x40000000`) and `D[0,1] = 4.0`
+(`0x40800000`, from B's column 1 holding `4.0 = 0x4400` at bit `256`) at bits `0..31` and `32..63` of D's one write, and
+both `Check.Real.vals` and `Exec.Returns` give `tcgen05.ld` of cell `1` `0x40800000`, rejecting `0`. Wrong reading
+separated: `Space.bits .tmem = 8` (slice 1 of `0x40000000 + 2^32 · 0x40800000` would read bits `8..15` of `D[0,0]`, `0`). -/
+theorem mma_ld_part_tmem :
+    (outs64 [] 0 [.num 0x3C00, .num (0x4000 + 0x4400 * 2 ^ 256)]).take 2 =
+      [some 0x40000000, some 0x40800000] ∧
+    let r : Check.Real := ⟨#[[], [], [], [], [], [3]], #[[0, 3], [1, 3]], []⟩
+    (Check.Real.vals (mmaLdLayout 0x40800000).prog r)[5]? = some (.num 0x40800000) ∧
+    (mmaLdExec 0x40800000).Returns (fun w l => w = 3 ∧ l = 1) [1] (.num 0x40800000) ∧
+    ¬(mmaLdExec 0).Returns (fun w l => w = 3 ∧ l = 1) [1] (.num 0) := by
+  refine ⟨by native_decide, by native_decide, ?_, ?_⟩
+  · refine ⟨?_, fun _ => ⟨⟨0x40800000, rfl, by decide⟩, ?_⟩⟩
+    · rintro ⟨w, l, ⟨rfl, rfl⟩, ho⟩; cases ho
+    · rintro w l i j x ⟨rfl, rfl⟩ hi hj hx
+      have hi0 : i = 0 := by rcases i with _ | _ <;> simp_all
+      have hj1 : j = 1 := by
+        change ([0, 1] : List Nat)[j]? = some 1 at hj
+        match j with
+        | 0 => cases hj
+        | 1 => rfl
+        | _ + 2 => cases hj
+      subst hi0 hj1
+      have h32 : ((mmaLdExec 0x40800000).space 1).bits = 32 := by decide
+      rw [h32] at hx ⊢
+      have hwv : ((mmaLdExec 0x40800000).wv 3).part 32 1 = some 0x40800000 := by decide
+      rw [hwv] at hx; cases hx; decide
+  · intro h
+    obtain ⟨-, h2⟩ := h
+    obtain ⟨-, hpart⟩ := h2 (by rintro w l ⟨rfl, rfl⟩; rfl)
+    have hx := hpart 3 1 0 1 0x40800000 ⟨rfl, rfl⟩ rfl rfl (by decide)
+    exact absurd hx (by decide)
+
+/-- Two warps (`block 64`) on one 32-bit `.shared` word `w`: thread 0 initializes `w` to `0x11223344`, synchronizes, and
+writes byte `0x99` to `[w+0]`, while thread 32 reads `[w+2..3]` with `ld.shared.u16` (`S:6815`). -/
+def sharedWordSide (out : Nat) : String :=
+  s!"name byte store on one side of a shared 32-bit word beside a read of the other side\nstatus PTX S:6815, S:7559-7573\nexpect allowed\nblock 64\nlocal .shared .align 4 .u32 w;\ndecl .global .u32 out;\nthread 0 0\n  mov.u32 %r0, 0x11223344;\n  st.shared.u32 [w], %r0;\n  bar.sync 0, 64;\n  mov.u32 %r1, 0x99;\n  st.shared.u8 [w], %r1;\nthread 0 32\n  bar.sync 0, 64;\n  ld.shared.u16 %r2, [w+2];\n  st.global.u32 [out], %r2;\nfinal out = {out}\n"
+
+/-- `Space.bits .shared = 8` (S:6815): `[w+0]` and `[w+2..3]` are disjoint byte footprints (no race), and slices 2 and 3
+of `0x11223344` read `0x1122`, not `0`. Wrong readings separated: `Space.bits .shared = 32` (slice 2 of `0x11223344`
+would read bits `64..95`, `0`); 32-bit word locations in `.shared` (`[w+0]` and `[w+2]` would race). -/
+theorem shared_byte_beside_read :
+    summary (sharedWordSide 0x1122) = some ([], true) ∧ summary (sharedWordSide 0) = some ([], false) := by
+  native_decide
+
+/-- Two MMAs issued in program order writing footprints `[0]` and `[0, 1]`, parameterized by the first MMA's shape `m`:
+at `m = 128` both share accumulator `(0, (128, 16))` with varying `disable-output-lane` masks; at `m = 64` their shapes
+`(64, 16)` and `(128, 16)` differ while cell `0` overlaps. -/
+def overlapMma (m : Nat) : Check.Layout :=
+  { locs := 2, tmem := [0, 1], answer := fun _ => none,
+    evs := #[.init 0 (.num 0), .init 1 (.num 0),
+      .own 0 0 0 (.issue (.mma 0 (m, 16) none)), .unit 2 ⟨[0], .write .weak 1⟩,
+      .own 0 0 1 (.issue (m128 0)), .unit 4 ⟨[0, 1], .write .weak 2⟩] }
+
+/-- Varying `disable-output-lane` masks at one `(d, shape)` (`m = 128`, footprints `[0]` and `[0, 1]`) are ordered by
+`Exec.Pipe` without `SameFp` (S:41177–41181: no race), whereas partially overlapping `D` writes at unequal shapes
+(`m = 64` vs `128`, overlapping on cell `0`) are not a pipelined pair and race (`Exec.Race`). Wrong readings separated:
+`SameFp` required on `Pipe` (`m = 128` would race); `SameFp` required on `Race` (`m = 64` would not race). -/
+theorem mma_partial_overlap_and_varying_mask :
+    progFaults (overlapMma 128) = [] ∧ progFaults (overlapMma 64) = ["race"] := by native_decide
+
+/-- Cell `0` (a masked lane) holds `.leftover` and cell `1` (an unmasked lane) holds `.num 0`; an accumulating MMA reads
+`fps` as `C` and writes `[1]` as `D`. -/
+def maskedLeftoverMma (fps : List Nat) : Check.Layout :=
+  { locs := 2, tmem := [0, 1], answer := fun _ => none,
+    evs := #[.init 0 .leftover, .init 1 (.num 0),
+      .own 0 0 0 (.issue (m128 0)), .unit 2 ⟨fps, .read .weak (.feed .acc) (.num 0)⟩, .unit 2 ⟨[1], .write .weak 0⟩] }
+
+/-- When `disable-output-lane` masks cell `0`, `Env.mmaReads` excludes it from `C` (`fps = [1]`), so its `.leftover`
+contents do not fault (`Exec.ReadsLeftover`); reading `fps = [0, 1]` unmasked faults on cell `0`. Wrong reading separated: `C`
+read over all `M × N` cells regardless of `disable-output-lane` (S:44171–44180). -/
+theorem mma_masked_row_no_leftover :
+    progFaults (maskedLeftoverMma [1]) = [] ∧ progFaults (maskedLeftoverMma [0, 1]) = ["leftover"] := by native_decide
+
+end Lachesis.Tmem
+
+#print axioms Lachesis.Tmem.alloc_free
+#print axioms Lachesis.Tmem.alloc_next
+#print axioms Lachesis.Tmem.alloc_held
+#print axioms Lachesis.Tmem.alloc_misaligned
+#print axioms Lachesis.Tmem.alloc_48
+#print axioms Lachesis.Tmem.room_fragmented
+#print axioms Lachesis.Tmem.room_full
+#print axioms Lachesis.Tmem.alloc_mate
+#print axioms Lachesis.Tmem.alloc_absent_no_fault
+#print axioms Lachesis.Tmem.alloc_leads
+#print axioms Lachesis.Tmem.alloc_ncols_differ
+#print axioms Lachesis.Tmem.alloc_after_relinquish
+#print axioms Lachesis.Tmem.alloc_grows
+#print axioms Lachesis.Tmem.dealloc_held
+#print axioms Lachesis.Tmem.dealloc_bad_addr
+#print axioms Lachesis.Tmem.dealloc_whole
+#print axioms Lachesis.Tmem.cell_grant_free
+#print axioms Lachesis.Tmem.dealloc_addr
+#print axioms Lachesis.Tmem.fence_step
+#print axioms Lachesis.Tmem.alloc_free_clean
+#print axioms Lachesis.Tmem.alloc_leak
+#print axioms Lachesis.Tmem.alloc_after_relinquish_invalid
+#print axioms Lachesis.Tmem.alloc_grows_invalid
+#print axioms Lachesis.Tmem.alloc_guards_exits
+#print axioms Lachesis.Tmem.dealloc_misaligned_invalid
+#print axioms Lachesis.Tmem.dealloc_lanes_one_taddr
+#print axioms Lachesis.Tmem.dealloc_taddr_programs
+#print axioms Lachesis.Tmem.ld_cell
+#print axioms Lachesis.Tmem.st_cell
+#print axioms Lachesis.Tmem.wait_kinds
+#print axioms Lachesis.Tmem.ld_quarter
+#print axioms Lachesis.Tmem.ld_16x256b
+#print axioms Lachesis.Tmem.ld_16x32bx2
+#print axioms Lachesis.Tmem.ld_taddr_differ
+#print axioms Lachesis.Tmem.ld_chunk
+#print axioms Lachesis.Tmem.desc_t1057
+#print axioms Lachesis.Tmem.idesc_forms
+#print axioms Lachesis.Tmem.desc_forms
+#print axioms Lachesis.Tmem.mma_d00
+#print axioms Lachesis.Tmem.mma_accumulate
+#print axioms Lachesis.Tmem.mma_mask
+#print axioms Lachesis.Tmem.mma_unmeasured
+#print axioms Lachesis.Tmem.cp_words
+#print axioms Lachesis.Tmem.pipe_a_then_d
+#print axioms Lachesis.Tmem.pipe_accumulator
+#print axioms Lachesis.Tmem.pipe_accumulator_other_lane
+#print axioms Lachesis.Tmem.pipe_copy
+#print axioms Lachesis.Tmem.pipe_ld_st
+#print axioms Lachesis.Tmem.pipe_copy_shift_model
+#print axioms Lachesis.Tmem.mma_addr_wraps
+#print axioms Lachesis.Tmem.mma_no_self_feed
+#print axioms Lachesis.Tmem.zero_fill_not_fed
+#print axioms Lachesis.Tmem.pipe_accumulator_model
+#print axioms Lachesis.Tmem.mma_self_feed_model
+#print axioms Lachesis.Tmem.zero_fill_model
+#print axioms Lachesis.Tmem.mma_ld_part_tmem
+#print axioms Lachesis.Tmem.shared_byte_beside_read
+#print axioms Lachesis.Tmem.mma_partial_overlap_and_varying_mask
+#print axioms Lachesis.Tmem.mma_masked_row_no_leftover

@@ -1,0 +1,239 @@
+name tcgen05 hand-off through an mbarrier, store to load (PTX's non-pipelined pattern across threads): warp 0's tcgen05.st completed by wait::st, then the before-fence and every lane's default arrive; warp 4's default wait loop, the after-fence and tcgen05.ld never read the cell's value from before that store
+records PTX S:41343-41346 (non-pipelined instructions, different threads: the producer waits for its tcgen05 operations' completion before synchronizing), S:41253-41265 (the before-fence orders prior asynchronous tcgen05 operations before later execution-ordering operations; the after-fence orders later ones after prior ones), S:42137-42138 (wait::st), S:29488-29490 and S:29496-29500 (a default mbarrier.arrive is .release at .cta), S:29944-29946 (a default try_wait acquires), S:41197 (different warps never pipeline); hardware/index/tcgen05-handoffs.md:7 (completed tcgen05.st writes, wait::st and a default arrive on rank 0's count-two barrier, reach the leader's after-fenced paired MMA after its default acquiring wait: HW0 cal., T662, T500; the record is cross-CTA and paired, this file one CTA and tcgen05.ld)
+status PTX; HW0 cal. B for the MMA-consumer form (T662)
+note Coverage map: the cross-warp tcgen05 hand-off through an mbarrier, the step every Blackwell kernel takes between a Tensor Memory producer and consumer (MMA to epilogue K:c70-blackwell-gemm:1665, :3078, :3087-3088; softmax's P to the MMA K:fa4-1cta:2868-2872). The suite's MMA forms of it (inherent/I11a, tcgen05/ld-after-acquire-wait-loop-on-commit-reads-mma) are not decided at 5e7 candidates; this st-to-ld form puts tcgen05.st, completed by wait::st, in the MMA's place, as PTX's same-thread non-pipelined example 1 does (S:41292-41299), and PTX's cross-thread pattern covers both (S:41343-41361). Pair: tcgen05/st-fences-arrive-before-wait-st-mbarrier-other-warp-ld-races drops only the producer's wait::st before the fence.
+note Warp 0 stores 3 to lane 0, column 0, waits, stores 5, waits, fences and arrives (all 32 lanes, init count 32); warp 4 waits on parity 0 (all 32 lanes), fences, loads the cell, waits and lane 0 stores the value to out. Outcome: out = 3 (the cell's value before the handed-off store).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091); scalar steps run in every lane, as the kernels' arrives and wait loops do (no predicate at K:fa4-1cta:2872, K:c70-blackwell-gemm:5285, K:c70-blackwell-gemm:3078). Warps 0 and 4 are used because a Tensor Memory lane is accessible to one warp of a warpgroup only (S:41648-41672), so the producer and consumer of lane 0's cell are warps 0 and 4. The address hand-off (alloc, before-fence, barrier.sync 0, after-fence, every lane's read of the slot, as K:c70-blackwell-gemm:1345 and K:fa4-1cta:685 read it; each lane's read answers the granted address 0) is the decided pattern of tcgen05/alloc-address-before-barrier-read-after (T631), here with the kernels' uncounted barrier.sync 0 (__syncthreads), with warps 1-3 unlisted and not launched (`Env.ctaSize`, `weight`; in PTX exited warps are not waited for, S:26702-26706; B300: collectives/bar-sync-0-whole-warp-exited, T054).
+expect forbidden
+program clean
+note Program clean (PTX): the allocation's address is handed over by barrier.sync 0 with the fences (S:41255-41265); both tcgen05.st complete by wait::st (S:42137-42141) and precede warp 4's tcgen05.ld through warp 0's before-fence and default (.release) arrive, warp 4's default (.acquire) wait loop and after-fence (S:41261-41265, S:41343-41361, S:29488-29490, S:29944-29946); warp 4's load completes by wait::ld before its before-fence and the final barrier.sync 0, which precede warp 0's after-fence and dealloc; thread 128's store to out (warp 4's lane 0) is the only access to out. No two conflicting accesses are unordered (S:7116-7119).
+block 160
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 slot;
+values 0 3 5
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 32;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 32;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  ld.shared.u32 %r0, [slot];
+  mov.u32 %r3, 3;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  mov.u32 %r3, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  mbarrier.arrive.shared::cta.b64 %rd1, [bar];
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 128
+  WARP4:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 128;
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [slot];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+thread 0 129
+  bra WARP4;
+thread 0 130
+  bra WARP4;
+thread 0 131
+  bra WARP4;
+thread 0 132
+  bra WARP4;
+thread 0 133
+  bra WARP4;
+thread 0 134
+  bra WARP4;
+thread 0 135
+  bra WARP4;
+thread 0 136
+  bra WARP4;
+thread 0 137
+  bra WARP4;
+thread 0 138
+  bra WARP4;
+thread 0 139
+  bra WARP4;
+thread 0 140
+  bra WARP4;
+thread 0 141
+  bra WARP4;
+thread 0 142
+  bra WARP4;
+thread 0 143
+  bra WARP4;
+thread 0 144
+  bra WARP4;
+thread 0 145
+  bra WARP4;
+thread 0 146
+  bra WARP4;
+thread 0 147
+  bra WARP4;
+thread 0 148
+  bra WARP4;
+thread 0 149
+  bra WARP4;
+thread 0 150
+  bra WARP4;
+thread 0 151
+  bra WARP4;
+thread 0 152
+  bra WARP4;
+thread 0 153
+  bra WARP4;
+thread 0 154
+  bra WARP4;
+thread 0 155
+  bra WARP4;
+thread 0 156
+  bra WARP4;
+thread 0 157
+  bra WARP4;
+thread 0 158
+  bra WARP4;
+thread 0 159
+  bra WARP4;
+reads 0 0
+reads 1 0
+reads 2 0
+reads 3 0
+reads 4 0
+reads 5 0
+reads 6 0
+reads 7 0
+reads 8 0
+reads 9 0
+reads 10 0
+reads 11 0
+reads 12 0
+reads 13 0
+reads 14 0
+reads 15 0
+reads 16 0
+reads 17 0
+reads 18 0
+reads 19 0
+reads 20 0
+reads 21 0
+reads 22 0
+reads 23 0
+reads 24 0
+reads 25 0
+reads 26 0
+reads 27 0
+reads 28 0
+reads 29 0
+reads 30 0
+reads 31 0
+reads 32 0
+reads 33 0
+reads 34 0
+reads 35 0
+reads 36 0
+reads 37 0
+reads 38 0
+reads 39 0
+reads 40 0
+reads 41 0
+reads 42 0
+reads 43 0
+reads 44 0
+reads 45 0
+reads 46 0
+reads 47 0
+reads 48 0
+reads 49 0
+reads 50 0
+reads 51 0
+reads 52 0
+reads 53 0
+reads 54 0
+reads 55 0
+reads 56 0
+reads 57 0
+reads 58 0
+reads 59 0
+reads 60 0
+reads 61 0
+reads 62 0
+reads 63 0
+final out = 3

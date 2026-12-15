@@ -1,0 +1,4 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=8584680 other=0 checked=4966055936 trials=606208 hop_mean=0 hop_max=0
+arm=all trials=606208 w0_left=8584680 fired=20074 (no latency or slack)
+row_exit=0

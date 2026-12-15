@@ -1,0 +1,4 @@
+a08c5c19b208a80bc52e1297a41707b0639ccc5991f25693211255e765339a16  <hw-outputs>/trifp1-ftz-rn/test.cu
+7e07a60eddfe95e2b85ad84c43e37d88c09f3ac0c49bce8bc5ef651a256346bf  <hw-outputs>/trifp1-ftz-rn/test.sass
+217696097e64d478ba8008351e03cd681cd8e56b30cf6c0627bc54f7b529fecd  <hw-outputs>/trifp1-ftz-rn/out.txt
+eeb34a4e18cd5f1134f88579daf362b7cffce4d98b1750d7ea454de07e783438  <hw-outputs>/trifp1-ftz-rn/test

@@ -1,0 +1,33 @@
+name A peer CTA's relaxed .cluster expect_tx 16 then relaxed .cluster arrive on one remote count-1 word: the owner's later readout never sees phase 0 complete; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T796 (Mode 2); hardware/index/mbarrier.md:6; ledger mb7 (PTX)
+status PTX (the original's forbidden, kept: the full fence only adds order); not run on hardware
+note Original status (expect-then-arrive-peer-readout.litmus): HW0 cal. · B H
+note The record's readout is a relaxed test_wait after a spin and a cluster barrier; here the default (.acquire.cta) test_wait, after a cluster barrier. One direction of the record's symmetric pair; ready-flag handshake and skew spin dropped.
+note Kept as the witness of a model finding: LITX2 2f: a remote mbarrier update no owner step is ordered after is a lifetime fault in every realization.
+note Twin of mbarrier/expect-then-arrive-peer-readout.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation forbidden as the original's: every order the original's fence gives the twin's fence gives too, and the outcome PTX forbids for the original it forbids here. The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect forbidden
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mbarrier.expect_tx.relaxed.cluster.shared::cluster.b64 [%r2], 16;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 1

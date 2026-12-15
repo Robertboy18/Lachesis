@@ -1,0 +1,16 @@
+Sun Dec  6 10:07:04 PM EST 2026
+TRIEDIT1 edited harness T377/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 34227 MiB, 1 %, 615.71.10
+== T377/test
+SANITY OK
+pair-multicast-coverage: 74 clusters of 2, 1024 launches per row, 65536 bytes per destination
+0 no wait (calibration)        flood=0 stale=2162812 (first batch 2162747, trials 75776) reads=19398656 timeouts=0 err=no error
+1 wait + fence.acquire.cta     flood=0 stale=0 (first batch 0, trials 0) reads=19398656 timeouts=0 err=no error
+2 wait only                    flood=0 stale=0 (first batch 0, trials 0) reads=19398656 timeouts=0 err=no error
+0 no wait (calibration)        flood=1 stale=1853076 (first batch 1852957, trials 75776) reads=19398656 timeouts=0 err=no error
+1 wait + fence.acquire.cta     flood=1 stale=0 (first batch 0, trials 0) reads=19398400 timeouts=1 err=no error
+2 wait only                    flood=1 stale=0 (first batch 0, trials 0) reads=19398656 timeouts=0 err=no error
+rc=0
+SANITY OK
+Sun Dec  6 10:07:10 PM EST 2026
+6, 34227 MiB, 0 %

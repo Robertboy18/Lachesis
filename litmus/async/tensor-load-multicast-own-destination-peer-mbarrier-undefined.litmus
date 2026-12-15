@@ -1,0 +1,39 @@
+name A .multicast::cluster cp.async.bulk.tensor load into [tile] whose mbarrier operand names a peer CTA's shared memory via mapa is undefined under .cta_group::1
+records PTX S:22388-22393 (under .cta_group::1 mbar must be in the shared memory of the same CTA as dstMem), S:22464-22468 (multicast signal routing)
+status PTX
+note Separates the rule as stated from one excepting .multicast::cluster: S:22388-22393 names no exception. CTA 0 issues a .multicast::cluster 1D tile load with its own [tile] as destination and CTA 1's bar (mapa) as mbarrier, mask 3: the step refuses it (Instr.step, Env.ctaWin). A rule excepting multicast would complete on both CTAs, since the copy's destinations are found from the address's offset alone (Env.dests).
+expect bad
+grid 2
+cluster 2
+decl .param .align 64 .b8 gmap[128];
+decl .global .align 128 .u32 src[4] = {7, 7, 7, 7};
+tensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none
+local .shared .align 8 .b64 bar;
+local .shared .align 128 .u32 tile[4];
+local .reg .b16 %rs<4>;
+thread 0 0
+  mov.u64 %rd4, gmap;
+  cvta.param.u64 %rd5, %rd4;
+  mov.u32 %r6, bar;
+  mapa.shared::cluster.u32 %r7, %r6, 1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u16 %rs0, 3;
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.multicast::cluster [tile], [%rd5, {0}], [%r7], %rs0;
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;

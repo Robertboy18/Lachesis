@@ -1,0 +1,16 @@
+name div.approx.f32 of 0 by 2 cannot trap at three ulps below 0
+records PTX S:12210-12213, S:46405
+status PTX
+note For |b| in [2^-126, 2^126] the maximum ulp error is 2 (S:12210-12213); here b = 2. The exact quotient is 0, and ulps count through zero with +0 and -0 one position (Model/Approx.lean Fmt.ord), so the word 0x80000003 (-3 * 2^-149) is three ulps below 0, past the two-ulp bound.
+expect unseen
+program clean
+thread 0 0
+  mov.b32 %f1, 0x00000000;
+  mov.b32 %f2, 0x40000000;
+  div.approx.f32 %f3, %f1, %f2;
+  mov.b32 %f4, 0x80000003;
+  setp.eq.f32 %p1, %f3, %f4;
+  @!%p1 bra DONE;
+  trap;
+  DONE:
+  exit;

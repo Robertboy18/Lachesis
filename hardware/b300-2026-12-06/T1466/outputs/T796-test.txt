@@ -1,0 +1,37 @@
+Sun Dec  6 10:13:54 PM EST 2026
+TRIEDIT1 edited harness T796/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 29962 MiB, 1 %, 615.71.10
+== T796/test
+SANITY OK
+device=NVIDIA B300 SXM6 AC sm=103 SMs=148 N=256 reps=32
+CROSS_WORD reverse=0 neither_miss=493568 only0=56320 only1=56320 both_miss=0
+CROSS_WORD reverse=1 neither_miss=0 only0=547184 only1=57344 both_miss=1680
+QUESTION mode=0 flood=0 phase0_completed=0 trials=1212416
+PAIR mode=0 flood=0 neither_true=606208 only0=0 only1=0 both_true=0
+QUESTION mode=1 flood=0 phase0_completed=0 trials=1212416
+PAIR mode=1 flood=0 neither_true=606208 only0=0 only1=0 both_true=0
+QUESTION mode=2 flood=0 phase0_completed=0 trials=1212416
+PAIR mode=2 flood=0 neither_true=606208 only0=0 only1=0 both_true=0
+QUESTION mode=3 flood=0 phase0_completed=1212416 trials=1212416
+PAIR mode=3 flood=0 neither_true=0 only0=0 only1=0 both_true=606208
+QUESTION mode=4 flood=0 phase0_completed=1212416 trials=1212416
+PAIR mode=4 flood=0 neither_true=0 only0=0 only1=0 both_true=606208
+QUESTION mode=5 flood=0 phase0_completed=0 trials=1212416
+PAIR mode=5 flood=0 neither_true=606208 only0=0 only1=0 both_true=0
+QUESTION mode=6 flood=0 phase0_completed=0 trials=1212416
+PAIR mode=6 flood=0 neither_true=606208 only0=0 only1=0 both_true=0
+QUESTION mode=7 flood=0 phase0_completed=622184 trials=1212416
+PAIR mode=7 flood=0 neither_true=0 only0=267096 only1=323136 both_true=15976
+QUESTION mode=7 flood=2 phase0_completed=622092 trials=1212416
+PAIR mode=7 flood=2 neither_true=0 only0=266188 only1=324136 both_true=15884
+QUESTION mode=0 flood=1 phase0_completed=0 trials=1212416
+PAIR mode=0 flood=1 neither_true=606208 only0=0 only1=0 both_true=0
+QUESTION mode=1 flood=2 phase0_completed=0 trials=1212416
+PAIR mode=1 flood=2 neither_true=606208 only0=0 only1=0 both_true=0
+QUESTION mode=2 flood=2 phase0_completed=0 trials=1212416
+PAIR mode=2 flood=2 neither_true=606208 only0=0 only1=0 both_true=0
+placement_first_pairs 142/143 144/145 146/147 0/1 2/3 4/5 6/7 8/9
+rc=0
+SANITY OK
+Sun Dec  6 10:13:59 PM EST 2026
+6, 29962 MiB, 10 %

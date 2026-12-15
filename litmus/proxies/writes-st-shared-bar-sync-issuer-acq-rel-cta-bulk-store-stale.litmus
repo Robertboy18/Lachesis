@@ -1,0 +1,23 @@
+name A bare issuer fence.acq_rel.cta after bar.sync does not make the other warp's store visible to its bulk store
+records R12 (IM); hardware/index/proxies-writes.md:5 (leaked 18-56 per run returning early)
+status HW+ · B
+note R12's IM row, one trial: the writer lane (warp 0) primes the 16-byte stage with 2s made async-visible (st.shared, fence.proxy.async.shared::cta, the record's set-up), stores 1 into word 0 (the record's st.volatile.shared, plain here); both warps meet at barrier 1 with count 64; the issuer lane (warp 1) runs fence.acq_rel.cta and bulk-stores the stage to dst, which starts at the canary 7. The record's bar.sync 1, 64 (aligned, S:26755) run by both whole warps is the non-aligned barrier.sync 1, 64 run by one lane of each warp here (unlisted lanes are not launched, Prog.Launch; in PTX a warp's arrival waits only for its non-exited threads, S:26702-26706). Queued stores, floods and repetitions dropped.
+note Outcome: dst word 0 holds the old 2, so the completed bulk store read the stage before the writer's store.
+expect allowed
+block 64
+decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r1, 2;
+  st.shared.v4.u32 [stage], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.shared::cta;
+  mov.u32 %r2, 1;
+  st.shared.u32 [stage], %r2;
+  barrier.sync 1, 64;
+thread 0 32
+  barrier.sync 1, 64;
+  fence.acq_rel.cta;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final dst = 2

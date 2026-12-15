@@ -1,0 +1,84 @@
+name Two-slot mbarrier ring (B = 2, n = 2, arch = 90) with base pointer out - 4 outside the 4-byte output allocation
+records PTX S:5611-5614, S:5620-5622, S:5657-5658, S:19565-19568, S:26734-26737, S:26755-26757, S:29956-29961
+status PTX
+note Program clean (PTX): mirrors Proofs/Small/RingKernel/Kernel.lean:22-104 as one shared kernel body (thread 0 1 branches to ENTRY so both lanes of warp 0 meet at the same aligned bar.sync 0 site, S:26734-26737, S:26755-26757) at B = 2, n = 2, arch = 90 with a 4-byte global out and base pointer %rd1 = generic(out) - 4 outside out (still in the global generic window since out.base = 2^32, S:5657-5658, S:19565-19568); writer thread 0 skips T1_STORE via @%p2 bra END, while reader thread 1 adds 4 * %tid.x = 4 and stores 1 to 4-byte-aligned [out] (S:5611-5614, S:5620-5622), refuting Proofs/Small/RingKernel/Exec.lean:28-33.
+expect allowed
+program clean
+arch 90
+block 2
+decl .global .u32 out = 0;
+local .shared .align 8 .b8 full[16];
+local .shared .align 8 .b8 empty[16];
+local .shared .align 8 .b8 slot[16];
+thread 0 0
+  ENTRY:
+  mov.u64 %rd0, out;
+  cvta.global.u64 %rd1, %rd0;
+  add.s64 %rd1, %rd1, -4;
+  mov.u32 %r1, 2;
+  mov.u32 %r2, %ntid.x;
+  add.s32 %r3, %r2, -1;
+  mov.u32 %r4, %tid.x;
+  setp.ne.s32 %p1, %r4, 0;
+  @%p1 bra SYNC;
+  mbarrier.init.shared.b64 [full], 1;
+  mbarrier.init.shared.b64 [full+8], 1;
+  mbarrier.init.shared.b64 [empty], %r3;
+  mbarrier.init.shared.b64 [empty+8], %r3;
+  SYNC:
+  bar.sync 0;
+  mov.u32 %r5, 0;
+  mov.u32 %r6, 0;
+  @%p1 bra T1_LOOP;
+  T0_LOOP:
+  setp.ge.u32 %p2, %r5, %r1;
+  @%p2 bra END;
+  shr.u32 %r7, %r5, 1;
+  not.b32 %r8, %r7;
+  and.b32 %r9, %r8, 1;
+  and.b32 %r10, %r5, 1;
+  shl.b32 %r11, %r10, 3;
+  mov.u32 %r12, empty;
+  add.s32 %r13, %r12, %r11;
+  T0_WAIT:
+  mbarrier.try_wait.parity.shared::cta.b64 %p3, [%r13], %r9;
+  @!%p3 bra T0_WAIT;
+  mov.u32 %r12, slot;
+  add.s32 %r14, %r12, %r11;
+  st.shared.u32 [%r14], %r5;
+  mov.u32 %r12, full;
+  add.s32 %r14, %r12, %r11;
+  mbarrier.arrive.shared.b64 %rd2, [%r14];
+  add.s32 %r5, %r5, 1;
+  bra T0_LOOP;
+  T1_LOOP:
+  setp.ge.u32 %p2, %r5, %r1;
+  @%p2 bra T1_STORE;
+  shr.u32 %r7, %r5, 1;
+  and.b32 %r9, %r7, 1;
+  and.b32 %r10, %r5, 1;
+  shl.b32 %r11, %r10, 3;
+  mov.u32 %r12, full;
+  add.s32 %r13, %r12, %r11;
+  T1_WAIT:
+  mbarrier.try_wait.parity.shared::cta.b64 %p3, [%r13], %r9;
+  @!%p3 bra T1_WAIT;
+  mov.u32 %r12, slot;
+  add.s32 %r14, %r12, %r11;
+  ld.shared.u32 %r15, [%r14];
+  add.s32 %r6, %r6, %r15;
+  mov.u32 %r12, empty;
+  add.s32 %r14, %r12, %r11;
+  mbarrier.arrive.shared.b64 %rd2, [%r14];
+  add.s32 %r5, %r5, 1;
+  bra T1_LOOP;
+  T1_STORE:
+  cvta.to.global.u64 %rd3, %rd1;
+  mul.wide.u32 %rd4, %r4, 4;
+  add.s64 %rd3, %rd3, %rd4;
+  st.global.u32 [%rd3], %r6;
+  END:
+  ret;
+thread 0 1
+  bra ENTRY;
+final out = 1

@@ -1,0 +1,18 @@
+name cp.async.wait_group 1 leaves the thread's sole committed group pending: the shared read after it is old
+records T485 (R44); hardware/index/async-transfers.md:13; hardware/ledger/orders-async.md ac7
+status HW+ · B A H (every sample)
+note One thread copies a fresh global word (1s) into its shared tile (0s before) by cp.async.cg, commits and waits as below, then reads the tile with ld.shared. 16 bytes; one copy per group. Outcome: the read is the old 0.
+note T485's question: one committed group, wait_group 1 (the copy is left unwaited; the read races with it).
+expect allowed
+decl .global .align 16 .b8 src[16];
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  cp.async.cg.shared.global [tile], [src], 16;
+  cp.async.commit_group;
+  cp.async.wait_group 1;
+  ld.shared.u32 %r1, [tile];
+reads 0 0

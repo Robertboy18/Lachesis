@@ -1,0 +1,29 @@
+.version 9.0
+.target sm_90
+.address_size 64
+
+
+.visible .entry mb_handoff_2d_block_races_bad()
+{
+	.reg .b64 	%rd<2>;
+	.reg .b32 	%r<3>;
+	.reg .pred 	%p<3>;
+	.shared .align 8 .b64 flag;
+	.shared .align 4 .u32 slot;
+
+START:
+	mov.u32 %r1, %tid.x;
+	and.b32 %r1, %r1, 31;
+	setp.ne.u32 %p1, %r1, 0;
+	@!%p1 mbarrier.init.shared::cta.b64 [flag], 1;
+	bar.sync 0;
+	@%p1 bra READ;
+	st.shared.u32 [slot], 1;
+	mbarrier.arrive.release.cta.shared::cta.b64 %rd1, [flag];
+	ret;
+READ:
+	mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [flag], 0;
+	@!%p2 bra READ;
+	ld.shared.u32 %r2, [slot];
+	ret;
+}

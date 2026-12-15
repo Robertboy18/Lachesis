@@ -1,0 +1,87 @@
+name Warp mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 separates d1 vs d2 order and a1 vs a0 quadrant
+records T017 T058; hardware/index/numerics-mma.md:5; PTX S:33319-33459
+status PTX S:33319-33459 (Figures 82, 84 and 86); small integers, exact in any accumulation order; T017 and T058 ran this form with other operands (B300, H200, A100)
+note One 32-lane warp at arch 80 executes mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32. Lane 0 sets A[0, 0] = 2.0 (%r1 = 0x00004000), A[8, 0] = 5.0 (%r2 = 0x00004500, quadrant m = 1 / a1), and B[0, 0] = 2.0 (%r5 = 0x00004000); lane 4 sets B[0, 1] = 3.0 (%r5 = 0x00004200); C = 0. On lane 0, D[0, 1] = 6.0f (0x40c00000 in d1 = %r12) and D[8, 0] = 10.0f (0x41200000 in d2 = %r13), separating both d1 <-> d2 and a1 vs a0.
+expect allowed
+arch 80
+block 32
+decl .global .u32 out1;
+decl .global .u32 out2;
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.eq.u32 %p0, %r30, 0;
+  setp.eq.u32 %p4, %r30, 4;
+  selp.u32 %r1, 0x00004000, 0, %p0;
+  selp.u32 %r2, 0x00004500, 0, %p0;
+  mov.u32 %r3, 0;
+  selp.u32 %r5, 0x00004000, 0, %p0;
+  @%p4 mov.u32 %r5, 0x00004200;
+  mov.u32 %r6, 0;
+  mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r11, %r12, %r13, %r14}, {%r1, %r2, %r3, %r3}, {%r5, %r6}, {%r3, %r3, %r3, %r3};
+  @%p0 st.global.u32 [out1], %r12;
+  @%p0 st.global.u32 [out2], %r13;
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+thread 0 8
+  bra W;
+thread 0 9
+  bra W;
+thread 0 10
+  bra W;
+thread 0 11
+  bra W;
+thread 0 12
+  bra W;
+thread 0 13
+  bra W;
+thread 0 14
+  bra W;
+thread 0 15
+  bra W;
+thread 0 16
+  bra W;
+thread 0 17
+  bra W;
+thread 0 18
+  bra W;
+thread 0 19
+  bra W;
+thread 0 20
+  bra W;
+thread 0 21
+  bra W;
+thread 0 22
+  bra W;
+thread 0 23
+  bra W;
+thread 0 24
+  bra W;
+thread 0 25
+  bra W;
+thread 0 26
+  bra W;
+thread 0 27
+  bra W;
+thread 0 28
+  bra W;
+thread 0 29
+  bra W;
+thread 0 30
+  bra W;
+thread 0 31
+  bra W;
+final out1 = 0x40c00000
+final out2 = 0x41200000

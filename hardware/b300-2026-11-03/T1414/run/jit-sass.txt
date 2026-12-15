@@ -1,0 +1,562 @@
+
+== query-copy-hold/q1x_bare_relaxed.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=256 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=37888 valid=34022 no_query=0 not_drained=3866 no_writer=0 writer_timeout=3866 same_sm=0
+true old=33371 new=0 unwritten=0 other=0
+false old=651 new=0 unwritten=0 other=0
+hold_true <256=0 <512=0 <1024=50 <2048=18621 <4096=14081 <8192=605 <16384=0 >=16384=14
+hold_false <256=3 <512=1 <1024=49 <2048=547 <4096=44 <8192=0 <16384=0 >=16384=7
+row_exit=0
+
+== query-copy-hold/q1x_store_relaxed.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=256 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=37888 valid=32412 no_query=0 not_drained=5476 no_writer=0 writer_timeout=5476 same_sm=0
+true old=19970 new=0 unwritten=0 other=0
+false old=12442 new=0 unwritten=0 other=0
+hold_true <256=0 <512=0 <1024=4 <2048=7051 <4096=12257 <8192=657 <16384=0 >=16384=1
+hold_false <256=2 <512=2 <1024=106 <2048=10926 <4096=1385 <8192=8 <16384=0 >=16384=13
+row_exit=0
+
+== query-copy-hold/q1x_store_acq_cluster.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=256 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=37888 valid=33280 no_query=0 not_drained=4608 no_writer=0 writer_timeout=4606 same_sm=0
+true old=0 new=0 unwritten=0 other=0
+false old=33280 new=0 unwritten=0 other=0
+hold_true <256=0 <512=0 <1024=0 <2048=0 <4096=0 <8192=0 <16384=0 >=16384=0
+hold_false <256=3 <512=0 <1024=1333 <2048=21591 <4096=10056 <8192=292 <16384=0 >=16384=5
+row_exit=0
+
+== query-copy-hold/q1x_store_acq_cluster_lane.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=256 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=37888 valid=32436 no_query=0 not_drained=5452 no_writer=0 writer_timeout=5452 same_sm=0
+true old=19894 new=0 unwritten=0 other=0
+false old=12542 new=0 unwritten=0 other=0
+hold_true <256=0 <512=0 <1024=3 <2048=6726 <4096=12397 <8192=766 <16384=0 >=16384=2
+hold_false <256=4 <512=0 <1024=100 <2048=11075 <4096=1350 <8192=3 <16384=0 >=16384=10
+row_exit=0
+
+== query-copy-hold/q1_relay_relaxed.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=512 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=75776 valid=66061 no_query=0 not_drained=9715 no_writer=0 writer_timeout=9670 same_sm=0
+true old=0 new=0 unwritten=0 other=0
+false old=66061 new=0 unwritten=0 other=0
+hold_true <256=0 <512=0 <1024=0 <2048=0 <4096=0 <8192=0 <16384=0 >=16384=0
+hold_false <256=1732 <512=6906 <1024=1636 <2048=33639 <4096=22093 <8192=18 <16384=0 >=16384=37
+row_exit=0
+
+== query-copy-hold/q1_relay_first.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=512 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=75776 valid=73040 no_query=0 not_drained=2736 no_writer=0 writer_timeout=2723 same_sm=0
+true old=0 new=0 unwritten=0 other=0
+false old=73040 new=0 unwritten=0 other=0
+hold_true <256=0 <512=0 <1024=0 <2048=0 <4096=0 <8192=0 <16384=0 >=16384=0
+hold_false <256=161 <512=6677 <1024=2290 <2048=3377 <4096=46554 <8192=13955 <16384=0 >=16384=26
+row_exit=0
+
+== query-copy-hold/q1_relay_acq_cta.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=512 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=75776 valid=68465 no_query=0 not_drained=7311 no_writer=0 writer_timeout=7279 same_sm=0
+true old=0 new=0 unwritten=0 other=0
+false old=68465 new=0 unwritten=0 other=0
+hold_true <256=0 <512=0 <1024=0 <2048=0 <4096=0 <8192=0 <16384=0 >=16384=0
+hold_false <256=1965 <512=8027 <1024=1827 <2048=32219 <4096=24399 <8192=8 <16384=0 >=16384=20
+row_exit=0
+
+== query-copy-hold/q1_timed_relaxed.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=512 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=75776 valid=75690 no_query=0 not_drained=4 no_writer=0 writer_timeout=82 same_sm=0
+true old=243 new=56984 unwritten=0 other=0
+false old=18219 new=244 unwritten=0 other=0
+hold_true <256=368 <512=9558 <1024=7925 <2048=2227 <4096=33290 <8192=3831 <16384=0 >=16384=28
+hold_false <256=317 <512=694 <1024=2743 <2048=6121 <4096=8562 <8192=18 <16384=0 >=16384=8
+offset=-7520768 valid=1 true=1 true_old=0
+offset=-7511040 valid=1 true=1 true_old=0
+offset=-7481600 valid=1 true=1 true_old=0
+offset=-7478272 valid=1 true=1 true_old=0
+offset=-17408 valid=1 true=1 true_old=0
+offset=-16384 valid=3 true=3 true_old=0
+offset=-16128 valid=1 true=1 true_old=0
+offset=-15872 valid=2 true=2 true_old=0
+offset=-15360 valid=3 true=3 true_old=0
+offset=-15104 valid=2 true=2 true_old=0
+offset=-14848 valid=1 true=1 true_old=0
+offset=-14592 valid=2 true=2 true_old=0
+offset=-14336 valid=3 true=3 true_old=0
+offset=-14080 valid=4 true=4 true_old=0
+offset=-13824 valid=2 true=2 true_old=0
+offset=-13568 valid=2 true=2 true_old=0
+offset=-13312 valid=4 true=4 true_old=0
+offset=-13056 valid=1 true=1 true_old=0
+offset=-12800 valid=4 true=4 true_old=0
+offset=-12544 valid=1571 true=1571 true_old=0
+offset=-12288 valid=1 true=1 true_old=0
+offset=-12032 valid=360 true=360 true_old=0
+offset=-11776 valid=8 true=8 true_old=0
+offset=-11520 valid=4 true=4 true_old=0
+offset=-11264 valid=10 true=10 true_old=0
+offset=-11008 valid=53 true=53 true_old=0
+offset=-10752 valid=5 true=5 true_old=0
+offset=-10496 valid=315 true=315 true_old=0
+offset=-10240 valid=19 true=19 true_old=0
+offset=-9984 valid=84 true=84 true_old=0
+offset=-9728 valid=261 true=261 true_old=0
+offset=-9472 valid=568 true=568 true_old=0
+offset=-9216 valid=3727 true=3727 true_old=0
+offset=-8960 valid=5883 true=5883 true_old=0
+offset=-8704 valid=285 true=285 true_old=0
+offset=-8448 valid=1863 true=1863 true_old=0
+offset=-8192 valid=1141 true=1141 true_old=0
+offset=-7936 valid=19 true=19 true_old=0
+offset=-7680 valid=730 true=730 true_old=0
+offset=-7424 valid=4033 true=4033 true_old=0
+offset=-7168 valid=3203 true=3203 true_old=0
+offset=-6912 valid=3012 true=3012 true_old=0
+offset=-6656 valid=4067 true=4067 true_old=0
+offset=-6400 valid=1297 true=1297 true_old=0
+offset=-6144 valid=531 true=531 true_old=0
+offset=-5888 valid=1455 true=1455 true_old=0
+offset=-5632 valid=1717 true=1717 true_old=0
+offset=-5376 valid=1703 true=1703 true_old=0
+offset=-5120 valid=615 true=615 true_old=0
+offset=-4864 valid=1541 true=1541 true_old=0
+offset=-4608 valid=652 true=652 true_old=0
+offset=-4352 valid=305 true=305 true_old=0
+offset=-4096 valid=1870 true=1870 true_old=0
+offset=-3840 valid=185 true=185 true_old=0
+offset=-3584 valid=273 true=273 true_old=0
+offset=-3328 valid=761 true=761 true_old=0
+offset=-3072 valid=9 true=9 true_old=0
+offset=-2816 valid=20 true=20 true_old=0
+offset=-2560 valid=9 true=9 true_old=0
+offset=-2304 valid=34 true=34 true_old=0
+offset=-2048 valid=5825 true=5825 true_old=0
+offset=-1792 valid=791 true=791 true_old=0
+offset=-1536 valid=808 true=808 true_old=0
+offset=-1280 valid=1536 true=1536 true_old=0
+offset=-1024 valid=849 true=849 true_old=0
+offset=-768 valid=770 true=766 true_old=0
+offset=-512 valid=772 true=770 true_old=0
+offset=-256 valid=909 true=791 true_old=0
+offset=0 valid=850 true=349 true_old=42
+offset=256 valid=791 true=214 true_old=78
+offset=512 valid=815 true=146 true_old=57
+offset=768 valid=786 true=62 true_old=24
+offset=1024 valid=828 true=46 true_old=21
+offset=1280 valid=800 true=20 true_old=8
+offset=1536 valid=785 true=15 true_old=12
+offset=1792 valid=824 true=1 true_old=1
+offset=2048 valid=762 true=0 true_old=0
+offset=2304 valid=809 true=0 true_old=0
+offset=2560 valid=774 true=0 true_old=0
+offset=2816 valid=805 true=0 true_old=0
+offset=3072 valid=777 true=0 true_old=0
+offset=3328 valid=807 true=0 true_old=0
+offset=3584 valid=782 true=0 true_old=0
+offset=3840 valid=809 true=0 true_old=0
+offset=4096 valid=778 true=0 true_old=0
+offset=4352 valid=779 true=0 true_old=0
+offset=4608 valid=802 true=0 true_old=0
+offset=4864 valid=811 true=0 true_old=0
+offset=5120 valid=812 true=0 true_old=0
+offset=5376 valid=819 true=0 true_old=0
+offset=5632 valid=772 true=0 true_old=0
+offset=5888 valid=800 true=0 true_old=0
+offset=6144 valid=7 true=0 true_old=0
+offset=9325824 valid=1 true=0 true_old=0
+offset=9327872 valid=1 true=0 true_old=0
+offset=9328128 valid=1 true=0 true_old=0
+offset=9328384 valid=1 true=0 true_old=0
+offset=9329152 valid=1 true=0 true_old=0
+offset=9329408 valid=1 true=0 true_old=0
+offset=9329920 valid=1 true=0 true_old=0
+offset=9330432 valid=1 true=0 true_old=0
+row_exit=0
+
+== query-copy-hold/q1_timed_acq_cta.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=512 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=75776 valid=75707 no_query=0 not_drained=0 no_writer=0 writer_timeout=69 same_sm=0
+true old=252 new=56955 unwritten=0 other=0
+false old=18206 new=294 unwritten=0 other=0
+hold_true <256=307 <512=9538 <1024=8017 <2048=2212 <4096=33197 <8192=3909 <16384=0 >=16384=27
+hold_false <256=371 <512=677 <1024=2762 <2048=6278 <4096=8382 <8192=30 <16384=0 >=16384=0
+offset=-8850176 valid=1 true=1 true_old=0
+offset=-8844032 valid=1 true=1 true_old=0
+offset=-8834816 valid=1 true=1 true_old=0
+offset=-8813568 valid=1 true=1 true_old=0
+offset=-8790784 valid=1 true=1 true_old=0
+offset=-17920 valid=1 true=1 true_old=0
+offset=-17152 valid=1 true=1 true_old=0
+offset=-16896 valid=1 true=1 true_old=0
+offset=-16640 valid=1 true=1 true_old=0
+offset=-16384 valid=1 true=1 true_old=0
+offset=-16128 valid=2 true=2 true_old=0
+offset=-15360 valid=2 true=2 true_old=0
+offset=-14592 valid=4 true=4 true_old=0
+offset=-14336 valid=3 true=3 true_old=0
+offset=-14080 valid=3 true=3 true_old=0
+offset=-13824 valid=3 true=3 true_old=0
+offset=-13568 valid=6 true=6 true_old=0
+offset=-13312 valid=4 true=4 true_old=0
+offset=-13056 valid=2 true=2 true_old=0
+offset=-12800 valid=3 true=3 true_old=0
+offset=-12544 valid=1755 true=1755 true_old=0
+offset=-12288 valid=1 true=1 true_old=0
+offset=-12032 valid=290 true=290 true_old=0
+offset=-11776 valid=8 true=8 true_old=0
+offset=-11520 valid=2 true=2 true_old=0
+offset=-11264 valid=14 true=14 true_old=0
+offset=-11008 valid=62 true=62 true_old=0
+offset=-10752 valid=3 true=3 true_old=0
+offset=-10496 valid=259 true=259 true_old=0
+offset=-10240 valid=18 true=18 true_old=0
+offset=-9984 valid=94 true=94 true_old=0
+offset=-9728 valid=254 true=254 true_old=0
+offset=-9472 valid=581 true=581 true_old=0
+offset=-9216 valid=3680 true=3680 true_old=0
+offset=-8960 valid=5721 true=5721 true_old=0
+offset=-8704 valid=287 true=287 true_old=0
+offset=-8448 valid=2050 true=2050 true_old=0
+offset=-8192 valid=1087 true=1087 true_old=0
+offset=-7936 valid=15 true=15 true_old=0
+offset=-7680 valid=688 true=688 true_old=0
+offset=-7424 valid=3998 true=3998 true_old=0
+offset=-7168 valid=3258 true=3258 true_old=0
+offset=-6912 valid=3074 true=3074 true_old=0
+offset=-6656 valid=4127 true=4127 true_old=0
+offset=-6400 valid=1230 true=1230 true_old=0
+offset=-6144 valid=497 true=497 true_old=0
+offset=-5888 valid=1374 true=1374 true_old=0
+offset=-5632 valid=1895 true=1895 true_old=0
+offset=-5376 valid=1882 true=1882 true_old=0
+offset=-5120 valid=590 true=590 true_old=0
+offset=-4864 valid=1431 true=1431 true_old=0
+offset=-4608 valid=635 true=635 true_old=0
+offset=-4352 valid=280 true=280 true_old=0
+offset=-4096 valid=1854 true=1854 true_old=0
+offset=-3840 valid=220 true=220 true_old=0
+offset=-3584 valid=241 true=241 true_old=0
+offset=-3328 valid=661 true=661 true_old=0
+offset=-3072 valid=12 true=12 true_old=0
+offset=-2816 valid=24 true=24 true_old=0
+offset=-2560 valid=15 true=15 true_old=0
+offset=-2304 valid=25 true=25 true_old=0
+offset=-2048 valid=5757 true=5757 true_old=0
+offset=-1792 valid=799 true=799 true_old=0
+offset=-1536 valid=804 true=804 true_old=0
+offset=-1280 valid=1538 true=1538 true_old=0
+offset=-1024 valid=835 true=834 true_old=0
+offset=-768 valid=788 true=786 true_old=0
+offset=-512 valid=768 true=766 true_old=0
+offset=-256 valid=960 true=816 true_old=0
+offset=0 valid=859 true=339 true_old=31
+offset=256 valid=811 true=225 true_old=82
+offset=512 valid=820 true=134 true_old=52
+offset=768 valid=780 true=83 true_old=34
+offset=1024 valid=831 true=56 true_old=30
+offset=1280 valid=802 true=24 true_old=14
+offset=1536 valid=775 true=11 true_old=8
+offset=1792 valid=829 true=1 true_old=1
+offset=2048 valid=771 true=0 true_old=0
+offset=2304 valid=814 true=0 true_old=0
+offset=2560 valid=761 true=0 true_old=0
+offset=2816 valid=807 true=0 true_old=0
+offset=3072 valid=776 true=0 true_old=0
+offset=3328 valid=810 true=0 true_old=0
+offset=3584 valid=784 true=0 true_old=0
+offset=3840 valid=820 true=0 true_old=0
+offset=4096 valid=772 true=0 true_old=0
+offset=4352 valid=783 true=0 true_old=0
+offset=4608 valid=781 true=0 true_old=0
+offset=4864 valid=839 true=0 true_old=0
+offset=5120 valid=803 true=0 true_old=0
+offset=5376 valid=814 true=0 true_old=0
+offset=5632 valid=778 true=0 true_old=0
+offset=5888 valid=789 true=0 true_old=0
+offset=6144 valid=15 true=0 true_old=0
+row_exit=0
+
+== query-copy-hold/q1_timed_gated.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=512 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=75776 valid=75675 no_query=0 not_drained=0 no_writer=0 writer_timeout=101 same_sm=0
+true old=0 new=75658 unwritten=0 other=0
+false old=1 new=16 unwritten=0 other=0
+hold_true <256=5 <512=1 <1024=108 <2048=641 <4096=9311 <8192=58542 <16384=7019 >=16384=31
+hold_false <256=0 <512=0 <1024=0 <2048=0 <4096=0 <8192=0 <16384=0 >=16384=17
+offset=-5351168 valid=1 true=1 true_old=0
+offset=-5342464 valid=1 true=1 true_old=0
+offset=-15104 valid=1 true=1 true_old=0
+offset=-14848 valid=2 true=2 true_old=0
+offset=-14336 valid=3 true=3 true_old=0
+offset=-13568 valid=1 true=1 true_old=0
+offset=-13312 valid=1 true=1 true_old=0
+offset=-13056 valid=1 true=1 true_old=0
+offset=-12800 valid=1 true=1 true_old=0
+offset=-12032 valid=3 true=3 true_old=0
+offset=-10496 valid=2 true=2 true_old=0
+offset=-9984 valid=2 true=2 true_old=0
+offset=-9728 valid=3 true=3 true_old=0
+offset=-9472 valid=2 true=2 true_old=0
+offset=-9216 valid=2 true=2 true_old=0
+offset=-8960 valid=3 true=3 true_old=0
+offset=-8704 valid=3 true=3 true_old=0
+offset=-8448 valid=2 true=2 true_old=0
+offset=-8192 valid=1 true=1 true_old=0
+offset=-7936 valid=4 true=4 true_old=0
+offset=-7680 valid=2 true=2 true_old=0
+offset=-7424 valid=7 true=7 true_old=0
+offset=-7168 valid=1 true=1 true_old=0
+offset=-6912 valid=4 true=4 true_old=0
+offset=-6656 valid=6 true=6 true_old=0
+offset=-6400 valid=2 true=2 true_old=0
+offset=-6144 valid=2 true=2 true_old=0
+offset=-5888 valid=1260 true=1260 true_old=0
+offset=-5632 valid=34 true=34 true_old=0
+offset=-5376 valid=2549 true=2549 true_old=0
+offset=-5120 valid=2585 true=2585 true_old=0
+offset=-4864 valid=70 true=70 true_old=0
+offset=-4608 valid=153 true=153 true_old=0
+offset=-4352 valid=1638 true=1638 true_old=0
+offset=-4096 valid=2146 true=2146 true_old=0
+offset=-3840 valid=734 true=734 true_old=0
+offset=-3584 valid=882 true=882 true_old=0
+offset=-3328 valid=919 true=919 true_old=0
+offset=-3072 valid=6 true=6 true_old=0
+offset=-2816 valid=5575 true=5575 true_old=0
+offset=-2560 valid=7256 true=7256 true_old=0
+offset=-2304 valid=1029 true=1029 true_old=0
+offset=-2048 valid=2060 true=2060 true_old=0
+offset=-1792 valid=2737 true=2737 true_old=0
+offset=-1536 valid=858 true=858 true_old=0
+offset=-1280 valid=3466 true=3466 true_old=0
+offset=-1024 valid=1159 true=1159 true_old=0
+offset=-768 valid=773 true=773 true_old=0
+offset=-512 valid=7374 true=7374 true_old=0
+offset=-256 valid=8109 true=8109 true_old=0
+offset=0 valid=2596 true=2596 true_old=0
+offset=256 valid=811 true=811 true_old=0
+offset=512 valid=915 true=915 true_old=0
+offset=768 valid=786 true=786 true_old=0
+offset=1024 valid=803 true=803 true_old=0
+offset=1280 valid=834 true=834 true_old=0
+offset=1536 valid=785 true=785 true_old=0
+offset=1792 valid=814 true=814 true_old=0
+offset=2048 valid=1179 true=1179 true_old=0
+offset=2304 valid=1162 true=1162 true_old=0
+offset=2560 valid=1172 true=1172 true_old=0
+offset=2816 valid=798 true=798 true_old=0
+offset=3072 valid=782 true=782 true_old=0
+offset=3328 valid=792 true=792 true_old=0
+offset=3584 valid=799 true=799 true_old=0
+offset=3840 valid=797 true=797 true_old=0
+offset=4096 valid=774 true=774 true_old=0
+offset=4352 valid=790 true=790 true_old=0
+offset=4608 valid=820 true=820 true_old=0
+offset=4864 valid=816 true=816 true_old=0
+offset=5120 valid=800 true=800 true_old=0
+offset=5376 valid=813 true=813 true_old=0
+offset=5632 valid=787 true=787 true_old=0
+offset=5888 valid=771 true=771 true_old=0
+offset=6144 valid=16 true=16 true_old=0
+offset=9425408 valid=4 true=4 true_old=0
+offset=9427712 valid=1 true=1 true_old=0
+offset=9427968 valid=2 true=0 true_old=0
+offset=9429504 valid=1 true=0 true_old=0
+offset=9429760 valid=2 true=1 true_old=0
+offset=9430016 valid=1 true=1 true_old=0
+offset=9430528 valid=1 true=0 true_old=0
+offset=9431040 valid=1 true=0 true_old=0
+offset=9432832 valid=1 true=1 true_old=0
+offset=9433600 valid=1 true=0 true_old=0
+offset=9434624 valid=1 true=0 true_old=0
+offset=9435136 valid=1 true=0 true_old=0
+offset=9435392 valid=1 true=0 true_old=0
+offset=9435648 valid=1 true=0 true_old=0
+offset=9436672 valid=1 true=1 true_old=0
+offset=9436928 valid=1 true=0 true_old=0
+offset=9437184 valid=1 true=1 true_old=0
+offset=9437696 valid=2 true=1 true_old=0
+offset=9438464 valid=2 true=0 true_old=0
+offset=9438976 valid=1 true=0 true_old=0
+offset=9441024 valid=1 true=0 true_old=0
+row_exit=0
+
+== query-copy-hold/q1_timed_bare_gated.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=512 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=75776 valid=75686 no_query=0 not_drained=0 no_writer=0 writer_timeout=90 same_sm=0
+true old=0 new=75686 unwritten=0 other=0
+false old=0 new=0 unwritten=0 other=0
+hold_true <256=2 <512=42 <1024=100 <2048=625 <4096=7738 <8192=60929 <16384=6241 >=16384=9
+hold_false <256=0 <512=0 <1024=0 <2048=0 <4096=0 <8192=0 <16384=0 >=16384=0
+offset=-14592 valid=1 true=1 true_old=0
+offset=-14336 valid=1 true=1 true_old=0
+offset=-14080 valid=1 true=1 true_old=0
+offset=-13568 valid=1 true=1 true_old=0
+offset=-13056 valid=2 true=2 true_old=0
+offset=-12800 valid=1 true=1 true_old=0
+offset=-12288 valid=2 true=2 true_old=0
+offset=-12032 valid=1 true=1 true_old=0
+offset=-11776 valid=1 true=1 true_old=0
+offset=-11008 valid=1 true=1 true_old=0
+offset=-9984 valid=2 true=2 true_old=0
+offset=-9728 valid=2 true=2 true_old=0
+offset=-9472 valid=2 true=2 true_old=0
+offset=-9216 valid=2 true=2 true_old=0
+offset=-8960 valid=3 true=3 true_old=0
+offset=-8704 valid=1 true=1 true_old=0
+offset=-8448 valid=1 true=1 true_old=0
+offset=-7936 valid=3 true=3 true_old=0
+offset=-7424 valid=144 true=144 true_old=0
+offset=-7168 valid=2 true=2 true_old=0
+offset=-6912 valid=7 true=7 true_old=0
+offset=-6656 valid=3 true=3 true_old=0
+offset=-6400 valid=1 true=1 true_old=0
+offset=-6144 valid=2 true=2 true_old=0
+offset=-5888 valid=954 true=954 true_old=0
+offset=-5632 valid=44 true=44 true_old=0
+offset=-5376 valid=3087 true=3087 true_old=0
+offset=-5120 valid=2730 true=2730 true_old=0
+offset=-4864 valid=56 true=56 true_old=0
+offset=-4608 valid=92 true=92 true_old=0
+offset=-4352 valid=1674 true=1674 true_old=0
+offset=-4096 valid=1488 true=1488 true_old=0
+offset=-3840 valid=306 true=306 true_old=0
+offset=-3584 valid=553 true=553 true_old=0
+offset=-3328 valid=1478 true=1478 true_old=0
+offset=-3072 valid=4 true=4 true_old=0
+offset=-2816 valid=4943 true=4943 true_old=0
+offset=-2560 valid=6776 true=6776 true_old=0
+offset=-2304 valid=172 true=172 true_old=0
+offset=-2048 valid=1274 true=1274 true_old=0
+offset=-1792 valid=3940 true=3940 true_old=0
+offset=-1536 valid=819 true=819 true_old=0
+offset=-1280 valid=2950 true=2950 true_old=0
+offset=-1024 valid=1265 true=1265 true_old=0
+offset=-768 valid=777 true=777 true_old=0
+offset=-512 valid=7518 true=7518 true_old=0
+offset=-256 valid=8734 true=8734 true_old=0
+offset=0 valid=4475 true=4475 true_old=0
+offset=256 valid=816 true=816 true_old=0
+offset=512 valid=825 true=825 true_old=0
+offset=768 valid=785 true=785 true_old=0
+offset=1024 valid=812 true=812 true_old=0
+offset=1280 valid=795 true=795 true_old=0
+offset=1536 valid=797 true=797 true_old=0
+offset=1792 valid=818 true=818 true_old=0
+offset=2048 valid=961 true=961 true_old=0
+offset=2304 valid=1495 true=1495 true_old=0
+offset=2560 valid=894 true=894 true_old=0
+offset=2816 valid=801 true=801 true_old=0
+offset=3072 valid=785 true=785 true_old=0
+offset=3328 valid=811 true=811 true_old=0
+offset=3584 valid=788 true=788 true_old=0
+offset=3840 valid=815 true=815 true_old=0
+offset=4096 valid=772 true=772 true_old=0
+offset=4352 valid=790 true=790 true_old=0
+offset=4608 valid=809 true=809 true_old=0
+offset=4864 valid=823 true=823 true_old=0
+offset=5120 valid=796 true=796 true_old=0
+offset=5376 valid=815 true=815 true_old=0
+offset=5632 valid=788 true=788 true_old=0
+offset=5888 valid=786 true=786 true_old=0
+offset=6144 valid=13 true=13 true_old=0
+row_exit=0
+
+== query-copy-hold/q1_timed_bare_acq_cta.flood1 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+grid=148 threads=512 trials_per_cta=512 static_shared=20492 dynamic_shared=211956 occupancy_rc=0 api_clusters=74
+launches=1 trials=75776 valid=75776 no_query=0 not_drained=0 no_writer=0 writer_timeout=0 same_sm=0
+true old=593 new=37895 unwritten=0 other=0
+false old=37014 new=274 unwritten=0 other=0
+hold_true <256=347 <512=1919 <1024=2862 <2048=4395 <4096=27566 <8192=1393 <16384=0 >=16384=6
+hold_false <256=534 <512=1304 <1024=5390 <2048=12832 <4096=17179 <8192=42 <16384=0 >=16384=7
+offset=-12544 valid=83 true=83 true_old=0
+offset=-12032 valid=406 true=406 true_old=0
+offset=-11776 valid=24 true=24 true_old=0
+offset=-11520 valid=1 true=1 true_old=0
+offset=-11264 valid=16 true=16 true_old=0
+offset=-11008 valid=71 true=71 true_old=0
+offset=-10496 valid=19 true=19 true_old=0
+offset=-10240 valid=6 true=6 true_old=0
+offset=-9984 valid=54 true=54 true_old=0
+offset=-9728 valid=570 true=570 true_old=0
+offset=-9472 valid=154 true=154 true_old=0
+offset=-9216 valid=4940 true=4940 true_old=0
+offset=-8960 valid=1045 true=1045 true_old=0
+offset=-8704 valid=93 true=93 true_old=0
+offset=-8448 valid=5425 true=5425 true_old=0
+offset=-8192 valid=206 true=206 true_old=0
+offset=-7936 valid=253 true=253 true_old=0
+offset=-7680 valid=367 true=367 true_old=0
+offset=-7424 valid=914 true=914 true_old=0
+offset=-7168 valid=1233 true=1233 true_old=0
+offset=-6912 valid=1395 true=1395 true_old=0
+offset=-6656 valid=988 true=988 true_old=0
+offset=-6400 valid=128 true=128 true_old=0
+offset=-6144 valid=35 true=35 true_old=0
+offset=-5888 valid=483 true=483 true_old=0
+offset=-5632 valid=261 true=261 true_old=0
+offset=-5376 valid=173 true=173 true_old=0
+offset=-5120 valid=240 true=240 true_old=0
+offset=-4864 valid=983 true=983 true_old=0
+offset=-4608 valid=466 true=466 true_old=0
+offset=-4352 valid=101 true=101 true_old=0
+offset=-4096 valid=102 true=102 true_old=0
+offset=-3840 valid=152 true=152 true_old=0
+offset=-3584 valid=461 true=461 true_old=0
+offset=-3328 valid=786 true=786 true_old=0
+offset=-3072 valid=15 true=15 true_old=0
+offset=-2816 valid=35 true=35 true_old=0
+offset=-2560 valid=17 true=17 true_old=0
+offset=-2304 valid=51 true=51 true_old=0
+offset=-2048 valid=2009 true=2009 true_old=0
+offset=-1792 valid=1618 true=1618 true_old=0
+offset=-1536 valid=1657 true=1657 true_old=0
+offset=-1280 valid=1663 true=1663 true_old=0
+offset=-1024 valid=1766 true=1766 true_old=0
+offset=-768 valid=1633 true=1623 true_old=0
+offset=-512 valid=1600 true=1598 true_old=0
+offset=-256 valid=1865 true=1840 true_old=0
+offset=0 valid=1738 true=841 true_old=90
+offset=256 valid=1643 true=517 true_old=205
+offset=512 valid=1659 true=264 true_old=114
+offset=768 valid=1589 true=147 true_old=78
+offset=1024 valid=1607 true=114 true_old=50
+offset=1280 valid=1618 true=51 true_old=31
+offset=1536 valid=1608 true=17 true_old=14
+offset=1792 valid=1686 true=11 true_old=11
+offset=2048 valid=1592 true=0 true_old=0
+offset=2304 valid=1652 true=0 true_old=0
+offset=2560 valid=1619 true=0 true_old=0
+offset=2816 valid=1622 true=0 true_old=0
+offset=3072 valid=1631 true=0 true_old=0
+offset=3328 valid=1660 true=0 true_old=0
+offset=3584 valid=1614 true=0 true_old=0
+offset=3840 valid=1668 true=0 true_old=0
+offset=4096 valid=1577 true=0 true_old=0
+offset=4352 valid=1635 true=0 true_old=0
+offset=4608 valid=1618 true=0 true_old=0
+offset=4864 valid=1626 true=0 true_old=0
+offset=5120 valid=1636 true=0 true_old=0
+offset=5376 valid=1644 true=0 true_old=0
+offset=5632 valid=1624 true=0 true_old=0
+offset=5888 valid=1611 true=0 true_old=0
+offset=6144 valid=29 true=0 true_old=0
+offset=528896 valid=1 true=0 true_old=0
+offset=529920 valid=1 true=0 true_old=0
+offset=530944 valid=1 true=0 true_old=0
+offset=531968 valid=1 true=0 true_old=0
+offset=533504 valid=1 true=0 true_old=0
+offset=535040 valid=1 true=0 true_old=0
+offset=535296 valid=1 true=0 true_old=0
+row_exit=0

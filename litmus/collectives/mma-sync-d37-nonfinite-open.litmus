@@ -1,0 +1,80 @@
+name mma.sync .f16 with an infinite C element: the model leaves that element of D open, its finite neighbour exact
+records T493; hardware/index/numerics-mma.md:10; PTX S:34253-34277
+status unseen: T493 measured the .f32 form, where an infinite C was kept in all 16,384 outputs (B300, A100); PTX gives a nonfinite value no rule; D37
+note One warp, A = B = 0, lane 0 holding C[0,0] = +infinity (0x7c00) and C[0,1] = 1.0 (0x3c00) in %r7. D37 lets D[0,0] be any 16-bit word, here 0x1234, while D[0,1] stays 0x3c00. mma-sync-infinite-c-kept is the outcome the machines gave.
+expect unseen
+arch 80
+block 32
+decl .global .u32 out0;
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.eq.u32 %p0, %r30, 0;
+  mov.u32 %r1, 0;
+  selp.u32 %r7, 0x3c007c00, 0, %p0;
+  mov.u32 %r8, 0;
+  mma.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%r9, %r10}, {%r1, %r1, %r1, %r1}, {%r1, %r1}, {%r7, %r8};
+  @%p0 st.global.u32 [out0], %r9;
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+thread 0 8
+  bra W;
+thread 0 9
+  bra W;
+thread 0 10
+  bra W;
+thread 0 11
+  bra W;
+thread 0 12
+  bra W;
+thread 0 13
+  bra W;
+thread 0 14
+  bra W;
+thread 0 15
+  bra W;
+thread 0 16
+  bra W;
+thread 0 17
+  bra W;
+thread 0 18
+  bra W;
+thread 0 19
+  bra W;
+thread 0 20
+  bra W;
+thread 0 21
+  bra W;
+thread 0 22
+  bra W;
+thread 0 23
+  bra W;
+thread 0 24
+  bra W;
+thread 0 25
+  bra W;
+thread 0 26
+  bra W;
+thread 0 27
+  bra W;
+thread 0 28
+  bra W;
+thread 0 29
+  bra W;
+thread 0 30
+  bra W;
+thread 0 31
+  bra W;
+final out0 = 0x3c001234

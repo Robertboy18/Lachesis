@@ -1,0 +1,44 @@
+name clusterlaunchcontrol.try_cancel cancels a pending one-CTA cluster so query_cancel.is_canceled reports true and get_first_ctaid::x returns CTA 1, then fails once none remain
+records T1114 (one-CTA explicit clusters, multicast try_cancel: successes cancel an index prefix of pending clusters, no success after a failure, no cancelled cluster starts); context, other shapes: T024 T084 T898 T1076 (non-multicast), T202 T901 T1078 T1113 (multicast from 2- and 4-CTA clusters); hardware/index/admission.md:12 (C-launch-1, F-launch-control-1); PTX S:30336-30375, S:30485-30512
+status HW+ · B only (first try_cancel takes a not-yet-started cluster and query_cancel decodes its first CTA; once every cluster has started or been cancelled, try_cancel reports is_canceled = false and cancelled clusters never run)
+note Grid 2, cluster 1 (CTAs 0 and 1): if CTA 1 runs uncancelled it writes ran1 = 1; CTA 0 issues two sequential clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 requests and decodes each 16-byte response via clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 and get_first_ctaid::x.b32.b128. Outcome: when CTA 0 runs before CTA 1 starts, call 1 succeeds (ok1 = 1, cta1 = 1), CTA 1 never runs (ran1 = 0), and call 2 fails (ok2 = 2).
+expect allowed
+grid 2
+cluster 1
+decl .global .u32 ok1;
+decl .global .u32 cta1;
+decl .global .u32 ok2;
+decl .global .u32 ran1;
+local .reg .b128 %rq<4>;
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [mbar];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW0;
+  ld.shared.b128 %rq0, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  selp.u32 %r1, 1, 2, %p2;
+  st.global.u32 [ok1], %r1;
+  mov.u32 %r2, 99;
+  @%p2 clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 %r2, %rq0;
+  st.global.u32 [cta1], %r2;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [mbar];
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p3, [mbar], 1;
+  @!%p3 bra LW1;
+  ld.shared.b128 %rq1, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p4, %rq1;
+  selp.u32 %r3, 1, 2, %p4;
+  st.global.u32 [ok2], %r3;
+thread 1 0
+  st.global.u32 [ran1], 1;
+final ok1 = 1
+final cta1 = 1
+final ok2 = 2
+final ran1 = 0

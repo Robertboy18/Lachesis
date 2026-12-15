@@ -1,0 +1,30 @@
+Sun Dec  6 10:46:41 PM EST 2026
+TRIEDIT1 edited harness R13c/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=5, ptxas 13.3 sm_103a
+5, 4003 MiB, 1 %, 615.71.10
+== R13c/test
+SANITY OK
+R13c sms=148 clusters=37 static_smem=4176 dyn_smem=131072 trials/cluster=4096 bytes=4096
+rep=0 row=LAG none       launch=no error sync=no error trials=0 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+      lag_ns: <0:56000 0:32148 1-32:54752 33-64:8552 65-128:100
+rep=0 row=LAG bulk       launch=no error sync=no error trials=0 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+      lag_ns: <0:1797 0:34854 1-32:5248 33-64:63854 65-128:41434 129-256:4365
+rep=0 row=LAG bulk+stores launch=no error sync=no error trials=0 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+      lag_ns: <0:40034 0:31924 1-32:63080 33-64:14287 65-128:1450 129-256:775 257-512:2
+rep=0 row=PEER bulk      launch=no error sync=no error trials=151552 old_trials=27 other_trials=0 old_chunks=27 sanity_fail=0 same_sm_pairs=0
+rep=0 row=PEER bulk+stores launch=no error sync=no error trials=151552 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+rep=0 row=RELAY bulk     launch=no error sync=no error trials=151552 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+rep=0 row=RELAY bulk+stores launch=no error sync=no error trials=151552 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+rep=1 row=LAG none       launch=no error sync=no error trials=0 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+      lag_ns: <0:35406 0:32879 1-32:76245 33-64:6938 65-128:84
+rep=1 row=LAG bulk       launch=no error sync=no error trials=0 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+      lag_ns: <0:1533 0:31424 1-32:4711 33-64:66112 65-128:43395 129-256:4377
+rep=1 row=LAG bulk+stores launch=no error sync=no error trials=0 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+      lag_ns: <0:40116 0:32244 1-32:62269 33-64:14377 65-128:1626 129-256:920
+rep=1 row=PEER bulk      launch=no error sync=no error trials=151552 old_trials=33 other_trials=0 old_chunks=33 sanity_fail=0 same_sm_pairs=0
+rep=1 row=PEER bulk+stores launch=no error sync=no error trials=151552 old_trials=4 other_trials=0 old_chunks=4 sanity_fail=0 same_sm_pairs=0
+rep=1 row=RELAY bulk     launch=no error sync=no error trials=151552 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+rep=1 row=RELAY bulk+stores launch=no error sync=no error trials=151552 old_trials=0 other_trials=0 old_chunks=0 sanity_fail=0 same_sm_pairs=0
+rc=0
+SANITY OK
+Sun Dec  6 10:46:47 PM EST 2026
+5, 7487 MiB, 0 %

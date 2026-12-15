@@ -1,0 +1,39 @@
+name a check I4b (per-object histories, no global order of object steps): with no fence, each CTA's remote arrive on its peer's barrier and its own one-shot test of its own barrier: both tests miss
+records R7 T276; ledger mb1 (mbarriers sequentially consistent, or one history per cluster: refuted HW B H)
+status HW+ B H
+note Census I4. Pair: I4a carries fence.sc.cluster, I4b none; otherwise identical. Each count-1 barrier takes one arrive-on (the peer's) in phase 0, so the per-phase rule holds. One-shot default (.acquire.cta) test_wait; its predicate stored to out0/out1 (1 true, 2 false; the words start 0).
+note Substitutions from T276: its arms are relaxed arrive with relaxed test (arm 0, the T1466 rerun) and release.cluster arrive with acquire.cluster test (arm 1), both showing both misses; here the arrive is arm 0's .relaxed.cluster and the test the default (.acquire.cta); no record ran this mix, and allowed rests on PTX's silence (a .relaxed.cluster arrive and an .acquire.cta test_wait with no fence do not synchronize, S:29949-29951); program clean is omitted because pairing a peer CTA's remote arrive with a .cta test_wait rests on departure D-C1 (SURFACE.md).
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r3, 1, 2, %p1;
+  st.global.u32 [out0], %r3;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r3, 1, 2, %p1;
+  st.global.u32 [out1], %r3;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out0 = 2
+final out1 = 2

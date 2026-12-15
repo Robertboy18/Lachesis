@@ -1,0 +1,18 @@
+Sun Dec  6 10:15:07 PM EST 2026
+TRIEDIT1 edited harness T635/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T635/test
+SANITY OK
+48 pairs, 256 trials, 8 chunks 4KiB apart, 4-second per-launch watchdog
+mode 0: old=393216 new=0 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5) delay_ns=0 wait_mean_ns=0 wait_max_ns=0
+mode 1: old=393216 new=0 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5) delay_ns=0 wait_mean_ns=0 wait_max_ns=0
+mode 2: old=0 new=393216 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5) delay_ns=0 wait_mean_ns=2115 wait_max_ns=2304
+mode 4: old=0 new=393216 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5) delay_ns=2115 wait_mean_ns=0 wait_max_ns=0
+mode 4: old=0 new=393216 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5) delay_ns=4230 wait_mean_ns=0 wait_max_ns=0
+mode 4: old=0 new=393216 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5) delay_ns=2304 wait_mean_ns=0 wait_max_ns=0
+mode 3: old=0 new=393216 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5) delay_ns=0 wait_mean_ns=0 wait_max_ns=0
+mode 2: old=0 new=393216 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5) delay_ns=0 wait_mean_ns=2116 wait_max_ns=2304
+rc=0
+SANITY OK
+Sun Dec  6 10:15:18 PM EST 2026
+3, 2 MiB, 0 %

@@ -1,0 +1,19 @@
+name Lanes 0 and 1 run vote.sync.ballot.b32 with full membermask 0xffffffff at two distinct sites: both return 0x3
+records T101; hardware/index/collectives.md:6; L058 L508; PTX S:28382-28416
+status HW+ · B (T101 variant 2: 151,552 split vote.sync.ballot encounters across two non-inlined sites, 0 of 4,849,664 lane results wrong)
+note T101 variant 2 splits one warp across two vote.sync.ballot.b32 instruction sites with membermask 0xffffffff. Block 2 (lanes 0 and 1 live; lanes 2-31 absent, contributing 0 to ballot): both lanes pass true predicates at separate sites and receive 0x3.
+note Simplification: T101 runs a full 32-lane warp split into halves of 16 at the two sites, with lane-dependent predicates (lane & 1) ^ e and (lane >> 1) & 1 (test.cu:45-66); here the warp is two lanes, one per site, both predicates true, and lanes 2-31 do not exist. The index line (collectives.md:6) classes T101's result HW0 cal. (no wrong lane result); the HW+ above is the completed split ballot itself.
+expect allowed
+block 2
+decl .global .u32 b0;
+decl .global .u32 b1;
+thread 0 0
+  setp.eq.u32 %p1, 0, 0;
+  vote.sync.ballot.b32 %r1, %p1, 0xffffffff;
+  st.global.u32 [b0], %r1;
+thread 0 1
+  setp.eq.u32 %p1, 1, 1;
+  vote.sync.ballot.b32 %r1, %p1, 0xffffffff;
+  st.global.u32 [b1], %r1;
+final b0 = 3
+final b1 = 3

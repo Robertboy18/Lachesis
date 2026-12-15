@@ -1,0 +1,20 @@
+name bfe.u64 and bfi.b64 with a length of 256 in a register: the machine takes the full value, giving 0xffff and 0x7fffffff
+records T1478 (<hw-outputs>/t1478/run-r2.tar.zst: r2/<toolchain>/res/bfe.u64.out row 39, bfi.b64.out row 38; hardware/b300-2026-12-09/T1478/README.md, finding 1); T1110 (2,794, 2,698 and 4,015 mismatches of 14,400 under ptxas 12.9-13.3); hardware/index/numerics-integers.md
+status HW+ · B (ptxas 12.9.86, 13.0.88, 13.1.115, 13.2.78, 13.3.73 and the driver JIT 620.70.10, all alike); the program is outside PTX's operand range (below)
+note PTX restricts bfe's and bfi's position and length operands "to the 8-bit value range 0..255" (S:10504-10505, S:10571-10572) and its semantics block masks them (len = c & 0xff, S:10527-10528, S:10581-10582). ptxas expands the 64-bit forms with the full operands (SHF.L.U64.HI builds (1 << len) - 1, saturating at 64; T1478's sass-excerpts.txt), so a length of 256 is a field past the msb; the 32-bit forms take the low byte and agree with the model.
+note D-BITFIELD leaves the 64-bit result open when either operand exceeds 255. This admits the recorded values. At reset 9e138e952 the low-byte rule gave only 0 and 3. The central kernels use neither 64-bit form.
+note Simplification: the record loaded a, b and the operands from global memory, one thread per row; here one thread moves them into registers.
+expect allowed
+decl .global .u64 d[2];
+thread 0 0
+  mov.u64 %rd1, 0xffff;
+  mov.u32 %r2, 0;
+  mov.u32 %r3, 256;
+  bfe.u64 %rd5, %rd1, %r2, %r3;
+  st.global.u64 [d], %rd5;
+  mov.u64 %rd1, 0x7fffffff;
+  mov.u64 %rd2, 3;
+  bfi.b64 %rd5, %rd1, %rd2, %r2, %r3;
+  st.global.u64 [d+8], %rd5;
+final d:8 = 0xffff
+final d+8:8 = 0x7fffffff

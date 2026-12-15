@@ -1,0 +1,32 @@
+name Registers released by setmaxnreg.dec 64 in one resident CTA never served setmaxnreg.inc 192 in another co-resident CTA on the same SM before the receiver CTA's own warpgroup 1 donated (T768 mode 0)
+records T768 (test.cu mode 0); hardware/index/registers.md:12; PTX S:46442-46484
+status HW0 cal. · B H (T768 mode 0: 0 of 148 SMs per build, ptxas 12.9 and 13.0-13.3, within 200 and 600 µs, while mode 1's own-CTA decrease served the receiver on every SM and mode 2 with no early donor served none; 0 of 132 on the H200, R112, registers.md:12)
+note Two CTAs (grid 2, block 256, .maxnreg 128), one representative warp per warpgroup (threads 0, 128 in each CTA). CTA 0's WG0 runs setmaxnreg.dec 64 and releases donor_ready = 1; CTA 1's WG0 acquires donor_ready == 1, runs setmaxnreg.inc 192 and sets done = 1, while CTA 1's WG1 reads done into before, synchronizes at bar.sync 1, 32 and runs CTA 1's own rescue setmaxnreg.dec 64. PTX S:46442-46450 makes the register pool per-CTA without bounding initial CTA spare capacity; hardware never showed before = 1 when co-resident CTAs filled the SM file: unseen.
+note Simplifications of T768 (test.cu:58-119, mode 0): one warp per warpgroup, SM pairing and window timers dropped; in the record the donor CTA stays resident until the receiver is done (test.cu:73-79) and the receiver CTA's warpgroup 1 also waits for donor_ready, both dropped.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect unseen
+grid 2
+block 256
+directive .maxnreg 128
+decl .global .u32 donor_ready;
+decl .global .u32 before;
+local .shared .align 4 .u32 done;
+thread 0 0
+  setmaxnreg.dec.sync.aligned.u32 64;
+  st.release.gpu.global.u32 [donor_ready], 1;
+thread 1 0
+  st.shared.u32 [done], 0;
+  bar.sync 0;
+  WAIT_D:
+  ld.acquire.gpu.global.u32 %r1, [donor_ready];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra WAIT_D;
+  setmaxnreg.inc.sync.aligned.u32 192;
+  st.relaxed.cta.shared.u32 [done], 1;
+thread 1 128
+  bar.sync 0;
+  ld.relaxed.cta.shared.u32 %r2, [done];
+  st.global.u32 [before], %r2;
+  setmaxnreg.dec.sync.aligned.u32 64;
+reads 1 1
+final before = 1

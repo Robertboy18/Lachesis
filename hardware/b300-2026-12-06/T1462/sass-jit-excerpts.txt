@@ -1,0 +1,52 @@
+# JIT 13.4 (driver 13040), sm_103a: each own row's instructions from the init to the ARRIVES, with the wait mask (bits 52-57) and write scoreboard (bits 46-48) of each control word
+== own_u_cparrive.flood0
+04c0 @!UP0 SYNCS.EXCH.64 URZ, [UR16], UR6                         wb=4 wait=001000
+04d0 ULEA UR6, UR13, UR4, 0x7                                     wb=- wait=001000
+04e0 UIMAD.WIDE.U32 UR8, UR6, 0x10, UR8                           wb=- wait=000100
+04f0 @P1 BRA 0x790                                                wb=- wait=000000
+0500 MOV R9, UR4                                                  wb=- wait=000000
+0510 UIMAD.WIDE.U32 UR6, UR4, 0x10, UR10                          wb=- wait=000000
+0520 LEA R9, R9, UR12, 0x4                                        wb=- wait=000000
+0530 CS2R R4, SR_CLOCKLO                                          wb=- wait=000010
+0540 MOV R6, UR6                                                  wb=- wait=000000
+0550 MOV R7, UR7                                                  wb=- wait=000000
+0590 LDGSTS.E [R9], desc[UR14][R6.64]                             wb=- wait=010000
+05b0 ARRIVES.LDGSTSBAR.64.ARVCNT [UR16]                           wb=- wait=000000
+== own_v_cparrive.flood0
+04c0 @!P1 STS.64 [R3+UR13], R4                                    wb=- wait=010000
+04d0 UIMAD.WIDE.U32 UR8, UR7, 0x10, UR8                           wb=- wait=000100
+04e0 FENCE.VIEW.ASYNC.S                                           wb=2 wait=000000
+04f0 SYNCS.CCTL.IVALL                                             wb=2 wait=000100
+0500 @P1 BRA 0x7a0                                                wb=- wait=000000
+0510 MOV R11, UR4                                                 wb=- wait=000000
+0520 UIMAD.WIDE.U32 UR16, UR4, 0x10, UR10                         wb=- wait=000000
+0530 LEA R11, R11, UR6, 0x4                                       wb=- wait=000000
+0540 CS2R R4, SR_CLOCKLO                                          wb=- wait=000010
+0550 MOV R6, UR16                                                 wb=- wait=000000
+0560 MOV R7, UR17                                                 wb=- wait=000000
+05a0 LDGSTS.E [R11], desc[UR14][R6.64]                            wb=- wait=000100
+05c0 ARRIVES.LDGSTSBAR.64.ARVCNT [UR13]                           wb=- wait=000000
+== own_u_cparrive.flood2
+11c0 @!UP0 SYNCS.EXCH.64 URZ, [UR15], UR6                         wb=4 wait=010000
+11d0 @P1 BRA 0x1470                                               wb=- wait=000000
+11e0 MOV R10, UR4                                                 wb=- wait=000100
+11f0 UIMAD.WIDE.U32 UR6, UR4, 0x10, UR10                          wb=- wait=001000
+1200 LEA R10, R10, UR13, 0x4                                      wb=- wait=000000
+1210 CS2R R4, SR_CLOCKLO                                          wb=- wait=000010
+1220 MOV R6, UR6                                                  wb=- wait=000000
+1230 MOV R7, UR7                                                  wb=- wait=000000
+1270 LDGSTS.E [R10], desc[UR16][R6.64]                            wb=- wait=010000
+1290 ARRIVES.LDGSTSBAR.64.ARVCNT [UR15]                           wb=- wait=000000
+== own_v_cparrive.flood2
+11b0 @!P1 STS.64 [R3+UR13], R20                                   wb=- wait=010000
+11c0 FENCE.VIEW.ASYNC.S                                           wb=4 wait=000000
+11d0 SYNCS.CCTL.IVALL                                             wb=4 wait=010000
+11e0 @P1 BRA 0x1480                                               wb=- wait=000000
+11f0 MOV R11, UR4                                                 wb=- wait=000100
+1200 UIMAD.WIDE.U32 UR16, UR4, 0x10, UR10                         wb=- wait=000000
+1210 LEA R11, R11, UR7, 0x4                                       wb=- wait=000000
+1220 CS2R R4, SR_CLOCKLO                                          wb=- wait=000010
+1230 MOV R6, UR16                                                 wb=- wait=000000
+1240 MOV R7, UR17                                                 wb=- wait=000000
+1280 LDGSTS.E [R11], desc[UR14][R6.64]                            wb=- wait=010000
+12a0 ARRIVES.LDGSTSBAR.64.ARVCNT [UR13]                           wb=- wait=000000

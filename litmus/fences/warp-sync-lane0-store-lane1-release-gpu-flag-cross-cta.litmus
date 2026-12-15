@@ -1,0 +1,24 @@
+name T225 V2: lane 0 stores data, meets lane 1 at bar.warp.sync, and lane 1 publishes a GPU release flag; an acquiring reader CTA never saw stale data
+records T225 (row V2; T225b-d on distant TPCs, A100 out-d/T225.txt); hardware/index/fences.md:19, collectives.md:52
+status HW0 cal., delay? · B A (0 stale of 3.48G checks in T225 and 1.7G in T225b-d on B, 0 on A; unfenced V5 and V6 fired 1.5M and 2,472 on B distant TPCs, 14,435 and 56 on A; a 400-cycle spin also gave 0 on B)
+note Twin of collectives/bar-warp-sync-then-other-lane-relaxed-flag-data-stale.litmus (T225b V6) with lane 1's flag store changed from st.relaxed.gpu to V2's st.release.gpu. The record's lanes 0 and 31 with mask 0xffffffff, decoy stores and 4,096-trial poll loop are cut to lanes 0 and 1 with mask 0x3 and one check (poll spin so program clean holds over all runs).
+note Expectation unseen: bar.warp.sync guarantees memory ordering among its participating lanes (S:26861-26863), but whether that order composes with lane 1's later st.release.gpu for a reader in another CTA is br2's reading, not PTX's text (as for collectives/bar-warp-sync-cross-site-then-lane-0-release-flag-payload-stale); the hardware showed 0 stale, not separated from delay on B.
+expect unseen
+grid 2
+block 2
+decl .global .u32 d;
+decl .global .align 128 .u32 f;
+thread 0 0
+  st.global.u32 [d], 1;
+  bar.warp.sync 0x3;
+thread 0 1
+  bar.warp.sync 0x3;
+  st.release.gpu.global.u32 [f], 1;
+thread 1 0
+  LP:
+  ld.acquire.gpu.global.u32 %r1, [f];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LP;
+  ld.global.u32 %r2, [d];
+reads 2 1 0
+values 0 1

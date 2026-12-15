@@ -1,0 +1,46 @@
+--- ./alloc_store_dpa_v2.bin 0 0 100000 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 0 (REAL paired-alloc hand-over) spin 0 backlog 0: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 642 min 642 max 777
+VERDICT mode 0 spin 0 backlog 0 no-stale
+rc=0
+--- ./alloc_store_dpa_v2.bin 0 0 100000 256 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 0 (REAL paired-alloc hand-over) spin 0 backlog 256: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 3395 min 3393 max 3598
+VERDICT mode 0 spin 0 backlog 256 no-stale
+rc=0
+--- ./alloc_store_dpa_v2.bin 1 0 100000 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 0 backlog 0: trials 100000  stale 3571 (3.5710%)  fresh 96429  | odd-load dclk mean 116 min 116 max 288
+VERDICT mode 1 spin 0 backlog 0 STALE-SEEN
+rc=0
+--- ./alloc_store_dpa_v2.bin 1 512 100000 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 512 backlog 0: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 638 min 638 max 810
+VERDICT mode 1 spin 512 backlog 0 no-stale
+rc=0
+--- ./alloc_store_dpa_v2.bin 1 1024 100000 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 1024 backlog 0: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 1160 min 1160 max 1332
+VERDICT mode 1 spin 1024 backlog 0 no-stale
+rc=0
+--- ./alloc_store_dpa_v2.bin 1 0 100000 256 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 0 backlog 256: trials 100000  stale 3571 (3.5710%)  fresh 96429  | odd-load dclk mean 116 min 116 max 287
+VERDICT mode 1 spin 0 backlog 256 STALE-SEEN
+rc=0
+--- ./alloc_store_dpa_v2.bin 1 512 100000 256 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 512 backlog 256: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 638 min 638 max 809
+VERDICT mode 1 spin 512 backlog 256 no-stale
+rc=0
+--- ./alloc_store_dpa_v2.bin 1 1024 100000 256 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 1024 backlog 256: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 2384 min 1160 max 4663441
+VERDICT mode 1 spin 1024 backlog 256 no-stale
+rc=0
+--- ./alloc_store_dpa_v2.bin 1 2048 100000 256 ---
+device NVIDIA B300 SXM6 AC cc 10.3 (odd SM 143)
+mode 1 (CAL no hand-over) spin 2048 backlog 256: trials 100000  stale 0 (0.0000%)  fresh 100000  | odd-load dclk mean 2204 min 2204 max 2375
+VERDICT mode 1 spin 2048 backlog 256 no-stale
+rc=0
+=== done ===

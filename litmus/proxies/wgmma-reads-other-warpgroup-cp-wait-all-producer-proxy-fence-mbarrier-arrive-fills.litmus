@@ -1,0 +1,319 @@
+name A producer thread waits cp.async.wait_all for its cp.async.cg fills and executes fence.proxy.async.shared::cta before cp.async.mbarrier.arrive and its arrive: another warpgroup's wgmma.mma_async after its wait reads the fills
+records Dao-AILab/flash-attention#3009 (the fix: in PackGQA's load_Q path each producer thread runs cute::cp_async_wait<0>(), i.e. cp.async.wait_all, and cutlass::arch::fence_view_async_shared(), i.e. fence.proxy.async.shared::cta, before cpasync_barrier_arrive and barrier_Q.arrive(); the same for barrier_Qv); S:21043-21053 (wait_all makes the thread's cp.async writes visible to it), S:20910-20911, S:36694-36699, S:38470-38471, S:27092-27096 (a proxy fence composes with other synchronization), S:29488-29490, S:29944-29946; twin of proxies/wgmma-reads-other-warpgroup-cp-mbarrier-arrive-fills (written for NVIDIA/cutlass#3721, whose broken synchronization Dao-AILab/flash-attention#3009 shares); the consumer-side fix of that report: proxies/wgmma-consumer-proxy-fence-cp-mbarrier-arrive-fills
+status PTX clean (S:38470-38471, S:27092-27096); no record runs wgmma (sm_90a only)
+note The SM90 cp.async + GMMA warp-specialized collective's handoff (sm90_mma_multistage_gmma_ss_warpspecialized.hpp): a producer warpgroup fills the operand stage with non-bulk cp.async, publishes it with cp.async.mbarrier.arrive and a plain mbarrier.arrive on the stage's full barrier (PipelineAsync::producer_commit with cpasync_barrier_arrive); the consumer warpgroup waits on it (consumer_wait), runs wgmma.fence (warpgroup_arrive), wgmma.mma_async, commit_group and wait_group 0. Placement kept: producer warpgroup 0 (here only its thread 0, which issues the copies; the kernel's 128 producer threads each copy 16 bytes onto a count-128 barrier, here one thread copies the 128-byte stage onto a count-1 barrier), consumer warpgroup 1 (threads 128-255, all four warps, as wgmma's .aligned forms need). Shape m64n8k16, f16 inputs, f32 accumulators; the descriptors (start address >> 4, LBO = SBO = 0, no swizzle) alias every core matrix of A and B onto the 128-byte stage, f16 1.0 in every element after the fills, so every D element is 16.0 (0x41800000); the stage is primed with f16 2.0 made async-visible before the start barrier (st.shared, fence.proxy.async.shared::cta, standing for an older round), so an MMA reading it old gives 64.0 (0x42800000). Thread 128 stores its first accumulator to out.
+note FA3's PackGQA hand-off has the same synchronization as the twin's collective: the producer warpgroup loads Q with non-bulk cp.async (Use_TMA_Q is false under PackGQA), then cpasync_barrier_arrive (cp.async.mbarrier.arrive) and barrier_Q.arrive() (a default mbarrier.arrive), and the consumer warpgroups' QK wgmma reads sQ after barrier_Q.wait; the placement and simplifications above are the twin's.
+note The only difference from the twin: thread 0 runs cp.async.wait_all and fence.proxy.async.shared::cta after its copies, before cp.async.mbarrier.arrive (the fix's producer-side order; Dao-AILab/flash-attention#3009 waits with wait_all because load_Q commits no group).
+note Program clean (PTX): cp.async.wait_all completes thread 0's copies and makes their writes visible to it (S:21043-21053); its fence.proxy.async.shared::cta orders them before later async-proxy accesses, composing with the release arrive that warpgroup 1's acquiring wait observes (S:27092-27096, S:29488-29490, S:29944-29946), so the wgmma's operand reads follow the fills (S:38470-38471); the primed old contents were fenced and published by the start barrier; thread 128's store to out is the only access to out (S:7116-7119). The outcome, out = 64.0 (0x42800000, the wgmma reading the primed old operand), is excluded.
+expect unseen
+program clean
+note Architecture 90 (arch 90): wgmma exists only on sm_90a, so the program assembles with ptxas -arch=sm_90a (ptxas 13.3) and not for sm_103a, where wgmma.fence, wgmma.mma_async, commit_group and wait_group are rejected.
+arch 90
+block 256
+decl .global .align 16 .u32 src[32] = {0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00};
+decl .global .align 4 .u32 out[1] = {7};
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 full;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mov.u32 %r3, 0x40004000;
+  st.shared.v4.u32 [matrix+0], {%r3, %r3, %r3, %r3};
+  st.shared.v4.u32 [matrix+16], {%r3, %r3, %r3, %r3};
+  st.shared.v4.u32 [matrix+32], {%r3, %r3, %r3, %r3};
+  st.shared.v4.u32 [matrix+48], {%r3, %r3, %r3, %r3};
+  st.shared.v4.u32 [matrix+64], {%r3, %r3, %r3, %r3};
+  st.shared.v4.u32 [matrix+80], {%r3, %r3, %r3, %r3};
+  st.shared.v4.u32 [matrix+96], {%r3, %r3, %r3, %r3};
+  st.shared.v4.u32 [matrix+112], {%r3, %r3, %r3, %r3};
+  fence.proxy.async.shared::cta;
+  barrier.sync 0;
+  cp.async.cg.shared.global [matrix+0], [src+0], 16;
+  cp.async.cg.shared.global [matrix+16], [src+16], 16;
+  cp.async.cg.shared.global [matrix+32], [src+32], 16;
+  cp.async.cg.shared.global [matrix+48], [src+48], 16;
+  cp.async.cg.shared.global [matrix+64], [src+64], 16;
+  cp.async.cg.shared.global [matrix+80], [src+80], 16;
+  cp.async.cg.shared.global [matrix+96], [src+96], 16;
+  cp.async.cg.shared.global [matrix+112], [src+112], 16;
+  cp.async.wait_all;
+  fence.proxy.async.shared::cta;
+  cp.async.mbarrier.arrive.shared::cta.b64 [full];
+  mbarrier.arrive.shared::cta.b64 %rd0, [full];
+thread 0 128
+  WG1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 128;
+  mov.f32 %f0, 0f00000000;
+  mov.f32 %f1, 0f00000000;
+  mov.f32 %f2, 0f00000000;
+  mov.f32 %f3, 0f00000000;
+  barrier.sync 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  and.b32 %r30, %r30, 0x3fff;
+  cvt.u64.u32 %rd1, %r30;
+  setp.ne.u32 %p0, 0, 0;
+  wgmma.fence.sync.aligned;
+  wgmma.mma_async.sync.aligned.m64n8k16.f32.f16.f16 {%f0, %f1, %f2, %f3}, %rd1, %rd1, %p0, 1, 1, 0, 0;
+  wgmma.commit_group.sync.aligned;
+  wgmma.wait_group.sync.aligned 0;
+  @%p15 st.global.f32 [out], %f0;
+thread 0 129
+  bra WG1;
+thread 0 130
+  bra WG1;
+thread 0 131
+  bra WG1;
+thread 0 132
+  bra WG1;
+thread 0 133
+  bra WG1;
+thread 0 134
+  bra WG1;
+thread 0 135
+  bra WG1;
+thread 0 136
+  bra WG1;
+thread 0 137
+  bra WG1;
+thread 0 138
+  bra WG1;
+thread 0 139
+  bra WG1;
+thread 0 140
+  bra WG1;
+thread 0 141
+  bra WG1;
+thread 0 142
+  bra WG1;
+thread 0 143
+  bra WG1;
+thread 0 144
+  bra WG1;
+thread 0 145
+  bra WG1;
+thread 0 146
+  bra WG1;
+thread 0 147
+  bra WG1;
+thread 0 148
+  bra WG1;
+thread 0 149
+  bra WG1;
+thread 0 150
+  bra WG1;
+thread 0 151
+  bra WG1;
+thread 0 152
+  bra WG1;
+thread 0 153
+  bra WG1;
+thread 0 154
+  bra WG1;
+thread 0 155
+  bra WG1;
+thread 0 156
+  bra WG1;
+thread 0 157
+  bra WG1;
+thread 0 158
+  bra WG1;
+thread 0 159
+  bra WG1;
+thread 0 160
+  bra WG1;
+thread 0 161
+  bra WG1;
+thread 0 162
+  bra WG1;
+thread 0 163
+  bra WG1;
+thread 0 164
+  bra WG1;
+thread 0 165
+  bra WG1;
+thread 0 166
+  bra WG1;
+thread 0 167
+  bra WG1;
+thread 0 168
+  bra WG1;
+thread 0 169
+  bra WG1;
+thread 0 170
+  bra WG1;
+thread 0 171
+  bra WG1;
+thread 0 172
+  bra WG1;
+thread 0 173
+  bra WG1;
+thread 0 174
+  bra WG1;
+thread 0 175
+  bra WG1;
+thread 0 176
+  bra WG1;
+thread 0 177
+  bra WG1;
+thread 0 178
+  bra WG1;
+thread 0 179
+  bra WG1;
+thread 0 180
+  bra WG1;
+thread 0 181
+  bra WG1;
+thread 0 182
+  bra WG1;
+thread 0 183
+  bra WG1;
+thread 0 184
+  bra WG1;
+thread 0 185
+  bra WG1;
+thread 0 186
+  bra WG1;
+thread 0 187
+  bra WG1;
+thread 0 188
+  bra WG1;
+thread 0 189
+  bra WG1;
+thread 0 190
+  bra WG1;
+thread 0 191
+  bra WG1;
+thread 0 192
+  bra WG1;
+thread 0 193
+  bra WG1;
+thread 0 194
+  bra WG1;
+thread 0 195
+  bra WG1;
+thread 0 196
+  bra WG1;
+thread 0 197
+  bra WG1;
+thread 0 198
+  bra WG1;
+thread 0 199
+  bra WG1;
+thread 0 200
+  bra WG1;
+thread 0 201
+  bra WG1;
+thread 0 202
+  bra WG1;
+thread 0 203
+  bra WG1;
+thread 0 204
+  bra WG1;
+thread 0 205
+  bra WG1;
+thread 0 206
+  bra WG1;
+thread 0 207
+  bra WG1;
+thread 0 208
+  bra WG1;
+thread 0 209
+  bra WG1;
+thread 0 210
+  bra WG1;
+thread 0 211
+  bra WG1;
+thread 0 212
+  bra WG1;
+thread 0 213
+  bra WG1;
+thread 0 214
+  bra WG1;
+thread 0 215
+  bra WG1;
+thread 0 216
+  bra WG1;
+thread 0 217
+  bra WG1;
+thread 0 218
+  bra WG1;
+thread 0 219
+  bra WG1;
+thread 0 220
+  bra WG1;
+thread 0 221
+  bra WG1;
+thread 0 222
+  bra WG1;
+thread 0 223
+  bra WG1;
+thread 0 224
+  bra WG1;
+thread 0 225
+  bra WG1;
+thread 0 226
+  bra WG1;
+thread 0 227
+  bra WG1;
+thread 0 228
+  bra WG1;
+thread 0 229
+  bra WG1;
+thread 0 230
+  bra WG1;
+thread 0 231
+  bra WG1;
+thread 0 232
+  bra WG1;
+thread 0 233
+  bra WG1;
+thread 0 234
+  bra WG1;
+thread 0 235
+  bra WG1;
+thread 0 236
+  bra WG1;
+thread 0 237
+  bra WG1;
+thread 0 238
+  bra WG1;
+thread 0 239
+  bra WG1;
+thread 0 240
+  bra WG1;
+thread 0 241
+  bra WG1;
+thread 0 242
+  bra WG1;
+thread 0 243
+  bra WG1;
+thread 0 244
+  bra WG1;
+thread 0 245
+  bra WG1;
+thread 0 246
+  bra WG1;
+thread 0 247
+  bra WG1;
+thread 0 248
+  bra WG1;
+thread 0 249
+  bra WG1;
+thread 0 250
+  bra WG1;
+thread 0 251
+  bra WG1;
+thread 0 252
+  bra WG1;
+thread 0 253
+  bra WG1;
+thread 0 254
+  bra WG1;
+thread 0 255
+  bra WG1;
+final out = 0x42800000
+values 0 1073758208 70368744177728

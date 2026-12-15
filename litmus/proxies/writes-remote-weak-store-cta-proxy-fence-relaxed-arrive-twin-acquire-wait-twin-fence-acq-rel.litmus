@@ -1,0 +1,39 @@
+name Twin (acquiring wait): fence.proxy.async.shared::cta after a weak store into a peer CTA's shared memory does not complete it for the peer (relaxed remote arrive); twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T395; hardware/index/proxies-writes.md:10; T1466 (T395 test.cu arm 2 (fence.proxy.async.shared::cta))
+status HW+ · B: arm 2 fence.proxy.async.shared::cta        stale 13303 of 1480000 rounds, timeouts 0, no error (T1466: T395 test.cu arm 2 (fence.proxy.async.shared::cta), rerun with the edit, ptxas 13.3, sm_103a); calibration T395 test.cu arm 0 (none, calibration) and its repeat: arm 0 none (calibration)                   stale 86549 of 1480000 rounds, timeouts 0, no error ;; arm 0 none (calibration, repeat)           stale 85676 of 1480000 rounds, timeouts 0, no error
+note Original status (writes-remote-weak-store-cta-proxy-fence-relaxed-arrive-twin-acquire-wait.litmus): HW+ · B
+note Placement kept: two-CTA clusters, one lane each: rank 1 stores 1 into rank 0's word (st.shared::cluster), fences, and arrives .relaxed.cluster on rank 0's FULL; rank 0 waits relaxed, runs fence.acquire.cta and reads its word (ld.volatile.shared). Flood, rounds and the EMPTY back-arrive dropped; the record's closing cluster_sync is kept, so rank 0 outlives rank 1's remote store (S:1667-1669). Outcome: the read is stale (0).
+note Twin of the record-spelled test: the reader's relaxed .cluster try_wait is replaced by an .acquire.cluster try_wait; the writer's arrive stays relaxed, so no synchronization is added; the record's ld.volatile.shared is spelled ld.relaxed.sys.shared::cta, its meaning (S:6984). No asynchronous unit: decidable. The HW+ status is the record-spelled row's (T395 arm 2), carried by derivation, not measured in this spelling: the reader's later load is ordered after its wait by fence.acquire.cta in both spellings (S:7183-7186), and the acquiring wait adds no release on the writer's side, whose relaxed arrive is the hand-back the outcome tests.
+note Twin of proxies/writes-remote-weak-store-cta-proxy-fence-relaxed-arrive-twin-acquire-wait.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T395 test.cu arm 2 (fence.proxy.async.shared::cta): arm 2 fence.proxy.async.shared::cta        stale 13303 of 1480000 rounds, timeouts 0, no error). The full fence also orders the fencing thread's earlier accesses (st.shared.u32 [buf], 0) before its later operations.
+expect allowed
+grid 2
+cluster 2
+local .shared .align 8 .b64 full;
+local .shared .align 4 .u32 buf;
+thread 0 0
+  st.shared.u32 [buf], 0;
+  mbarrier.init.shared::cta.b64 [full], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LF:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  fence.acquire.cta;
+  ld.relaxed.sys.shared::cta.u32 %r1, [buf];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, buf;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  mov.u32 %r7, full;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  st.shared::cluster.u32 [%r6], 1;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r8];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0

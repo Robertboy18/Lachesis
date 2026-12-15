@@ -1,0 +1,13 @@
+class ties pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class overflow pairs=32768 compared=32768 nan_expected=0 mismatches=0
+class subnormal pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class cancel_zero pairs=16384 compared=16384 nan_expected=0 mismatches=0
+class zero_operand pairs=16384 compared=16384 nan_expected=0 mismatches=0
+class opposite_close pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class infinities pairs=4096 compared=4096 nan_expected=2 mismatches=0 nan_words=7fffffffx2
+class nan pairs=4096 compared=4096 nan_expected=4096 mismatches=0 nan_words=7fffffffx4096
+class hashed_near pairs=8388608 compared=8388608 nan_expected=0 mismatches=0
+class hashed_uniform pairs=8388608 compared=8388608 nan_expected=65362 mismatches=0 nan_words=7fffffffx65362
+pairs total=17047552 compared=17047552 mismatches=0
+c111: not run under this toolchain (ptxas refused: ptxas /tmp/tmp.69fQ8qIApL/c111.ptx, line 1; fatal   : Unsupported .version 9.0; current version is '8.8')
+verdict=agree

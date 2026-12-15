@@ -1,0 +1,20 @@
+name A default cp.async.mbarrier.arrive then the thread's mbarrier.arrive on a count-1 barrier: the phase completes only at both, so the wait sees the copy
+records K:c92-moe-grouped-gemm:1714 K:c92-moe-grouped-gemm:1769
+status PTX S:29751-29766, S:7237-7240, S:29956-29969; no record runs this form (T986, hardware/index/mbarrier-arrives.md:9, shows the increment landing before a peer's relayed arrive, not against the instruction's own arrive-on)
+note c92's producer pattern, one producer. By PTX's counts the increment (S:29758-29760) takes the pending count to 2, the thread's arrive to 1, and the arrive-on, after the copy (S:7237-7240), to 0. In the model (D-CPTX) the thread's transaction takes the tx-count to 1 and the complete-tx, after the copy, back to 0, in either order, while the thread's arrive takes the pending count to 0. Either way the phase completes only after the copy. Clean: the copy is ordered after the thread's earlier store (S:7229-7230) and the load after the acquiring wait that observes the completion. Separates the readings of the form as .noinc (this program with .noinc: bad [race, window], the stale read admitted, since the thread's arrive may complete phase 0 with the copy in flight), as +1 and -1 carried together on the arrive-on (the same, the design's C92Model.c92_opt3a_admitted_stale_and_racy), and as a pending-count increment with no order to the arrive-on (a a check probe: bad [window], the arrive-on completing phase 0 alone and the increment landing in phase 1).
+expect forbidden
+program clean
+decl .global .u32 g = 5;
+local .shared .align 4 .u32 s;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.shared.u32 [s], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  cp.async.ca.shared.global [s], [g], 4;
+  cp.async.mbarrier.arrive.shared::cta.b64 [bar];
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [s];
+reads 0 0

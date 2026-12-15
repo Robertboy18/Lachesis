@@ -1,0 +1,45 @@
+name A one-shot relaxed.cluster query of the thread's own fresh count-1 barrier, then st.relaxed.cluster of a flag in the peer CTA's shared memory; the peer CTA polls the flag with ld.acquire.cluster and only then arrives remotely on the barrier: the query answers true (T402b row D0)
+records T402b (<hw-outputs>/b4/T402b/test.cu:100-103, 119-124, 147-163, row D0 "dsmem relaxed (cal.)"; out.txt), T402 (test.cu, T402's earlier shared-flag harness: 0 of 2,640,000 in every mode, out.txt); hardware/index/query-holds.md:5 (T402b's global-flag rows; T402's shared-flag form did not separate); release twin: queries/holds-relaxed-cluster-query-release-cluster-store-peer-arrives; PTX S:29884, S:29944-29954
+status HW+ · B (T402b row D0, st.relaxed.cluster.shared::cluster flag: weak in 1,627,969 and 1,625,196 of 3,031,040 trials, 53.7%, 0 unfinished and 0 rank-1 timeouts, out.txt; the st.release.cluster.shared::cluster row D4 gave 0 of 6,062,080 in each of its two runs and the DS4608 4,608-cycle spin 0 of 6,062,080, out.txt; the H200 run is not on this machine and the index gives no D0 count for it)
+note Two CTAs of a cluster. PTX's .relaxed.cluster query and st.relaxed.cluster.shared::cluster store into rank 1's shared memory publish no order before rank 1's ld.acquire.cluster poll and remote mbarrier.arrive.relaxed.cluster (S:29946-29947, S:7278-7280), and since December 7 a single query outside a retry loop orders nothing; under rank 0's SYNCS flood the B300 showed %p1 true for the peer's later arrive.
+note Simplifications of T402b (test.cu:86-173): one trial (i = 0, ep = 1), two threads (rank 0 lane 0 and rank 1 lane 0); the 4,000,000-cycle bounded flag poll and try_wait drain become unbounded loops; rank 0's warps 1-7 SYNCS flood (lever L1), the clock64 interval stamps, the trial-result and interval stores to shared memory, and __syncthreads before each cluster_sync are dropped; rank 1 initializes no barrier of its own, as none is used in the trial.
+note Source branch, commit 21c1ed1392941704968090f08111727316994db3.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 sflag;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [sflag], 0;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r5, sflag;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  st.relaxed.cluster.shared::cluster.u32 [%r6], 1;
+  selp.u32 %r4, 1, 0, %p1;
+  LW:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p3, [bar], 0;
+  @!%p3 bra LW;
+  st.global.u32 [out], %r4;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 1 0
+  st.shared.u32 [sflag], 0;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r3, bar;
+  mapa.shared::cluster.u32 %r2, %r3, 0;
+  LF:
+  ld.acquire.cluster.shared::cta.u32 %r1, [sflag];
+  setp.eq.u32 %p2, %r1, 0;
+  @%p2 bra LF;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+reads 1 1
+final out = 1

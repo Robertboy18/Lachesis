@@ -1,0 +1,32 @@
+name Consumer uses tcgen05.fence::before_thread_sync in place of after_thread_sync after bar.sync before its tcgen05.ld of the handed-over Tensor Memory (2-lane witness)
+records PTX S:41261-41265, S:45048-45054, S:45059-45062, S:41345-41361 (PTX's hand-over pattern: the consumer's tcgen05.fence::after_thread_sync after the thread synchronization, before its tcgen05 operation), data race (S:7116-7119); consumer-side twin of tcgen05/fence-wrong-direction-producer-after-sync-2lane-bad.litmus; repaired twin tcgen05/fence-before-sync-producer-after-sync-2lane-clean.litmus; from the D-ORD model check of (should-fix 2), the Lean row stRows' fourth in Lachesis/Tests/Passes.lean
+status PTX
+note Warp 0 stores 9 to the cell, waits, and fences before bar.sync 0, as PTX's pattern has it, so its store is ordered before the barrier (S:41261-41262). Warp 4 runs tcgen05.fence::before_thread_sync after bar.sync 0 instead of after_thread_sync: the before-fence orders only the asynchronous tcgen05 operations prior to it (S:41261-41262, S:45048-45050), and only the after-fence orders the subsequent ones after the prior execution-ordering operations (S:41264-41265, S:45052-45054) and keeps them from being hoisted above it (S:45060-45062), so warp 4's tcgen05.ld is unordered with the barrier and with warp 0's tcgen05.st. The two conflict, are in no causality order and are not morally strong: a data race (S:7116-7119). Bad.
+note Wrong reading it separates: a before-fence taking order from the ordinary instructions before it, as the after-fence does (D-ORD reads each fence for its own direction, Model.lean CausalPo); with the checker's mirror of CausalPo (Tools/Check.lean poTc) given that disjunct, evtchk gives this file FAIL bad clean and its repaired twin PASS. Two-lane reduction (T963) with a 512-column grant, as its producer-side twin.
+expect bad
+block 160
+decl .global .u32 out;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  mov.u32 %r0, 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r3, 9;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0, 64;
+  bar.sync 1, 64;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+thread 0 128
+  mov.u32 %r0, 0;
+  bar.sync 0, 64;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r4;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 1, 64;
+values 0 9
+final out = 9

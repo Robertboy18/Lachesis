@@ -1,0 +1,37 @@
+name A CTA's own shared word read through the .shared::cluster window, then the reader's fence.proxy.async.shared::cta before the hand-back: the bulk refill does not overtake the read
+records T1116 (row V1); hardware/index/proxies.md:12; DSS3482 px2
+status HW0 cal., delay? · B H (T1116 V1, the reader's fence.proxy.async.shared::cta before the bar.sync 1, 64 hand-back: 0 tiles read refill words of 296,000 per build, ptxas 12.9 and 13.0-13.3, and of 264,000 on the H200, while the bare hand-back V0 overtook 99.9% of tiles; the index line keeps delay not excluded)
+note Fenced twin of proxies/ring-cluster-window-own-cta-bare-overtaken.litmus (T1116 V0), with placement and reductions as there: producer lane (warp 0) and consumer lane (warp 1) of one CTA, one fill (src0 = 0) and one refill (src1 = 1) of a 16-byte stage, one read word; the consumer reads its own CTA's stage through the cluster window (mapa to its own rank, ld.shared::cluster) and runs fence.proxy.async.shared::cta between that read and the hand-back, as T1116's V1 row did. One-CTA cluster (cluster 1). Outcome: the consumer's read returns the refill's 1.
+note The hand-back is barrier.sync 1, 64: the record's bar.sync 1, 64 (aligned, S:26755, T1116 test.cu:54) run by both whole warps is the non-aligned barrier.sync 1, 64 run by one lane of each warp here (unlisted lanes are not launched, Prog.Launch; in PTX a warp's arrival waits only for its non-exited threads, S:26702-26706), as in its bare sibling. The consumer's fence.acquire.cluster after its full-barrier wait is the record's (test.cu:135-136); the bare sibling drops it.
+expect unseen
+block 64
+decl .global .align 16 .u32 src0[4];
+decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 16 .b8 tile[16];
+
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src0], 16, [full];
+  barrier.sync 1, 64;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src1], 16, [full];
+  LF2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 1;
+  @!%p2 bra LF2;
+thread 0 32
+  mov.u32 %r5, tile;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  barrier.sync 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  fence.acquire.cluster;
+  ld.shared::cluster.u32 %r1, [%r6];
+  fence.proxy.async.shared::cta;
+  barrier.sync 1, 64;
+reads 1 1

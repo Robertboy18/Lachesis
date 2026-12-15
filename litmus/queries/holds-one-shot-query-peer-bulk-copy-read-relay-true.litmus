@@ -1,0 +1,50 @@
+name A one-shot query answered true for a phase closed by a peer CTA only after the peer waited on and read the querying thread's own later 16-byte bulk copy
+records T1413 (sass/query-copy-hold-q2_read_relaxed.flood1.ptx:45, 83-91, 130-137); hardware/index/query-holds.md:14
+status HW+ (driver JIT 13.4: 526,707 of 677,440 relaxed, 534,219 of 683,529 .acquire.cta, 626,681 of 798,248 lane-predicated .acquire.cluster) · B only
+note December 7 rule: an mbarrier query outside a retry loop orders nothing. Two-CTA cluster: rank 0 queries its fresh count-1 barrier barA once with mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [barA], 0 and then issues a 16-byte cp.async.bulk (7s) into rank 1's shared buf completing rank 1's armed barB; rank 1 waits in an acquiring try_wait loop on barB, reads buf[0], runs fence.proxy.async.shared::cta, and makes barA's sole .release.cluster remote arrive. Outcome: %p1 is true (out = 1) and rank 1 read 7.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .u32 src[4] = {7, 7, 7, 7};
+decl .global .u32 out;
+local .shared .align 8 .b64 barA;
+local .shared .align 8 .b64 barB;
+local .shared .align 16 .b8 buf[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [barA], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [barA], 0;
+  mov.u32 %r1, buf;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mov.u32 %r3, barB;
+  mapa.shared::cluster.u32 %r4, %r3, 1;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r2], [src], 16, [%r4];
+  LA:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p2, [barA], 0;
+  @!%p2 bra LA;
+  selp.u32 %r5, 1, 2, %p1;
+  st.global.u32 [out], %r5;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  st.shared.u32 [buf], 0;
+  mbarrier.init.shared::cta.b64 [barB], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [barB], 16;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LB:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [barB], 0;
+  @!%p1 bra LB;
+  ld.shared.u32 %r1, [buf];
+  fence.proxy.async.shared::cta;
+  mov.u32 %r2, barA;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r3];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 1 7
+final out = 1

@@ -1,0 +1,23 @@
+name bar.red.and.pred followed by bar.red.popc.u32 on barrier 0 in a two-thread CTA: each phase reduces only its own predicates (AND false, popc 2)
+records PTX S:26693-26694, S:26709-26710, S:26724-26732, S:26755-26757; context: T896 T900 T894 (hardware/index/collectives.md:5; F-barriers-5 L1889 L1891), which ran the non-aligned barrier.red on barrier 1, not this program
+status PTX (S:26724-26732: the reduction combines the c predicates of all threads in the CTA, .and true only if all are true, .popc the number true; S:26709-26710: a completed barrier is reinitialized for reuse). Context: T896 (popc, sync, AND, OR phases on barrier 1, every answer right) and T900 (32 alternating AND then OR phases) show barrier.red's mode and accumulator reset at each phase, HW+ B A H (hardware/index/collectives.md:5; R172, R174)
+note Small 2-thread test of the bar.red spelling (barrier.red.aligned, S:26755-26757) on barrier 0 with no count, so both threads of the CTA participate (S:26693-26694); both lanes run every site. Phase 1 runs bar.red.and.pred with lane 0 true and lane 1 false (result false, stored 0); phase 2 runs bar.red.popc.u32 with both predicates true (2). A reading that carries phase 1's accumulator or mode into phase 2 fails r_popc.
+note bar.red is not mixed with bar.sync or bar.arrive on barrier 0 (S:26749-26750).
+expect allowed
+block 2
+decl .global .u32 r_and;
+decl .global .u32 r_popc;
+thread 0 0
+  BR:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  bar.red.and.pred %p1, 0, %p0;
+  setp.lt.u32 %p2, %r0, 2;
+  bar.red.popc.u32 %r1, 0, %p2;
+  @%p0 selp.u32 %r2, 1, 0, %p1;
+  @%p0 st.global.u32 [r_and], %r2;
+  @%p0 st.global.u32 [r_popc], %r1;
+thread 0 1
+  bra BR;
+final r_and = 0
+final r_popc = 2

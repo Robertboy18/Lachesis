@@ -1,0 +1,95 @@
+T1507 SASS excerpts (cuobjdump -sass).
+
+== kinc<S_RELCTA,WHO=3,ISSW=0,CL=2,MD_Q> (q_relcta_ab), ptxas 13.3, sm_103a: the issuer's loop (P1, the pair loop, P2, the wait, go)
+ /*00c0*/ @P0 BRA 0x1c0 ;
+ /*0170*/ STS.64 [UR6+0x10], R2 ;
+ /*0180*/ STS.64 [UR6+0x8], RZ ;
+ /*0190*/ FENCE.VIEW.ASYNC.S ;
+ /*01a0*/ @!UP0 SYNCS.EXCH.64 URZ, [UR6], UR4 ;
+ /*0240*/ BRA.U !UP0, 0x2f0 ;
+ /*0290*/ MEMBAR.ALL.CTA ;
+ /*02a0*/ MEMBAR.ALL.GPU ;
+ /*02e0*/ BRA 0x300 ;
+ /*0300*/ BRA.U !UP0, 0x340 ;
+ /*0320*/ CCTL.IVALL ;
+ /*0330*/ BRA 0x350 ;
+ /*0380*/ @P0 BRA 0xe90 ;
+ /*0410*/ BRA.U !UP0, 0xe60 ;
+ /*0550*/ @P1 BRA 0x6a0 ;
+ /*05a0*/ SYNCS.ARRIVE.TRANS64.A1T0 R14, [UR4], RZ ;
+ /*06d0*/ BRA.DIV UR4, 0x25c0 ;
+ /*0700*/ @P0 BRA 0x980 ;
+ /*0820*/ LDGSTS.E [R17], desc[UR8][R14.64] ;
+ /*0880*/ SYNCS.ARRIVE.TRANS64.RED.A0T1 RZ, [UR5], RZ ;
+ /*08a0*/ ARRIVES.LDGSTSBAR.64.TRANSCNT [UR5] ;
+ /*0960*/ @!P1 BRA 0x910 ;
+ /*0970*/ BRA.U UP0, 0x750 ;
+ /*09c0*/ BRA.DIV UR4, 0x2610 ;
+ /*09f0*/ @P1 BRA 0xdc0 ;
+ /*0a40*/ SYNCS.ARRIVE.TRANS64.A1T0 R14, [R21+URZ], RZ ;
+ /*0ab0*/ @P1 BRA 0xb40 ;
+ /*0b70*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R21+URZ], R18 ;
+ /*0bd0*/ @!P2 BRA !P1, 0xb60 ;
+ /*0c20*/ @!P2 STS [R21+0x10], R12 ;
+ /*0ce0*/ MEMBAR.ALL.CTA ;
+ /*0cf0*/ MEMBAR.ALL.GPU ;
+ /*0d20*/ CCTL.IVALL ;
+ /*0d30*/ ST.E.STRONG.GPU [R14], R27 ;
+ /*0d70*/ ST.E.STRONG.GPU [R16], R27 ;
+ /*0e20*/ @!P1 BRA P2, 0x520 ;
+ /*0e80*/ BRA 0x1ca0 ;
+ /*0f20*/ @P0 BRA 0x1ca0 ;
+ /*1050*/ CCTL.IVALL ;
+ /*10a0*/ @P0 BRA 0x1170 ;
+
+== kinc<S_MIX,WHO=3,ISSW=0,CL=2,MD_NOINC> (cal_noinc_ab), ptxas 13.3, sm_103a: .noinc is ARRIVES.LDGSTSBAR.64.ARVCNT
+ /*0990*/ LDGSTS.E [R17], desc[UR8][R12.64] ;
+ /*0a00*/ ARRIVES.LDGSTSBAR.64.ARVCNT [UR5] ;
+ /*0a70*/ SYNCS.ARRIVE.TRANS64.RED.A0T1 RZ, [UR5], RZ ;
+ /*0a80*/ ARRIVES.LDGSTSBAR.64.TRANSCNT [UR5] ;
+
+== q_relcta_ab, inc-13.3-90a: the pair
+ /*1410*/ LDGSTS.E [R15], desc[UR8][R4.64] ;
+ /*1460*/ @!P2 SYNCS.ARRIVE.TRANS64.RED.A0T1 RZ, [UR5], RZ ;
+ /*1470*/ @!P2 ARRIVES.LDGSTSBAR.64.TRANSCNT [UR5] ;
+
+== q_relcta_ab, inc-12.9-90a: the pair
+ /*1410*/ LDGSTS.E [R15], desc[UR8][R4.64] ;
+ /*1460*/ @!P2 SYNCS.ARRIVE.TRANS64.RED.A0T1 RZ, [UR5], RZ ;
+ /*1470*/ @!P2 ARRIVES.LDGSTSBAR.64.TRANSCNT [UR5] ;
+
+== q_relcta_ab, inc-13.3-100a: the pair
+ /*0820*/ LDGSTS.E [R17], desc[UR8][R14.64] ;
+ /*0880*/ SYNCS.ARRIVE.TRANS64.RED.A0T1 RZ, [UR5], RZ ;
+ /*08a0*/ ARRIVES.LDGSTSBAR.64.TRANSCNT [UR5] ;
+
+== unrolled pairs merge (first build of the test, K = 8 unrolled; ptxas 13.3, sm_103a): eight LDGSTS, then one A0T1 and one TRANSCNT
+ LDGSTS.E [R15], desc[UR8][R2.64] ; ... LDGSTS.E [R15+0x1c], desc[UR8][R2.64+0x1c] ;  (8 copies)
+ SYNCS.ARRIVE.TRANS64.RED.A0T1 RZ, [UR4], RZ ;
+ ARRIVES.LDGSTSBAR.64.TRANSCNT [UR4] ;
+
+== micro80.cu, ptxas 13.3, sm_80: the pair loop (warp-aggregated ATOMS.ADD on the word's upper half) and the .noinc arrive
+ /*00b0*/ @!P0 BRA 0x290 ;
+ /*0100*/ VOTE.ALL R4, PT, PT ;
+ /*0140*/ FLO.U32 R6, R4 ;
+ /*0190*/ LDGSTS.E [R5], [R2.64] ;
+ /*01c0*/ POPC R8, R4 ;
+ /*01f0*/ @P0 ATOMS.ADD.S32 RZ, [0x4], R6 ;
+ /*0250*/ ARRIVES.LDGSTSBAR.64 [URZ] ;
+ /*0280*/ @!P0 BRA 0xf0 ;
+ /*02e0*/ ARRIVES.LDGSTSBAR.64 [URZ] ;
+ /*0310*/ ATOMS.ARRIVE.64 R2, [URZ] ;
+ /*0360*/ BRA 0x360;
+
+== micro80.cu, ptxas 12.9, sm_80: the pair loop (warp-aggregated ATOMS.ADD on the word's upper half) and the .noinc arrive
+ /*00b0*/ @!P0 BRA 0x290 ;
+ /*0100*/ VOTE.ALL R4, PT, PT ;
+ /*0140*/ FLO.U32 R6, R4 ;
+ /*0190*/ LDGSTS.E [R5], [R2.64] ;
+ /*01c0*/ POPC R8, R4 ;
+ /*01f0*/ @P0 ATOMS.ADD.S32 RZ, [0x4], R6 ;
+ /*0250*/ ARRIVES.LDGSTSBAR.64 [URZ] ;
+ /*0280*/ @!P0 BRA 0xf0 ;
+ /*02e0*/ ARRIVES.LDGSTSBAR.64 [URZ] ;
+ /*0310*/ ATOMS.ARRIVE.64 R2, [URZ] ;
+ /*0360*/ BRA 0x360;

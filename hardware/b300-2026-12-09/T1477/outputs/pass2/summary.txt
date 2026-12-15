@@ -1,0 +1,216 @@
+# question rows: unit wait reader | rows builds | tiles | stale tiles | other tiles
+red def atom K16 | 54 6 | 60480000 | 0 | 0
+red def atom K4 | 9 1 | 11880000 | 0 | 0
+red def atom K8 | 9 1 | 10800000 | 0 | 0
+red def ld K16 | 54 6 | 60480000 | 0 | 0
+red def ld K4 | 9 1 | 11880000 | 0 | 0
+red def ld K8 | 9 1 | 10800000 | 0 | 0
+red hnt atom | 54 6 | 79920000 | 0 | 0
+red hnt atom K16 | 54 6 | 60480000 | 0 | 0
+red hnt atom K4 | 9 1 | 11880000 | 0 | 0
+red hnt atom K8 | 9 1 | 10800000 | 0 | 0
+red hnt ld | 54 6 | 79920000 | 0 | 0
+red hnt ld K16 | 54 6 | 60480000 | 0 | 0
+red hnt ld K4 | 9 1 | 11880000 | 0 | 0
+red hnt ld K8 | 9 1 | 10800000 | 0 | 0
+st def atom K16 | 54 6 | 60480000 | 0 | 0
+st def atom K4 | 9 1 | 11880000 | 0 | 0
+st def atom K8 | 9 1 | 10800000 | 0 | 0
+st def ld K16 | 54 6 | 60480000 | 0 | 0
+st def ld K4 | 9 1 | 11880000 | 0 | 0
+st def ld K8 | 9 1 | 10800000 | 0 | 0
+st hnt atom | 54 6 | 79920000 | 0 | 0
+st hnt atom K16 | 54 6 | 60480000 | 0 | 0
+st hnt atom K4 | 9 1 | 11880000 | 0 | 0
+st hnt atom K8 | 9 1 | 10800000 | 0 | 0
+st hnt ld | 54 6 | 79920000 | 0 | 0
+st hnt ld K16 | 54 6 | 60480000 | 0 | 0
+st hnt ld K4 | 9 1 | 11880000 | 0 | 0
+st hnt ld K8 | 9 1 | 10800000 | 0 | 0
+# poll rows: unit wait reader | rows | tiles | stale | other
+# calibration: unit wait reader flood | rows fired | rows fired at dly>=0 | stale tiles | mixed | min stale gap | stale gap<64
+red def atom K16 0 | 72/216 | 0/144 | 7946539 | 2127460 | 202 | 0
+red def atom K16 1 | 72/216 | 0/144 | 7464386 | 3006943 | 202 | 0
+red def atom K16 2 | 174/216 | 102/144 | 9946726 | 1052077 | 202 | 0
+red def atom K4 0 | 12/36 | 0/24 | 1551282 | 395838 | 264 | 0
+red def atom K4 1 | 12/36 | 0/24 | 1455128 | 596188 | 264 | 0
+red def atom K4 2 | 29/36 | 17/24 | 1871412 | 123911 | 264 | 0
+red def atom K8 0 | 12/36 | 0/24 | 1439368 | 359868 | 264 | 0
+red def atom K8 1 | 12/36 | 0/24 | 1328899 | 548238 | 264 | 0
+red def atom K8 2 | 32/36 | 20/24 | 2045372 | 137931 | 264 | 0
+red def ld K16 0 | 72/216 | 0/144 | 7943065 | 2127466 | 202 | 0
+red def ld K16 1 | 72/216 | 0/144 | 7952438 | 2127447 | 202 | 0
+red def ld K16 2 | 174/216 | 102/144 | 10118472 | 528808 | 202 | 0
+red def ld K4 0 | 12/36 | 0/24 | 1551299 | 395852 | 264 | 0
+red def ld K4 1 | 12/36 | 0/24 | 1555096 | 395856 | 264 | 0
+red def ld K4 2 | 29/36 | 17/24 | 1906286 | 58351 | 264 | 0
+red def ld K8 0 | 12/36 | 0/24 | 1439363 | 359865 | 264 | 0
+red def ld K8 1 | 12/36 | 0/24 | 1439166 | 359839 | 264 | 0
+red def ld K8 2 | 32/36 | 20/24 | 2116002 | 130370 | 264 | 0
+red hnt atom 0 | 18/36 | 0/18 | 2662759 | 886200 | 322 | 0
+red hnt atom 1 | 18/36 | 0/18 | 2662684 | 888296 | 307 | 0
+red hnt atom 2 | 36/36 | 18/18 | 5057783 | 620537 | 225 | 0
+red hnt atom K16 0 | 18/36 | 0/18 | 2015156 | 671828 | 347 | 0
+red hnt atom K16 1 | 18/36 | 0/18 | 2015144 | 672061 | 225 | 0
+red hnt atom K16 2 | 36/36 | 18/18 | 2869925 | 227670 | 202 | 0
+red hnt atom K4 0 | 3/6 | 0/3 | 395797 | 131923 | 350 | 0
+red hnt atom K4 1 | 3/6 | 0/3 | 395765 | 132014 | 318 | 0
+red hnt atom K4 2 | 6/6 | 3/3 | 549653 | 20833 | 264 | 0
+red hnt atom K8 0 | 3/6 | 0/3 | 359821 | 119929 | 356 | 0
+red hnt atom K8 1 | 3/6 | 0/3 | 359792 | 120027 | 308 | 0
+red hnt atom K8 2 | 6/6 | 3/3 | 546383 | 30911 | 264 | 0
+red hnt ld 0 | 18/36 | 0/18 | 2662761 | 886495 | 321 | 0
+red hnt ld 1 | 18/36 | 0/18 | 2662774 | 877129 | 312 | 0
+red hnt ld 2 | 36/36 | 18/18 | 5159044 | 679116 | 225 | 0
+red hnt ld K16 0 | 18/36 | 0/18 | 2015155 | 671827 | 348 | 0
+red hnt ld K16 1 | 18/36 | 0/18 | 2015157 | 671828 | 225 | 0
+red hnt ld K16 2 | 36/36 | 18/18 | 2926551 | 139713 | 202 | 0
+red hnt ld K4 0 | 3/6 | 0/3 | 395794 | 131919 | 351 | 0
+red hnt ld K4 1 | 3/6 | 0/3 | 395755 | 131929 | 290 | 0
+red hnt ld K4 2 | 6/6 | 3/3 | 559534 | 20035 | 264 | 0
+red hnt ld K8 0 | 3/6 | 0/3 | 359819 | 119933 | 357 | 0
+red hnt ld K8 1 | 3/6 | 0/3 | 359803 | 119912 | 308 | 0
+red hnt ld K8 2 | 6/6 | 3/3 | 567605 | 37939 | 264 | 0
+st def atom K16 0 | 71/216 | 0/144 | 7706678 | 2165716 | 202 | 0
+st def atom K16 1 | 71/216 | 0/144 | 7274560 | 3039017 | 202 | 0
+st def atom K16 2 | 174/216 | 102/144 | 9885295 | 1527502 | 202 | 0
+st def atom K4 0 | 12/36 | 0/24 | 1501324 | 395829 | 265 | 0
+st def atom K4 1 | 12/36 | 0/24 | 1417865 | 603574 | 265 | 0
+st def atom K4 2 | 29/36 | 17/24 | 1845125 | 191927 | 265 | 0
+st def atom K8 0 | 12/36 | 0/24 | 1329447 | 359856 | 265 | 0
+st def atom K8 1 | 12/36 | 0/24 | 1279471 | 554790 | 265 | 0
+st def atom K8 2 | 31/36 | 19/24 | 2014655 | 176545 | 265 | 0
+st def ld K16 0 | 71/216 | 0/144 | 7715555 | 2166100 | 202 | 0
+st def ld K16 1 | 72/216 | 0/144 | 7767093 | 2152122 | 202 | 0
+st def ld K16 2 | 174/216 | 102/144 | 10022862 | 653429 | 202 | 0
+st def ld K4 0 | 12/36 | 0/24 | 1515932 | 395851 | 263 | 0
+st def ld K4 1 | 12/36 | 0/24 | 1528556 | 395854 | 263 | 0
+st def ld K4 2 | 30/36 | 18/24 | 1874763 | 53517 | 263 | 0
+st def ld K8 0 | 12/36 | 0/24 | 1373532 | 359856 | 263 | 0
+st def ld K8 1 | 12/36 | 0/24 | 1400654 | 359886 | 263 | 0
+st def ld K8 2 | 32/36 | 20/24 | 2087098 | 125839 | 263 | 0
+st hnt atom 0 | 18/36 | 0/18 | 2662696 | 887584 | 312 | 0
+st hnt atom 1 | 18/36 | 0/18 | 2662664 | 889424 | 298 | 0
+st hnt atom 2 | 36/36 | 18/18 | 5081729 | 665775 | 225 | 0
+st hnt atom K16 0 | 18/36 | 0/18 | 2015109 | 671781 | 345 | 0
+st hnt atom K16 1 | 18/36 | 0/18 | 2015002 | 672472 | 342 | 0
+st hnt atom K16 2 | 36/36 | 18/18 | 2846147 | 315559 | 202 | 0
+st hnt atom K4 0 | 3/6 | 0/3 | 395807 | 131936 | 345 | 0
+st hnt atom K4 1 | 3/6 | 0/3 | 395764 | 132084 | 309 | 0
+st hnt atom K4 2 | 6/6 | 3/3 | 537164 | 25785 | 265 | 0
+st hnt atom K8 0 | 3/6 | 0/3 | 359826 | 119941 | 350 | 0
+st hnt atom K8 1 | 3/6 | 0/3 | 359795 | 120174 | 309 | 0
+st hnt atom K8 2 | 6/6 | 3/3 | 545728 | 36227 | 265 | 0
+st hnt ld 0 | 18/36 | 0/18 | 2662700 | 887588 | 311 | 0
+st hnt ld 1 | 18/36 | 0/18 | 2662747 | 887635 | 300 | 0
+st hnt ld 2 | 36/36 | 18/18 | 5165265 | 703929 | 225 | 0
+st hnt ld K16 0 | 18/36 | 0/18 | 2015109 | 671781 | 345 | 0
+st hnt ld K16 1 | 18/36 | 0/18 | 2015138 | 671810 | 342 | 0
+st hnt ld K16 2 | 36/36 | 18/18 | 2892361 | 163344 | 202 | 0
+st hnt ld K4 0 | 3/6 | 0/3 | 395805 | 131931 | 345 | 0
+st hnt ld K4 1 | 3/6 | 0/3 | 395771 | 131943 | 306 | 0
+st hnt ld K4 2 | 6/6 | 3/3 | 552438 | 17375 | 263 | 0
+st hnt ld K8 0 | 3/6 | 0/3 | 359817 | 119932 | 350 | 0
+st hnt ld K8 1 | 3/6 | 0/3 | 359794 | 119945 | 306 | 0
+st hnt ld K8 2 | 6/6 | 3/3 | 559128 | 37221 | 263 | 0
+# calibration: largest dly >= 0 with a stale tile: unit wait reader flood size dly
+red def atom K16 2 1 1024
+red def atom K16 2 1024 512
+red def atom K16 2 32 1024
+red def atom K4 2 1 1024
+red def atom K4 2 1024 512
+red def atom K4 2 32 1024
+red def atom K8 2 1 2048
+red def atom K8 2 1024 1024
+red def atom K8 2 32 2048
+red def ld K16 2 1 1024
+red def ld K16 2 1024 512
+red def ld K16 2 32 1024
+red def ld K4 2 1 1024
+red def ld K4 2 1024 512
+red def ld K4 2 32 1024
+red def ld K8 2 1 2048
+red def ld K8 2 1024 1024
+red def ld K8 2 32 2048
+red hnt atom 2 1 0
+red hnt atom 2 1024 0
+red hnt atom 2 32 0
+red hnt atom K16 2 1 0
+red hnt atom K16 2 1024 0
+red hnt atom K16 2 32 0
+red hnt atom K4 2 1 0
+red hnt atom K4 2 1024 0
+red hnt atom K4 2 32 0
+red hnt atom K8 2 1 0
+red hnt atom K8 2 1024 0
+red hnt atom K8 2 32 0
+red hnt ld 2 1 0
+red hnt ld 2 1024 0
+red hnt ld 2 32 0
+red hnt ld K16 2 1 0
+red hnt ld K16 2 1024 0
+red hnt ld K16 2 32 0
+red hnt ld K4 2 1 0
+red hnt ld K4 2 1024 0
+red hnt ld K4 2 32 0
+red hnt ld K8 2 1 0
+red hnt ld K8 2 1024 0
+red hnt ld K8 2 32 0
+st def atom K16 2 1 1024
+st def atom K16 2 1024 512
+st def atom K16 2 32 1024
+st def atom K4 2 1 1024
+st def atom K4 2 1024 512
+st def atom K4 2 32 1024
+st def atom K8 2 1 2048
+st def atom K8 2 1024 512
+st def atom K8 2 32 2048
+st def ld K16 2 1 1024
+st def ld K16 2 1024 512
+st def ld K16 2 32 1024
+st def ld K4 2 1 1024
+st def ld K4 2 1024 1024
+st def ld K4 2 32 1024
+st def ld K8 2 1 2048
+st def ld K8 2 1024 1024
+st def ld K8 2 32 2048
+st hnt atom 2 1 0
+st hnt atom 2 1024 0
+st hnt atom 2 32 0
+st hnt atom K16 2 1 0
+st hnt atom K16 2 1024 0
+st hnt atom K16 2 32 0
+st hnt atom K4 2 1 0
+st hnt atom K4 2 1024 0
+st hnt atom K4 2 32 0
+st hnt atom K8 2 1 0
+st hnt atom K8 2 1024 0
+st hnt atom K8 2 32 0
+st hnt ld 2 1 0
+st hnt ld 2 1024 0
+st hnt ld 2 32 0
+st hnt ld K16 2 1 0
+st hnt ld K16 2 1024 0
+st hnt ld K16 2 32 0
+st hnt ld K4 2 1 0
+st hnt ld K4 2 1024 0
+st hnt ld K4 2 32 0
+st hnt ld K8 2 1 0
+st hnt ld K8 2 1024 0
+st hnt ld K8 2 32 0
+# negative: flood size | rows | shared stale / reads | global stale / reads
+# edge per file: question shapes whose own calibration fired before and after the issue
+edge run-st-red-hnt-12.9.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-hnt-13.0.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-hnt-13.1.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-hnt-13.2.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-hnt-13.3.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-hnt-jit.txt shapes 36 cal fired before issue 36 after issue 12 not after, by flood {0: 12, 1: 12} by size {1: 8, 32: 8, 1024: 8}
+edge run-st-red-k16-12.9.txt shapes 72 cal fired before issue 72 after issue 24 not after, by flood {0: 24, 1: 24} by size {1: 16, 32: 16, 1024: 16}
+edge run-st-red-k16-13.0.txt shapes 72 cal fired before issue 72 after issue 24 not after, by flood {0: 24, 1: 24} by size {1: 16, 32: 16, 1024: 16}
+edge run-st-red-k16-13.1.txt shapes 72 cal fired before issue 72 after issue 24 not after, by flood {0: 24, 1: 24} by size {1: 16, 32: 16, 1024: 16}
+edge run-st-red-k16-13.2.txt shapes 72 cal fired before issue 72 after issue 24 not after, by flood {0: 24, 1: 24} by size {1: 16, 32: 16, 1024: 16}
+edge run-st-red-k16-13.3.txt shapes 72 cal fired before issue 72 after issue 24 not after, by flood {0: 24, 1: 24} by size {1: 16, 32: 16, 1024: 16}
+edge run-st-red-k16-jit.txt shapes 72 cal fired before issue 72 after issue 24 not after, by flood {0: 24, 1: 24} by size {1: 16, 32: 16, 1024: 16}
+edge run-st-red-k4-13.3.txt shapes 72 cal fired before issue 72 after issue 24 not after, by flood {0: 24, 1: 24} by size {1: 16, 32: 16, 1024: 16}
+edge run-st-red-k8-13.3.txt shapes 72 cal fired before issue 72 after issue 24 not after, by flood {0: 24, 1: 24} by size {1: 16, 32: 16, 1024: 16}

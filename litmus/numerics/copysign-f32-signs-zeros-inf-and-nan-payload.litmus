@@ -1,0 +1,26 @@
+name copysign-f32-signs-zeros-inf-and-nan-payload
+records PTX S:11575-11603
+status CO
+expect allowed
+note PTX 9.4 S:11575-11603 (ptxas 13.3 LOP3.LUT on bit 31): copysign.f32 d, a, b copies the sign bit of a into the value bits of b, preserving +/-0, subnormals, infinities, and exact NaN payload bits without canonicalization or subnormal flush.
+block 1
+
+decl .global .u32 y0;
+decl .global .u32 y1;
+decl .global .u32 y2;
+decl .global .u32 y3;
+
+thread 0 0
+  copysign.f32 %f0, 0fBF800000, 0f40000000;
+  copysign.f32 %f1, 0f00000000, 0fFF800000;
+  copysign.f32 %f2, 0f80000000, 0f00000001;
+  copysign.f32 %f3, 0f80000000, 0f7F801234;
+  st.global.f32 [y0], %f0;
+  st.global.f32 [y1], %f1;
+  st.global.f32 [y2], %f2;
+  st.global.f32 [y3], %f3;
+
+final y0 = 0xC0000000
+final y1 = 0x7F800000
+final y2 = 0x80000001
+final y3 = 0xFF801234

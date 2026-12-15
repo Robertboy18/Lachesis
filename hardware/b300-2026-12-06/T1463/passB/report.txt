@@ -1,0 +1,52 @@
+== 12.9-p8-f0 (audit: 23/23 PASS)
+   k_direct_d: last bin with a stale trial 512, fresh from bin 544 (32-cycle bins of C's read stamp less A's target stamp)
+   row                 trials  stale_cells  stale_tr gap_min gap_mean gap_max gapB_mean    inv    store_stale/words  expected  early
+   q_direct           2960000            0         0     623      623    2090                                             0.0      0
+   k_direct           2960000   1515482112   2959926      74       75    1469                                                       
+   k_direct_d         2960000    151077952    295075     147     2197    4956                                                       
+   q_relay            2960000            0         0     676      800    1758                                             0.0      0
+   k_relay            2960000   1515442688   2959849     132      203    2473                                                       
+   q_first            2960000            0         0    1557     1558    1563                                             0.0      0
+   k_first            2960000   1515459584   2959882      75       75    2075                                                       
+   q_peer             2960000            0         0     973     1099    3597                                             0.0      0
+   k_peer             2960000   1515420288   2959806     420      498    4034                                                       
+   q_other_w1         2960000            0         0     610      614    1870       425                                   0.0      0
+   q_other_w4         2960000            0         0     620      621    1384       420                                   0.0      0
+   q_other_lane       2960000            0         0     621      622    1309       426                                   0.0      0
+   k_other_w1         2960000   1515451392   2959866     133      214    1994        62                                             
+   q_other_nofence    2960000            0         0     621      623    2594       206                                   0.0      0
+   t_empty            2960000    757760000   1480000      80      345    2796                                                       
+   n_store                  0            0         0                                              10831659/23680000                 
+   c_store                  0            0         0                                                     0/23680000                 
+   q_other_xsm        2960000            0         0     968     1100    3357                                             0.0      0
+   k_other_xsm        2960000            0         0     924     1105    3589                                                       
+   k_first_order      2960000     50024960     97705     274     2323    4759            28154                                      
+   q_first_order      2960000            0         0     541      542    1986                0                            0.0      0
+   k_first_order2     2960000            0         0     195     2430    5559                0                                      
+   q_first_order2     2960000            0         0     248      300    2089                0                            0.0      0
+== 13.3-p8-f0 (audit: 23/23 PASS)
+   k_direct_d: last bin with a stale trial 512, fresh from bin 544 (32-cycle bins of C's read stamp less A's target stamp)
+   row                 trials  stale_cells  stale_tr gap_min gap_mean gap_max gapB_mean    inv    store_stale/words  expected  early
+   q_direct           2960000            0         0     622      622    1700                                             0.0      0
+   k_direct           2960000   1515477504   2959917      74       75    1976                                                       
+   k_direct_d         2960000    151068160    295055     147     2197    5112                                                       
+   q_relay            2960000            0         0     676      800    1326                                             0.0      0
+   k_relay            2960000   1515435520   2959835     131      195    2056                                                       
+   q_first            2960000            0         0    1557     1558    1561                                             0.0      0
+   k_first            2960000   1515466752   2959896      74       75    1842                                                       
+   q_peer             2960000            0         0     978     1095    3496                                             0.0      0
+   k_peer             2960000   1515419136   2959803     430      496    3526                                                       
+   q_other_w1         2960000            0         0     614      614    1340       434                                   0.0      0
+   q_other_w4         2960000            0         0     620      622    1485       422                                   0.0      0
+   q_other_lane       2960000            0         0     622      622    1520       424                                   0.0      0
+   k_other_w1         2960000   1515447296   2959858     133      203    1591        66                                             
+   q_other_nofence    2960000            0         0     619      622    1270       392                                   0.0      0
+   t_empty            2960000    757760000   1480000      80      335    2459                                                       
+   n_store                  0            0         0                                              10712740/23680000                 
+   c_store                  0            0         0                                                     0/23680000                 
+   q_other_xsm        2960000            0         0     968     1109    3529                                             0.0      0
+   k_other_xsm        2960000            0         0     974     1102    3523                                                       
+   k_first_order      2960000     50027008     97709     274     2323    4941            28156                                      
+   q_first_order      2960000            0         0     541      542    1233                0                            0.0      0
+   k_first_order2     2960000            0         0     195     2428    5429                0                                      
+   q_first_order2     2960000            0         0     248      290    2922                0                            0.0      0

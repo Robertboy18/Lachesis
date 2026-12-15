@@ -1,0 +1,175 @@
+name Completed tcgen05.st (wait::st), tcgen05.fence::before_thread_sync, a named barrier, then another warp's tcgen05.fence::after_thread_sync and tcgen05.ld: the load reads the newer value
+records PTX S:41255-41265 (the tcgen05 fences compose with execution ordering instructions such as barriers: an asynchronous tcgen05 operation before before_thread_sync is ordered before the later execution ordering operations, one after after_thread_sync after the earlier ones), S:41343-41361 (non-pipelined instructions, different threads: wait for completion, before-fence, synchronize, after-fence), S:41235-41243 (tcgen05.wait::st tracks the thread's earlier tcgen05.st), S:7273-7274 (the CTA barrier synchronizes), S:7576-7577 (Causality); twin of tcgen05/st-wait-st-named-barrier-ld-no-after-fence.litmus (T014 T046 T075 T177; hardware/index/tcgen05.md:7)
+status PTX
+note a check: tcgen05/st-wait-st-named-barrier-ld-no-after-fence.litmus with the two fences PTX names added (the writer's tcgen05.fence::before_thread_sync before barrier.sync 1, the reader's tcgen05.fence::after_thread_sync after it), aimed at a model whose tcgen05 fences pass nothing (the mutation probe's before-fence and after-fence variants were caught by no scored verdict); the unfenced file is aimed at a model that orders tcgen05 operations by plain program order (the probe's noDomains variant passed the suite unchanged).
+note Writer warp 4 and reader warp 0 share lane quarter 0. The writer stores 1, then 2, each followed by wait::st, then its before-fence, then joins barrier.sync 1, 64; the reader joins it, runs its after-fence, and loads. Outcome: the reader's load, stored to out, is the older value 1: forbidden, since the second tcgen05.st precedes the load across the fences and the barrier (S:41261-41265).
+note The record's __syncthreads (bar.sync 0, every thread of the CTA) is spelled barrier.sync 0 with a count of 32 per warp that has a body here, as in the twin. The allocation is handed over with the fences, as PTX asks, before the question.
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
+expect forbidden
+program clean
+note Program clean (PTX): the allocation's address is handed over by barrier.sync 0 with the fences (S:41255-41265, S:7273-7274); both tcgen05.st precede the reader's tcgen05.ld through the writer's wait::st and before-fence, barrier.sync 1 and the reader's after-fence (S:41261-41265, S:41343-41361); the reader's load completes by wait::ld before its dealloc in program order (S:41120-41121, S:41235-41243); lane 0's store to out is the only access to out.
+block 160
+decl .global .u32 out;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  barrier.sync 1, 64;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+thread 0 128
+  WARP0_4:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 128;
+  barrier.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r3, 1;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  mov.u32 %r3, 2;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 1, 64;
+thread 0 129
+  bra WARP0_4;
+thread 0 130
+  bra WARP0_4;
+thread 0 131
+  bra WARP0_4;
+thread 0 132
+  bra WARP0_4;
+thread 0 133
+  bra WARP0_4;
+thread 0 134
+  bra WARP0_4;
+thread 0 135
+  bra WARP0_4;
+thread 0 136
+  bra WARP0_4;
+thread 0 137
+  bra WARP0_4;
+thread 0 138
+  bra WARP0_4;
+thread 0 139
+  bra WARP0_4;
+thread 0 140
+  bra WARP0_4;
+thread 0 141
+  bra WARP0_4;
+thread 0 142
+  bra WARP0_4;
+thread 0 143
+  bra WARP0_4;
+thread 0 144
+  bra WARP0_4;
+thread 0 145
+  bra WARP0_4;
+thread 0 146
+  bra WARP0_4;
+thread 0 147
+  bra WARP0_4;
+thread 0 148
+  bra WARP0_4;
+thread 0 149
+  bra WARP0_4;
+thread 0 150
+  bra WARP0_4;
+thread 0 151
+  bra WARP0_4;
+thread 0 152
+  bra WARP0_4;
+thread 0 153
+  bra WARP0_4;
+thread 0 154
+  bra WARP0_4;
+thread 0 155
+  bra WARP0_4;
+thread 0 156
+  bra WARP0_4;
+thread 0 157
+  bra WARP0_4;
+thread 0 158
+  bra WARP0_4;
+thread 0 159
+  bra WARP0_4;
+reads 0 0
+reads 32 0
+final out = 1
+values 0 32 64 1 2

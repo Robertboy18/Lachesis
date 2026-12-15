@@ -1,0 +1,53 @@
+name A failed try_cancel read relayed by release-acquire to a relaxed mbarrier hand-off before a second try_cancel in the CTA: faulted under ¬Prior i2 rd
+records PTX S:30378-30379 (a try_cancel after the executing CTA observed a failed completion is undefined), S:29944-29947 (mbarrier.try_wait phase completion), S:7277-7288 (release-acquire synchronization); context T1114 (no claim after a failure)
+status PTX
+note Grid 1, cluster 1, block 96 (one lane per warp across warps 0, 1 and 2 of CTA 0). Warp 0 reads the failed response [resp0] with a plain ld.shared.b128 (rd) and releases [flag] = 1 to warp 1's acquire spin loop (so Reach rd arrive_hand holds, while no Before step leaves plain non-blocking rd). Warp 1 signals [hand] with mbarrier.arrive.relaxed.cta to warp 2's mbarrier.try_wait.parity.relaxed.cta spin loop (so Before arrive_hand i2 holds under D-QL, while Reach arrive_hand i2 does not under D-RQ), after which warp 2 issues a second try_cancel (i2).
+note Bad (PTX S:30378-30379; Exec.RetryCancel): the second issue i2 does not precede the observation rd (¬Prior i2 rd: neither Reach i2 rd nor Before i2 rd holds), so Exec.RetryCancel faults (bad [try_cancel]), even though Prior = Reach ∪ Before is not closed under Reach ; Before in the forward direction from rd to i2.
+expect bad
+grid 1
+cluster 1
+block 96
+decl .global .u32 done;
+local .reg .b128 %rq<2>;
+local .shared .u32 flag;
+local .shared .align 16 .b8 resp0[16];
+local .shared .align 16 .b8 resp1[16];
+local .shared .align 8 .b64 mbar0;
+local .shared .align 8 .b64 mbar1;
+local .shared .align 8 .b64 hand;
+thread 0 0
+  mov.u32 %r0, 0;
+  st.shared.u32 [flag], %r0;
+  mbarrier.init.shared::cta.b64 [mbar0], 1;
+  mbarrier.init.shared::cta.b64 [hand], 1;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar0], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp0], [mbar0];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar0], 0;
+  @!%p1 bra LW0;
+  ld.shared.b128 %rq0, [resp0];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  @%p2 bra END0;
+  st.release.cta.shared.u32 [flag], 1;
+  END0:
+thread 0 32
+  barrier.sync 0;
+  LF:
+  ld.acquire.cta.shared.u32 %r1, [flag];
+  setp.eq.u32 %p0, %r1, 1;
+  @!%p0 bra LF;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [hand];
+thread 0 64
+  mbarrier.init.shared::cta.b64 [mbar1], 1;
+  barrier.sync 0;
+  LH:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p3, [hand], 0;
+  @!%p3 bra LH;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar1], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp1], [mbar1];
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar1], 0;
+  @!%p1 bra LW1;
+  st.global.u32 [done], 1;
+final done = 1

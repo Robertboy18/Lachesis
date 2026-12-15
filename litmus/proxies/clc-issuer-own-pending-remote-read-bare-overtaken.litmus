@@ -1,0 +1,53 @@
+name An issuer's own pending ld.shared::cluster of a peer's response is overtaken by its next multicast try_cancel (bare)
+records T813 T984; hardware/index/proxies-clc.md:7; ledger px5 (refuted HW B)
+status HW+ (bare) · B
+note Placement kept: two-CTA clusters (grid 6); rank 0's lane reads rank 1's copy of the first response through the cluster window (ld.shared::cluster), then issues the next multicast try_cancel. Queued remote loads and rounds dropped; one word (word 0, the first CTA's x of the cancelled cluster, D75's layout). Outcome: rank 1 reads its own copy of each response after its wait (2, then 4; the record's issuer reads both through the window once both CTAs observed them) and the issuer's measured read returns 4, the next response, seen distinct from the first. Each CTA waits for its own copy of both responses before exiting.
+note Put back the record's closing cluster round after each thread's last access (b4/T813/test.cu:201–202, "Neither CTA exits while its peer could still issue a multicast cancellation", a release/acquire round spelled as this file spells its other rounds); without it a CTA may exit while its peer's remote access or multicast response into it is still pending, which PTX leaves to the program (S:1666–1669).
+expect allowed
+grid 6
+cluster 2
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [full];
+  LF:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, resp;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  ld.shared::cluster.u32 %r1, [%r6];
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [full];
+  LF1:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 1;
+  @!%p1 bra LF1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LG:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LG;
+  ld.shared.u32 %r2, [resp];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  LG2:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p2, [full], 1;
+  @!%p2 bra LG2;
+  ld.shared.u32 %r3, [resp];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 4
+reads 1 2 4

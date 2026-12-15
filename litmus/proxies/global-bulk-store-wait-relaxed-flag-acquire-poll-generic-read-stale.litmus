@@ -1,0 +1,26 @@
+name A bulk store completed by wait_group 0 is not published to a peer CTA's generic load by the issuer's own st.relaxed.gpu flag: ld.acquire.gpu poll then ld.relaxed.gpu data read is stale
+records T977 (row G); hardware/index/proxies-global.md:10
+status HW+ · B (94 stale words across all five ptxas builds 12.9-13.3 on B300, 12-26 stale of 236,544 words per build)
+note Companion to proxies/global-bulk-store-wait-relaxed-flag-acquire-poll-bulk-read-stale (T566, async bulk reader) for a generic reader, T977's row G (test.cu:46-54, 71, 81-88): two CTAs (cluster 1), one lane each. CTA 0 writes 1s to shared stage, fences to the async proxy, issues cp.async.bulk.global.shared::cta.bulk_group to global x, completes it by cp.async.bulk.commit_group and cp.async.bulk.wait_group 0, and sets flag with st.relaxed.gpu.global.u32; CTA 1 polls flag with ld.acquire.gpu.global.u32 (exiting on 1) and reads x in the generic proxy with ld.relaxed.gpu.global.u32. Because the issuer's flag store is .relaxed, no release pattern forms (S:7147-7172, S:7278-7280), and CTA 1's generic load can read the old value 0.
+note Simplifications of T977 test.cu: eight 16-byte chunks 4 KiB apart per trial across 74 distant CTA pairs with a 7-warp peer L2 flood and per-trial ACK handshake become two CTAs, one 16-byte chunk, and one trial.
+note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
+expect allowed
+grid 2
+decl .global .align 16 .u32 x[4];
+decl .global .u32 flag;
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r2, 1;
+  st.shared.v4.u32 [stage], {%r2, %r2, %r2, %r2};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [x], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  st.relaxed.gpu.global.u32 [flag], 1;
+thread 1 0
+  LP:
+  ld.acquire.gpu.global.u32 %r2, [flag];
+  setp.eq.u32 %p3, %r2, 0;
+  @%p3 bra LP;
+  ld.relaxed.gpu.global.u32 %r1, [x];
+reads 1 1 0

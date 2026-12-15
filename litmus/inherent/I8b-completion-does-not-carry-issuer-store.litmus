@@ -1,0 +1,40 @@
+name a check I8b (the completion edge is not cumulative over the issuer): the same observation does not carry the issuer's store made before the issue
+records T300 (store arm); hardware/index/async.md:7; ledger RS-a-9 (cumulative carriage: refuted HW B H; T066, T472, T476, T553, T590); PTX S:7240-7244; from async/bulk-completion-not-issuer-store-cluster.litmus
+status HW+ B (T300: 48% missed)
+note Census I8. Pair: one program, two outcomes: I8a asks the tile stale (5), I8b the issuer's word d stale (0). Rank 0 stores d then issues a 16-byte global-to-peer bulk copy completing on rank 1's barrier; rank 1 waits .acquire.cluster. The record's load flood is dropped. A fence.release.cluster before the issue would carry d (S:7162-7165; async/bulk-completion-fence-release-cluster-carries-issuer-store.litmus). Kernel: every TMA consumer, K:c70-blackwell-gemm:1466 then :1519-1520.
+note Edits from T300 (test.cu, test-d.cu): the record's observer runs fence.acq_rel.cluster after its successful try_wait.acquire.cluster and then loads d; here that fence is dropped (the observer is PTX's fence-free acquiring wait, the weaker form, where the stale d is the record's result in the stronger, fenced one), and a tile read is added for I8a's outcome.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+decl .global .u32 d;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.relaxed.gpu.global.u32 [d], 1;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 5;
+  st.shared.u32 [tile], %r0;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r2, [tile];
+  ld.relaxed.gpu.global.u32 %r1, [d];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 _ 0

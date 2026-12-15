@@ -1,0 +1,19 @@
+name One thread arrives on a count-1 mbarrier three times, with a one-shot relaxed test_wait.parity on the phase just completed between each two arrives (neither result read): every phase has a test_wait returning True before the next arrive-on, so the program is clean and stores out = 1
+records PTX S:28895-28899 S:29895-29914 S:29944-29947; T580 (hardware/index/query-gates-effects.md:9)
+status PTX: in each primary phase "at least one test_wait or try_wait operation must be performed which returns True for waitComplete before an arrive-on operation in the subsequent primary phase" (S:28897-28899). Here phase 0's test_wait (parity 0, the immediately preceding phase, S:29910-29914) and phase 1's (parity 1) each return True before the next arrive. T580: ptxas 13.x deletes an unused one-shot query (CO). That leaves nothing observable in this program, which has no waiter, and the window is a rule on the PTX program's own operations.
+note From a collaborator digest1 (#571, item 6;, window-unused-oneshot-test-wait-races.litmus), which expected bad (final out = 1) on the ground that ptxas deletes the unused queries (T580). a check judged that expectation wrong: PTX's rule is met by the program's own test_waits, and no machine shows an effect. The outcome is now out = 0, forbidden, and the program clean. The program is unchanged.
+expect forbidden
+program clean
+grid 1
+block 32
+decl .shared .align 8 .b64 bar;
+decl .global .u32 out;
+thread 0 0
+  mbarrier.init.shared.b64 [bar], 1;
+  mbarrier.arrive.shared.b64 _, [bar];
+  mbarrier.test_wait.parity.relaxed.cta.shared.b64 %p0, [bar], 0;
+  mbarrier.arrive.shared.b64 _, [bar];
+  mbarrier.test_wait.parity.relaxed.cta.shared.b64 %p1, [bar], 1;
+  mbarrier.arrive.shared.b64 _, [bar];
+  st.global.u32 [out], 1;
+final out = 0

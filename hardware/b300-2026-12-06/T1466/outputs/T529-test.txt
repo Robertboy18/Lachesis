@@ -1,0 +1,23 @@
+Sun Dec  6 10:09:35 PM EST 2026
+TRIEDIT1 edited harness T529/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 25462 MiB, 0 %, 615.71.10
+== T529/test
+SANITY OK
+device cc major 10, 148 SMs, 4096 trials per CTA
+row 0 none (calibration)               trials 606208: true 287970 (stale 238363, fresh 49606, other 1), false 318238
+row 1 fence.sc.cta                     trials 606208: true 199125 (stale 62044, fresh 137081, other 0), false 407083
+row 2 fence.acquire.cta                trials 606208: true 121615 (stale 0, fresh 121615, other 0), false 484593
+row 3 fence.acq_rel.cta                trials 606208: true 83852 (stale 0, fresh 83852, other 0), false 522356
+row 4 fence.acquire.cluster (control)  trials 606208: true 121254 (stale 0, fresh 121254, other 0), false 484954
+row 5 answer consumed (control)        trials 606208: true 81142 (stale 0, fresh 81142, other 0), false 525066
+row 0 none (calibration)               trials 606208: true 288252 (stale 238884, fresh 49368, other 0), false 317956
+row 1 fence.sc.cta                     trials 606208: true 198463 (stale 61028, fresh 137434, other 1), false 407745
+row 2 fence.acquire.cta                trials 606208: true 121356 (stale 0, fresh 121356, other 0), false 484852
+row 3 fence.acq_rel.cta                trials 606208: true 83712 (stale 0, fresh 83712, other 0), false 522496
+row 4 fence.acquire.cluster (control)  trials 606208: true 121305 (stale 0, fresh 121305, other 0), false 484903
+row 5 answer consumed (control)        trials 606208: true 81348 (stale 0, fresh 81348, other 0), false 524860
+DONE
+rc=0
+SANITY OK
+Sun Dec  6 10:09:42 PM EST 2026
+6, 25462 MiB, 0 %

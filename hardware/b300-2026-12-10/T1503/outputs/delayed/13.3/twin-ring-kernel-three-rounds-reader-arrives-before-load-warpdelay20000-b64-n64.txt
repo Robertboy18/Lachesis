@@ -1,0 +1,16 @@
+<work>/tmp/toyrun --cubin tmp/build/13.3/twin-ring-kernel-three-rounds-reader-arrives-before-load-warpdelay20000.cubin --kind ring --block 64 --n 64 --launches 2000
+device NVIDIA B300 SXM6 AC sms 148 smem_optin 232448 kind ring entry ring grid 1 block 64 n 64 launches 2000 traffic 0 poison 1 seed 1
+FAIL launch 0 out[32] = 0000085c, want 000007e0
+FAIL launch 0 out[33] = 0000085c, want 000007e0
+FAIL launch 0 out[34] = 0000085c, want 000007e0
+FAIL launch 0 out[35] = 0000085c, want 000007e0
+FAIL launch 0 out[36] = 0000085c, want 000007e0
+FAIL launch 0 out[37] = 0000085c, want 000007e0
+FAIL launch 0 out[38] = 0000085c, want 000007e0
+FAIL launch 0 out[39] = 0000085c, want 000007e0
+FAIL launch 0 out[40] = 0000085c, want 000007e0
+FAIL launch 0 out[41] = 0000085c, want 000007e0
+RESULT launches 2000 checked 128000 failures 64000 seconds 2.78
+OUTCOME out=0000085a count 128
+OUTCOME out=0000085c count 63872
+exit 0

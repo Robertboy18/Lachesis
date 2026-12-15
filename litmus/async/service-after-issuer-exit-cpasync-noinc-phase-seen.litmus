@@ -1,0 +1,23 @@
+name Non-bulk cp.async copies and their .noinc arrive-on are serviced after the issuing warp exits: a sibling warp observes the barrier complete with the copied bytes
+records T1107; hardware/index/async-service.md:6
+status HW+ · B H A (every trial complete at 8,192 and 50,000 cycles under six warps of competing copies; withheld-arrival calibration never completing)
+note Warp 0 lane 0 issues cp.async.cg of 1s into tile and cp.async.mbarrier.arrive.noinc on bar, then exits immediately; warp 1 waits acquiring on bar and loads tile. Simplifications: one lane's one 16-byte copy and noinc arrive (barrier count 1) stand for warp 0's 32 lanes of 8 copies each and their arrives (count 32, T1107 test.cu:27, 56-57); competing copy warps omitted; the observer's delayed first query becomes a test_wait retry loop. Outcome: warp 1 observes bar complete and reads 1.
+expect allowed
+block 64
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  st.shared.u32 [tile], 0;
+  mbarrier.init.shared.b64 [bar], 1;
+  barrier.sync 0, 64;
+  cp.async.cg.shared.global [tile], [src], 16;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  exit;
+thread 0 32
+  barrier.sync 0, 64;
+  LW:
+  mbarrier.test_wait.parity.shared.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  ld.shared.u32 %r1, [tile];
+reads 1 1

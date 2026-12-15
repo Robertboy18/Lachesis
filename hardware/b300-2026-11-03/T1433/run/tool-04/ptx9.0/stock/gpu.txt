@@ -1,0 +1,8 @@
+== before 2026-11-23T10:00:33Z
+index, pci.bus_id, clocks.current.sm [MHz], clocks.current.memory [MHz]
+6, 00000000:DF:00.0, 2032 MHz, 3996 MHz
+pid, process_name, used_gpu_memory [MiB]
+== after 2026-11-23T10:00:36Z
+index, pci.bus_id, clocks.current.sm [MHz], clocks.current.memory [MHz]
+6, 00000000:DF:00.0, 2032 MHz, 3996 MHz
+pid, process_name, used_gpu_memory [MiB]

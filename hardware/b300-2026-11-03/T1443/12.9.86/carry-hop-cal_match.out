@@ -1,0 +1,10 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+w0_left=5556430392 other=0 checked=9932111872 trials=1212416 hop_mean=333 hop_max=657
+arm=hop trials=606208 w0_left=2783917120 fired=606208 lat_p1=289 lat_p10=289 lat_p50=304 lat_p90=304 lat_p99=400 lat_max=612 slack_min=-7767 slack_p1=-5407 slack_p50=-1643 slack_p99=-1495 slack_le0=606208
+arm=hop slack=[-inf,0) trials=606208 fired=606208 w0_left=2783917120
+arm=hop slack=[0,inf) trials=0 fired=0 w0_left=0
+arm=delay trials=606208 w0_left=2772513272 fired=606208 lat_p1=345 lat_p10=345 lat_p50=384 lat_p90=384 lat_p99=462 lat_max=657 slack_min=-5925 slack_p1=-3557 slack_p50=-1564 slack_p99=-1416 slack_le0=606208
+arm=delay slack=[-inf,0) trials=606208 fired=606208 w0_left=2772513272
+arm=delay slack=[0,inf) trials=0 fired=0 w0_left=0
+short_pairs=0
+row_exit=0

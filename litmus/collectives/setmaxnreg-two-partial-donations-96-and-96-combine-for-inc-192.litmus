@@ -1,0 +1,60 @@
+name Two partial donations (setmaxnreg.dec 96 in warpgroups 2 and 3, 32 + 32 registers per thread in a bank) combine to serve one setmaxnreg.inc 192 (+64) before the second-phase setmaxnreg.dec 64 serves the other receiver (T1106 row 192/96,96)
+records T1106 (test.cu ROW(192,96,96), the fragmentation row); hardware/index/registers.md:14; PTX S:46443-46449
+status HW+ · B H (T1106 row 192/96,96: exactly one of the bank's two receivers returned before the rescue in 10,656 of 10,656 trials per build, ptxas 12.9 and 13.0-13.3, never none and never two; the H200 likewise in 9,504, registers.md:14)
+note Four warpgroups (block 512, .maxnreg 128), bank 0 representative per warpgroup (threads 0, 128, 256, 384). Thread 0 runs setmaxnreg.inc 192 at once and increments count; thread 128 waits on phase2 before its setmaxnreg.inc 192; thread 256 runs setmaxnreg.dec 96, synchronizes at bar.sync 1, 32 and sets rel0 = 1; thread 384 waits for rel0 == 1, runs setmaxnreg.dec 96, synchronizes at bar.sync 2, 32, waits for count >= 1 and records it in before; both donors meet at bar.sync 3, 64, thread 256 sets phase2 = 1, and both run the second-phase setmaxnreg.dec 64 (256 - 192, the record's rescue), after which the second receiver returns (after = 2).
+note Simplifications of T1106 (test.cu:36-76): bank 0 representative per warpgroup (4 threads instead of 512; bar.sync counts scaled to the launched warps, 32 and 64); in the record both receivers request at once and either may be the one served, here warpgroup 1's receiver waits for phase2, fixing which; the record's timed sampling window replaced by a wait on count.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a (its file setmaxnreg-two-partial-donations-88-and-88-combine-for-inc-208, rewritten to the record's row 192/96,96).
+expect allowed
+block 512
+directive .maxnreg 128
+decl .global .u32 before;
+decl .global .u32 after;
+local .shared .align 4 .u32 count;
+local .shared .align 4 .u32 rel0;
+local .shared .align 4 .u32 phase2;
+thread 0 0
+  st.shared.u32 [count], 0;
+  st.shared.u32 [rel0], 0;
+  st.shared.u32 [phase2], 0;
+  bar.sync 0;
+  setmaxnreg.inc.sync.aligned.u32 192;
+  atom.relaxed.cta.shared.add.u32 %r1, [count], 1;
+  bar.sync 0;
+  ld.relaxed.cta.shared.u32 %r3, [count];
+  st.global.u32 [after], %r3;
+thread 0 128
+  bar.sync 0;
+  WAIT_P2:
+  ld.acquire.cta.shared.u32 %r1, [phase2];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra WAIT_P2;
+  setmaxnreg.inc.sync.aligned.u32 192;
+  atom.relaxed.cta.shared.add.u32 %r2, [count], 1;
+  bar.sync 0;
+thread 0 256
+  bar.sync 0;
+  setmaxnreg.dec.sync.aligned.u32 96;
+  bar.sync 1, 32;
+  st.release.cta.shared.u32 [rel0], 1;
+  bar.sync 3, 64;
+  st.release.cta.shared.u32 [phase2], 1;
+  setmaxnreg.dec.sync.aligned.u32 64;
+  bar.sync 0;
+thread 0 384
+  bar.sync 0;
+  WAIT_R0:
+  ld.acquire.cta.shared.u32 %r1, [rel0];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra WAIT_R0;
+  setmaxnreg.dec.sync.aligned.u32 96;
+  bar.sync 2, 32;
+  WAIT_C1:
+  ld.relaxed.cta.shared.u32 %r2, [count];
+  setp.lt.u32 %p2, %r2, 1;
+  @%p2 bra WAIT_C1;
+  st.global.u32 [before], %r2;
+  bar.sync 3, 64;
+  setmaxnreg.dec.sync.aligned.u32 64;
+  bar.sync 0;
+final before = 1
+final after = 2

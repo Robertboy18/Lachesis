@@ -1,0 +1,27 @@
+name A load after the join of an if-converted hammock on a one-shot acquiring try_wait (outside a retry loop) reads stale while the query answers true
+records T287 (variant 1, hammock over an ALU op); T282 (variant 4, branch to the next instruction) and T293 (arm 2) ran the same order with other hammocks; hardware/index/query-gates.md:6
+status HW+ · B only (T287 variant 1: 1,568 stale of 10,361,796 true probes; control 10,514; ptxas 13.3 if-converts the hammock)
+note December 7 rule: an mbarrier query outside a retry loop orders nothing; the record shows the hardware agrees as compiled. Producer: lane 0 of warp 1 stores x and arrives .release.cta on the count-one barrier; consumer: lane 0 of warp 0 probes once with the default (.acquire.cta) try_wait, branches over one ALU op, and loads x after the join.
+note Simplifications of T287 (test.cu): one round, x's old value 0 and new 1; the record's `add` in the hammock is a `mov` here (an ALU op either way, and no unwritten register is read); the six flood warps and the nanosleep skew are dropped; the barrier is initialized before a barrier.sync both threads join.
+expect allowed
+block 64
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 data;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [data], 0;
+  barrier.sync 1, 64;
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra JOIN;
+  mov.u32 %r9, 1;
+  JOIN:
+  ld.shared.u32 %r1, [data];
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [out], %r2;
+thread 0 32
+  barrier.sync 1, 64;
+  st.shared.u32 [data], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+reads 0 0
+final out = 1

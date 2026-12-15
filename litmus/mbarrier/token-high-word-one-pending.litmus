@@ -1,0 +1,12 @@
+name An arrive token's high word on a fresh count-1 barrier: 2^20 minus the one pending arrival in bits 43–62, phase parity 0 in bit 63 (0x7ffff800)
+records T1404, T1417; hardware/index/mbarrier.md:15
+status HW+; ptxas · B only
+note The token is opaque in PTX (S:29480–29483); the model gives it an open value. Only the high word is checked; the low word is not barrier state.
+expect allowed
+decl .global .align 8 .u64 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.shared::cta.b64 %rd1, [bar];
+  st.global.u64 [out], %rd1;
+final out+4 = 0x7ffff800

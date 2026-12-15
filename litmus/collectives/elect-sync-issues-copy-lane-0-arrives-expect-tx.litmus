@@ -1,0 +1,32 @@
+name The elected lane issues the bulk copy while lane 0 alone arrives with expect_tx: when elect.sync elects another lane, nobody arrives on the full barrier and its waiter hangs
+records NVIDIA/cutlass#3722 (SM90 TMA GEMM mainloops: TMA issued under elect_one_sync(), the producer's arrive_and_expect_tx only by warp-group thread 0, PipelineTmaAsync is_leader); S:28680-28689 (elect.sync elects one leader of the mask, which one unstated), S:29034-29038 (arrive-on), S:29966-29968 (bulk copies on the barrier visible at the waiter's completed wait); collectives/elect-two-lanes-leader1 (the model may elect a lane other than the lowest)
+status PTX open (the leader's lane is unstated, S:28680-28689); the machines elect the lowest live lane (T218, hardware/index/collectives-warp.md:5), so the hang was never observed
+note The SM90 TMA warp-specialized mainloop's producer (sm90_mma_tma_gmma_ss_warpspecialized.hpp with sm90_gemm_tma_warpspecialized*.hpp): the mainloop warp's 32 lanes run elect.sync with the full mask (elect_one_sync()); inside if (lane_predicate) the elected lane calls producer_acquire, whose arrive_and_expect_tx on the stage's full barrier runs only when is_leader, warp-group thread 0, then issues the stage's TMA load completing on that barrier; a consumer waits on the barrier and reads the stage. Placement: warp 0 is the producer warp, thread 0 is warp-group thread 0; warp 1's lane 0 (thread 32) stands for the consumer warpgroup. Simplification: warp 0 holds two live lanes, 0 and 1, standing for its 32; the model takes the lanes a file does not list as absent, never participants (Tools/Runner.lean, thread), as never-launched lanes act on the machines (hardware/index/collectives-warp.md:7), so elect.sync's full mask meets the two and may elect either (collectives/elect-two-lanes-leader1). A 32-lane version of this file was undecided at 300 s (no execution completed). Simplifications: one stage, its first fill (producer_acquire's wait on the empty barrier passes at once and is dropped); the tiled TMA (cp.async.bulk.tensor with a tensor map) is the plain bulk copy cp.async.bulk.shared::cluster.global with the same mbarrier::complete_tx::bytes completion; the barrier's init is published by the CTA barrier in place of the kernel's fence and cluster sync; 16 bytes in place of the stage's bytes.
+note Expectation unseen: PTX lets elect.sync elect any lane of the mask (S:28680-28689), and when it elects lane k != 0 (here lane 1), lane 0 skips the branch, lane k is not the leader and does not arrive, so FULL's pending count stays 1, the copy's complete_tx alone cannot complete phase 0, and the consumer's wait never returns: the program may hang (a hang, not a race or an undefined instruction, so not written program bad). The machines elect lane 0, so they never showed the hang; the file names no outcome, the defect being the hanging run, which the program verdict shows. Twin: collectives/elect-sync-issues-copy-lane-0-arrives-expect-tx-twin-elected-lane-arrives.
+expect unseen
+block 64
+decl .global .align 16 .u32 src[4] = {5, 0, 0, 0};
+local .shared .align 16 .b8 tile[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  mov.u32 %r0, 0;
+  @%p15 st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  @%p15 fence.proxy.async.shared::cta;
+  @%p15 mbarrier.init.shared::cta.b64 [full], 1;
+  barrier.sync 0;
+  elect.sync %r1|%p1, 0xffffffff;
+  @!%p1 bra DONE0;
+  @%p15 mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [full];
+  DONE0:
+thread 0 1
+  bra WARP0;
+thread 0 32
+  barrier.sync 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 0;
+  @!%p2 bra LF;
+  ld.shared.u32 %r2, [tile];

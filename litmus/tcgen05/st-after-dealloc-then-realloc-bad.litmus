@@ -1,0 +1,18 @@
+name One thread allocates all 512 columns, frees them, stores to column 0 after tcgen05.fence::after_thread_sync, waits ::st, then allocates all 512 again and frees them: the store lands on a cell no allocation holds
+records PTX S:41452-41455 (tcgen05.dealloc deallocates the Tensor Memory taddr points to), S:38650-38652 (Tensor Memory must be allocated); no hardware record (hardware/index/tcgen05-dealloc.md: no test stores to freed columns)
+status PTX undefined
+note The scrutiny's proposed witness against a grant whose cell read is fixed unheld. The model gives the second grant's read unheld here, not 7 (`Exec.Returns`: a read meeting an object's state returns it, and every other cell the grant covers is unheld), so the program is bad by the store alone, as st-after-dealloc-bad (`Invalid`: a plain write right after the free's); a fixed read fails only where every cell a grant covers holds data, which no program of the checker's size reaches. The checker judges each update on the value its realization reads (`Real.invalid`) and gave `bad [invalid]` before the fix too (evtchk built at 06:36 from tree then). Companion of st-after-dealloc-bad (no second allocation).
+expect bad
+block 1
+local .shared .align 4 .b32 a;
+local .shared .align 4 .b32 b;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 512;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 0, 512;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 7;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [b], 512;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 0, 512;

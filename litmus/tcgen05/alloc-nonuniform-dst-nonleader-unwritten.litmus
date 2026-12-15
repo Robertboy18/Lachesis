@@ -1,0 +1,28 @@
+name Two lanes pass distinct .shared::cta addresses to one tcgen05.alloc: non-leader lane's dst slot stays at its sentinel 99
+records PTX S:41445-41448 ("tcgen05.alloc ... writes the address of the allocated Tensor Memory into shared memory at the location specified by address operand dst"), S:41560-41569 (only nonuniform nCols or exited threads are stated undefined)
+status PTX open (differing dst across lanes unstated in PTX; unmarked in SURFACE.md, #1252)
+note Lanes 0 and 1 initialize [s0] = 99 and [s1] = 99, synchronize, and execute the same tcgen05.alloc with %r0 = s0 on lane 0 and %r0 = s1 on lane 1. Model/Step.lean:754-759 checks 4-byte .shared::cta validity of dst on every lane (env.bytes) without ArgOk on dst, then writes 32 * b (0) only to Env.leads's dst ([s0]), leaving [s1] = 99. All 32 tcgen05.alloc sites in kernels/ pass uniform dst.
+expect unseen
+block 2
+decl .global .u32 out = 0;
+local .shared .align 4 .b32 s0;
+local .shared .align 4 .b32 s1;
+thread 0 0
+  mov.u32 %r1, 99;
+  st.shared.u32 [s0], %r1;
+  mov.u32 %r0, s0;
+  JOIN:
+  bar.warp.sync 0xffffffff;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [%r0], 512;
+  bar.warp.sync 0xffffffff;
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p1, %r31, 1;
+  @%p1 ld.shared.u32 %r2, [s1];
+  @%p1 st.global.u32 [out], %r2;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 0, 512;
+thread 0 1
+  mov.u32 %r1, 99;
+  st.shared.u32 [s1], %r1;
+  mov.u32 %r0, s1;
+  bra JOIN;
+final out = 99

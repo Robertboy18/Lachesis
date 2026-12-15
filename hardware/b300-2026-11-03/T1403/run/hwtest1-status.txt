@@ -1,0 +1,7 @@
+receipt-order FLOODS=1 exit 0
+bar-arrive-return exit 1
+warp-exited-member exit 0
+cluster-admission exit 0
+tmem-grant-handoff exit 1
+fresh-parity-debt exit 0
+receipt-order FLOODS=0 exit 124

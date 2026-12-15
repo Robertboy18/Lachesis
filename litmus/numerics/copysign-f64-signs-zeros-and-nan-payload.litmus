@@ -1,0 +1,23 @@
+name copysign-f64-signs-zeros-and-nan-payload
+records PTX S:11575-11603
+status CO
+expect allowed
+note PTX 9.4 S:11575-11603 (ptxas 13.3 LOP3.LUT on bit 63): copysign.f64 d, a, b copies bit 63 of a into bits 0..62 of b, preserving +/-0, subnormals, infinities, and exact 64-bit NaN payload bits.
+block 1
+
+decl .global .u64 y0;
+decl .global .u64 y1;
+decl .global .u64 y2;
+local .reg .f64 %fd<6>;
+
+thread 0 0
+  copysign.f64 %fd0, 0dBFF0000000000000, 0d4008000000000000;
+  copysign.f64 %fd1, 0d8000000000000000, 0d0000000000000001;
+  copysign.f64 %fd2, 0d8000000000000000, 0d7FF0000012345678;
+  st.global.f64 [y0], %fd0;
+  st.global.f64 [y1], %fd1;
+  st.global.f64 [y2], %fd2;
+
+final y0:8 = 0xC008000000000000
+final y1:8 = 0x8000000000000001
+final y2:8 = 0xFFF0000012345678

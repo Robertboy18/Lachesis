@@ -1,0 +1,19 @@
+name A NaN through a cvt becomes its format's one canonical NaN, sign and payload lost: cvt.rn.f16x2.f32 of (0x7fc00000, 0xe1f779b9) gives 0x7ffffc00 (the NaN element 0x7fff, the other -inf), and cvt.f32.f16 of the f16 NaN 0x7e00 gives 0x7fffffff
+records T983 (<hw-outputs>/b4/T983/test.cu:121-125 cvt.rn.f16x2.f32 with b = x ^ 0x9E3779B9, :166-185 cvt.f32.f16 classifying NaN outputs; out-test.txt:11-12 "form 2 cvt.rn.f16x2.f32 ... nan_in=33554428 nan_in_nonnan_out=0" and "NaN-input outputs: 1 distinct; 0x7fff:33554428", :21-22 "form 7 cvt.f32.f16 ... nan_in=2046" and "f16 NaN -> f32: payload kept+quieted 0, payload kept as is 0, canonical 0x7fffffff 2046, other 0"); hardware/index/numerics-integers.md:11
+status HW+ · B H (A: non-f8)
+note The non-NaN element is ref_round's (test.cu:35-69), which the device matched on every input (mismatches=0): 0xe1f779b9 (about -5.7e20) overflows f16 to -inf 0xfc00 without .satfinite. PTX leaves a NaN result's bits unspecified (S:20115-20117 for .satfinite; S:11218-11219).
+note Simplification: the record swept every input with one thread per input (run-time "f" and "h" operands); here one thread runs two of those inputs, moved into registers by mov.
+expect allowed
+block 1
+decl .global .u32 x[2];
+local .reg .b16 %rs<4>;
+thread 0 0
+  mov.b32 %f1, 0x7fc00000;
+  mov.b32 %f2, 0xe1f779b9;
+  cvt.rn.f16x2.f32 %r1, %f1, %f2;
+  st.global.u32 [x], %r1;
+  mov.b16 %rs1, 0x7e00;
+  cvt.f32.f16 %f3, %rs1;
+  st.global.u32 [x+4], %f3;
+final x = 0x7ffffc00
+final x+4 = 0x7fffffff

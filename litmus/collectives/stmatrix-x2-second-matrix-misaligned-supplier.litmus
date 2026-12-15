@@ -1,0 +1,34 @@
+name Supplier lane 10 offering misaligned tileB+2 on stmatrix.x2 is undefined
+records PTX S:34897-34924, S:35154-35175
+status PTX S:35154-35175 (supplier threads 8..15 provide matrix 1 row addresses, which must be 16-byte aligned)
+note Four listed lanes {0, 2, 8, 10} in block 32 (closed under l -> {l/4, 8 + l/4} for non-.trans .x2): lanes 0 and 2 supply 16-byte-aligned tileA + 16*lane, lane 8 supplies tileB + 0, and supplier lane 10 (8 <= 10 < 16) supplies misaligned tileB + 2 (2-byte aligned, not 16-byte aligned) to stmatrix.sync.aligned.m8n8.x2.shared.b16. Bad [undefined], separating 8*n <= q from 8 <= q in Env.matrixOk.
+expect bad
+block 32
+decl .global .u32 out0;
+local .shared .align 16 .b8 tileA[128];
+local .shared .align 16 .b8 tileB[128];
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.lt.u32 %p1, %r30, 8;
+  setp.eq.u32 %p10, %r30, 10;
+  and.b32 %r1, %r30, 7;
+  shl.b32 %r2, %r1, 4;
+  mov.u32 %r20, tileA;
+  add.u32 %r20, %r20, %r2;
+  mov.u32 %r21, tileB;
+  add.u32 %r21, %r21, %r2;
+  mov.u32 %r22, tileB;
+  add.u32 %r22, %r22, 2;
+  selp.u32 %r3, %r22, %r21, %p10;
+  selp.u32 %r3, %r20, %r3, %p1;
+  mov.u32 %r4, 0;
+  mov.u32 %r5, 0;
+  stmatrix.sync.aligned.m8n8.x2.shared.b16 [%r3], {%r4, %r5};
+thread 0 2
+  bra W;
+thread 0 8
+  bra W;
+thread 0 10
+  bra W;
+final out0 = 0

@@ -1,0 +1,129 @@
+name After a single true .acquire.cta query of a phase another warp's bulk copy completes, then fence.sc.cta, the querying thread's tcgen05.mma reads the old operand
+records T513 (row 4, fence.sc.cta, acquiring query); T514 and T528 ran the unfenced row of the same harness; hardware/index/query-successors.md:9-11
+status HW+ · B only (T513 row 4: 794 stale of 10,700 true lane-0 answers under ptxas 12.9, 2 of 983 under 13.3; fence.sc.cluster and fence.sc.gpu rows 0 stale, not separated from delay)
+note December 7 rule: an mbarrier query outside a retry loop orders nothing. Warp 1's lane 0 arms FULL for the copy's bytes and bulk-copies f16 ones over the operand; warp 0's lane 0 queries FULL once with test_wait.parity.acquire.cta, runs fence.sc.cta and tcgen05.fence::after_thread_sync, and issues an M128 N8 K16 kind::f16 MMA (A and B from the same 128 bytes: leading and stride offsets 0) committed to DONE_MMA. Outcome: the query answered true (ok = 1) while TMEM lane 0's cell holds 0, the old operand's product.
+note Simplifications of T513 (test.cu row 4, PROBEQ acquire): one trial; the record's 4,096-byte operand and per-trial values become a 128-byte operand primed to 0 (lane 0's cell reads its first 16 bytes) and a source of ones given by its initializer; warp 1's random delay, the token arrive after the commit, the bins and warp 4 are dropped. As in the record, the copy issuer is lane 0 of warp 1 and the querier lane 0 of warp 0.
+expect allowed
+block 64
+decl .global .align 128 .u32 src[32] = {0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00};
+decl .global .u32 ok;
+decl .global .u32 sum;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 FULL;
+local .shared .align 8 .b64 DONE_MMA;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @!%p15 bra ALLOC;
+  mov.u32 %r10, 0;
+  st.shared.v4.u32 [matrix+0], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [FULL], 1;
+  mbarrier.init.shared::cta.b64 [DONE_MMA], 1;
+  ALLOC:
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  ld.shared.u32 %r0, [taddr];
+  barrier.sync 1, 64;
+  @!%p15 bra WAIT_MMA;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [FULL], 0;
+  fence.sc.cta;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r29, matrix;
+  shr.u32 %r29, %r29, 4;
+  cvt.u64.u32 %rd1, %r29;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [DONE_MMA];
+  selp.u32 %r5, 1, 2, %p1;
+  st.global.u32 [ok], %r5;
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p3, [FULL], 0;
+  @!%p3 bra LF;
+  WAIT_MMA:
+  LM:
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [DONE_MMA], 0;
+  @!%p2 bra LM;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [sum], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 32
+  barrier.sync 1, 64;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [FULL], 128;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [matrix], [src], 128, [FULL];
+final ok = 1
+final sum = 0

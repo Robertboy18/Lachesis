@@ -1,0 +1,10 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+cumsum L=4 rows=128 ctas=2
+cumsum L=8 rows=128 ctas=2
+cumsum L=12 rows=128 ctas=2
+cumsum L=16 rows=128 ctas=2
+cumsum L=28 rows=128 ctas=2
+cumsum L=16 rows=512 ctas=2
+cumsum L=1024 rows=128 ctas=2
+cumsum L=65536 rows=16 ctas=2
+row_exit=0

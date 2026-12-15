@@ -1,0 +1,36 @@
+name After an incoming bulk copy completes, two lanes of one warp overwrite their words of the tile with ordinary st.shared, bar.warp.sync, and lane 0 bulk-copies the tile to global with no proxy fence: the copy may read lane 1's word before the overwrite
+records NVIDIA/TensorRT-LLM#19951; T1133 (row B2: the same stores, bar.warp.sync and lane-0 bulk copy without the fences, stale in nearly every word on the B300 and the H200), hardware/index/collectives-relays.md:11, litmus/collectives/bar-warp-sync-then-lane-0-bulk-copy-unfenced-store-stale; PTX S:20836-20838 (accessing one location across proxies needs a cross-proxy fence), S:7051-7053, S:7116-7119
+status PTX racy; HW+ B H (T1133 B2, the same pattern on 32 lanes)
+note Kernel shape (the receive path's restore then bulk store): lane 0 arms the CTA's mbarrier and loads the 16-byte tile from global by bulk copy (the incoming entry, whose word 1 holds a block's flag, 1); every lane waits for it, then each restoring lane stores its payload word (7) with an ordinary st.shared, the warp meets at __syncwarp (bar.warp.sync), and lane 0 alone issues cp.async.bulk.global.shared::cta of the tile, commits and waits for the read. Two lanes stand for the restoring lanes (halfLaneId < 15). Outcome: dst word 1 keeps the flag (1), the stale value the report predicts. Twin: async/warp-restore-then-lane-0-bulk-store-each-lane-proxy-fence, which adds each lane's fence.proxy.async.shared::cta before the bar.warp.sync (the fix).
+expect bad
+block 32
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .align 16 .u32 dst[4];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 buf[16];
+thread 0 0
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 1;
+  bar.warp.sync 0xffffffff;
+  @%p15 mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  @%p15 cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [buf], [src], 16, [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  mov.u32 %r2, buf;
+  shl.b32 %r3, %r31, 2;
+  add.u32 %r4, %r2, %r3;
+  mov.u32 %r5, 7;
+  st.shared.u32 [%r4], %r5;
+  bar.warp.sync 0xffffffff;
+  @!%p15 exit;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [buf], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+  exit;
+thread 0 1
+  bra START;
+final dst+4 = 1
+values 1 7

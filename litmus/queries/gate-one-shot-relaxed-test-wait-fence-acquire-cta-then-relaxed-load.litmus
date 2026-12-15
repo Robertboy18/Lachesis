@@ -1,0 +1,27 @@
+name A one-shot relaxed.cta test_wait of the phase another warp completes with a .release.cta arrive after a relaxed store to shared x, then fence.acquire.cta and an independent ld.relaxed.cta of x: the query true and the load old (T299 arm 2, shared)
+records T299 arm 2, shared space, flood lever 1 (<hw-outputs>/b4/T299/test.cu, out.txt); T303 arm 2 (the same order: 0 stale of 944,179 true answers, shared, lever 1, its calibration arm 0 stale 1,122,068 of 2,424,832); hardware/index/query-gates.md:5 (an acquire fence after the query, CO)
+status CO · B only, ptxas 13.3 (T299 arm 2, shared, lever 1: 0 stale of 864,423 true answers; the calibrations, arms 0 and 1 with no fence, stale 1,127,810 and 1,132,139 of 2,424,832 trials in the same run; the global-space rows decide nothing, their calibrations never firing)
+note December 7 rule: an mbarrier query outside a retry loop orders nothing, so PTX's fence-based acquire pattern (the record's S:7187-7202 reading) is not read into the query here; the zero is the compiler's (the fence waits on every scoreboard, the query's included), not an order hardware was shown to keep: unseen.
+note Simplifications of T299 (test.cu, SPACE 1): one trial (parity 0), x's old value 0 and new 1; the per-trial log-spread spins, the flood warps' private arrives and queries and the drain loop are dropped; the barrier is initialized before a barrier.sync both threads join (the record: init, fence.mbarrier_init.release.cluster, __syncthreads, then bar.sync 1, 64 per trial). Producer: lane 0 of warp 0; consumer: lane 0 of warp 1, whose asm block is copied.
+expect unseen
+block 64
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [x], 0;
+  barrier.sync 1, 64;
+  st.relaxed.cta.shared::cta.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+thread 0 32
+  barrier.sync 1, 64;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  fence.acquire.cta;
+  ld.relaxed.cta.shared::cta.u32 %r1, [x];
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+final out = 1
+final val = 0

@@ -1,0 +1,16 @@
+Sun Dec  6 10:17:00 PM EST 2026
+TRIEDIT1 edited harness T785/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T785/test
+SANITY OK
+arm 0 none, default arrive (calibration)           overtaken words 17982268 of 227328000, no error
+arm 4 none, relaxed.cluster arrive (calibration)   overtaken words 17839772 of 227328000, no error
+arm 3 restricted proxy release + relaxed.cluster (question) overtaken words 0 of 227328000, no error
+arm 1 fence.proxy.async.shared::cta (T465's row)   overtaken words 0 of 227328000, no error
+arm 4 none, relaxed.cluster arrive (calibration, repeat) overtaken words 17932860 of 227328000, no error
+arm 3 restricted proxy release + relaxed.cluster (repeat) overtaken words 0 of 227328000, no error
+arm 0 none, default arrive (calibration, repeat)   overtaken words 17893120 of 227328000, no error
+rc=0
+SANITY OK
+Sun Dec  6 10:17:08 PM EST 2026
+3, 2 MiB, 0 %

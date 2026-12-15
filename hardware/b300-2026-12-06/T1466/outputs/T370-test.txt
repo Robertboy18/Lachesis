@@ -1,0 +1,33 @@
+Sun Dec  6 10:09:29 PM EST 2026
+TRIEDIT1 edited harness T370/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T370/test
+SANITY OK
+flood 0 rep 0 variant 0 dsmem,  st.release.cluster + arrive.relaxed (question)   clusters 74: stale 365220 of 14800000
+flood 0 rep 0 variant 1 global, st.release.cluster + arrive.relaxed (question)   clusters 74: stale 0 of 14800000
+flood 0 rep 0 variant 2 dsmem,  weak st + arrive.relaxed (calibration)           clusters 74: stale 502906 of 14800000
+flood 0 rep 0 variant 3 global, weak st + arrive.relaxed (calibration)           clusters 74: stale 0 of 14800000
+flood 0 rep 0 variant 4 dsmem,  weak st + arrive.release.cluster (control 0)     clusters 74: stale 0 of 14800000
+flood 0 rep 0 variant 5 global, weak st + arrive.release.cluster (control 0)     clusters 74: stale 0 of 14800000
+flood 0 rep 1 variant 0 dsmem,  st.release.cluster + arrive.relaxed (question)   clusters 74: stale 411315 of 14800000
+flood 0 rep 1 variant 1 global, st.release.cluster + arrive.relaxed (question)   clusters 74: stale 0 of 14800000
+flood 0 rep 1 variant 2 dsmem,  weak st + arrive.relaxed (calibration)           clusters 74: stale 914846 of 14800000
+flood 0 rep 1 variant 3 global, weak st + arrive.relaxed (calibration)           clusters 74: stale 0 of 14800000
+flood 0 rep 1 variant 4 dsmem,  weak st + arrive.release.cluster (control 0)     clusters 74: stale 0 of 14800000
+flood 0 rep 1 variant 5 global, weak st + arrive.release.cluster (control 0)     clusters 74: stale 0 of 14800000
+flood 6 rep 0 variant 0 dsmem,  st.release.cluster + arrive.relaxed (question)   clusters 74: stale 11100395 of 14800000
+flood 6 rep 0 variant 1 global, st.release.cluster + arrive.relaxed (question)   clusters 74: stale 0 of 14800000
+flood 6 rep 0 variant 2 dsmem,  weak st + arrive.relaxed (calibration)           clusters 74: stale 13034785 of 14800000
+flood 6 rep 0 variant 3 global, weak st + arrive.relaxed (calibration)           clusters 74: stale 11098752 of 14800000
+flood 6 rep 0 variant 4 dsmem,  weak st + arrive.release.cluster (control 0)     clusters 74: stale 0 of 14800000
+flood 6 rep 0 variant 5 global, weak st + arrive.release.cluster (control 0)     clusters 74: stale 0 of 14800000
+flood 6 rep 1 variant 0 dsmem,  st.release.cluster + arrive.relaxed (question)   clusters 74: stale 11100405 of 14800000
+flood 6 rep 1 variant 1 global, st.release.cluster + arrive.relaxed (question)   clusters 74: stale 0 of 14800000
+flood 6 rep 1 variant 2 dsmem,  weak st + arrive.relaxed (calibration)           clusters 74: stale 13033225 of 14800000
+flood 6 rep 1 variant 3 global, weak st + arrive.relaxed (calibration)           clusters 74: stale 11098901 of 14800000
+flood 6 rep 1 variant 4 dsmem,  weak st + arrive.release.cluster (control 0)     clusters 74: stale 0 of 14800000
+flood 6 rep 1 variant 5 global, weak st + arrive.release.cluster (control 0)     clusters 74: stale 0 of 14800000
+rc=0
+SANITY OK
+Sun Dec  6 10:09:44 PM EST 2026
+3, 2 MiB, 0 %

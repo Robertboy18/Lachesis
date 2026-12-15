@@ -1,0 +1,13 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+mp_shared_cta_narrow_first_release_acquire checked=18944000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_shared_cta_narrow_first_relaxed_flag checked=18944000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_shared_cta_wide_first_release_acquire checked=18944000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_shared_cta_wide_first_relaxed_flag checked=18944000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_global_cta_narrow_first_release_acquire checked=18944000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_global_cta_narrow_first_relaxed_flag checked=18944000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_global_cta_wide_first_release_acquire checked=18944000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_global_cta_wide_first_relaxed_flag checked=18944000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_global_xcta_narrow_first_release_acquire checked=9472000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_global_xcta_narrow_first_relaxed_flag checked=9472000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_global_xcta_wide_first_release_acquire checked=9472000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0
+mp_global_xcta_wide_first_relaxed_flag checked=9472000 different=0 missing=0 setup_errors=0 same_sm=0 unexpected_bytes=0

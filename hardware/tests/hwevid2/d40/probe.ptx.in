@@ -1,0 +1,82 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+#define GA .visible .global .align 16 .b32 global_alpha[4] = {0x4101};
+#define GB .visible .global .align 16 .b32 global_beta[4] = {0x4102};
+#define SA .shared .align 16 .b8 shared_alpha[16];
+#define SB .shared .align 16 .b8 shared_beta[16];
+#define LA .local .align 16 .b8 local_alpha[16];
+#define LB .local .align 16 .b8 local_beta[16];
+
+#if REVERSE
+GB
+GA
+#define SHARED_PAIR SB SA
+#define LOCAL_PAIR LB LA
+#define PARAM_PAIR .param .u32 param_beta, .param .u32 param_alpha
+#else
+GA
+GB
+#define SHARED_PAIR SA SB
+#define LOCAL_PAIR LA LB
+#define PARAM_PAIR .param .u32 param_alpha, .param .u32 param_beta
+#endif
+
+#if EXTERN
+#define TAIL .extern .shared .align 64 .b8 shared_tail[];
+#else
+#define TAIL .shared .align 64 .b8 shared_tail[16];
+#endif
+
+#if TAIL_FIRST
+TAIL
+SHARED_PAIR
+#else
+SHARED_PAIR
+TAIL
+#endif
+
+.const .align 4 .b32 constant_word = 0x5101;
+
+#define TO_GENERIC(SPACE, SYMBOL) \
+    cvta.SPACE.u64 generic_addr, SYMBOL;
+#define FROM_GENERIC(SPACE) \
+    st.volatile.global.u64 [record+8], generic_addr; \
+    ld.volatile.global.u64 generic_addr, [record+8]; \
+    cvta.to.SPACE.u64 back, generic_addr; \
+    ld.SPACE.b32 typed, [back];
+#define RECORD \
+    st.global.u64 [record], raw; \
+    st.global.u64 [record+16], back; \
+    st.global.u64 [record+24], extra; \
+    st.global.b32 [record+32], typed; \
+    st.global.b32 [record+36], generic_word; \
+    add.u64 record, record, 40;
+#define LOAD_GENERIC ld.b32 generic_word, [generic_addr];
+#define MEASURE(SPACE, SYMBOL) \
+    mov.u64 raw, SYMBOL; \
+    TO_GENERIC(SPACE, SYMBOL) \
+    FROM_GENERIC(SPACE) \
+    LOAD_GENERIC \
+    RECORD
+#define MEASURE_SHARED(SYMBOL) \
+    mov.u32 shared_raw, SYMBOL; \
+    cvt.u64.u32 raw, shared_raw; \
+    TO_GENERIC(shared::cta, SYMBOL) \
+    FROM_GENERIC(shared::cta) \
+    LOAD_GENERIC \
+    RECORD
+#define MEASURE_PARAM(SYMBOL) \
+    mov.u64 raw, SYMBOL; \
+    TO_GENERIC(param::entry, SYMBOL) \
+    FROM_GENERIC(param::entry) \
+    cvta.to.global.u64 extra, generic_addr; \
+    LOAD_GENERIC \
+    RECORD
+
+#define ENTRY layout_first
+#include "entry.inc"
+#undef ENTRY
+#define ENTRY layout_second
+#include "entry.inc"

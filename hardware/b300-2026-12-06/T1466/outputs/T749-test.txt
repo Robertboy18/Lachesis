@@ -1,0 +1,22 @@
+Sun Dec  6 10:16:30 PM EST 2026
+TRIEDIT1 edited harness T749/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T749/test
+SANITY OK
+war-junction-bulk: 148 SMs, 74 two-CTA clusters, 5 warps per CTA, 32768 slots of 128 KiB
+rep 0 arm 0 R; own lane issues C (calibration)                             lane0 late 15242231 of 94720000 | other lanes late 327954229 of 2936320000 | timeouts 0 | clusters on one SM 0
+rep 0 arm 1 R; bar.sync; warp 0 issues C (question)                        lane0 late 44871933 of 94720000 | other lanes late 1136406802 of 2936320000 | timeouts 0 | clusters on one SM 0
+rep 0 arm 2 R; bar.sync; issuer fence.acq_rel.cluster; C (PTX-ordered)     lane0 late 0 of 71040000 | other lanes late 0 of 2202240000 | timeouts 0 | clusters on one SM 0
+rep 0 arm 3 R; reader fence.acq_rel.cluster; bar.sync; C (positive control) lane0 late 0 of 71040000 | other lanes late 0 of 2202240000 | timeouts 0 | clusters on one SM 0
+rep 0 arm 4 R; 600-cycle spin; own lane issues C (delay)                   lane0 late 5027145 of 71040000 | other lanes late 84952694 of 2202240000 | timeouts 0 | clusters on one SM 0
+rep 0 arm 5 C first, pause, then R (detector)                              lane0 late 47216067 of 47360000 | other lanes late 1463816730 of 1468160000 | timeouts 0 | clusters on one SM 0
+rep 1 arm 0 R; own lane issues C (calibration)                             lane0 late 15104555 of 94720000 | other lanes late 322858047 of 2936320000 | timeouts 0 | clusters on one SM 0
+rep 1 arm 1 R; bar.sync; warp 0 issues C (question)                        lane0 late 44849008 of 94720000 | other lanes late 1135823511 of 2936320000 | timeouts 0 | clusters on one SM 0
+rep 1 arm 2 R; bar.sync; issuer fence.acq_rel.cluster; C (PTX-ordered)     lane0 late 0 of 71040000 | other lanes late 0 of 2202240000 | timeouts 0 | clusters on one SM 0
+rep 1 arm 3 R; reader fence.acq_rel.cluster; bar.sync; C (positive control) lane0 late 0 of 71040000 | other lanes late 0 of 2202240000 | timeouts 0 | clusters on one SM 0
+rep 1 arm 4 R; 600-cycle spin; own lane issues C (delay)                   lane0 late 5210539 of 71040000 | other lanes late 89517225 of 2202240000 | timeouts 0 | clusters on one SM 0
+rep 1 arm 5 C first, pause, then R (detector)                              lane0 late 47343308 of 47360000 | other lanes late 1467669610 of 1468160000 | timeouts 0 | clusters on one SM 0
+rc=0
+SANITY OK
+Sun Dec  6 10:16:41 PM EST 2026
+3, 2 MiB, 0 %

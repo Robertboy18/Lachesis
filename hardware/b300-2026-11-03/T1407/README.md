@@ -1,0 +1,15 @@
+# T1407 (bulk copy after barrier `init`, fresh or after `inval`, B300): CO (narrowed)
+
+**Result.** A bulk copy issued right after `mbarrier.init` was credited to the new incarnation: on a word not initialized before in the launch (`bulk_fresh_init`) and after `inval` of a count-one barrier initialized before a `bar.sync` and never arrived on (`bulk_init`), the phase completed and the copied word read `5a5a5a5a` in 12,288 of 12,288 trials (6,144 per row). Completing phase 0 with a copy, then `inval`, `init` and an `arrive.expect_tx` of 16 left the new phase incomplete in 6,144 of 6,144 trials (`bulk_lost_credit`: marker 1, success 0); `bulk_ready`, with no re-initialization, completed in 6,144 of 6,144. Status `CO`: in SASS the copy waits on the init's scoreboard.
+
+**Narrowed** (November 21, on the other side's review, coordination issue comment 7062310583).
+- The filed record said the re-initialized rows ran "after `inval` of a completed incarnation". They do not: `bulk_init` (mode 7) and `commit_init` (mode 2) run `INIT [word], 1; bar.sync 0; INVAL; INIT` on a barrier nothing arrived on. Only the lost-credit rows (modes 4 and 9) complete phase 0 before `inval`.
+- The commit half is withdrawn: `commit_fresh_init`, `commit_init`, `commit_ready` and `commit_lost_credit` (modes 20, 2, 3, 4) commit with no state space on the `.shared` offset `word`, which is undefined (S:45158–45160, S:5624–5627; see [T1402](../T1402/README.md)). As run they gave the same pattern as the bulk rows: 12,288 of 12,288 completed after init, 6,144 of 6,144 incomplete after the lost credit, 6,144 of 6,144 ready. Superseded by [T1418](../T1418/README.md): the corrected `receipt-order` (commit naming `.shared::cluster`), rerun on November 21 under the driver JIT 13.4, gave the same pattern, 6,144 of 6,144 commits credited after init, 3,072 of 3,072 incomplete after the lost credit and 3,072 of 3,072 ready, the `UTCBAR` waiting on the init in every build (CO). The same rerun repeated this record's four bulk rows with the same outcomes, 3,072 of 3,072 each.
+
+**Machine and tests.** As in T1402: `receipt-order` modes 7, 8, 9 and 21, HWTEST1 and HWTEST2, quiet and flooded, 1,536 trials per row, run and flood level; every row printed `row_exit=0`.
+
+**SASS** (driver JIT, identical in both runs; quiet builds). `bulk_fresh_init`: `FENCE.VIEW.ASYNC.S` at `0x1c0`, the init `SYNCS.EXCH.64` at `0x1d0` (sets scoreboard 0), `UBLKCP.S.G` at `0x1e0` (waits on scoreboard 0), the fused arrive at `0x1f0`. `bulk_init`: the first init `SYNCS.EXCH.64` at `0x0d0` before `BAR.SYNC` at `0x0e0`; then `SYNCS.CCTL.IV` (the `inval`) at `0x1e0`, `FENCE.VIEW.ASYNC.S` at `0x230`, the init at `0x240` (sets scoreboard 1) and `UBLKCP.S.G` at `0x250` (waits on scoreboard 1). Scoreboards were read from each instruction's control word (stall, write and read scoreboard, wait mask), decoded as in T1413's `sass-audit.txt`.
+
+**Caveat.** The result covers these driver-JIT binaries; it does not reach a successor whose SASS does not wait on the init.
+
+**Files.** As in T1402: `run/`, `sass/` (the bulk rows and the withdrawn commit rows), `sha256.txt`.

@@ -1,0 +1,45 @@
+name One thread allocates all 512 columns and at once issues a non-accumulating tcgen05.mma to column 0 with no tcgen05.fence::after_thread_sync between: PTX orders the pair, clean
+records PTX S:41118-41121 (synchronous tcgen05 instructions inherently ordered with the thread's other tcgen05 operations), S:41126-41150 (.alloc synchronous, .mma asynchronous); T1452 (hardware/index/tcgen05-alloc.md:27: P2, lane 5 alone issued a tcgen05.mma to Tensor Memory address 0 right after its warp's 512-column allocation with no fence or barrier, lane-0 controls the same: no fault, every word of D right)
+status PTX clean; CO (orders), HW0 cal. (P2 under load) · B (ptxas 12.9.86, 13.3.73)
+note Twin of alloc-then-own-st-no-after-fence-races on the asynchronous instruction T1452 ran: tcgen05.alloc is synchronous and so inherently ordered with the thread's later tcgen05 operations (S:41118-41121), the MMA included, with no after-fence; the after-fence orders a thread's asynchronous tcgen05 operations after other threads' work across a synchronization (S:41255-41265), and here no other thread takes part. The program is clean by PTX's text: every later step is the non-pipelined same-thread pattern (commit, acquiring wait loop, after-fence, tcgen05.ld, wait::ld; S:41300-41315) before the dealloc.
+note One thread: it initializes an all-one f16 operand tile and an mbarrier, allocates all 512 columns (the grant starts at column 0, so D's address is the immediate 0, as T1452's lane 5 issued its MMA with no dependence on the grant's value), issues the non-accumulating (%p0 false) M = 128, N = 8 tcgen05.mma.cta_group::1.kind::f16 to address 0 (D = 16.0 in every cell) and its commit, waits, runs the after-fence, loads lane 0's column 0, waits, frees the columns and stores the word.
+note Outcome: out is D's 16.0 (0x41800000), every word of D right as in T1452 P2.
+note Reductions of T1452 P2 (hardware/index/tcgen05-alloc.md:27; the record's lane 5 and its lane-0 control behaved the same): one thread instead of a warp of 32 with lane 5 issuing (the lane-0 control's issuer kept), N = 8 and one loaded cell instead of the record's N = 128, one all-one operand tile, no repetition, re-allocations or load. A tcgen05.ld right after its own thread's allocation cannot stand alone in this class: it reads either the grant's leftover contents or cells a write after the allocation put there, which is itself an operation after the allocation; alloc-lane5-mma-to-fresh-grant (P3, expect allowed only) has the same MMA after the allocation but no program line.
+expect allowed
+program clean
+block 1
+decl .global .u32 out = 2;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 a;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 512;
+  mov.u32 %r0, 0;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+  st.global.u32 [out], %r4;
+final out = 0x41800000

@@ -1,0 +1,36 @@
+name A CUTLASS-shaped default (.acquire.cta) peek (one try_wait, then a private shared store and an arrive on a private barrier, then a fallback try_wait loop only when the peek was false), then ld.shared of x, which another warp stored before its .release.cta arrive: the peek true and the load old (T587 V1)
+records T587 V1 (<hw-outputs>/b4/T587/test.cu, out-test.txt, out-test-129.txt); hardware/index/query-gates.md:12
+status CO · B H (T587 V1 on B: 0 stale of 384 and 415 true peeks under ptxas 13.3, 210,173 under 12.9, and 0 under 13.0, 13.1 and 13.2 (out-test-130.txt to -132.txt); the single-query calibration V0 stale 1,224 of 1,625 and 1,370 of 187,825 true answers in the same runs; the branch on the peek waits on it in every sm_103a build); H200 kept it too (R49: 0 after 265 and 246 true peeks)
+note PTX forbids val = 0 with out = 1: a true default (.acquire.cta) peek forms an acquire pattern synchronizing with the completed phase's .release.cta arrive, performing x = 1 before ld.shared (S:29940-29961, S:7278-7280). Under D-Q1 (December 7 rule; SURFACE.md), a true peek leaves the fallback loop untaken and orders nothing as a single query outside a retry loop (expect unseen: order not granted); the hardware zero is CO.
+note Simplifications of T587 (test.cu, T498's harness): one trial (parity 0), x's old value 0 and new 1; the producer's 16-2,063-cycle spin and warps 2-7's SYNCS flood are dropped; the barriers are initialized before a barrier.sync both threads join. The C-level `if (!peek) asm_loop(...)` is a branch on the peek's predicate; the effects (st.shared to a private word y, mbarrier.arrive on the private count-one barrier P) and the asm loop are copied. The fallback loop is spelled with a back edge on the false answer (L: try_wait; @!p bra L), the control flow of the record's asm loop (L: try_wait; @p bra DONE; bra L; DONE:), which the checker decides.
+expect unseen
+block 64
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 8 .b64 P;
+local .shared .align 4 .u32 x;
+local .shared .align 4 .u32 y;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.init.shared::cta.b64 [P], 1;
+  st.shared.u32 [x], 0;
+  barrier.sync 1, 64;
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  st.shared.u32 [y], 1;
+  mbarrier.arrive.shared::cta.b64 _, [P];
+  @%p1 bra LOAD;
+  LAB_WAIT:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LAB_WAIT;
+  LOAD:
+  ld.shared.u32 %r1, [x];
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+thread 0 32
+  barrier.sync 1, 64;
+  st.shared.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+final out = 1
+final val = 0

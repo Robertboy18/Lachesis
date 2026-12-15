@@ -1,0 +1,22 @@
+name sqrt.approx.ftz.f32 and rsqrt.approx.ftz.f32 flush a subnormal input before the operation: of 2^-149 (0x00000001) sqrt.approx.ftz gives +0 and rsqrt.approx.ftz +inf, where sqrt.approx.f32 gives 0x1a3504f3 and rsqrt.approx.f32 0x64b504f2
+records T549 (<hw-outputs>/b4/T549/test.cu:9, the instructions on a .f32 register; out-test.txt:9 "00000001 1a3504f3 00000000 64b504f2 7f800000 c3150000 ff800000 7f800000 7f800000" (input sqrt sqrt.ftz rsqrt rsqrt.ftz lg2 lg2.ftz rcp rcp.ftz), :21 "POS_SUBNORMAL_MIN rsqrt.ftz_is_posinf=1 lg2.ftz_is_neginf=1 sqrt.ftz_is_poszero=1"); hardware/index/numerics.md:12
+status HW+ · B A (B300 under ptxas 13.3 and 12.9, A100)
+note PTX's input-flush reading (S:12939, S:12998-13008, S:13035) holds; the .ftz forms are a bare MUFU on the raw input.
+note Simplification: the record read its input at run time ("r" operand, one thread per input); here it is a mov.b32 of the same word.
+expect allowed
+block 1
+decl .global .u32 x[4];
+thread 0 0
+  mov.b32 %f1, 0x00000001;
+  sqrt.approx.ftz.f32 %f2, %f1;
+  st.global.u32 [x], %f2;
+  sqrt.approx.f32 %f2, %f1;
+  st.global.u32 [x+4], %f2;
+  rsqrt.approx.ftz.f32 %f2, %f1;
+  st.global.u32 [x+8], %f2;
+  rsqrt.approx.f32 %f2, %f1;
+  st.global.u32 [x+12], %f2;
+final x = 0x00000000
+final x+4 = 0x1a3504f3
+final x+8 = 0x7f800000
+final x+12 = 0x64b504f2

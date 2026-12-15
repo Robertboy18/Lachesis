@@ -1,0 +1,112 @@
+name A cp.async.bulk.tensor load whose tensor map global_address is a shared-memory generic address faults even when the requested box is wholly out of bounds
+records T1434 (row c1.shared, 1D load, replace map: README rows table, probe.ptx:59-84, 133-161); hardware/index/tensor-maps.md:12
+status HW+ (fault, counted) · B (faulted CUDA_ERROR_ILLEGAL_ADDRESS across all five ptxas builds 12.9-13.3, 1D and 2D, driver and tensormap.replace maps)
+note T1434's replace build of row c1.shared's 1D load (probe.ptx:59-84, 133-161), one warp: the warp zeroes the 128-byte shared map smap (probe.ptx:61-64); lane 0 writes every tile field by tensormap.replace.tile.*.shared::cta.b1024 (probe.ptx:69-81): global_address the generic address of a 128-byte-aligned .shared buffer (cvta.shared.u64; the record's base is the shared allocation's generic address, README rows table), rank 0 (one dimension), box_dim 16, global_dim 64, element_stride 1, elemtype 2 (.u32, probe.ptx:78; S:23166-23215), no interleave or swizzle, zero fill; after bar.warp.sync the warp publishes smap to gmap by tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned and acquires it by fence.proxy.tensormap::generic.acquire.gpu (probe.ptx:82-84; README procedure: "publishes the map to the same slot by tensormap.cp_fenceproxy"); lane 0 initializes the mbarrier, fences to the async proxy, credits the whole box (64 bytes) and issues cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes at coordinate {64}, wholly out of bounds, then waits (probe.ptx:134, 149-161). The base is a generic address in the shared window, so it does not map to global memory (S:5652-5661), while the copy's source is .global; PTX names no fault for it, and the expectation rests on T1434's counted fault (its control c1.mapped completed, its calibration c1.shared-in faulted, README rows table): B300 faults on the non-global base even with zero in-bounds elements.
+note Simplifications: the record's canary fill of the box and its 64-byte guards, the result words and the read-back (probe.ptx:97-128, 135-147, 175-) are dropped, since no outcome reads them; the box sits in its own .shared array, not at offset 1,024 of a dynamic allocation (README procedure); the record's 2D rows and driver-encoded maps are not taken.
+expect bad
+block 32
+decl .global .align 128 .b8 gmap[128];
+local .shared .align 128 .b8 smap[128];
+local .shared .align 128 .b8 fake_global[256];
+local .shared .align 128 .b8 dst[64];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  mov.u32 %r26, 0;
+  shl.b32 %r27, %r31, 2;
+  mov.u32 %r28, smap;
+  add.u32 %r28, %r28, %r27;
+  st.shared.u32 [%r28], %r26;
+  bar.warp.sync 0xffffffff;
+  @!%p15 bra PUBLISH;
+  mov.u32 %r10, fake_global;
+  cvt.u64.u32 %rd1, %r10;
+  cvta.shared.u64 %rd2, %rd1;
+  tensormap.replace.tile.global_address.shared::cta.b1024.b64 [smap], %rd2;
+  tensormap.replace.tile.rank.shared::cta.b1024.b32 [smap], 0;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [smap], 0, 16;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [smap], 0, 64;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [smap], 0, 1;
+  tensormap.replace.tile.elemtype.shared::cta.b1024.b32 [smap], 2;
+  tensormap.replace.tile.interleave_layout.shared::cta.b1024.b32 [smap], 0;
+  tensormap.replace.tile.swizzle_mode.shared::cta.b1024.b32 [smap], 0;
+  tensormap.replace.tile.fill_mode.shared::cta.b1024.b32 [smap], 0;
+  PUBLISH:
+  bar.warp.sync 0xffffffff;
+  mov.u64 %rd4, gmap;
+  cvta.global.u64 %rd5, %rd4;
+  tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [%rd4], [smap], 128;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd5], 128;
+  @!%p15 bra DONE;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [dst], [%rd5, {64}], [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  DONE:
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;

@@ -1,0 +1,71 @@
+name When the peer's consumer hands back without observing fill 1, the multicast fill lands on top of the producer's refill in the peer's stage
+records T823 (R137), T848 (R155), T861 (R159); hardware/index/async-multicast.md:11
+status HW+ · B H (split pairs: 9.4-51% of trials on H, 10.2-27.2% on B)
+note T823: producer CTA P (rank 0) and peer R (rank 2) hold stage S at the same offset; P's producer multicasts fill 1 (cold A, 0s) into S of both (ctaMask 0b101), complete_tx on each CTA's FA, waits EMPTY (in P, count 2), then multicasts the refill (B, 1s) into S, complete_tx on each FB. P's consumer waits FA and arrives on EMPTY locally; R's consumer hands back on P's EMPTY; each consumer then waits FB and FA and reads its S. P and R are ranks 0 and 2 of a four-CTA cluster, the record's SPLIT 1 pair (test.cu:8-9, 173-176); its second pair (ranks 1 and 3) is dropped, so those CTAs are unlisted and not launched; placement across TPCs is not expressible, and adjacent pairs never showed the outcome (T861 out-test.txt, row C-adj: 0 old words); 16 bytes stand for 16 KiB; the queued and pressure copies are dropped. Outcome: R's S word is fill 1's 0 after both fills completed.
+note Row C: R's consumer arrives on P's EMPTY without waiting FA.
+expect allowed
+grid 4
+cluster 4
+block 64
+decl .global .align 16 .b8 A[16];
+decl .global .align 16 .b8 B[16];
+local .shared .align 8 .b64 FA;
+local .shared .align 8 .b64 FB;
+local .shared .align 8 .b64 EMPTY;
+local .shared .align 16 .b8 S[16];
+local .reg .b16 %rs<4>;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [B], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [EMPTY], 2;
+  mbarrier.init.shared::cta.b64 [FA], 1;
+  mbarrier.init.shared::cta.b64 [FB], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [FA], 16;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [FB], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.sync 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u16 %rs0, 5;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [S], [A], 16, [FA], %rs0;
+  LE:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [EMPTY], 0;
+  @!%p1 bra LE;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [S], [B], 16, [FB], %rs0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  barrier.sync 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LA0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [FA], 0;
+  @!%p2 bra LA0;
+  mbarrier.arrive.release.cta.shared::cta.b64 %rd1, [EMPTY];
+  LB0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [FB], 0;
+  @!%p2 bra LB0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 2 0
+  mbarrier.init.shared::cta.b64 [FA], 1;
+  mbarrier.init.shared::cta.b64 [FB], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [FA], 16;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [FB], 16;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, EMPTY;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.release.cta.shared::cluster.b64 _, [%r6];
+  LB1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p3, [FB], 0;
+  @!%p3 bra LB1;
+  LA2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p3, [FA], 0;
+  @!%p3 bra LA2;
+  ld.shared.u32 %r1, [S];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 2 0

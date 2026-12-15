@@ -1,0 +1,2 @@
+bus: backfill: preemptible by any authorized request and by any standing booking's start
+bus: entry user-20261210-005200-backfill-hardware-tests-one-pr run 3545f1e2de039f68339f2a68cb4c124a

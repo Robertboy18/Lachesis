@@ -1,0 +1,47 @@
+name two-CTA cluster cancels both CTAs of cluster 1, get_first_ctaid.v4 naming CTA 2 while cancelled cluster's shared memory and mbarrier stay unstarted
+records PTX S:30336-30344, S:30503-30510, S:3076-3105, S:3279-3304
+status PTX
+note Grid 4, cluster 2 (cluster 0 at CTAs 0-1, cluster 1 at CTAs 2-3). CTA 0 reads kernel parameter [pval], issues try_cancel, waits on [mbar], runs fence.proxy.async.shared::cta, loads [resp], and on is_canceled extracts {x, y, z, _} with query_cancel.get_first_ctaid.v4.b32.b128 (x = 2, y = 0, z = 0), writing [tiles + (x+y+z)*4] = 42 and [tiles + (x+y+z)*4 + 4] = 43. When cluster 1 runs uncancelled, CTA 2 writes its shared [slot], initializes its [mbar], and writes [tiles+8] = 7, while CTA 3 writes [tiles+12] = 8; when cluster 1 is cancelled, neither CTA 2 nor CTA 3 runs, their shared memory and mbarrier stay unstarted without fault, and parameter [pval] remains readable by CTA 0. `values 18446744073709551619` supplies 2^64 + 3 (ctaid.x = 3, the second CTA of cluster 1): Front.clcAnswer rejects x % csize != 0, whereas omitting x % csize = 0 would admit x = 3 and index past tiles (bad [undefined]). Also separates wrong readings where clcAnswer returns cluster index 1 instead of first CTA 2, or where Prog.Scheduled cancels only CTA 2 and lets CTA 3 race on [tiles+12].
+expect allowed
+program clean
+grid 4
+cluster 2
+decl .param .align 4 .u32 pval;
+decl .global .align 4 .b8 tiles[16];
+local .reg .b128 %rq<2>;
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+local .shared .align 4 .u32 slot;
+thread 0 0
+  ld.param.u32 %r5, [pval];
+  add.u32 %r5, %r5, 42;
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cluster.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  W0:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p0, [mbar], 0;
+  @!%p0 bra W0;
+  fence.proxy.async.shared::cta;
+  ld.shared.b128 %rq0, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p1, %rq0;
+  @!%p1 bra D0;
+  clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {%r0, %r1, %r2, _}, %rq0;
+  add.u32 %r6, %r0, %r1;
+  add.u32 %r6, %r6, %r2;
+  mov.u64 %rd0, tiles;
+  mul.wide.u32 %rd1, %r6, 4;
+  add.u64 %rd2, %rd0, %rd1;
+  st.global.u32 [%rd2], %r5;
+  st.global.u32 [%rd2+4], 43;
+  D0:
+thread 1 0
+  exit;
+thread 2 0
+  st.shared.u32 [slot], 7;
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  st.global.u32 [tiles+8], 7;
+thread 3 0
+  st.global.u32 [tiles+12], 8;
+values 18446744073709551619
+final tiles+8 = 42
+final tiles+12 = 43

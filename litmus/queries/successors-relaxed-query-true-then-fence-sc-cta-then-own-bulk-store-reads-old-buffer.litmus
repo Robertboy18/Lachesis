@@ -1,0 +1,43 @@
+name A producer arms FULL for 16 bytes and bulk-copies a global source (1) into the shared stage A, completing FULL; the consumer's relaxed .cta test_wait of FULL answers true, then fence.sc.cta, its own bulk copy of A to a global buffer (bulk_group, commit, wait_group 0, fence.proxy.async.global) and a strong load of that buffer: the buffer holds A's old contents (0)
+records T529 (row 1, fence.sc.cta); hardware/index/query-successors.md:7; D382, DSC2001, R24
+status HW+ (61,802 and 60,760 of the true answers under 13.3; H200 7.4%) · B H
+note A relaxed query orders nothing after it (S:29946–29947); ledger ra5 leaves a relaxed query in an acquiring query's place open. The record's 4 KiB stage of halves is one 16-byte word group; its producer and consumer are lane 0 of warps 1 and 4, here two lanes of one warp joined by barrier.sync 0; the flood, the delays, the dummy token arrive and the trial loop are dropped; the record's host-filled source is stored by the producer (1, then fence.proxy.async.global) before its copy. All 16 bytes of A are primed 0 (the copy out reads them all), and the consumer primes gbuf's first word with the canary 9 (then fence.proxy.async.global) before the barrier, so the old 0 can come only from its copy of A, not from a copy that never wrote gbuf.
+expect allowed
+block 2
+decl .global .align 16 .u32 src[4];
+decl .global .align 16 .u32 gbuf[4];
+decl .global .u32 out;
+decl .global .u32 outv;
+local .shared .align 16 .u32 a[4];
+local .shared .align 8 .b64 full;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  st.shared.u32 [a], 0;
+  st.shared.u32 [a+4], 0;
+  st.shared.u32 [a+8], 0;
+  st.shared.u32 [a+12], 0;
+  fence.proxy.async.shared::cta;
+  fence.mbarrier_init.release.cluster;
+  barrier.sync 0;
+  st.global.u32 [src], 1;
+  fence.proxy.async.global;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [a], [src], 16, [full];
+thread 0 1
+  mov.u32 %r3, 9;
+  st.global.u32 [gbuf], %r3;
+  fence.proxy.async.global;
+  barrier.sync 0;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [full], 0;
+  fence.sc.cta;
+  cp.async.bulk.global.shared::cta.bulk_group [gbuf], [a], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  fence.proxy.async.global;
+  ld.relaxed.gpu.global.u32 %r2, [gbuf];
+  selp.u32 %r1, 1, 0, %p1;
+  st.global.u32 [out], %r1;
+  st.global.u32 [outv], %r2;
+reads 1 0
+final out = 1
+final outv = 0

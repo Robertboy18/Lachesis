@@ -1,0 +1,28 @@
+name Two bulk copies into the same shared bytes are unordered while the first's completion is unobserved: one thread's cold fill lands over its hot refill
+records T320 T371, T353; hardware/index/async-transfers.md:11
+status HW+ · B (31-45% of unread words; 54% back to back)
+note T371's back-to-back form: one thread issues the cold fill W0 (0s) on FULL and, without observing it, the refill W1 (1s) on FULL2 into the same bytes; it then waits both and reads. 16 bytes stand for 64 KiB. T353's cross-CTA form is litmus/async/fill-gate-only-relaxed-cluster-relay-depth1-refill-under-fill.litmus's shape. Outcome: W0's 0 over W1.
+expect allowed
+decl .global .align 16 .b8 src0[16];
+decl .global .align 16 .b8 src1[16];
+local .shared .align 8 .b64 FULL;
+local .shared .align 8 .b64 FULL2;
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src1], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [FULL], 1;
+  mbarrier.init.shared::cta.b64 [FULL2], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [FULL], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [stage], [src0], 16, [FULL];
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [FULL2], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [stage], [src1], 16, [FULL2];
+  LF2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [FULL2], 0;
+  @!%p1 bra LF2;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [FULL], 0;
+  @!%p1 bra LF;
+  ld.shared.u32 %r1, [stage];
+reads 0 0

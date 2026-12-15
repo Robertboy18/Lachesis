@@ -1,0 +1,48 @@
+name a check I14b (a multicast completes per destination): after only its own destination's completion, the issuing CTA reads the peer destination's chunk old
+records R13 (PEER), T134 T343 T377 T385; hardware/index/async-multicast.md:5; ledger RS-a-33 (a multicast's actions in one order, one destination's completion covering every destination: refuted HW B H; T823 T848 T861 T1054); from async/multicast-own-completion-peer-chunk-old.litmus (four CTAs there, two here)
+status HW+ non-tensor B
+note Census I14. Pair: the reader's address only (its own buf in I14a, the peer's through mapa in I14b). Mask 3: both CTAs of the two-CTA cluster. Kernel: K:m1-cluster-multicast:254 (tensor multicast completing on each destination's barrier).
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 M;
+local .shared .align 16 .b8 buf[16];
+local .reg .b16 %rs<4>;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r9, 0;
+  st.shared.u32 [buf], %r9;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [M], 16;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r7, buf;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u16 %rs0, 3;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [buf], [src], 16, [M], %rs0;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [M], 0;
+  @!%p1 bra LW;
+  ld.shared::cluster.u32 %r1, [%r8];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, 0;
+  st.shared.u32 [buf], %r0;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [M], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW1:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [M], 0;
+  @!%p1 bra LW1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0

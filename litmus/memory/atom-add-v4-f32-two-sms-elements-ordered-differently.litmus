@@ -1,0 +1,20 @@
+name Two contributors on different SMs each run one atom.relaxed.gpu.global.add.v4.f32 on one 16-byte slot: contributor 0's returned old vector shows the other's add in element 1 but not in element 0 (the elements took different orders)
+records T1207 (<hw-outputs>/b4/T1207/test.cu:1-10, 55-66, mode atom-v4, Q1; H200: hardware/h200-2026-11-04/out211/T1207.txt at git 076870b6a^); hardware/ledger/decided.md:7 (F-memory-atomicity-2: racing packed or vector add RMWs never split, plausibility only)
+status HW0 cal. · B H: B300 atom-v4 unequal 0 of 56,832,000 pairs (every pair's four elements in one order), while the scalar control (four red.add.f32 per contributor, the two in opposite element order) gave unequal in 41,145,016 (every build read: ptxas 12.9 and 13.0-13.3); H200 (nvcc 13.2, sm_90a) atom-v4 0 of 50,688,000 vs scalar-ctl 35,143,544–35,188,552; the red-v4 row likewise 0
+note Each contributor is thread 0 of a one-thread CTA on its own SM. Contributor 0 adds 1.0 to each element and stores the returned old vector to old0; contributor 1 adds 2.0. Outcome: old0[0] = 0.0 (contributor 0 first in element 0) and old0[1] = 2.0 (0x40000000 = 1073741824: contributor 1 first in element 1).
+note PTX: an atom on a vector type is atomic per scalar element, the whole access not guaranteed atomic (S:27476-27478), so the elements may take different orders: the outcome is allowed by the text. Never observed with the calibration firing, so unseen.
+note Simplifications: the record starts the slot at 16777216.0 (side 0's st.relaxed.gpu.global.v4.f32) and detects the order from rounding of the sums; here the slot starts at 0 (globals start at zero, S:4179-4181) and the adds 1.0 and 2.0 are exact, the order read from the returned old values; one atom per contributor, no rendezvous.
+expect unseen
+grid 2
+decl .global .align 16 .f32 x[4];
+decl .global .align 16 .f32 old0[4];
+thread 0 0
+  mov.f32 %f8, 0f3F800000;
+  atom.relaxed.gpu.global.add.v4.f32 {%f0, %f1, %f2, %f3}, [x], {%f8, %f8, %f8, %f8};
+  st.global.v4.f32 [old0], {%f0, %f1, %f2, %f3};
+thread 1 0
+  mov.f32 %f8, 0f40000000;
+  atom.relaxed.gpu.global.add.v4.f32 {%f0, %f1, %f2, %f3}, [x], {%f8, %f8, %f8, %f8};
+final old0 = 0
+final old0+4 = 1073741824
+values 0 1065353216 1073741824 1077936128

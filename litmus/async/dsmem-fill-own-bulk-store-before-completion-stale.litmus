@@ -1,0 +1,44 @@
+name The storage CTA's bulk store issued before a peer's DSMEM fill completes copies old bytes (four-CTA cluster)
+records T5007 (test-b.cu, R186); hardware/index/async.md:11
+status HW+ · B H (bad in every trial)
+note T5007 (RAW): in a four-CTA cluster rank 0's DSMEM bulk copy fills rank 3's stage, completing rank 3's barrier; rank 3 waits, then bulk-stores the stage to global, nothing between. Rank 3's stage first holds 0s, rank 0's source 1s; one 16-byte word stands for the stage; the exit cluster barrier is kept. Outcome: the stored word is the old 0.
+note The calibration: the store before completion.
+expect allowed
+grid 4
+cluster 4
+decl .global .align 16 .b8 out[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 srcs[16];
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [srcs], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 3;
+  mov.u32 %r7, stage;
+  mapa.shared::cluster.u32 %r8, %r7, 3;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [%r8], [srcs], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 3 0
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.global.u32 %r1, [out];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

@@ -1,0 +1,34 @@
+name red.global.add.noftz.f32, atom.global.add.noftz.f32 and cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f32 keep subnormal 2^-149 + 2^-149 = 0x00000002
+records T905 (<hw-outputs>/b300-2026-11-03/T905/test.cu:13-33; out-test-134.txt:7-9 "red.global.add.noftz.f32 bits: 00000002", "atom.global.add.noftz.f32 bits: 00000002 00000001 00000001 00000001", "bulk .add.noftz.f32 bits: 00000002 00000002 00000002 00000002"); hardware/index/numerics.md:14; PTX S:21432, S:27243, S:27677
+status HW+ · B H (ptxas 13.4 on B300 and H200; ptxas 12.6 and 12.9-13.3 reject .noftz on .f32 reductions before PTX ISA 9.2/9.4, and sm_80 rejects it on A100)
+note Each global element starts at 0x00000001 (2^-149) and receives 0x00000001: .noftz keeps the subnormal sum 0x00000002 across red, atom (returning old value 0x00000001) and cp.reduce.async.bulk, whereas plain red.relaxed.gpu.global.add.f32 flushes to 0x00000000 (companion red-global-add-f32-flushes-subnormal.litmus).
+note Simplification: the record launched one 32-thread kernel per row on host-initialized global memory; here thread 0 initializes the global and shared cells, fences shared::cta for the bulk reduction, and executes the three .noftz rows.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 g0;
+decl .global .u32 g1;
+decl .global .u32 old1;
+decl .global .u32 g2[4];
+local .shared .align 16 .u32 s[4];
+thread 0 0
+  mov.b32 %r1, 0x00000001;
+  mov.b32 %f1, 0x00000001;
+  st.global.u32 [g0], %r1;
+  st.global.u32 [g1], %r1;
+  st.global.v4.u32 [g2], {%r1, %r1, %r1, %r1};
+  st.shared.v4.u32 [s], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.shared::cta;
+  red.relaxed.gpu.global.add.noftz.f32 [g0], %f1;
+  atom.global.add.noftz.f32 %f2, [g1], %f1;
+  st.global.f32 [old1], %f2;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f32 [g2], [s], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final g0 = 0x00000002
+final g1 = 0x00000002
+final old1 = 0x00000001
+final g2 = 0x00000002
+final g2+4 = 0x00000002
+final g2+8 = 0x00000002
+final g2+12 = 0x00000002

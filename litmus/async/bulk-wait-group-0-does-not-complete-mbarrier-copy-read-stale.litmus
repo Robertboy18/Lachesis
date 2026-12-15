@@ -1,0 +1,25 @@
+name cp.async.bulk.wait_group 0 after commit_group does not complete an earlier mbarrier-mode bulk copy: the thread's next ld.shared reads the destination's last word unwritten
+records T368 (variant 0, the question; variant 1 read with no wait the calibration; variant 2 wait on the copy's mbarrier, control); hardware/index/compiler.md:22; <hw-outputs>/b4/T368/test.cu, out.txt
+status HW+ · B (variant 0: last word unwritten in 606,208 of 606,208 trials per rep, as the no-wait calibration; 0 of 606,208 after waiting on the copy's mbarrier)
+note T368, thread 0 of one CTA per SM: zero the last word of a shared buffer by st.shared, fence.proxy.async.shared::cta, arm count-1 B with mbarrier.arrive.expect_tx, issue a bulk copy of a nonzero global region into the buffer with .mbarrier::complete_tx::bytes on B, then cp.async.bulk.commit_group; cp.async.bulk.wait_group 0; ld.shared of the last word; then wait on B (default try_wait loop). Outcome: the load reads 0 (the copy's 1 not yet written).
+note PTX: only bulk copies using the .bulk_group completion mechanism are batched into a bulk async-group (S:23033-23040), so wait_group 0 does not wait for this mbarrier-mode copy; the load is not ordered after the copy's write (index: ptxas also hoists a later read above the empty DEPBAR).
+note Simplifications: 16 bytes stand for 16 KiB, one trial for 4,096, one source region for eight rotated ones; the record's 0x5a5a5a5a source is 1s.
+expect allowed
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 B;
+local .shared .align 16 .b8 buf[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [B], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r0, 0;
+  st.shared.u32 [buf+12], %r0;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [B], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [buf], [src], 16, [B];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  ld.shared.u32 %r1, [buf+12];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [B], 0;
+  @!%p1 bra LW;
+reads 0 0

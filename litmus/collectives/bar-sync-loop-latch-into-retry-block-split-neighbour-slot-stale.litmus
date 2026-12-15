@@ -1,0 +1,130 @@
+name As the retry-sharing-header barrier loop, but B's back edge goes to the retry block A (lane 0 retries): bar.sync 0, 32 releases the split warp and lane 31 reads lane 0's slot before lane 0 stores it
+records T1225 (<hw-outputs>/b4/T1225/test.cu:1-10, 45-56, MODE1 calibration, selector 2, trips 1, work 1: T1204's geometry with this body); hardware/ledger/decided.md:18 (T1204, T1225; F-barriers-3, F-barriers-aligned-3)
+status HW+ as compiled, a ptxas defect · B: CAL-SPLIT in all five B300 builds read (ptxas 12.9 and 13.0-13.3): bad 32,768 of 32,768 lane-trials, calls 65,536 for 32,768, nbad 1,024 (one lane per CTA); the ledger records H too
+note Every lane of the one-warp CTA: counters[lane] = 0 and its two slots = 0; k = (lane == 0 ? seed : 0) (selector 2); H: if k = 0 go to B; A: counters[lane] += 1 (volatile), k -= 1, back to H; B: store i + 1 into its own slot of parity i, bar.sync 0, 32, calls += 1, read the next lane's slot of parity i (lane + 1 mod 32) and count nbad if it is not i + 1; i += 1, and while i < trips go back to A. trips is the kernel parameter 1, here a global word holding 1. Each lane stores nbad + 1 to nb[lane].
+note Outcome: nb[31] = 2: lane 31 passed the barrier and read lane 0's slot before lane 0, still retrying, stored it (the split the record's nbad counts).
+note PTX basis of forbidden: with trips = 1 the edge into A is never taken; bar.sync 0, 32 waits for the warp's non-exited threads (S:26702-26707) and performs each lane's prior accesses relative to the others (S:26712-26716), so lane 31's read after the barrier returns lane 0's 1 (S:7576-7577). ptxas 12.9-13.3 release the split warp early, a defect (13.4 inserts WARPSYNC.ALL), PTX's meaning kept (hardware/ledger/decided.md:18). The test stays forbidden, naming the defect.
+note Written when the model's encounter key counted raw natural-loop traversals and refused the latch-into-retry shape (B's back edge entering the retry block A) as a coverage cost (hardware/ledger/decided.md:9). Now each pass meets a new round by the thread's own count (TState.meets), and the search stops at its run bound: at merge and at reset, FAIL, "UNDECIDED no fault found, outcome not found (run bound)".
+note Simplifications: lane 0's seed is 1 here, not the record's 64 retries; one launch of one CTA (the record: 1,024 CTAs); the record's host checks of calls and counters are dropped, nbad kept.
+expect forbidden
+block 32
+decl .global .u32 trips[1] = {1};
+decl .global .u32 nb[32];
+local .shared .align 4 .u32 counters[32];
+local .shared .align 4 .u32 slots[64];
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  mov.u32 %r20, counters;
+  shl.b32 %r21, %r31, 2;
+  add.u32 %r1, %r20, %r21;
+  mov.u32 %r2, 0;
+  st.shared.u32 [%r1], %r2;
+  setp.eq.u32 %p3, %r31, 0;
+  mov.u32 %r22, slots;
+  add.u32 %r23, %r22, %r21;
+  add.u32 %r24, %r31, 1;
+  and.b32 %r24, %r24, 31;
+  shl.b32 %r24, %r24, 2;
+  add.u32 %r24, %r22, %r24;
+  st.shared.u32 [%r23], %r2;
+  add.u32 %r25, %r23, 128;
+  st.shared.u32 [%r25], %r2;
+  selp.u32 %r6, 1, 0, %p3;
+  ld.global.u32 %r4, [trips];
+  mov.u32 %r5, 0;
+  mov.u32 %r8, 0;
+  mov.u32 %r9, 0;
+  H:
+  setp.eq.u32 %p1, %r6, 0;
+  @%p1 bra B;
+  A:
+  ld.volatile.shared.u32 %r7, [%r1];
+  add.u32 %r7, %r7, 1;
+  st.volatile.shared.u32 [%r1], %r7;
+  sub.u32 %r6, %r6, 1;
+  bra H;
+  B:
+  and.b32 %r10, %r9, 1;
+  shl.b32 %r10, %r10, 7;
+  add.u32 %r11, %r10, %r23;
+  add.u32 %r10, %r10, %r24;
+  add.u32 %r7, %r9, 1;
+  st.volatile.shared.u32 [%r11], %r7;
+  bar.sync 0, 32;
+  add.u32 %r5, %r5, 1;
+  ld.volatile.shared.u32 %r12, [%r10];
+  setp.ne.u32 %p2, %r12, %r7;
+  @%p2 add.u32 %r8, %r8, 1;
+  add.u32 %r9, %r9, 1;
+  setp.lt.u32 %p1, %r9, %r4;
+  @%p1 bra A;
+  mov.u64 %rd1, nb;
+  mul.wide.u32 %rd2, %r31, 4;
+  add.u64 %rd1, %rd1, %rd2;
+  add.u32 %r8, %r8, 1;
+  st.global.u32 [%rd1], %r8;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+final nb+124 = 2
+values 0 1 2

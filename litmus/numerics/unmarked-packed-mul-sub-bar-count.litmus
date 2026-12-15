@@ -1,0 +1,20 @@
+name Unmarked packed multiply and subtract can leave a counted barrier waiting
+records T1555
+status CO, sm_100a, ptxas 12.9.41 and 12.9.86 with --fmad=false
+expect bad departs D-UNF
+note PTX permits contraction (S:11662–11667, S:11776–11781). It makes the count 64 with one warp to arrive; separate rounding makes it 32 (S:26690–26706). The compiled one-warp probe loads uniform parameters; here they are literals and two live lanes share the same model warp and instruction.
+block 2
+thread 0 0
+  L:
+  mov.b64 %rd1, 0x3f8000013f800001;
+  mov.b64 %rd2, 0x3f7ffffe3f7ffffe;
+  mov.b64 %rd3, 0x3f8000003f800000;
+  mul.f32x2 %rd4, %rd1, %rd2;
+  sub.f32x2 %rd5, %rd4, %rd3;
+  mov.b64 {%r1, %r2}, %rd5;
+  or.b32 %r3, %r1, %r2;
+  bfe.u32 %r3, %r3, 31, 1;
+  mad.lo.u32 %r4, %r3, 32, 32;
+  bar.sync 0, %r4;
+thread 0 1
+  bra L;

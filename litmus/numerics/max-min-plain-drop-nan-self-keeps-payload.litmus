@@ -1,0 +1,23 @@
+name Plain max.f32 and min.f32 drop a NaN operand (max(-qNaN, 1) = min(-qNaN, 1) = 1), and plain max(x, x) and min(x, x) of a NaN keep its sign and payload (0xffc00000)
+records T1168 (<hw-outputs>/b4/T1168/test.cu:48-50 SELF rows; out-test.txt:8 "SELF_WITNESS preserved a=ffc00000 plain_max=ffc00000 nan_max=7fffffff plain_min=ffc00000"; its reference ext, test.cu:63-72, dropping a plain extremum's NaN operand, matched with mismatch=0 in every column, out-test.txt:11-33); T1112 (<hw-outputs>/b4/T1112/out-test.txt:550 "ROW max.f32 a=ffc00000 b=3f800000 d=3f800000", :742 "ROW min.f32 a=ffc00000 b=3f800000 d=3f800000"); hardware/index/numerics.md:11, :10
+status HW+ · B A H
+note The self rows keep the payload only because ptxas folds plain max(x, x) and min(x, x) to the input register in every build (no FMNMX), so one canonical NaN for every plain all-NaN extremum fails for compiled programs (hardware/index/numerics.md:11); PTX leaves that result unspecified (S:12553-12583). The same line's max.NaN.f32(x, x) = 0x7fffffff is left out (T1112's file states .NaN's canonical NaN): the checker tries each value the model leaves open over the written values within 64 runs a thread, and three open results stopped it undecided at its bound.
+note Simplification: the records read their operands at run time from global memory ("r" operands moved into .f32 registers); here they are mov.b32 of the same words, one thread running the T1112 rows and two T1168 self rows.
+expect allowed
+block 1
+decl .global .u32 x[4];
+thread 0 0
+  mov.b32 %f1, 0xffc00000;
+  mov.b32 %f2, 0x3f800000;
+  max.f32 %f3, %f1, %f2;
+  st.global.u32 [x], %f3;
+  min.f32 %f3, %f1, %f2;
+  st.global.u32 [x+4], %f3;
+  max.f32 %f3, %f1, %f1;
+  st.global.u32 [x+8], %f3;
+  min.f32 %f3, %f1, %f1;
+  st.global.u32 [x+12], %f3;
+final x = 0x3f800000
+final x+4 = 0x3f800000
+final x+8 = 0xffc00000
+final x+12 = 0xffc00000

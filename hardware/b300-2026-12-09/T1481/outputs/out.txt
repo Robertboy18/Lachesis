@@ -1,0 +1,4 @@
+mul.rn.ftz d<2^-151 (after: 2^-126; before: 0): trials=32768 zero=0 min_normal=32768 other=0 control_wrong=0 sign_wrong=0
+fma.rn.ftz +-0 addend d<2^-151 (after: 2^-126; before: 0): trials=32768 zero=0 min_normal=32768 other=0 control_wrong=0 sign_wrong=0
+fma.rn.ftz cancelling addend d<2^-151 (after: 2^-126; before: 0): trials=32768 zero=0 min_normal=32768 other=0 control_wrong=0 sign_wrong=0
+calibration mul.rn.ftz 2^-151<d<2^-150 (both: 0): trials=32768 zero=32768 min_normal=0 other=0 control_wrong=0 sign_wrong=0

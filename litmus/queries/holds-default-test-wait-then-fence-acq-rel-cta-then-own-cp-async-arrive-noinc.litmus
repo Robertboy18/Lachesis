@@ -1,0 +1,21 @@
+name A default one-shot test_wait of a fresh count-1 barrier, then fence.acq_rel.cta, then the thread's own 4-byte cp.async.ca and cp.async.mbarrier.arrive.noinc, the phase's only arrival: the query answers true
+records T438 (K=1), T438b; hardware/index/query-holds.md:12; ledger qy1, L1271, L1348
+status HW+ (ptxas 12.9, driver 610.57.04; 0 under 615.71.10, R191) · B
+note PTX orders a cp.async.mbarrier.arrive's arrive-on after the thread's prior cp.async operations "but not to those of any other instruction issued by the thread" (S:7237–7240), so PTX lets the query see its own later cp.async arrive; the expectation follows the record's status, and ledger qy1 has the cp.async successor refuted on B and H. The record's bounded completion loop (65,536 tries) is an unbounded loop here; its flood, CTA-wide trials and the done flag are dropped; the global source is zero.
+expect allowed
+decl .global .align 4 .u32 src;
+decl .global .u32 out;
+local .shared .align 4 .u32 dst;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared.b64 [bar], 1;
+  mbarrier.test_wait.parity.shared.b64 %p1, [bar], 0;
+  fence.acq_rel.cta;
+  cp.async.ca.shared.global [dst], [src], 4;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  LW:
+  mbarrier.test_wait.parity.shared.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  selp.u32 %r1, 1, 0, %p1;
+  st.global.u32 [out], %r1;
+final out = 1

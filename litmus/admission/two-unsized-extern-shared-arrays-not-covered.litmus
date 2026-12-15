@@ -1,0 +1,13 @@
+name Two unsized .extern .shared arrays an instruction names are not covered: a litmus file's layout refuses them as a kernel's does
+records T1011 (hardware/index/tcgen05-descriptors.md:13: where ptxas places one .extern .shared window); no record of two
+status PTX silent (S:4144-4149 sizes an array by its extent or initializer, neither given here); no record
+note The outcome is CUDA's reading, the two arrays aliased at one base, which no record of ours shows. The layout (`Front.Layout`'s `buildLayout`) places one such window after the static `.shared` variables (T1011) and refuses two, as `Tools/Kernel.lean`'s `kernelLayout` refused them alone before a check; a litmus file then laid both out with no bytes at one base, each access naming nothing (`evtchk` at 5fc1af9fa: `bad [undefined], outcome admitted`; after: `not covered`).
+expect unseen
+decl .extern .shared .align 4 .b32 a[];
+decl .extern .shared .align 4 .b32 b[];
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.u32 [a], %r1;
+  ld.shared.u32 %r2, [b];
+reads 0 1
+values 0 1

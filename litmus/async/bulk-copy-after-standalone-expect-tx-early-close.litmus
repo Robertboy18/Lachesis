@@ -1,0 +1,27 @@
+name Can a bulk copy issued after standalone mbarrier.expect_tx close phase 0 before that expectation takes effect?
+records T1406; hardware/index/async-transfers.md:23; hardware/b300-2026-11-03/T1406/README.md
+status HW0 uncal., delay? · B only (bulk_split_expect marker 0 of 6,144 trials; split_early drained control marker 1 in 6,144 of 6,144)
+note T1406 bulk_split_expect (receipt-order-bulk_split_expect.flood0.ptx:19-52): lane 0 initializes a count-1 barrier, runs mbarrier.arrive.expect_tx.relaxed.cta for 16 bytes, adds a standalone relaxed .cta expectation of 16 bytes, issues the 16-byte CTA-local bulk copy, and immediately probes phase 0 with a relaxed test_wait. It records that answer, completes the remaining 16 expected bytes in two relaxed complete_tx operations, drains the same phase with an acquire try_wait loop, and reads the destination. The outcome asks for a stored marker of 1. One lane replaces the CTA, so the non-leader lanes and startup bar.sync are omitted. Warm-up, timeout checks and the flood are omitted, and the host input and output pointers are replaced with global symbols. The result's done word is 1 after the drain loop exits.
+note Source branch, commit 807136c8b7fda39a0dff82a026f6de1c26a45dba.
+expect unseen
+decl .global .align 16 .u32 source[4] = {0x5a5a5a5a, 0x5a5a5a5a, 0x5a5a5a5a, 0x5a5a5a5a};
+decl .global .align 16 .u32 result[4];
+local .shared .align 16 .b8 destination[16];
+local .shared .align 8 .b64 word;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [word], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [word], 16;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [word], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [destination], [source], 16, [word];
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [word], 0;
+  selp.u32 %r1, 1, 0, %p1;
+  selp.u32 %r2, 4, 8, %p1;
+  sub.u32 %r3, 16, %r2;
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [word], %r2;
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [word], %r3;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [word], 0, 0;
+  @!%p2 bra LW;
+  ld.shared.u32 %r4, [destination];
+  st.global.v4.u32 [result], {1, %r1, %r4, 0};
+final result+4 = 1

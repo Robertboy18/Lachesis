@@ -1,0 +1,14 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+pattern=A blocks=148 pairs=74 trials_per_unit=4096 line=512 queue=98304 dynamic_shared_bytes=117760 cta_footprint=118784 shared_per_sm=233472 predicted_ctas_per_sm=1
+progress launches=307 valid=93052928 stale=0 missing=0 flag_timeouts=0
+progress launches=614 valid=186105856 stale=0 missing=0 flag_timeouts=0
+progress launches=921 valid=279158784 stale=0 missing=0 flag_timeouts=0
+progress launches=1228 valid=372211712 stale=0 missing=0 flag_timeouts=0
+progress launches=1535 valid=465264640 stale=0 missing=0 flag_timeouts=0
+launches=1842 seconds=60.0
+valid=558317568 stale=0 old_words=0 other_words=0 prime_not_old=0 flag_timeouts=0 missing=0
+pair_launches_absent=0 moved=0 moved_trials=0 aborted=0
+w_cycles [4096,8192) trials=365648543 stale=0
+w_cycles [8192,16384) trials=192669025 stale=0
+r_lag [8192,16384) trials=558317568 stale=0
+row_exit=0

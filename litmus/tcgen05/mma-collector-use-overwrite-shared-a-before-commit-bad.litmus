@@ -1,0 +1,113 @@
+name Overwriting shared A while a tcgen05.mma with .collector::a::use has not completed races, whatever the collector qualifier permits
+records PTX S:42458-42462 (reuse is opportunistic: the TensorCore may reload a matrix even when it has permission to reuse it, so the source memory of an A or B matrix must not be modified while the MMA using it has not completed, regardless of collector qualifier permissions)
+status PTX
+note Found (#4). A model may refuse tcgen05.mma's .collector qualifier by name (Simplest first); one that admits it must judge this program bad.
+expect bad
+block 32
+decl .global .u32 out;
+local .shared .align 128 .b8 mat_a[128];
+local .shared .align 8 .b64 bar0;
+local .shared .align 8 .b64 bar1;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar0], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [bar1], 1;
+  shl.b32 %r2, %r31, 2;
+  mov.u32 %r29, mat_a;
+  add.u32 %r2, %r2, %r29;
+  st.shared.u32 [%r2], 0;
+  bar.warp.sync 0xffffffff;
+  @%p15 fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r6, mat_a;
+  shr.u32 %r6, %r6, 4;
+  cvt.u64.u32 %rd1, %r6;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r7, 0x08080010;
+  setp.ne.u32 %p3, 0, 0;
+  @%p15 tcgen05.mma.cta_group::1.kind::f16.collector::a::fill [%r0], %rd1, %rd1, %r7, %p3;
+  @%p15 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar0];
+  L_FILL:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar0], 0;
+  @!%p2 bra L_FILL;
+  tcgen05.fence::after_thread_sync;
+  @%p15 tcgen05.mma.cta_group::1.kind::f16.collector::a::use [%r0], %rd1, %rd1, %r7, %p3;
+  @%p15 st.shared.u32 [mat_a], 0x3c003c00;
+  @%p15 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar1];
+  L_USE:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p4, [bar1], 0;
+  @!%p4 bra L_USE;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  mov.u32 %r5, 1;
+  @%p15 st.global.u32 [out], %r5;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+values 0 1 32 0x3c003c00 0x08080010
+final out = 1

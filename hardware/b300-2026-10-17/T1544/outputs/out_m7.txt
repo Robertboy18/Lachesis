@@ -1,0 +1,40 @@
+device NVIDIA B300 SXM6 AC, cc 10.3
+mode 7: FA4 PV: TS idesc 0x10210010, A TMEM col 64 [a],[a + 0x8]..[a + 0x38], B N-major SW128 +0x80/slice, D col 256
+CTA 0: tmem base 00000000, SM 142, smem tile base 00800, timed-out threads 0; CTA 1: tmem base 00000000, SM 143, smem tile base 1000800, timed-out threads 0; idesc 10210010
+== predicted placement (Layout D on each CTA's half: CTA c lane L col d+n = D[128c+L][n]): 32768 of 32768 cells match, 0 mismatch, 0 extra non-sentinel cells, 0 junk, 0 out of range
+== full 256x128 product over both CTAs (cell value / 36): 0 cells missing, 0 duplicated
+== A region (TMEM cols 64..127, both CTAs): 16384 cells unchanged, 0 changed
+== CTA 0 TMEM holds: A rows from CTA0 16384, from CTA1 0 cells; B columns from CTA0 8192, from CTA1 8192 cells
+== CTA 1 TMEM holds: A rows from CTA0 0, from CTA1 16384 cells; B columns from CTA0 8192, from CTA1 8192 cells
+   CTA 0 lane   0: 128 cells, cols 256..383, row 0, j 0..127, (col - d) - j = 0
+   CTA 0 lane   1: 128 cells, cols 256..383, row 1, j 0..127, (col - d) - j = 0
+   CTA 0 lane   2: 128 cells, cols 256..383, row 2, j 0..127, (col - d) - j = 0
+   CTA 0 lane  15: 128 cells, cols 256..383, row 15, j 0..127, (col - d) - j = 0
+   CTA 0 lane  16: 128 cells, cols 256..383, row 16, j 0..127, (col - d) - j = 0
+   CTA 0 lane  31: 128 cells, cols 256..383, row 31, j 0..127, (col - d) - j = 0
+   CTA 0 lane  32: 128 cells, cols 256..383, row 32, j 0..127, (col - d) - j = 0
+   CTA 0 lane  33: 128 cells, cols 256..383, row 33, j 0..127, (col - d) - j = 0
+   CTA 0 lane  63: 128 cells, cols 256..383, row 63, j 0..127, (col - d) - j = 0
+   CTA 0 lane  64: 128 cells, cols 256..383, row 64, j 0..127, (col - d) - j = 0
+   CTA 0 lane  65: 128 cells, cols 256..383, row 65, j 0..127, (col - d) - j = 0
+   CTA 0 lane  95: 128 cells, cols 256..383, row 95, j 0..127, (col - d) - j = 0
+   CTA 0 lane  96: 128 cells, cols 256..383, row 96, j 0..127, (col - d) - j = 0
+   CTA 0 lane 126: 128 cells, cols 256..383, row 126, j 0..127, (col - d) - j = 0
+   CTA 0 lane 127: 128 cells, cols 256..383, row 127, j 0..127, (col - d) - j = 0
+   CTA 1 lane   0: 128 cells, cols 256..383, row 128, j 0..127, (col - d) - j = 0
+   CTA 1 lane   1: 128 cells, cols 256..383, row 129, j 0..127, (col - d) - j = 0
+   CTA 1 lane   2: 128 cells, cols 256..383, row 130, j 0..127, (col - d) - j = 0
+   CTA 1 lane  15: 128 cells, cols 256..383, row 143, j 0..127, (col - d) - j = 0
+   CTA 1 lane  16: 128 cells, cols 256..383, row 144, j 0..127, (col - d) - j = 0
+   CTA 1 lane  31: 128 cells, cols 256..383, row 159, j 0..127, (col - d) - j = 0
+   CTA 1 lane  32: 128 cells, cols 256..383, row 160, j 0..127, (col - d) - j = 0
+   CTA 1 lane  33: 128 cells, cols 256..383, row 161, j 0..127, (col - d) - j = 0
+   CTA 1 lane  63: 128 cells, cols 256..383, row 191, j 0..127, (col - d) - j = 0
+   CTA 1 lane  64: 128 cells, cols 256..383, row 192, j 0..127, (col - d) - j = 0
+   CTA 1 lane  65: 128 cells, cols 256..383, row 193, j 0..127, (col - d) - j = 0
+   CTA 1 lane  95: 128 cells, cols 256..383, row 223, j 0..127, (col - d) - j = 0
+   CTA 1 lane  96: 128 cells, cols 256..383, row 224, j 0..127, (col - d) - j = 0
+   CTA 1 lane 126: 128 cells, cols 256..383, row 254, j 0..127, (col - d) - j = 0
+   CTA 1 lane 127: 128 cells, cols 256..383, row 255, j 0..127, (col - d) - j = 0
+VERDICT mode 7 PASS (prediction holds in both CTAs, complete product)
+exit 0

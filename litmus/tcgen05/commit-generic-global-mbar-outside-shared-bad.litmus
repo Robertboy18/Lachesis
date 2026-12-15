@@ -1,0 +1,15 @@
+name tcgen05.commit mbarrier state space: passing a generic .global address to tcgen05.commit (outside .shared::cluster window) is undefined
+records PTX S:45158-45160 (if no state space is specified then Generic Addressing is used; if the address specified by mbar does not fall within the address window of .shared::cluster state space then behavior is undefined)
+status PTX
+note Wrong reading it separates: omit state-space check on generic tcgen05.commit mbar operand. The cvta.global makes the operand gbar's generic address. 1-thread minimal test (tcgen05.commit has single-thread issue granularity, S:40983-41007).
+expect bad
+decl .global .align 8 .b64 gbar;
+decl .global .u32 out;
+thread 0 0
+  mov.u64 %rd1, gbar;
+  cvta.global.u64 %rd1, %rd1;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [%rd1];
+  mov.u32 %r1, 1;
+  st.global.u32 [out], %r1;
+values 0 1
+final out = 1

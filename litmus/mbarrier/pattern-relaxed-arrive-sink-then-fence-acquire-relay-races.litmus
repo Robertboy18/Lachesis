@@ -1,0 +1,43 @@
+name A relaxed mbarrier arrive with sink destination, then fence.acquire, is no acquire pattern: the arriver learns of the released phase only through a relayed relaxed flag, so its weak data load races with the releaser's weak data store
+records PTX S:6905-6908 (read operations are ld and atom, not red; mbarrier.arrive is none), S:7174-7194 (acquire patterns rest on a strong read, or on an observed completion), S:29480-29494 (mbarrier.arrive returns an opaque state or nothing with `_`; .relaxed "does not provide any memory ordering semantics"), S:29935-29954 (only an .acquire query forms a pattern), S:7147-7170, S:7265-7280, S:7116-7119 (data race)
+status PTX
+note a check, claim 1. Thread 0 stores the data and arrives with release on a count-1 barrier, completing phase 0. Thread 2 polls phase 0 with a relaxed try_wait loop, then stores a relaxed flag; it has no fence, so it heads no pattern under any reading of S:7184. Thread 1 polls the flag (relaxed), arrives with .relaxed and sink `_` in phase 1 (legal: a true wait of phase 0 precedes it, S:28897-28899), then runs fence.acquire.cta and loads the data. Thread 1's only acquire pattern is its flag poll then the fence (S:7184), which no release pattern on the flag meets: thread 2's store is relaxed with no release fence before it. The arrive is no read operation (S:6905-6908) and returns nothing here, so it heads no pattern.
+note Program bad (PTX): nothing in causality order (S:7327-7366) orders thread 0's weak data store before thread 1's weak data load; they conflict and are not morally strong (S:7097-7108, S:7116-7119). Heads let the relaxed arrive head an acquire pattern: the arrive must read thread 0's arrive (thread 2's true wait reads it, and execution precedence puts thread 1's arrive after that wait), so thread 0's release synchronizes with thread 1's fence and the model certifies the program clean.
+note Reading: PTX's text points both ways on whether an arrive is a strong read: S:7151 makes mbarrier.arrive.release [M] a release operation on M, S:7176 makes a query an acquire operation though Table 20 (S:6905-6908) omits it, and S:7186 lets atom.relaxed [M]; fence.acquire head a pattern. With sink `_` the arrive returns nothing, as a red returns nothing, and S:7199-7202 excludes red's read by name for that reason; as compiled for the B300 a sink arrive is a reduction too, SYNCS.ARRIVE.TRANS64.RED (a remote relaxed arrive, hardware/index/compiler.md:46; a local expect_tx, query-loops.md:17; this local relaxed arrive's SASS is not recorded). The expectation takes that reading; it is the stricter one (the model certifies the program clean only under the other).
+note EVT: the head of an acquire pattern is a read operation (Op.readOp: a load, or an atom returning what it read; S:6905-6908), so no arrive heads one. The three lanes share one body, its barrier.sync one line, branching on %tid.x after it (D-WARP: a warp meets at one line; decided in Lean as Pat.arrive_sink_races).
+expect bad
+block 3
+decl .global .u32 data;
+decl .global .u32 flag;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  B:
+  mov.u32 %r9, %tid.x;
+  setp.eq.u32 %p0, %r9, 0;
+  setp.eq.u32 %p3, %r9, 1;
+  setp.eq.u32 %p4, %r9, 2;
+  @%p0 mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0;
+  @%p3 bra T1;
+  @%p4 bra T2;
+  st.global.u32 [data], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+  exit;
+  T1:
+  LF:
+  ld.relaxed.cta.global.u32 %r1, [flag];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra LF;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  fence.acquire.cta;
+  ld.global.u32 %r0, [data];
+  exit;
+  T2:
+  LW:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  st.relaxed.cta.global.u32 [flag], 1;
+thread 0 1
+  bra B;
+thread 0 2
+  bra B;

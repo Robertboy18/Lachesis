@@ -1,0 +1,155 @@
+04:31:13
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_r64_w3 c=64 launches=16 ctas=2368 threads=96 done=19398656/19398656 ret=19398656 resc=0 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit cal_r64_w3 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_r96_w3 c=96 launches=16 ctas=2368 threads=96 done=19398656/19398656 ret=0 resc=19398656 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit cal_r96_w3 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row z_all_w3 c=0 launches=16 ctas=2368 threads=96 done=19398656/19398656 ret=0 resc=19398656 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit z_all_w3 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_rb64_w3 c=64 launches=16 ctas=2368 threads=96 done=19398656/19398656 ret=19398656 resc=0 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit cal_rb64_w3 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row zb_all_w3 c=0 launches=16 ctas=2368 threads=96 done=19398656/19398656 ret=0 resc=19398656 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit zb_all_w3 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row zo_w3 c=0 launches=16 ctas=2368 threads=96 done=19398656/19398656 ret=0 resc=19398656 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit zo_w3 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row zob_w3 c=0 launches=16 ctas=2368 threads=96 done=19398656/19398656 ret=0 resc=19398656 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit zob_w3 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_nobar_g c=0 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=576912194 reads_e=620756992 stale_e=576985376 newer=533627466 omit_first=0 timed=0
+exit cal_nobar_g 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_nobar_s c=0 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=581650112 reads_e=620756992 stale_e=581666144 newer=545597888 omit_first=0 timed=0
+exit cal_nobar_s 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_m_rr64_g c=64 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9695781 timed=19398656
+exit cal_m_rr64_g 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_m_rr64_s c=64 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9698654 timed=19398656
+exit cal_m_rr64_s 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_zz_g c=0 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9697442 timed=19398656
+exit m_zz_g 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_zz_s c=0 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9698681 timed=19398656
+exit m_zz_s 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_m_r64e_g c=64 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9696449 timed=19398656
+exit cal_m_r64e_g 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_m_r64e_s c=64 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9696966 timed=19398656
+exit cal_m_r64e_s 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_m_rb64e_g c=64 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9696668 timed=19398656
+exit cal_m_rb64e_g 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_m_rb64e_s c=64 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9698466 timed=19398656
+exit cal_m_rb64e_s 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_m_ra64_g c=64 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=9756945 timed=19398656
+exit cal_m_ra64_g 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_m_ra64_s c=64 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=9695721 timed=19398656
+exit cal_m_ra64_s 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_zo_g c=0 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9696058 timed=19398656
+exit m_zo_g 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_zo_s c=0 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9697359 timed=19398656
+exit m_zo_s 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_zob_g c=0 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9696089 timed=19398656
+exit m_zob_g 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_zob_s c=0 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=620756992 stale_o=0 reads_e=620756992 stale_e=0 newer=0 omit_first=9697919 timed=19398656
+exit m_zob_s 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row ord_zo c=0 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit ord_zo 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row ord_oz c=0 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit ord_oz 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row ordc_r64e c=64 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit ordc_r64e 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_ze_g c=0 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit m_ze_g 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_ze_s c=0 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit m_ze_s 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_zeb_g c=0 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit m_zeb_g 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_zeb_s c=0 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit m_zeb_s 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row ord_ze c=0 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit ord_ze 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row ord_ez c=0 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit ord_ez 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_za_g c=0 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit m_za_g 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row m_za_s c=0 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit m_za_s 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row fault_r96o_w3 c=96 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit fault_r96o_w3 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row fault_rb96o_w3 c=96 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit fault_rb96o_w3 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row fault_m_r64o_g c=64 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit fault_m_r64o_g 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row fault_m_r64o_s c=64 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit fault_m_r64o_s 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row fault_m_rb64o_g c=64 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit fault_m_rb64o_g 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row fault_m_rb64o_s c=64 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit fault_m_rb64o_s 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row ordc_r64o c=64 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit ordc_r64o 2
+SANITY OK
+sanity exit 0
+04:38:54

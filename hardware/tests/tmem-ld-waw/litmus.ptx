@@ -1,0 +1,23 @@
+// The litmus program litmus/tcgen05/ld-dest-write-before-wait-ld, instruction for instruction, as one kernel (compile only:
+// run.sh build assembles it with each ptxas; the audit reads whether the mov's 7 can be overtaken by the load's 5)
+.version 8.8
+.target sm_103a
+.address_size 64
+.global .u32 out;
+.visible .entry lit()
+{
+  .shared .align 4 .b32 a;
+  .reg .b32 %r<3>;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 32;
+  ld.shared.u32 %r0, [a];
+  mov.u32 %r1, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  mov.u32 %r2, 7;
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r2;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  ret;
+}

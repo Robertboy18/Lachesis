@@ -1,0 +1,23 @@
+name Packed half-precision high-nibble dequantization via lop3.b32 (LUT 234) and fma.rn.f16x2 decodes 4-bit lanes to (nibble - 8)
+records T1159 (<hw-outputs>/b300-2026-11-03/T1159/test-b.cu:15, :22-25; out-test-b.txt:7 "inputs=73728 packed_pairs=294912 original_bad=0 and_or_bad=0 variants_differ=0"); hardware/index/numerics-integers.md:13
+status HW+ · B A H (ptxas 12.9 and 13.0-13.3 on B300, CUDA 12.6 on H200 and A100)
+note Companion to lop3-sub-fma-f16x2-marlin-dequant.litmus isolating T1159/test-b.cu's high-nibble lop3.b32 + fma.rn.f16x2 half (which carries an explicit .rn modifier) on a = 0x00f80070 (bits 23..20 = 15 and bits 7..4 = 7 -> +7.0 and -1.0 = 0x4700bc00) and shr.s32(0x0f80f000, 8) = 0x000f80f0 (bits 23..20 = 0 and bits 7..4 = 15 -> -8.0 and +7.0 = 0xc8004700).
+note Simplification: the unmarked sub.f16x2 low-nibble partner is omitted here so the model evaluates the explicit-.rn packed half-precision arithmetic directly.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 out[2];
+thread 0 0
+  mov.b32 %r1, 0x00f80070;
+  mov.b32 %r5, 0x2c002c00;
+  mov.b32 %r6, 0xd480d480;
+  lop3.b32 %r3, %r1, 0x00f000f0, 0x64006400, 234;
+  fma.rn.f16x2 %r8, %r3, %r5, %r6;
+  st.global.u32 [out], %r8;
+  mov.b32 %r9, 0x0f80f000;
+  shr.s32 %r10, %r9, 8;
+  lop3.b32 %r11, %r10, 0x00f000f0, 0x64006400, 234;
+  fma.rn.f16x2 %r12, %r11, %r5, %r6;
+  st.global.u32 [out+4], %r12;
+final out = 0x4700bc00
+final out+4 = 0xc8004700

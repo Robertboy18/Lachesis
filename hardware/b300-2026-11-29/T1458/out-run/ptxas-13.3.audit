@@ -1,0 +1,11 @@
+K=  0 pc=0x06c0 F16 D=tmem[UR5] input_D=off idesc=0x04110010 (UMOV at 0x6a0)
+K= 16 pc=0x06d0 F16 D=tmem[UR5] input_D=on idesc=0x04110010 (UMOV at 0x6a0)
+K= 32 pc=0x06e0 F16 D=tmem[UR5] input_D=on idesc=0x04110010 (UMOV at 0x6a0)
+K= 48 pc=0x06f0 F16 D=tmem[UR5] input_D=on idesc=0x04110010 (UMOV at 0x6a0)
+K= 64 pc=0x0980 F16 D=tmem[UR5] input_D=on idesc=0x04110010 (UMOV at 0x960)
+K= 80 pc=0x0990 F16 D=tmem[UR5] input_D=on idesc=0x04110010 (UMOV at 0x960)
+K= 96 pc=0x09a0 F16 D=tmem[UR5] input_D=on idesc=0x04110010 (UMOV at 0x960)
+K=112 pc=0x09b0 F16 D=tmem[UR5] input_D=on idesc=0x04110010 (UMOV at 0x960)
+refill_backedge=0xa80->0x7f0
+tm_load_first=0xcb0 packed_f16x2=16 first=0xd00 last=0xe20
+sass_check=PASS

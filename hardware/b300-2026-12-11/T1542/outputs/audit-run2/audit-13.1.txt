@@ -1,0 +1,502 @@
+== cal_alias_g_u64u32_sl_nfirst_hit
+    02b0 STG.E desc[UR10][R8.64+0x4], R13
+    02c0 LDG.E.64 R4, desc[UR10][R4.64]
+    between: 0 instructions
+== cal_alias_g_v4v2_sl_nfirst_hit
+    02e0 STG.E.64 desc[UR10][R12.64+0x8], R10
+    02f0 LDG.E.128 R4, desc[UR10][R4.64]
+    between: 0 instructions
+== cal_mp_alias_g_ra_nfirst
+    0220 @!P0 STS [R10], RZ
+    0260 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0270 @P1 LDG.E R14, desc[UR6][R12.64+0x4]
+    02b0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0310 LDS R4, [R10]
+    0370 LDG.E R13, desc[UR6][R12.64+0x4]
+    0650 STG.E desc[UR6][R4.64+0x4], R9
+    0660 MEMBAR.ALL.CTA
+    0670 STS [R10], R13
+== cal_mp_alias_g_ra_wfirst
+    0220 @!P0 STS [R9], RZ
+    0260 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0270 @P1 LDG.E R11, desc[UR6][R12.64+0x4]
+    02a0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0310 LDS R6, [R9]
+    0370 LDG.E R13, desc[UR6][R12.64+0x4]
+    0680 STG.E.64 desc[UR6][R6.64], R10
+    0690 MEMBAR.ALL.CTA
+    06a0 STS [R9], R12
+== cal_mp_g_ff_nfirst
+    0220 @!P0 STS [R10], RZ
+    0260 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0270 @P1 LDG.E R11, desc[UR6][R4.64+0x4]
+    02a0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0310 LDS R12, [R10]
+    0360 LDG.E R5, desc[UR6][R4.64+0x4]
+    0610 STS [R10], R11
+    0620 STG.E desc[UR6][R4.64+0x4], R9
+== cal_mp_g_ff_wfirst
+    0220 @!P0 STS [R10], RZ
+    0260 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0270 @P1 LDG.E R12, desc[UR6][R4.64+0x4]
+    02b0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0310 LDS R12, [R10]
+    0360 LDG.E R5, desc[UR6][R4.64+0x4]
+    0620 STS [R10], R15
+    0650 STG.E.64 desc[UR6][R4.64], R12
+== cal_mp_g_ffd_nfirst
+    0220 @!P0 STS [R10], RZ
+    0260 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0270 @P1 LDG.E R11, desc[UR6][R4.64+0x4]
+    02a0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0310 LDS R12, [R10]
+    0360 LDG.E R5, desc[UR6][R4.64+0x4]
+    05e0 STS [R10], R11
+    0690 STG.E desc[UR6][R4.64+0x4], R9
+== cal_mp_g_ffd_wfirst
+    0220 @!P0 STS [R10], RZ
+    0260 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0270 @P1 LDG.E R11, desc[UR6][R4.64+0x4]
+    02a0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0310 LDS R12, [R10]
+    0360 LDG.E R5, desc[UR6][R4.64+0x4]
+    05e0 STS [R10], R11
+    06d0 STG.E.64 desc[UR6][R4.64], R10
+== cal_mp_g_rx_nfirst
+    0220 @!P0 STS [R10], RZ
+    0260 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0270 @P1 LDG.E R11, desc[UR6][R4.64+0x4]
+    02a0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0310 LDS R12, [R10]
+    0360 LDG.E R5, desc[UR6][R4.64+0x4]
+    0610 STS [R10], R11
+    0620 STG.E desc[UR6][R4.64+0x4], R9
+== cal_mp_g_rx_wfirst
+    0220 @!P0 STS [R10], RZ
+    0260 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0270 @P1 LDG.E R12, desc[UR6][R4.64+0x4]
+    02b0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0310 LDS R12, [R10]
+    0360 LDG.E R5, desc[UR6][R4.64+0x4]
+    0620 STS [R10], R15
+    0650 STG.E.64 desc[UR6][R4.64], R12
+== cal_mp_s_ff_nfirst
+    02c0 STS.64 [R8], R12
+    02d0 STS [R11], RZ
+    02f0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS R12, [R8+0x4]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    03a0 LDS R12, [R11]
+    0400 LDS R15, [R8+0x4]
+    06a0 STS [R11], R10
+    06b0 STS [R8+0x4], R13
+== cal_mp_s_ff_wfirst
+    02c0 STS.64 [R8], R12
+    02d0 STS [R10], RZ
+    02f0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS R12, [R8+0x4]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    03a0 LDS R12, [R10]
+    0400 LDS R15, [R8+0x4]
+    06b0 STS [R10], R15
+    06e0 STS.64 [R8], R12
+== cal_mp_s_ffd_nfirst
+    02c0 STS.64 [R8], R12
+    02d0 STS [R11], RZ
+    02f0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS R12, [R8+0x4]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    03a0 LDS R12, [R11]
+    0400 LDS R15, [R8+0x4]
+    0670 STS [R11], R12
+    0720 STS [R8+0x4], R11
+== cal_mp_s_ffd_wfirst
+    02c0 STS.64 [R8], R12
+    02d0 STS [R11], RZ
+    02f0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS R12, [R8+0x4]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    03a0 LDS R12, [R11]
+    0400 LDS R15, [R8+0x4]
+    0670 STS [R11], R12
+    0760 STS.64 [R8], R10
+== cal_mp_s_rx_nfirst
+    02c0 STS.64 [R8], R12
+    02d0 STS [R11], RZ
+    02f0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS R12, [R8+0x4]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    03a0 LDS R12, [R11]
+    0400 LDS R15, [R8+0x4]
+    06a0 STS [R8+0x4], R13
+    06b0 STS [R11], R10
+== cal_mp_s_rx_wfirst
+    02c0 STS.64 [R8], R12
+    02d0 STS [R10], RZ
+    02f0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS R12, [R8+0x4]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    03a0 LDS R12, [R10]
+    0400 LDS R15, [R8+0x4]
+    06e0 STS.64 [R8], R12
+    06f0 STS [R10], R11
+== cal_plant_g_u64u32_sl_nfirst_miss
+    5430 STG.E desc[UR10][R8.64+0x4], R15
+    54d0 LDG.E.64 R8, desc[UR10][R8.64]
+    between: 9 instructions
+== cal_plant_g_v4v2_sl_nfirst_miss
+    5490 STG.E.64 desc[UR10][R8.64+0x8], R10
+    5590 LDG.E.128 R12, desc[UR10][R8.64]
+    between: 15 instructions
+== cal_plant_s_u64u32_sl_nfirst
+    0a40 STS [R14+0x4], R15
+    0b00 LDS.64 R8, [R14]
+    between: 11 instructions
+== cal_plant_s_v4v2_sl_nfirst
+    0f20 STS.64 [R11+UR4+0x8], R8
+    0ff0 LDS.128 R4, [R11+UR4]
+    between: 12 instructions
+== q_g_u64u32_ls_nfirst_hit
+    0250 LDG.E R12, desc[UR10][R4.64+0x4]
+    03b0 STG.E.64 desc[UR10][R4.64], R8
+    between: 21 instructions
+    no read of the loaded registers before the store 
+== q_g_u64u32_ls_nfirst_miss
+    0230 LDG.E R15, desc[UR10][R2.64+0x4]
+    03c0 STG.E.64 desc[UR10][R2.64], R12
+    between: 24 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P0, PT, R15, R12, PT', 'ISETP.NE.AND P1, PT, R11.reuse, R15.reuse, PT', 'ISETP.NE.AND P0, PT, R11, R15, P0']
+== q_g_u64u32_ls_wfirst_hit
+    0250 LDG.E.64 R6, desc[UR10][R4.64]
+    0300 STG.E desc[UR10][R4.64+0x4], R15
+    between: 10 instructions
+    no read of the loaded registers before the store 
+== q_g_u64u32_ls_wfirst_miss
+    01e0 LDG.E.64 R2, desc[UR10][R4.64]
+    0360 STG.E desc[UR10][R4.64+0x4], R11
+    between: 23 instructions
+    no read of the loaded registers before the store 
+== q_g_u64u32_sl_nfirst_hit
+    0290 STG.E desc[UR10][R8.64+0x4], R13
+    02a0 LDG.E.64 R4, desc[UR10][R8.64]
+    between: 0 instructions
+== q_g_u64u32_sl_nfirst_miss
+    0200 STG.E desc[UR10][R8.64+0x4], R11
+    0210 LDG.E.64 R2, desc[UR10][R8.64]
+    between: 0 instructions
+== q_g_u64u32_sl_wfirst_hit
+    02c0 STG.E.64 desc[UR10][R4.64], R6
+    02d0 LDG.E R9, desc[UR10][R4.64+0x4]
+    between: 0 instructions
+== q_g_u64u32_sl_wfirst_miss
+    0260 STG.E.64 desc[UR10][R4.64], R2
+    0270 LDG.E R9, desc[UR10][R4.64+0x4]
+    between: 0 instructions
+== q_g_u64u32_ss_nfirst_hit
+    02d0 STG.E desc[UR10][R2.64+0x4], R9
+    02e0 STG.E.64 desc[UR10][R2.64], R6
+    between: 0 instructions
+== q_g_u64u32_ss_nfirst_miss
+    02c0 STG.E desc[UR10][R8.64+0x4], R13
+    02e0 STG.E.64 desc[UR10][R8.64], R6
+    between: 1 instructions
+== q_g_u64u32_ss_wfirst_hit
+    02d0 STG.E.64 desc[UR10][R2.64], R6
+    02e0 STG.E desc[UR10][R2.64+0x4], R9
+    between: 0 instructions
+== q_g_u64u32_ss_wfirst_miss
+    02c0 STG.E.64 desc[UR10][R8.64], R4
+    02e0 STG.E desc[UR10][R8.64+0x4], R11
+    between: 1 instructions
+== q_g_v4v2_ls_nfirst_hit
+    0250 LDG.E.64 R10, desc[UR10][R2.64+0x8]
+    0470 STG.E.128 desc[UR10][R2.64], R4
+    between: 33 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P1, PT, R10, R5, PT', 'ISETP.NE.AND P2, PT, R11, R16, PT', 'ISETP.NE.AND P0, PT, R10.reuse, R6.reuse, PT', 'ISETP.NE.AND P1, PT, R10, R6, P1']
+== q_g_v4v2_ls_nfirst_miss
+    0210 LDG.E.64 R10, desc[UR10][R8.64+0x8]
+    0410 STG.E.128 desc[UR10][R8.64], R4
+    between: 31 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P0, PT, R10.reuse, R7, PT', 'ISETP.NE.AND P2, PT, R11, R16, PT', 'ISETP.NE.AND P1, PT, R10.reuse, R6.reuse, PT', 'ISETP.NE.AND P2, PT, R7, R11, P2']
+== q_g_v4v2_ls_wfirst_hit
+    0250 LDG.E.128 R4, desc[UR10][R8.64]
+    0510 STG.E.64 desc[UR10][R8.64+0x8], R12
+    between: 43 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P0, PT, R6, R19, PT', 'ISETP.NE.AND P1, PT, R7, R20, PT', 'ISETP.NE.AND P1, PT, R7, R13, P1', 'ISETP.NE.AND P0, PT, R6.reuse, R12.reuse, P0']
+== q_g_v4v2_ls_wfirst_miss
+    0200 LDG.E.128 R4, desc[UR10][R2.64]
+    0490 STG.E.64 desc[UR10][R2.64+0x8], R12
+    between: 40 instructions
+    no read of the loaded registers before the store 
+== q_g_v4v2_sl_nfirst_hit
+    02b0 STG.E.64 desc[UR10][R12.64+0x8], R10
+    02c0 LDG.E.128 R4, desc[UR10][R12.64]
+    between: 0 instructions
+== q_g_v4v2_sl_nfirst_miss
+    0240 STG.E.64 desc[UR10][R14.64+0x8], R8
+    0250 LDG.E.128 R4, desc[UR10][R14.64]
+    between: 0 instructions
+== q_g_v4v2_sl_wfirst_hit
+    0320 STG.E.128 desc[UR10][R2.64], R4
+    0330 LDG.E.64 R10, desc[UR10][R2.64+0x8]
+    between: 0 instructions
+== q_g_v4v2_sl_wfirst_miss
+    pair not in the SASS ( STG.E.128 desc[UR10][R2.64], R4 ): FOLDED
+== q_g_v4v2_ss_nfirst_hit
+    0370 STG.E.64 desc[UR14][R2.64+0x8], R8
+    0390 STG.E.128 desc[UR14][R2.64], R4
+    between: 1 instructions
+== q_g_v4v2_ss_nfirst_miss
+    02d0 STG.E.64 desc[UR14][R2.64+0x8], R10
+    02f0 STG.E.128 desc[UR14][R2.64], R4
+    between: 1 instructions
+== q_g_v4v2_ss_wfirst_hit
+    0380 STG.E.128 desc[UR14][R2.64], R4
+    0390 STG.E.64 desc[UR14][R2.64+0x8], R10
+    between: 0 instructions
+== q_g_v4v2_ss_wfirst_miss
+    02d0 STG.E.128 desc[UR14][R2.64], R4
+    02f0 STG.E.64 desc[UR14][R2.64+0x8], R10
+    between: 1 instructions
+== q_gen_g_u64u32_ls_nfirst_hit
+    0240 LD.E R7, desc[UR10][R2.64+0x4]
+    0360 ST.E.64 desc[UR10][R2.64], R4
+    between: 17 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_u64u32_ls_nfirst_miss
+    0260 LD.E R0, desc[UR10][R2.64+0x4]
+    0370 ST.E.64 desc[UR10][R2.64], R4
+    between: 16 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_u64u32_ls_wfirst_hit
+    0240 LD.E.64 R4, desc[UR10][R2.64]
+    0390 ST.E desc[UR10][R2.64+0x4], R11
+    between: 20 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_u64u32_ls_wfirst_miss
+    0240 LD.E.64 R8, desc[UR10][R2.64]
+    0370 ST.E desc[UR10][R2.64+0x4], R11
+    between: 18 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_u64u32_sl_nfirst_hit
+    0270 ST.E desc[UR10][R2.64+0x4], R9
+    0280 LD.E.64 R4, desc[UR10][R2.64]
+    between: 0 instructions
+== q_gen_g_u64u32_sl_nfirst_miss
+    01f0 ST.E desc[UR10][R8.64+0x4], R11
+    0200 LD.E.64 R2, desc[UR10][R8.64]
+    between: 0 instructions
+== q_gen_g_u64u32_sl_wfirst_hit
+    02b0 ST.E.64 desc[UR10][R2.64], R4
+    02c0 LD.E R6, desc[UR10][R2.64+0x4]
+    between: 0 instructions
+== q_gen_g_u64u32_sl_wfirst_miss
+    0260 ST.E.64 desc[UR10][R8.64], R2
+    0270 LD.E R11, desc[UR10][R8.64+0x4]
+    between: 0 instructions
+== q_gen_g_u64u32_ss_nfirst_hit
+    02c0 ST.E desc[UR10][R2.64+0x4], R7
+    02d0 ST.E.64 desc[UR10][R2.64], R4
+    between: 0 instructions
+== q_gen_g_u64u32_ss_nfirst_miss
+    02d0 ST.E desc[UR10][R2.64+0x4], R11
+    02e0 ST.E.64 desc[UR10][R2.64], R8
+    between: 0 instructions
+== q_gen_g_u64u32_ss_wfirst_hit
+    02c0 ST.E.64 desc[UR10][R2.64], R4
+    02d0 ST.E desc[UR10][R2.64+0x4], R11
+    between: 0 instructions
+== q_gen_g_u64u32_ss_wfirst_miss
+    02d0 ST.E.64 desc[UR10][R2.64], R8
+    02e0 ST.E desc[UR10][R2.64+0x4], R11
+    between: 0 instructions
+== q_gen_g_v4v2_ls_nfirst_hit
+    0240 LD.E.64 R16, desc[UR10][R2.64+0x8]
+    0490 ST.E.128 desc[UR10][R2.64], R4
+    between: 36 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P0, PT, R17, R18, PT', 'ISETP.NE.AND P2, PT, R16.reuse, R6, PT', 'ISETP.NE.AND P1, PT, R16, R5, PT', 'ISETP.EQ.OR P2, PT, R17, R7, !P2', 'ISETP.NE.AND P1, PT, R16, R6, P1', 'ISETP.NE.AND P0, PT, R17, R7, P0']
+== q_gen_g_v4v2_ls_nfirst_miss
+    0280 LD.E.64 R8, desc[UR10][R2.64+0x8]
+    0470 ST.E.128 desc[UR10][R2.64], R12
+    between: 30 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P1, PT, R8, R5, PT', 'ISETP.NE.AND P2, PT, R9, R4, PT', 'ISETP.NE.AND P0, PT, R8, R14, PT', 'ISETP.NE.AND P1, PT, R8, R14, P1', 'ISETP.NE.AND P2, PT, R15.reuse, R9.reuse, P2', 'ISETP.EQ.OR P0, PT, R15, R9, !P0']
+== q_gen_g_v4v2_ls_wfirst_hit
+    0240 LD.E.128 R4, desc[UR10][R2.64]
+    0480 ST.E.64 desc[UR10][R2.64+0x8], R16
+    between: 35 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_v4v2_ls_wfirst_miss
+    0290 LD.E.128 R4, desc[UR10][R2.64]
+    0490 ST.E.64 desc[UR10][R2.64+0x8], R8
+    between: 31 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_v4v2_sl_nfirst_hit
+    02c0 ST.E.64 desc[UR10][R8.64+0x8], R16
+    02d0 LD.E.128 R4, desc[UR10][R8.64]
+    between: 0 instructions
+== q_gen_g_v4v2_sl_nfirst_miss
+    0260 ST.E.64 desc[UR10][R12.64+0x8], R2
+    0270 LD.E.128 R4, desc[UR10][R12.64]
+    between: 0 instructions
+== q_gen_g_v4v2_sl_wfirst_hit
+    pair not in the SASS ( ST.E.128 desc[UR10][R2.64], R4 ): FOLDED
+== q_gen_g_v4v2_sl_wfirst_miss
+    pair not in the SASS ( ST.E.128 desc[UR10][R2.64], R4 ): FOLDED
+== q_gen_g_v4v2_ss_nfirst_hit
+    0310 ST.E.64 desc[UR10][R4.64+0x8], R6
+    0340 ST.E.128 desc[UR10][R4.64], R8
+    between: 2 instructions
+== q_gen_g_v4v2_ss_nfirst_miss
+    02d0 ST.E.64 desc[UR10][R2.64+0x8], R16
+    02f0 ST.E.128 desc[UR10][R2.64], R12
+    between: 1 instructions
+== q_gen_g_v4v2_ss_wfirst_hit
+    0330 ST.E.128 desc[UR10][R4.64], R8
+    0340 ST.E.64 desc[UR10][R4.64+0x8], R6
+    between: 0 instructions
+== q_gen_g_v4v2_ss_wfirst_miss
+    02d0 ST.E.128 desc[UR10][R8.64], R12
+    02f0 ST.E.64 desc[UR10][R8.64+0x8], R10
+    between: 1 instructions
+== q_gen_s_u64u32_ls_nfirst
+    06f0 LD.E R15, desc[UR10][R4.64+0x4]
+    0890 ST.E.64 desc[UR10][R4.64], R16
+    between: 25 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P0, PT, R15, R14, PT', 'ISETP.NE.AND P2, PT, R16.reuse, R15.reuse, PT', 'ISETP.NE.AND P0, PT, R16, R15, P0']
+== q_gen_s_u64u32_ls_wfirst
+    06c0 LD.E.64 R6, desc[UR10][R10.64]
+    0850 ST.E desc[UR10][R10.64+0x4], R3
+    between: 24 instructions
+    no read of the loaded registers before the store 
+== q_gen_s_u64u32_sl_nfirst
+    06f0 ST.E desc[UR10][R12.64+0x4], R11
+    0700 LD.E.64 R8, desc[UR10][R12.64]
+    between: 0 instructions
+== q_gen_s_u64u32_sl_wfirst
+    0740 ST.E.64 desc[UR10][R10.64], R8
+    0750 LD.E R13, desc[UR10][R10.64+0x4]
+    between: 0 instructions
+== q_gen_s_u64u32_ss_nfirst
+    07b0 ST.E desc[UR10][R6.64+0x4], R13
+    07f0 ST.E.64 desc[UR10][R6.64], R4
+    between: 3 instructions
+== q_gen_s_u64u32_ss_wfirst
+    07d0 ST.E.64 desc[UR10][R6.64], R4
+    07f0 ST.E desc[UR10][R6.64+0x4], R11
+    between: 1 instructions
+== q_gen_s_v4v2_ls_nfirst
+    0b60 LD.E.64 R10, desc[UR10][R8.64+0x8]
+    0d60 ST.E.128 desc[UR10][R8.64], R4
+    between: 31 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P1, PT, R10.reuse, R7, PT', 'ISETP.NE.AND P0, PT, R11, R14, PT', 'ISETP.NE.AND P2, PT, R10.reuse, R6.reuse, PT', 'ISETP.NE.AND P1, PT, R10, R6, P1']
+== q_gen_s_v4v2_ls_wfirst
+    0b50 LD.E.128 R4, desc[UR10][R2.64]
+    0dd0 ST.E.64 desc[UR10][R2.64+0x8], R12
+    between: 39 instructions
+    no read of the loaded registers before the store 
+== q_gen_s_v4v2_sl_nfirst
+    0b70 ST.E.64 desc[UR10][R2.64+0x8], R8
+    0b80 LD.E.128 R4, desc[UR10][R2.64]
+    between: 0 instructions
+== q_gen_s_v4v2_sl_wfirst
+    pair not in the SASS ( ST.E.128 desc[UR10][R2.64], R4 ): FOLDED
+== q_gen_s_v4v2_ss_nfirst
+    0c30 ST.E.64 desc[UR10][R8.64+0x8], R10
+    0c60 ST.E.128 desc[UR10][R8.64], R4
+    between: 2 instructions
+== q_gen_s_v4v2_ss_wfirst
+    0c50 ST.E.128 desc[UR10][R8.64], R4
+    0c60 ST.E.64 desc[UR10][R8.64+0x8], R10
+    between: 0 instructions
+== q_mp_g_ra_nfirst
+    0220 @!P0 STS [R10], RZ
+    0260 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0270 @P1 LDG.E R11, desc[UR6][R4.64+0x4]
+    02a0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0310 LDS R12, [R10]
+    0370 LDG.E R5, desc[UR6][R4.64+0x4]
+    0620 STG.E desc[UR6][R4.64+0x4], R9
+    0630 MEMBAR.ALL.CTA
+    0640 STS [R10], R11
+== q_mp_g_ra_wfirst
+    0220 @!P0 STS [R10], RZ
+    0260 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0270 @P1 LDG.E R12, desc[UR6][R4.64+0x4]
+    02b0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0310 LDS R12, [R10]
+    0370 LDG.E R5, desc[UR6][R4.64+0x4]
+    0660 STG.E.64 desc[UR6][R4.64], R12
+    0670 MEMBAR.ALL.CTA
+    0680 STS [R10], R9
+== q_mp_s_ra_nfirst
+    02c0 STS.64 [R8], R12
+    02d0 STS [R11], RZ
+    02f0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS R12, [R8+0x4]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    03a0 LDS R12, [R11]
+    0410 LDS R15, [R8+0x4]
+    06b0 STS [R8+0x4], R13
+    06c0 MEMBAR.ALL.CTA
+    06d0 STS [R11], R10
+== q_mp_s_ra_wfirst
+    02c0 STS.64 [R8], R12
+    02d0 STS [R10], RZ
+    02f0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS R12, [R8+0x4]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    03a0 LDS R12, [R10]
+    0410 LDS R15, [R8+0x4]
+    06f0 STS.64 [R8], R12
+    0700 MEMBAR.ALL.CTA
+    0710 STS [R10], R11
+== q_s_u64u32_ls_nfirst
+    0760 LDS R14, [R11+-0x4]
+    0870 STS.64 [R7+-0x4], R12
+    between: 16 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P0, PT, R14, R12, PT', 'ISETP.NE.AND P2, PT, R9.reuse, R14.reuse, PT', 'ISETP.NE.AND P0, PT, R9, R14, P0']
+== q_s_u64u32_ls_wfirst
+    0730 LDS.64 R4, [R4+-0x4]
+    0840 STS [R10+-0x4], R9
+    between: 16 instructions
+    no read of the loaded registers before the store 
+== q_s_u64u32_sl_nfirst
+    0730 STS [R12+-0x4], R9
+    0760 LDS.64 R4, [R5+-0x4]
+    between: 2 instructions
+== q_s_u64u32_sl_wfirst
+    0790 STS.64 [R11+-0x4], R4
+    07d0 LDS R9, [R9+-0x4]
+    between: 3 instructions
+== q_s_u64u32_ss_nfirst
+    0790 STS [R11+-0x4], R8
+    07c0 STS.64 [R9+-0x4], R4
+    between: 2 instructions
+== q_s_u64u32_ss_wfirst
+    0790 STS.64 [R11+-0x4], R4
+    07c0 STS [R9+-0x4], R8
+    between: 2 instructions
+== q_s_v4v2_ls_nfirst
+    0af0 LDS.64 R2, [R9+0x8]
+    0d40 STS.128 [R9], R4
+    between: 36 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P1, PT, R2, R7, PT', 'ISETP.NE.AND P2, PT, R3, R4, PT', 'ISETP.NE.AND P0, PT, R2.reuse, R6.reuse, PT', 'ISETP.NE.AND P1, PT, R2, R6, P1', 'ISETP.NE.AND P2, PT, R7.reuse, R3.reuse, P2', 'ISETP.EQ.OR P0, PT, R7, R3, !P0', 'VIADD R3, R10, 0x1']
+== q_s_v4v2_ls_wfirst
+    0af0 LDS.128 R4, [R3]
+    0d80 STS.64 [R3+0x8], R10
+    between: 40 instructions
+    WAITS: reads the loaded registers before the store: ['ISETP.NE.AND P0, PT, R6, R15, PT', 'ISETP.NE.AND P1, PT, R7, R20, PT']
+== q_s_v4v2_sl_nfirst
+    0b90 STS.64 [R9+0x8], R2
+    0bc0 LDS.128 R4, [R9]
+    between: 2 instructions
+== q_s_v4v2_sl_wfirst
+    pair not in the SASS ( STS.128 [R0], R4 ): FOLDED
+== q_s_v4v2_ss_nfirst
+    0b80 STS.64 [R8+0x8], R10
+    0ba0 STS.128 [R8], R4
+    between: 1 instructions
+== q_s_v4v2_ss_wfirst
+    0b90 STS.128 [R8], R4
+    0ba0 STS.64 [R8+0x8], R10
+    between: 0 instructions

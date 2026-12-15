@@ -1,0 +1,71 @@
+sass op=dealloc barrier=cluster cal=0 ops=1 arrives=8 waits=8 guarded_barriers=0 order=crossed reconverge=- ldtm_wait=before crossing=15d0 fences=FENCE.VIEW.ASYNC.T,MEMBAR.ALL.CTA,MEMBAR.ALL.GPU
+    /*0980*/         MEMBAR.ALL.CTA  wb=- wait=000000
+    /*0990*/         MEMBAR.ALL.GPU  wb=- wait=000010
+BAR /*09c0*/         UCGABAR_ARV  wb=- wait=000001
+BAR /*0a00*/         UCGABAR_WAIT  wb=- wait=000000
+    /*0a10*/         CCTL.IVALL  wb=- wait=000000
+    /*0a30*/         BAR.SYNC.DEFER_BLOCKING 0x0 wb=- wait=000000
+    /*0a50*/         BSSY.RECONVERGENT B0, 0xaa0 wb=- wait=000000
+    /*0a90*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0b30*/         MEMBAR.ALL.CTA  wb=- wait=000000
+    /*0b40*/         MEMBAR.ALL.GPU  wb=- wait=000001
+BAR /*0b70*/         UCGABAR_ARV  wb=- wait=000000
+BAR /*0bb0*/         UCGABAR_WAIT  wb=- wait=000000
+    /*0bc0*/         CCTL.IVALL  wb=- wait=000000
+    /*0be0*/         BAR.SYNC.DEFER_BLOCKING 0x0 wb=- wait=000000
+    /*0bf0*/         BSSY.RECONVERGENT B0, 0xc40 wb=- wait=000000
+    /*0c30*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0c50*/         MEMBAR.ALL.CTA  wb=- wait=000000
+    /*0c60*/         MEMBAR.ALL.GPU  wb=- wait=000010
+BAR /*0c90*/         UCGABAR_ARV  wb=- wait=000000
+BAR /*0cd0*/         UCGABAR_WAIT  wb=- wait=000000
+    /*0ce0*/         CCTL.IVALL  wb=- wait=000000
+    /*0d00*/         BAR.SYNC.DEFER_BLOCKING 0x0 wb=- wait=000000
+    /*0d10*/         BSSY.RECONVERGENT B0, 0xd60 wb=- wait=000000
+    /*0d50*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0d70*/         MEMBAR.ALL.CTA  wb=- wait=000000
+    /*0d80*/         MEMBAR.ALL.GPU  wb=- wait=000100
+BAR /*0db0*/         UCGABAR_ARV  wb=- wait=000000
+BAR /*0df0*/         UCGABAR_WAIT  wb=- wait=000000
+    /*0e00*/         CCTL.IVALL  wb=- wait=000000
+    /*0e20*/         BAR.SYNC.DEFER_BLOCKING 0x0 wb=- wait=000000
+    /*0e30*/         BSSY.RECONVERGENT B0, 0xe80 wb=- wait=000000
+    /*0e70*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0e90*/         MEMBAR.ALL.CTA  wb=- wait=000000
+    /*0ea0*/         MEMBAR.ALL.GPU  wb=- wait=001000
+BAR /*0ed0*/         UCGABAR_ARV  wb=- wait=000000
+BAR /*0f10*/         UCGABAR_WAIT  wb=- wait=000000
+    /*0f20*/         CCTL.IVALL  wb=- wait=000000
+    /*0f40*/         BAR.SYNC.DEFER_BLOCKING 0x0 wb=- wait=000000
+    /*0f50*/         BSSY.RECONVERGENT B0, 0xfa0 wb=- wait=000000
+    /*0f90*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*1060*/         MEMBAR.ALL.CTA  wb=- wait=000000
+    /*1070*/         MEMBAR.ALL.GPU  wb=- wait=010000
+BAR /*10a0*/         UCGABAR_ARV  wb=- wait=000001
+BAR /*10e0*/         UCGABAR_WAIT  wb=- wait=000000
+    /*10f0*/         CCTL.IVALL  wb=- wait=000000
+    /*1110*/         BAR.SYNC.DEFER_BLOCKING 0x0 wb=- wait=000000
+    /*1130*/         BSSY.RECONVERGENT B0, 0x1180 wb=- wait=000000
+    /*1170*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*1190*/         MEMBAR.ALL.CTA  wb=- wait=000000
+    /*11a0*/         MEMBAR.ALL.GPU  wb=- wait=010000
+BAR /*11d0*/         UCGABAR_ARV  wb=- wait=000000
+BAR /*1210*/         UCGABAR_WAIT  wb=- wait=000000
+    /*1220*/         CCTL.IVALL  wb=- wait=000000
+    /*1240*/         BAR.SYNC.DEFER_BLOCKING 0x0 wb=- wait=000000
+    /*1260*/         BSSY.RECONVERGENT B0, 0x12b0 wb=- wait=000000
+    /*12a0*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*1300*/         MEMBAR.ALL.CTA  wb=- wait=000000
+    /*1310*/         MEMBAR.ALL.GPU  wb=- wait=100000
+BAR /*1340*/         UCGABAR_ARV  wb=- wait=000001
+BAR /*1380*/         UCGABAR_WAIT  wb=- wait=000000
+    /*1390*/         CCTL.IVALL  wb=- wait=000000
+    /*13b0*/         BAR.SYNC.DEFER_BLOCKING 0x0 wb=- wait=000000
+    /*13c0*/         BSSY.RECONVERGENT B0, 0x1410 wb=- wait=000000
+    /*1400*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*14a0*/         LDS R39, [UR6+0x14] wb=0 wait=011110
+    /*1500*/         LDS R39, [UR6+0x18] wb=0 wait=000000
+    /*1550*/         VOTEU.ANY UR5, UPT, PT wb=- wait=000000
+OP  /*15d0*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+    /*1610*/ @P0     ATOMS.AND RZ, [UR6+0x14], R38 wb=- wait=000000
+    /*1620*/ @P0     ATOMS.AND RZ, [UR6+0x18], R39 wb=- wait=000000

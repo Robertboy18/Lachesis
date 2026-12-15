@@ -1,0 +1,20 @@
+Sun Dec  6 10:12:26 PM EST 2026
+TRIEDIT1 edited harness T5005/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T5005/test
+SANITY OK
+T5005 mbar-object-axiom-calibrated: clusters=33 (4 CTAs, 160 KiB dsmem) occ=no error
+D1_GLB_DET (flag+8192c before [B@3])       stale=   270336 /    270336 (100.00000%) cyc= 7623 to=0 -> CAL PASS (weak outcome observed)
+SM placement: cross_tpc_03=33/33 distinct_023=33/33
+C1_GLB_CAL (relaxed .gpu global flag)      stale=   243175 /    270336 (89.95287%) cyc= 3422 to=0 -> CAL PASS (weak outcome observed)
+Q1_GLB_CAUSE (rel/acq.cluster global)      stale=        0 /    270336 (0.00000%) cyc=19593 to=0 -> ORDER HELD (0 stale, calibrated)
+S1_GLB_SPIN (C1 + matched clock64)         stale=    16392 /    270336 (6.06357%) cyc=16356 to=0 -> CAL PASS (weak outcome observed)
+C2_DSM_CAL (relaxed .cluster dsmem)        stale=    18279 /    270336 (6.76159%) cyc= 8741 to=0 -> CAL PASS (weak outcome observed)
+Q2_DSM_CAUSE (rel/acq.cluster dsmem)       stale=        0 /    270336 (0.00000%) cyc=25754 to=0 -> ORDER HELD (0 stale, calibrated)
+S2_DSM_SPIN (C2 + matched clock64)         stale=        0 /    270336 (0.00000%) cyc=29224 to=0 -> CAL FAIL (window closed: 0 stale)
+C3_3SM_CAL (3-SM relaxed dsmem+[R@3])      stale=     1452 /    270336 (0.53711%) cyc= 8606 to=0 -> CAL PASS (weak outcome observed)
+Q3_3SM_COMP (3-SM [M@2] ac10+qy10)         stale=       23 /    270336 (0.00851%) cyc= 7636 to=0 -> WEAK OBSERVED (stale > 0, calibrated)
+rc=0
+SANITY OK
+Sun Dec  6 10:12:39 PM EST 2026
+3, 2 MiB, 0 %

@@ -1,0 +1,31 @@
+name Two-CTA cluster: rank 1 polls rank 0's shared word via weak ld.shared::cluster and observes rank 0's weak st.shared::cta
+records T641 (row 1, test-b.cu); hardware/index/release-acquire.md:17; D417 DSF2290; PTX S:3283-3292, S:1666-1669
+status HW+ · B H (T641 row 1, weak st.shared::cta against a weak ld.shared::cluster poll through mapa to rank 0: the poll read the owner's store in every trial, 0 timeouts of 1,480,000 per run on B, two runs, and of 1,320,000 on the H200, while the global calibration rows stayed stale; the index calls the no-timeout result HW0 cal.)
+note Grid 2, cluster 2 (the record: 74 two-CTA clusters, a cluster barrier per trial and one after the loop, here a release/acquire flag pair each): rank 0 primes flag = 0, releases rdy = 1, then writes st.shared::cta.u32 [flag], 1 (the record's spelling, test-b.cu:39) and waits for done before exiting; rank 1 acquires rdy == 1, polls ld.shared::cluster.u32 through mapa(flag, 0) until 1, and releases done = 1.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 rdy;
+decl .global .u32 done;
+local .shared .u32 flag;
+thread 0 0
+  st.shared.u32 [flag], 0;
+  st.release.cluster.global.u32 [rdy], 1;
+  st.shared::cta.u32 [flag], 1;
+  E0:
+  ld.acquire.cluster.global.u32 %r2, [done];
+  setp.eq.u32 %p0, %r2, 0;
+  @%p0 bra E0;
+thread 1 0
+  S1:
+  ld.acquire.cluster.global.u32 %r0, [rdy];
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 bra S1;
+  mov.u32 %r3, flag;
+  mapa.shared::cluster.u32 %r4, %r3, 0;
+  PL:
+  ld.shared::cluster.u32 %r1, [%r4];
+  setp.ne.u32 %p2, %r1, 1;
+  @%p2 bra PL;
+  st.release.cluster.global.u32 [done], 1;
+reads 1 1 1

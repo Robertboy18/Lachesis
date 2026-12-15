@@ -1,0 +1,33 @@
+name The issuer's fence.sc.cta after bar.sync does not keep another warp's pending read of its CTA's response slot ahead of the non-multicast try_cancel response (T1162 / T1171 mode 2)
+records T1162 (THREAD, mode 2); T1171 (THREAD); hardware/index/proxies-clc.md:9; ledger px6
+status HW+ · B: THREAD (fence.sc.cta) overtaken 7-12 of about 181,000 trials per build under ptxas 12.9 and 13.0-13.3 (T1162), 15 of about 562,000 over five builds (T1171); CAL (no fence) 0.9-2.2%; fence.proxy.async.shared::cta 0 in every build
+note T1162's mode 2, one sample: one-CTA clusters (grid 2: CTA 1 may be cancelled); the response slot is primed with the canary 7 made async-visible (st.shared, fence.proxy.async.shared::cta, then the CTA barrier, as the record fills its slot with 0xdeaaf00d, test.cu:14-17); the reader lane (warp 0) loads the slot (the measured read) and meets the issuer lane (warp 1) at barrier 1; the issuer runs fence.sc.cta, then arrive.expect_tx and a non-multicast try_cancel into the slot, and both wait for its completion; the reader loads the slot again (the record's final read). Queued loads, floods and repetitions dropped.
+note Outcome: the measured read returns 1, the response the final read returns (word 0, CTA 1's x on success), not the canary 7, so the response write landed before the earlier read returned.
+note Prologue and barriers as in proxies/clc-nonmulticast-issuer-acq-rel-cta-overtaken (suite convention): the record's fence.mbarrier_init.release.cluster and __syncthreads after mbarrier.init is barrier.sync 0, 64 here; the record's bar.sync 1, 64 run by both whole warps is barrier.sync 1, 64 run by one lane of each warp.
+expect allowed
+grid 2
+block 64
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mov.u32 %r2, 7;
+  st.shared.v4.u32 [resp], {%r2, %r2, %r2, %r2};
+  fence.proxy.async.shared::cta;
+  barrier.sync 0, 64;
+  ld.shared.u32 %r1, [resp];
+  barrier.sync 1, 64;
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  ld.shared.u32 %r3, [resp];
+thread 0 32
+  barrier.sync 0, 64;
+  barrier.sync 1, 64;
+  fence.sc.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [full];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [full], 0;
+  @!%p2 bra LW;
+reads 0 1 1

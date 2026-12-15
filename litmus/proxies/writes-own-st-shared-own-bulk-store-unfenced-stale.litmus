@@ -1,0 +1,19 @@
+name A thread's own bulk read of its earlier unfenced st.shared misses the store
+records R12 (SELF_NF); hardware/index/proxies-writes.md:5
+status HW+ · B
+note R12's SELF_NF row, one trial: the lane primes its 16-byte stage with 2s made async-visible (st.shared, fence.proxy.async.shared::cta, the record's set-up), stores 1 into word 0 (the record's st.volatile.shared of the trial's value, plain here; its 32 queued stores and flood warps dropped), then bulk-stores the stage to dst, which starts at the canary 7.
+note Outcome: dst word 0 holds the old 2, so the completed bulk store read the stage before the last store (the record's stale slot holds the previous value).
+expect allowed
+block 1
+decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r1, 2;
+  st.shared.v4.u32 [stage], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.shared::cta;
+  mov.u32 %r2, 1;
+  st.shared.u32 [stage], %r2;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final dst = 2

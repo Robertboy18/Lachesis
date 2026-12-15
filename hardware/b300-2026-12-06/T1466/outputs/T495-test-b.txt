@@ -1,0 +1,16 @@
+Sun Dec  6 10:08:43 PM EST 2026
+TRIEDIT1 edited harness T495/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 29035 MiB, 0 %, 615.71.10
+== T495/test-b
+SANITY OK
+arm 0 nothing (calibration)                stale 0 of 1480000 copies, mean trial 625.3 cycles, pairs on one SM 0, no error
+arm 1 fence.proxy.async.global (question)  stale 0 of 1480000 copies, mean trial 672.2 cycles, pairs on one SM 0, no error
+arm 2 fence.proxy.async (question)         stale 0 of 1480000 copies, mean trial 1136.2 cycles, pairs on one SM 0, no error
+arm 3 fence.proxy.async.shared::cta (wrong space) stale 0 of 1480000 copies, mean trial 649.5 cycles, pairs on one SM 0, no error
+arm 4 clock64 spin 2048 (delay)            stale 0 of 1480000 copies, mean trial 2745.5 cycles, pairs on one SM 0, no error
+arm 0 nothing (calibration, repeat)        stale 0 of 1480000 copies, mean trial 625.3 cycles, pairs on one SM 0, no error
+arm 1 fence.proxy.async.global (repeat)    stale 0 of 1480000 copies, mean trial 672.2 cycles, pairs on one SM 0, no error
+rc=0
+SANITY OK
+Sun Dec  6 10:08:52 PM EST 2026
+6, 29035 MiB, 6 %

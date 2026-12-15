@@ -1,0 +1,33 @@
+sass op=dealloc barrier=mbar cal=0 ops=1 SYNCS:arrives=1,waits=2 guarded_barriers=0 order=kept reconverge=- ldtm_wait=before crossing=- witness=- fences=FENCE.VIEW.ASYNC.T:1
+BAR /*0950*/ @P3     SYNCS.ARRIVE.TRANS64.A1T0 RZ, [UR6+0x8], RZ wb=- wait=000010
+    /*0990*/         SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x8], RZ wb=1 wait=000000
+BAR /*09a0*/ @!P0    BRA 0x2210 wb=- wait=000010
+    /*0a10*/         BSSY.RECONVERGENT B0, 0xa70 wb=- wait=000000
+    /*0a60*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0ad0*/         BSSY.RECONVERGENT B0, 0xb40 wb=- wait=000000
+    /*0b30*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0b40*/         BSSY.RECONVERGENT B0, 0xbc0 wb=- wait=000000
+    /*0bb0*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0c50*/         BSSY.RECONVERGENT B0, 0xcb0 wb=- wait=000000
+    /*0ca0*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0cc0*/         BSSY.RECONVERGENT B0, 0xd10 wb=- wait=000000
+    /*0d00*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0d20*/         BSSY.RECONVERGENT B0, 0xd80 wb=- wait=000000
+    /*0d70*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*0e60*/         LDS R39, [UR6] wb=0 wait=001110
+    /*0f00*/         VOTEU.ANY UR5, UPT, PT wb=- wait=000000
+OP  /*0f60*/         UTCATOMSWS.AND URZ, UR4 wb=- wait=000000
+    /*0f90*/ @P0     ATOMS.AND RZ, [UR6], R2 wb=- wait=000000
+    /*0fc0*/         CALL.REL.NOINC 0x2240 wb=- wait=000000
+    /*0ff0*/         CALL.REL.NOINC 0x22a0 wb=- wait=000000
+    /*1050*/         VOTEU.ANY UR4, UPT, PT wb=- wait=000100
+    /*1540*/         BSSY.RECONVERGENT B0, 0x2130 wb=- wait=000000
+    /*20d0*/         VOTEU.ANY UR4, UPT, PT wb=- wait=000000
+    /*2120*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*2130*/         BSSY.RECONVERGENT B0, 0x21c0 wb=- wait=000000
+    /*2160*/         VOTEU.ANY UR4, UPT, PT wb=- wait=000000
+    /*21b0*/         BSYNC.RECONVERGENT B0 wb=- wait=000000
+    /*21e0*/ @P2     EXIT  wb=- wait=000100
+    /*2200*/         EXIT  wb=- wait=000000
+    /*2210*/         SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x8], RZ wb=1 wait=000000
+BAR /*2220*/ @!P0    BRA 0x2210 wb=- wait=000010

@@ -1,0 +1,16 @@
+Sun Dec  6 10:02:49 PM EST 2026
+TRIEDIT1 edited harness 20261103b-T116/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 42132 MiB, 0 %, 615.71.10
+== 20261103b-T116/test
+SANITY OK
+B300 WAR test: 148 SMs, 74 two-CTA clusters, 4 warps per CTA, 32768 slots of 128 KiB
+arm 0 loads; arrive.release.cta (c70 form)       lane0 late 94755856 of 142080000 | other lanes late 2071222553 of 4404480000 | timeouts 0 | clusters on one SM 0
+arm 1 loads; arrive.relaxed.cluster              lane0 late 62946728 of 94720000 | other lanes late 1378087451 of 2936320000 | timeouts 0 | clusters on one SM 0
+arm 2 loads; arrive.release.cluster (PTX-ordered) lane0 late 0 of 71040000 | other lanes late 0 of 2202240000 | timeouts 0 | clusters on one SM 0
+arm 3 arrive first, no pause (detector, weak)    lane0 late 69833667 of 71040000 | other lanes late 1862098450 of 2202240000 | timeouts 0 | clusters on one SM 0
+arm 4 arrive first, 4000-cycle pause (detector)  lane0 late 68555714 of 71040000 | other lanes late 2127263480 of 2202240000 | timeouts 0 | clusters on one SM 0
+arm 5 loads; __syncwarp; arrive.release.cta      lane0 late 94568289 of 142080000 | other lanes late 2073210570 of 4404480000 | timeouts 0 | clusters on one SM 0
+rc=0
+SANITY OK
+Sun Dec  6 10:03:00 PM EST 2026
+6, 42132 MiB, 2 %

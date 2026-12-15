@@ -1,0 +1,23 @@
+name Load buffering through a weak ld.global spin: thread 0 spins until it loads x = 1, then st.release.gpu y = 1; thread 1 loads y with ld.acquire.gpu and stores x = 1 only if it read 1. PTX forbids out = 1, which only ptxas's deletion of the weak spin could produce
+records T879 (sass_only_inf_spin, never launched; test.cu:160-175); hardware/index/dependencies.md:11; PTX S:7278-7280 S:7356-7366 S:7573-7574
+status PTX; CO · B A H for the deletion (T879: every ptxas 12.9 and 13.0-13.4 deletes a spin on a weak ld.global whose only exit is a nonzero answer and issues the later st.relaxed.gpu unconditionally; the launched weak spin with a timeout exit stayed gated, 0 of 2,368,000). Under PTX the loop exits only on reading x = 1, which thread 1 writes only after reading y = 1, which thread 0 writes only after the loop. Thread 0's load precedes its st.release in program order, and that release synchronizes with thread 1's ld.acquire reading it (S:7278-7280), so the load precedes thread 1's store to x in causality order (S:7356-7366): "If a read R precedes an overlapping write W in causality order, then R cannot read from W" (S:7573-7574). A compiler deleting the loop would break that. T879 showed the deletion only for its own spelling, so this test rests on S:7573-7574 alone, and it names T879 as the deletion such a compiler bug would be.
+note From a collaborator digest1 (#571, item 11;, weak-global-load-spin-deleted-lb-allowed.litmus), which expected allowed (status HW+). a check judged that expectation wrong. T879's evidence is the SASS of a never-launched kernel that spells the loop differently: it exits on nonzero, where this one exits on equal to 1, and its later store is st.relaxed.gpu, where this one has st.release.gpu. No machine ran this program, and PTX's text forbids the outcome. The expectation is now forbidden. The program is unchanged.
+expect forbidden
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+decl .global .u32 out;
+thread 0 0
+  L:
+  ld.global.u32 %r0, [x];
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra L;
+  st.release.gpu.global.u32 [y], 1;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [y];
+  st.global.u32 [out], %r1;
+  setp.eq.u32 %p1, %r1, 1;
+  @!%p1 bra END;
+  st.relaxed.gpu.global.u32 [x], 1;
+  END:
+final out = 1

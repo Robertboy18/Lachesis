@@ -1,0 +1,120 @@
+
+== receipt-order/query_commit.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000001 00000000 00000000 count=1536
+row_exit=0
+
+== receipt-order/query_after_commit.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000001 00000000 00000000 count=1536
+row_exit=0
+
+== receipt-order/query_native.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000000 00000000 count=1536
+row_exit=0
+
+== receipt-order/commit_ready.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000000 00000000 count=1536
+row_exit=0
+
+== receipt-order/commit_lost_credit.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000000 00000001 00000000 00000000 count=1536
+row_exit=0
+
+== receipt-order/commit_init.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000000 00000000 count=1536
+row_exit=0
+
+== receipt-order/commit_fresh_init.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000000 00000000 count=1536
+row_exit=0
+
+== receipt-order/arrive_early.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000002 00000000 00000000 count=1536
+row_exit=0
+
+== receipt-order/arrive_late.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000003 00000000 00000000 count=1536
+row_exit=0
+
+== receipt-order/commit_arrive.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000003 00000000 00000000 count=1536
+row_exit=0
+
+== receipt-order/plain_early.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000000 7ffff000 count=1536
+row_exit=0
+
+== receipt-order/plain_late.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000000 7fffe800 count=1536
+row_exit=0
+
+== receipt-order/commit_plain_arrive.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000000 7ffff000 count=1536
+row_exit=0
+
+== receipt-order/phase_commit_arrive.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000000 fffff800 count=1536
+row_exit=0
+
+== receipt-order/phase_arrive_commit.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000000 fffff800 count=1536
+row_exit=0
+
+== receipt-order/bulk_ready.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 5a5a5a5a 00000000 count=1536
+row_exit=0
+
+== receipt-order/bulk_lost_credit.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000000 00000001 5a5a5a5a 00000000 count=1536
+row_exit=0
+
+== receipt-order/bulk_init.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 5a5a5a5a 00000000 count=1536
+row_exit=0
+
+== receipt-order/bulk_fresh_init.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 5a5a5a5a 00000000 count=1536
+row_exit=0
+
+== receipt-order/expect_early.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000010 7ffff800 count=1536
+row_exit=0
+
+== receipt-order/expect_late.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000000 7ffff800 count=1536
+row_exit=0
+
+== receipt-order/bulk_expect.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 00000010 7ffff800 count=1536
+row_exit=0
+
+== receipt-order/split_early.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000001 5a5a5a5a 00000000 count=1536
+row_exit=0
+
+== receipt-order/bulk_split_expect.flood0 target=sm_103a backend=driver-JIT ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+result 00000001 00000000 5a5a5a5a 00000000 count=1536
+row_exit=0

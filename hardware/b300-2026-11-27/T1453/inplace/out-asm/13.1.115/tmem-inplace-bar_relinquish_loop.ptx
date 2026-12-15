@@ -1,0 +1,79 @@
+.version 8.8
+.target sm_103a
+.address_size 64
+.extern .shared .align 1024 .b8 smem[];
+.visible .entry probe(.param .u64 out, .param .u32 trips, .param .u32 hold, .param .u32 whold)
+.reqntid 160
+{
+    .reg .pred w0, rd, l0, sg, wt, ok, more, pd, pq, pf, pe;
+    .reg .b32 tid, warp, q, sa, slot, mb, rbase, taddr, tag, v, k, par, ntrips, holdns, wholdns, bad, foreign, exv,
+              adur, sm;
+    .reg .b32 d<32>;
+    .reg .b64 outp, outrow, g0, g1, gd, h64, ta0;
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    setp.eq.u32 w0, warp, 0;
+    setp.ne.u32 rd, warp, 0;
+    setp.eq.u32 l0, tid, 0;
+    mov.pred sg, w0;
+    mov.pred wt, rd;
+    and.b32 q, warp, 3;
+    shl.b32 rbase, q, 21;
+    mov.u32 sa, smem;
+    add.u32 slot, sa, 0;
+    add.u32 mb, sa, 8;
+    ld.param.u64 outp, [out];
+    cvta.to.global.u64 outp, outp;
+    mov.u32 v, %ctaid.x;
+    or.b32 tag, v, 0x5A000000;
+    mul.wide.u32 outrow, v, 32;
+    add.u64 outrow, outp, outrow;
+    ld.param.u32 ntrips, [trips];
+    ld.param.u32 holdns, [hold];
+    ld.param.u32 wholdns, [whold];
+    mov.u32 sm, %smid;
+    mov.u32 bad, 0;
+    mov.u32 foreign, 0;
+    mov.u32 exv, 0;
+    @!l0 bra init_done;
+    mbarrier.init.shared::cta.b64 [mb], 32;
+init_done:
+    fence.mbarrier_init.release.cluster;
+    bar.sync 1, 160;
+    mov.u64 ta0, %globaltimer;
+    @!w0 bra a_done;
+    tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+a_done:
+    tcgen05.fence::before_thread_sync; bar.sync 1, 160; tcgen05.fence::after_thread_sync;
+    mov.u64 g1, %globaltimer;
+    sub.u64 gd, g1, ta0;
+    cvt.sat.u32.u64 adur, gd;
+    ld.shared.u32 taddr, [slot];
+    @!rd bra s_done;
+    tcgen05.st.sync.aligned.32x32b.x32.b32 [rbase], {tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag, tag};
+    tcgen05.wait::st.sync.aligned;
+s_done:
+    tcgen05.fence::before_thread_sync; bar.sync 1, 160; tcgen05.fence::after_thread_sync;
+    @!w0 bra op_done; tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned; op_done: mov.u32 k, 0; t_loop: and.b32 par, k, 1; bar.sync 5, 160; @l0 red.relaxed.gpu.global.add.u32 [outrow+24], 1; add.u32 k, k, 1; setp.lt.u32 more, k, ntrips; @more bra t_loop;
+    @!rd bra h_warp0;
+    mov.u64 g0, %globaltimer; cvt.u64.u32 h64, holdns; h_rd_spin: mov.u64 g1, %globaltimer; sub.u64 gd, g1, g0; setp.lt.u64 more, gd, h64; @more bra h_rd_spin;
+    tcgen05.ld.sync.aligned.32x32b.x32.b32 {d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30, d31}, [rbase];
+    tcgen05.wait::ld.sync.aligned;
+    bra h_done;
+h_warp0:
+    mov.u64 g0, %globaltimer; cvt.u64.u32 h64, wholdns; h_w0_spin: mov.u64 g1, %globaltimer; sub.u64 gd, g1, g0; setp.lt.u64 more, gd, h64; @more bra h_w0_spin;
+h_done:
+    tcgen05.fence::before_thread_sync; bar.sync 1, 160; tcgen05.fence::after_thread_sync;
+    @w0 tcgen05.dealloc.cta_group::1.sync.aligned.b32 taddr, 512;
+    @!rd bra c_done;
+    setp.ne.u32 pq, d0, tag; and.b32 v, d0, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d0; setp.ne.u32 pq, d1, tag; and.b32 v, d1, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d1; setp.ne.u32 pq, d2, tag; and.b32 v, d2, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d2; setp.ne.u32 pq, d3, tag; and.b32 v, d3, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d3; setp.ne.u32 pq, d4, tag; and.b32 v, d4, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d4; setp.ne.u32 pq, d5, tag; and.b32 v, d5, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d5; setp.ne.u32 pq, d6, tag; and.b32 v, d6, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d6; setp.ne.u32 pq, d7, tag; and.b32 v, d7, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d7; setp.ne.u32 pq, d8, tag; and.b32 v, d8, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d8; setp.ne.u32 pq, d9, tag; and.b32 v, d9, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d9; setp.ne.u32 pq, d10, tag; and.b32 v, d10, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d10; setp.ne.u32 pq, d11, tag; and.b32 v, d11, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d11; setp.ne.u32 pq, d12, tag; and.b32 v, d12, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d12; setp.ne.u32 pq, d13, tag; and.b32 v, d13, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d13; setp.ne.u32 pq, d14, tag; and.b32 v, d14, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d14; setp.ne.u32 pq, d15, tag; and.b32 v, d15, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d15; setp.ne.u32 pq, d16, tag; and.b32 v, d16, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d16; setp.ne.u32 pq, d17, tag; and.b32 v, d17, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d17; setp.ne.u32 pq, d18, tag; and.b32 v, d18, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d18; setp.ne.u32 pq, d19, tag; and.b32 v, d19, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d19; setp.ne.u32 pq, d20, tag; and.b32 v, d20, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d20; setp.ne.u32 pq, d21, tag; and.b32 v, d21, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d21; setp.ne.u32 pq, d22, tag; and.b32 v, d22, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d22; setp.ne.u32 pq, d23, tag; and.b32 v, d23, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d23; setp.ne.u32 pq, d24, tag; and.b32 v, d24, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d24; setp.ne.u32 pq, d25, tag; and.b32 v, d25, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d25; setp.ne.u32 pq, d26, tag; and.b32 v, d26, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d26; setp.ne.u32 pq, d27, tag; and.b32 v, d27, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d27; setp.ne.u32 pq, d28, tag; and.b32 v, d28, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d28; setp.ne.u32 pq, d29, tag; and.b32 v, d29, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d29; setp.ne.u32 pq, d30, tag; and.b32 v, d30, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d30; setp.ne.u32 pq, d31, tag; and.b32 v, d31, 0xFF000000; setp.eq.and.u32 pf, v, 0x5A000000, pq; selp.u32 v, 1, 0, pq; add.u32 bad, bad, v; selp.u32 v, 1, 0, pf; add.u32 foreign, foreign, v; @pq mov.b32 exv, d31;
+    red.relaxed.gpu.global.add.u32 [outrow], 32;
+    setp.ne.u32 pe, bad, 0;
+    @pe red.relaxed.gpu.global.add.u32 [outrow+4], bad;
+    @pe red.relaxed.gpu.global.add.u32 [outrow+8], foreign;
+    @pe st.relaxed.gpu.global.u32 [outrow+12], exv;
+c_done:
+    @l0 st.global.u32 [outrow+16], adur;
+    @l0 st.global.u32 [outrow+20], sm;
+    ret;
+}

@@ -1,0 +1,404 @@
+sm_103a, nvdisasm -g -hex, decoded windows: from the payload store to the flag store, and from the flag load to the payload load.
+line= is the .loc line of message-probes.py (201 payload store, 202 flag store, 211 flag load, 212 payload load); rb and wb are the scoreboards an instruction sets (7 none), wait the mask it waits on.
+
+== ptxas 12.9.86
+
+global_xcta narrow_first release_acquire
+  0680 line=201 STG.E desc[UR6][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  0690 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  06a0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  06b0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  06c0 line=202 STG.E.STRONG.GPU desc[UR6][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  06f0 line=211 LDG.E.STRONG.GPU R7, desc[UR6][R4.64] [rb=7 wb=2 wait=0x00]
+  0700 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0710 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0720 line=211 ISETP.NE.U32.AND P0, PT, R7, RZ, PT [rb=7 wb=7 wait=0x00]
+  0730 line=211 @P0 BRA `(.L_x_3560) [rb=7 wb=7 wait=0x00]
+  0740 line=211 VIADD R6, R6, 0x1 [rb=7 wb=7 wait=0x00]
+  0750 line=211 ISETP.GE.U32.AND P0, PT, R6, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0760 line=211 @!P0 BRA `(.L_x_3561) [rb=7 wb=7 wait=0x00]
+  0770 line=211 VIADD R17, R17, 0x1 [rb=7 wb=7 wait=0x00]
+  0780 line=211 BRA `(.L_x_3559) [rb=7 wb=7 wait=0x00]
+  .L_x_3560:
+  0790 line=212 LDG.E.64 R2, desc[UR6][R2.64] [rb=7 wb=2 wait=0x00]
+
+global_xcta narrow_first relaxed
+  0680 line=201 STG.E desc[UR6][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  0690 line=202 STG.E.STRONG.GPU desc[UR6][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  06c0 line=211 LDG.E.STRONG.GPU R7, desc[UR6][R4.64] [rb=7 wb=2 wait=0x00]
+  06d0 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  06e0 line=211 ISETP.NE.U32.AND P0, PT, R7, RZ, PT [rb=7 wb=7 wait=0x04]
+  06f0 line=211 @P0 BRA `(.L_x_3589) [rb=7 wb=7 wait=0x00]
+  0700 line=211 VIADD R6, R6, 0x1 [rb=7 wb=7 wait=0x00]
+  0710 line=211 ISETP.GE.U32.AND P0, PT, R6, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0720 line=211 @!P0 BRA `(.L_x_3590) [rb=7 wb=7 wait=0x00]
+  0730 line=211 VIADD R17, R17, 0x1 [rb=7 wb=7 wait=0x00]
+  0740 line=211 BRA `(.L_x_3588) [rb=7 wb=7 wait=0x00]
+  .L_x_3589:
+  0750 line=212 LDG.E.64 R2, desc[UR6][R2.64] [rb=7 wb=2 wait=0x00]
+
+global_xcta wide_first release_acquire
+  06a0 line=201 STG.E.64 desc[UR6][R4.64], R8 [rb=0 wb=7 wait=0x00]
+  06b0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  06c0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  06d0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  06e0 line=202 STG.E.STRONG.GPU desc[UR6][R6.64], R11 [rb=0 wb=7 wait=0x00]
+  --
+  0710 line=211 LDG.E.STRONG.GPU R9, desc[UR6][R6.64] [rb=7 wb=2 wait=0x00]
+  0720 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0730 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0740 line=211 ISETP.NE.U32.AND P0, PT, R9, RZ, PT [rb=7 wb=7 wait=0x00]
+  0750 line=211 @P0 BRA `(.L_x_3414) [rb=7 wb=7 wait=0x00]
+  0760 line=211 VIADD R8, R8, 0x1 [rb=7 wb=7 wait=0x00]
+  0770 line=211 ISETP.GE.U32.AND P0, PT, R8, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0780 line=211 @!P0 BRA `(.L_x_3415) [rb=7 wb=7 wait=0x00]
+  0790 line=211 VIADD R18, R18, 0x1 [rb=7 wb=7 wait=0x00]
+  07a0 line=211 BRA `(.L_x_3413) [rb=7 wb=7 wait=0x00]
+  .L_x_3414:
+  07b0 line=212 LDG.E R4, desc[UR6][R4.64+0x4] [rb=7 wb=2 wait=0x00]
+
+global_xcta wide_first relaxed
+  06a0 line=201 STG.E.64 desc[UR6][R4.64], R8 [rb=0 wb=7 wait=0x00]
+  06b0 line=202 STG.E.STRONG.GPU desc[UR6][R6.64], R11 [rb=0 wb=7 wait=0x00]
+  --
+  06e0 line=211 LDG.E.STRONG.GPU R9, desc[UR6][R6.64] [rb=7 wb=2 wait=0x00]
+  06f0 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0700 line=211 ISETP.NE.U32.AND P0, PT, R9, RZ, PT [rb=7 wb=7 wait=0x04]
+  0710 line=211 @P0 BRA `(.L_x_3443) [rb=7 wb=7 wait=0x00]
+  0720 line=211 VIADD R8, R8, 0x1 [rb=7 wb=7 wait=0x00]
+  0730 line=211 ISETP.GE.U32.AND P0, PT, R8, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0740 line=211 @!P0 BRA `(.L_x_3444) [rb=7 wb=7 wait=0x00]
+  0750 line=211 VIADD R18, R18, 0x1 [rb=7 wb=7 wait=0x00]
+  0760 line=211 BRA `(.L_x_3442) [rb=7 wb=7 wait=0x00]
+  .L_x_3443:
+  0770 line=212 LDG.E R4, desc[UR6][R4.64+0x4] [rb=7 wb=2 wait=0x00]
+
+global_xcta_nodep narrow_first release_acquire
+  0680 line=201 STG.E desc[UR6][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  0690 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  06a0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  06b0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  06c0 line=202 STG.E.STRONG.GPU desc[UR6][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  06f0 line=211 LDG.E.STRONG.GPU R9, desc[UR6][R4.64] [rb=7 wb=2 wait=0x01]
+  0700 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0710 line=212 LDG.E.64 R6, desc[UR6][R2.64] [rb=0 wb=5 wait=0x20]
+
+global_xcta_nodep narrow_first relaxed
+  0680 line=201 STG.E desc[UR6][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  0690 line=202 STG.E.STRONG.GPU desc[UR6][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  06c0 line=211 LDG.E.STRONG.GPU R9, desc[UR6][R4.64] [rb=7 wb=2 wait=0x01]
+  06d0 line=212 LDG.E.64 R6, desc[UR6][R2.64] [rb=0 wb=5 wait=0x20]
+
+global_xcta_nodep wide_first release_acquire
+  06a0 line=201 STG.E.64 desc[UR6][R4.64], R8 [rb=0 wb=7 wait=0x00]
+  06b0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  06c0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  06d0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  06e0 line=202 STG.E.STRONG.GPU desc[UR6][R6.64], R11 [rb=0 wb=7 wait=0x00]
+  --
+  0710 line=211 LDG.E.STRONG.GPU R10, desc[UR6][R6.64] [rb=7 wb=2 wait=0x00]
+  0720 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0730 line=212 LDG.E R8, desc[UR6][R4.64+0x4] [rb=0 wb=5 wait=0x20]
+
+global_xcta_nodep wide_first relaxed
+  06a0 line=201 STG.E.64 desc[UR6][R4.64], R8 [rb=0 wb=7 wait=0x00]
+  06b0 line=202 STG.E.STRONG.GPU desc[UR6][R6.64], R11 [rb=0 wb=7 wait=0x00]
+  --
+  06e0 line=211 LDG.E.STRONG.GPU R10, desc[UR6][R6.64] [rb=7 wb=2 wait=0x00]
+  06f0 line=212 LDG.E R8, desc[UR6][R4.64+0x4] [rb=0 wb=5 wait=0x20]
+
+== ptxas 13.3.73
+
+global_xcta narrow_first release_acquire
+  0690 line=201 STG.E desc[UR6][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  06a0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  06b0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  06c0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  06d0 line=202 STG.E.STRONG.GPU desc[UR6][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  0700 line=211 LDG.E.STRONG.GPU R7, desc[UR6][R4.64] [rb=7 wb=2 wait=0x00]
+  0710 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0720 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0730 line=211 ISETP.NE.U32.AND P0, PT, R7, RZ, PT [rb=7 wb=7 wait=0x00]
+  0740 line=211 @P0 BRA `(.L_x_3560) [rb=7 wb=7 wait=0x00]
+  0750 line=211 VIADD R6, R6, 0x1 [rb=7 wb=7 wait=0x00]
+  0760 line=211 ISETP.GE.U32.AND P0, PT, R6, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0770 line=211 @!P0 BRA `(.L_x_3561) [rb=7 wb=7 wait=0x00]
+  0780 line=211 VIADD R17, R17, 0x1 [rb=7 wb=7 wait=0x00]
+  0790 line=211 BRA `(.L_x_3559) [rb=7 wb=7 wait=0x00]
+  .L_x_3560:
+  07a0 line=212 LDG.E.64 R2, desc[UR6][R2.64] [rb=7 wb=2 wait=0x00]
+
+global_xcta narrow_first relaxed
+  0690 line=201 STG.E desc[UR6][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  06a0 line=202 STG.E.STRONG.GPU desc[UR6][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  06d0 line=211 LDG.E.STRONG.GPU R7, desc[UR6][R4.64] [rb=7 wb=2 wait=0x00]
+  06e0 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  06f0 line=211 ISETP.NE.U32.AND P0, PT, R7, RZ, PT [rb=7 wb=7 wait=0x04]
+  0700 line=211 @P0 BRA `(.L_x_3589) [rb=7 wb=7 wait=0x00]
+  0710 line=211 VIADD R6, R6, 0x1 [rb=7 wb=7 wait=0x00]
+  0720 line=211 ISETP.GE.U32.AND P0, PT, R6, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0730 line=211 @!P0 BRA `(.L_x_3590) [rb=7 wb=7 wait=0x00]
+  0740 line=211 VIADD R17, R17, 0x1 [rb=7 wb=7 wait=0x00]
+  0750 line=211 BRA `(.L_x_3588) [rb=7 wb=7 wait=0x00]
+  .L_x_3589:
+  0760 line=212 LDG.E.64 R2, desc[UR6][R2.64] [rb=7 wb=2 wait=0x00]
+
+global_xcta narrow_first relaxed_acquire
+  0690 line=201 STG.E desc[UR6][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  06a0 line=202 STG.E.STRONG.GPU desc[UR6][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  06d0 line=211 LDG.E.STRONG.GPU R7, desc[UR6][R4.64] [rb=7 wb=2 wait=0x00]
+  06e0 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  06f0 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0700 line=211 ISETP.NE.U32.AND P0, PT, R7, RZ, PT [rb=7 wb=7 wait=0x00]
+  0710 line=211 @P0 BRA `(.L_x_3531) [rb=7 wb=7 wait=0x00]
+  0720 line=211 VIADD R6, R6, 0x1 [rb=7 wb=7 wait=0x00]
+  0730 line=211 ISETP.GE.U32.AND P0, PT, R6, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0740 line=211 @!P0 BRA `(.L_x_3532) [rb=7 wb=7 wait=0x00]
+  0750 line=211 VIADD R17, R17, 0x1 [rb=7 wb=7 wait=0x00]
+  0760 line=211 BRA `(.L_x_3530) [rb=7 wb=7 wait=0x00]
+  .L_x_3531:
+  0770 line=212 LDG.E.64 R2, desc[UR6][R2.64] [rb=7 wb=2 wait=0x00]
+
+global_xcta narrow_first release_relaxed
+  0690 line=201 STG.E desc[UR6][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  06a0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  06b0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  06c0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  06d0 line=202 STG.E.STRONG.GPU desc[UR6][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  0700 line=211 LDG.E.STRONG.GPU R7, desc[UR6][R4.64] [rb=7 wb=2 wait=0x00]
+  0710 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0720 line=211 ISETP.NE.U32.AND P0, PT, R7, RZ, PT [rb=7 wb=7 wait=0x04]
+  0730 line=211 @P0 BRA `(.L_x_3502) [rb=7 wb=7 wait=0x00]
+  0740 line=211 VIADD R6, R6, 0x1 [rb=7 wb=7 wait=0x00]
+  0750 line=211 ISETP.GE.U32.AND P0, PT, R6, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0760 line=211 @!P0 BRA `(.L_x_3503) [rb=7 wb=7 wait=0x00]
+  0770 line=211 VIADD R17, R17, 0x1 [rb=7 wb=7 wait=0x00]
+  0780 line=211 BRA `(.L_x_3501) [rb=7 wb=7 wait=0x00]
+  .L_x_3502:
+  0790 line=212 LDG.E.64 R2, desc[UR6][R2.64] [rb=7 wb=2 wait=0x00]
+
+global_xcta wide_first release_acquire
+  06b0 line=201 STG.E.64 desc[UR6][R4.64], R8 [rb=0 wb=7 wait=0x00]
+  06c0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  06d0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  06e0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  06f0 line=202 STG.E.STRONG.GPU desc[UR6][R6.64], R11 [rb=0 wb=7 wait=0x00]
+  --
+  0720 line=211 LDG.E.STRONG.GPU R9, desc[UR6][R6.64] [rb=7 wb=2 wait=0x00]
+  0730 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0740 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0750 line=211 ISETP.NE.U32.AND P0, PT, R9, RZ, PT [rb=7 wb=7 wait=0x00]
+  0760 line=211 @P0 BRA `(.L_x_3414) [rb=7 wb=7 wait=0x00]
+  0770 line=211 VIADD R8, R8, 0x1 [rb=7 wb=7 wait=0x00]
+  0780 line=211 ISETP.GE.U32.AND P0, PT, R8, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0790 line=211 @!P0 BRA `(.L_x_3415) [rb=7 wb=7 wait=0x00]
+  07a0 line=211 VIADD R18, R18, 0x1 [rb=7 wb=7 wait=0x00]
+  07b0 line=211 BRA `(.L_x_3413) [rb=7 wb=7 wait=0x00]
+  .L_x_3414:
+  07c0 line=212 LDG.E R4, desc[UR6][R4.64+0x4] [rb=7 wb=2 wait=0x00]
+
+global_xcta wide_first relaxed
+  06b0 line=201 STG.E.64 desc[UR6][R4.64], R8 [rb=0 wb=7 wait=0x00]
+  06c0 line=202 STG.E.STRONG.GPU desc[UR6][R6.64], R11 [rb=0 wb=7 wait=0x00]
+  --
+  06f0 line=211 LDG.E.STRONG.GPU R9, desc[UR6][R6.64] [rb=7 wb=2 wait=0x00]
+  0700 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0710 line=211 ISETP.NE.U32.AND P0, PT, R9, RZ, PT [rb=7 wb=7 wait=0x04]
+  0720 line=211 @P0 BRA `(.L_x_3443) [rb=7 wb=7 wait=0x00]
+  0730 line=211 VIADD R8, R8, 0x1 [rb=7 wb=7 wait=0x00]
+  0740 line=211 ISETP.GE.U32.AND P0, PT, R8, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0750 line=211 @!P0 BRA `(.L_x_3444) [rb=7 wb=7 wait=0x00]
+  0760 line=211 VIADD R18, R18, 0x1 [rb=7 wb=7 wait=0x00]
+  0770 line=211 BRA `(.L_x_3442) [rb=7 wb=7 wait=0x00]
+  .L_x_3443:
+  0780 line=212 LDG.E R4, desc[UR6][R4.64+0x4] [rb=7 wb=2 wait=0x00]
+
+global_xcta wide_first relaxed_acquire
+  06b0 line=201 STG.E.64 desc[UR6][R4.64], R8 [rb=0 wb=7 wait=0x00]
+  06c0 line=202 STG.E.STRONG.GPU desc[UR6][R6.64], R11 [rb=0 wb=7 wait=0x00]
+  --
+  06f0 line=211 LDG.E.STRONG.GPU R9, desc[UR6][R6.64] [rb=7 wb=2 wait=0x00]
+  0700 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0710 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0720 line=211 ISETP.NE.U32.AND P0, PT, R9, RZ, PT [rb=7 wb=7 wait=0x00]
+  0730 line=211 @P0 BRA `(.L_x_3385) [rb=7 wb=7 wait=0x00]
+  0740 line=211 VIADD R8, R8, 0x1 [rb=7 wb=7 wait=0x00]
+  0750 line=211 ISETP.GE.U32.AND P0, PT, R8, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0760 line=211 @!P0 BRA `(.L_x_3386) [rb=7 wb=7 wait=0x00]
+  0770 line=211 VIADD R18, R18, 0x1 [rb=7 wb=7 wait=0x00]
+  0780 line=211 BRA `(.L_x_3384) [rb=7 wb=7 wait=0x00]
+  .L_x_3385:
+  0790 line=212 LDG.E R4, desc[UR6][R4.64+0x4] [rb=7 wb=2 wait=0x00]
+
+global_xcta wide_first release_relaxed
+  06b0 line=201 STG.E.64 desc[UR6][R4.64], R8 [rb=0 wb=7 wait=0x00]
+  06c0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  06d0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  06e0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  06f0 line=202 STG.E.STRONG.GPU desc[UR6][R6.64], R11 [rb=0 wb=7 wait=0x00]
+  --
+  0720 line=211 LDG.E.STRONG.GPU R9, desc[UR6][R6.64] [rb=7 wb=2 wait=0x00]
+  0730 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0740 line=211 ISETP.NE.U32.AND P0, PT, R9, RZ, PT [rb=7 wb=7 wait=0x04]
+  0750 line=211 @P0 BRA `(.L_x_3356) [rb=7 wb=7 wait=0x00]
+  0760 line=211 VIADD R8, R8, 0x1 [rb=7 wb=7 wait=0x00]
+  0770 line=211 ISETP.GE.U32.AND P0, PT, R8, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0780 line=211 @!P0 BRA `(.L_x_3357) [rb=7 wb=7 wait=0x00]
+  0790 line=211 VIADD R18, R18, 0x1 [rb=7 wb=7 wait=0x00]
+  07a0 line=211 BRA `(.L_x_3355) [rb=7 wb=7 wait=0x00]
+  .L_x_3356:
+  07b0 line=212 LDG.E R4, desc[UR6][R4.64+0x4] [rb=7 wb=2 wait=0x00]
+
+global_xcta_nodep narrow_first release_acquire
+  0690 line=201 STG.E desc[UR6][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  06a0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  06b0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  06c0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  06d0 line=202 STG.E.STRONG.GPU desc[UR6][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  0700 line=211 LDG.E.STRONG.GPU R9, desc[UR6][R4.64] [rb=7 wb=2 wait=0x00]
+  0710 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0720 line=212 LDG.E.64 R6, desc[UR6][R2.64] [rb=0 wb=5 wait=0x21]
+
+global_xcta_nodep narrow_first relaxed
+  0690 line=201 STG.E desc[UR6][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  06a0 line=202 STG.E.STRONG.GPU desc[UR6][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  06d0 line=211 LDG.E.STRONG.GPU R9, desc[UR6][R4.64] [rb=7 wb=2 wait=0x00]
+  06e0 line=212 LDG.E.64 R6, desc[UR6][R2.64] [rb=0 wb=5 wait=0x21]
+
+global_xcta_nodep wide_first release_acquire
+  06b0 line=201 STG.E.64 desc[UR6][R4.64], R8 [rb=0 wb=7 wait=0x00]
+  06c0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  06d0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  06e0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  06f0 line=202 STG.E.STRONG.GPU desc[UR6][R6.64], R11 [rb=0 wb=7 wait=0x00]
+  --
+  0720 line=211 LDG.E.STRONG.GPU R10, desc[UR6][R6.64] [rb=7 wb=2 wait=0x00]
+  0730 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0740 line=212 LDG.E R8, desc[UR6][R4.64+0x4] [rb=0 wb=5 wait=0x21]
+
+global_xcta_nodep wide_first relaxed
+  06b0 line=201 STG.E.64 desc[UR6][R4.64], R8 [rb=0 wb=7 wait=0x00]
+  06c0 line=202 STG.E.STRONG.GPU desc[UR6][R6.64], R11 [rb=0 wb=7 wait=0x00]
+  --
+  06f0 line=211 LDG.E.STRONG.GPU R10, desc[UR6][R6.64] [rb=7 wb=2 wait=0x00]
+  0700 line=212 LDG.E R8, desc[UR6][R4.64+0x4] [rb=0 wb=5 wait=0x21]
+
+== driver JIT
+
+global_xcta narrow_first release_acquire
+  07a0 line=201 STG.E desc[UR8][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  07b0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  07c0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  07d0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  07e0 line=202 STG.E.STRONG.GPU desc[UR8][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  0810 line=211 LDG.E.STRONG.GPU R7, desc[UR8][R4.64] [rb=7 wb=2 wait=0x00]
+  0820 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0830 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0840 line=211 ISETP.NE.U32.AND P0, PT, R7, RZ, PT [rb=7 wb=7 wait=0x00]
+  0850 line=211 @P0 BRA `(.L_x_3708) [rb=7 wb=7 wait=0x00]
+  0860 line=211 IADD3 R6, PT, PT, R6, 0x1, RZ [rb=7 wb=7 wait=0x00]
+  0870 line=211 ISETP.GE.U32.AND P0, PT, R6, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0880 line=211 @!P0 BRA `(.L_x_3709) [rb=7 wb=7 wait=0x00]
+  0890 line=211 IADD3 R15, PT, PT, R15, 0x1, RZ [rb=7 wb=7 wait=0x00]
+  08a0 line=211 BRA `(.L_x_3707) [rb=7 wb=7 wait=0x00]
+  .L_x_3708:
+  08b0 line=212 LDG.E.64 R2, desc[UR8][R2.64] [rb=7 wb=2 wait=0x00]
+
+global_xcta narrow_first relaxed
+  07a0 line=201 STG.E desc[UR8][R2.64+0x4], R7 [rb=0 wb=7 wait=0x00]
+  07b0 line=202 STG.E.STRONG.GPU desc[UR8][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  07e0 line=211 LDG.E.STRONG.GPU R7, desc[UR8][R4.64] [rb=7 wb=2 wait=0x00]
+  07f0 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0800 line=211 ISETP.NE.U32.AND P0, PT, R7, RZ, PT [rb=7 wb=7 wait=0x04]
+  0810 line=211 @P0 BRA `(.L_x_3739) [rb=7 wb=7 wait=0x00]
+  0820 line=211 IADD3 R6, PT, PT, R6, 0x1, RZ [rb=7 wb=7 wait=0x00]
+  0830 line=211 ISETP.GE.U32.AND P0, PT, R6, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0840 line=211 @!P0 BRA `(.L_x_3740) [rb=7 wb=7 wait=0x00]
+  0850 line=211 IADD3 R15, PT, PT, R15, 0x1, RZ [rb=7 wb=7 wait=0x00]
+  0860 line=211 BRA `(.L_x_3738) [rb=7 wb=7 wait=0x00]
+  .L_x_3739:
+  0870 line=212 LDG.E.64 R2, desc[UR8][R2.64] [rb=7 wb=2 wait=0x00]
+
+global_xcta wide_first release_acquire
+  07c0 line=201 STG.E.64 desc[UR8][R2.64], R6 [rb=0 wb=7 wait=0x00]
+  07d0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  07e0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  07f0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  0800 line=202 STG.E.STRONG.GPU desc[UR8][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  0830 line=211 LDG.E.STRONG.GPU R7, desc[UR8][R4.64] [rb=7 wb=2 wait=0x00]
+  0840 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0850 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0860 line=211 ISETP.NE.U32.AND P0, PT, R7, RZ, PT [rb=7 wb=7 wait=0x00]
+  0870 line=211 @P0 BRA `(.L_x_3552) [rb=7 wb=7 wait=0x00]
+  0880 line=211 IADD3 R6, PT, PT, R6, 0x1, RZ [rb=7 wb=7 wait=0x00]
+  0890 line=211 ISETP.GE.U32.AND P0, PT, R6, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  08a0 line=211 @!P0 BRA `(.L_x_3553) [rb=7 wb=7 wait=0x00]
+  08b0 line=211 IADD3 R16, PT, PT, R16, 0x1, RZ [rb=7 wb=7 wait=0x00]
+  08c0 line=211 BRA `(.L_x_3551) [rb=7 wb=7 wait=0x00]
+  .L_x_3552:
+  08d0 line=212 LDG.E R2, desc[UR8][R2.64+0x4] [rb=7 wb=2 wait=0x00]
+
+global_xcta wide_first relaxed
+  07c0 line=201 STG.E.64 desc[UR8][R2.64], R6 [rb=0 wb=7 wait=0x00]
+  07d0 line=202 STG.E.STRONG.GPU desc[UR8][R4.64], R9 [rb=0 wb=7 wait=0x00]
+  --
+  0800 line=211 LDG.E.STRONG.GPU R7, desc[UR8][R4.64] [rb=7 wb=2 wait=0x00]
+  0810 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0820 line=211 ISETP.NE.U32.AND P0, PT, R7, RZ, PT [rb=7 wb=7 wait=0x04]
+  0830 line=211 @P0 BRA `(.L_x_3583) [rb=7 wb=7 wait=0x00]
+  0840 line=211 IADD3 R6, PT, PT, R6, 0x1, RZ [rb=7 wb=7 wait=0x00]
+  0850 line=211 ISETP.GE.U32.AND P0, PT, R6, 0x10000, PT [rb=7 wb=7 wait=0x00]
+  0860 line=211 @!P0 BRA `(.L_x_3584) [rb=7 wb=7 wait=0x00]
+  0870 line=211 IADD3 R16, PT, PT, R16, 0x1, RZ [rb=7 wb=7 wait=0x00]
+  0880 line=211 BRA `(.L_x_3582) [rb=7 wb=7 wait=0x00]
+  .L_x_3583:
+  0890 line=212 LDG.E R2, desc[UR8][R2.64+0x4] [rb=7 wb=2 wait=0x00]
+
+global_xcta_nodep narrow_first release_acquire
+  07a0 line=201 STG.E desc[UR8][R2.64+0x4], R7 [rb=1 wb=7 wait=0x00]
+  07b0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  07c0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  07d0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  07e0 line=202 STG.E.STRONG.GPU desc[UR8][R4.64], R9 [rb=1 wb=7 wait=0x00]
+  --
+  0810 line=211 LDG.E.STRONG.GPU R9, desc[UR8][R4.64] [rb=7 wb=2 wait=0x00]
+  0820 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0830 line=212 LDG.E.64 R6, desc[UR8][R2.64] [rb=0 wb=5 wait=0x21]
+
+global_xcta_nodep narrow_first relaxed
+  07a0 line=201 STG.E desc[UR8][R2.64+0x4], R7 [rb=1 wb=7 wait=0x00]
+  07b0 line=202 STG.E.STRONG.GPU desc[UR8][R4.64], R9 [rb=1 wb=7 wait=0x00]
+  --
+  07e0 line=211 LDG.E.STRONG.GPU R9, desc[UR8][R4.64] [rb=7 wb=2 wait=0x00]
+  07f0 line=212 LDG.E.64 R6, desc[UR8][R2.64] [rb=0 wb=5 wait=0x21]
+
+global_xcta_nodep wide_first release_acquire
+  07c0 line=201 STG.E.64 desc[UR8][R2.64], R6 [rb=1 wb=7 wait=0x00]
+  07d0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  07e0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  07f0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  0800 line=202 STG.E.STRONG.GPU desc[UR8][R4.64], R9 [rb=1 wb=7 wait=0x00]
+  --
+  0830 line=211 LDG.E.STRONG.GPU R8, desc[UR8][R4.64] [rb=7 wb=2 wait=0x00]
+  0840 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0850 line=212 LDG.E R6, desc[UR8][R2.64+0x4] [rb=0 wb=5 wait=0x21]
+
+global_xcta_nodep wide_first relaxed
+  07c0 line=201 STG.E.64 desc[UR8][R2.64], R6 [rb=1 wb=7 wait=0x00]
+  07d0 line=202 STG.E.STRONG.GPU desc[UR8][R4.64], R9 [rb=1 wb=7 wait=0x00]
+  --
+  0800 line=211 LDG.E.STRONG.GPU R8, desc[UR8][R4.64] [rb=7 wb=2 wait=0x00]
+  0810 line=212 LDG.E R6, desc[UR8][R2.64+0x4] [rb=0 wb=5 wait=0x21]

@@ -1,0 +1,40 @@
+name A one-shot relaxed.cluster query of the thread's own fresh count-1 barrier, then st.release.cluster of a global flag; another CTA's thread polls the flag with ld.acquire.gpu and only then arrives on the barrier: the query never answered true (T402b row G4)
+records T402b (test.cu row G4; row D4, st.release.cluster.shared::cluster, likewise 0); hardware/index/query-holds.md:5
+status HW0 cal., delay-matched · B (T402b G4: 0 of 12,124,160 over its two rows, against the G0 st.relaxed.gpu calibration's 2,945,275 of 3,031,040; the GS4608 4,608-cycle spin gave 426 of 6,062,080; D4 0 of 12,124,160 against D0's 1,627,969 of 3,031,040; on the H200 consistent but below the rule's threshold, query-holds.md:5)
+note Two CTAs of a cluster. PTX's .relaxed query promises no order before st.release.cluster (S:29946-29947), and since December 7 a single query outside a retry loop orders nothing; hardware never showed %p1 true behind st.release.cluster with firing relaxed-store calibrations: unseen.
+note Simplifications of T402b (test.cu:115-118, 159-161): one trial, two threads (rank 0 lane 0 and rank 1 lane 0); rank 1's poll shaped to exit on flag = 1; flood warps, clocks and delay rows dropped.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 flag;
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  st.release.cluster.global.u32 [flag], 1;
+  LW:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p3, [bar], 0;
+  @!%p3 bra LW;
+  selp.u32 %r4, 1, 2, %p1;
+  st.global.u32 [out], %r4;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 1 0
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  LF:
+  ld.acquire.gpu.global.u32 %r1, [flag];
+  setp.eq.u32 %p2, %r1, 0;
+  @%p2 bra LF;
+  mov.u32 %r3, bar;
+  mapa.shared::cluster.u32 %r2, %r3, 0;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+reads 1 1
+final out = 1

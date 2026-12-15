@@ -1,0 +1,28 @@
+name set compares floats as IEEE values: +0 and -0 compare equal (set.eq.u32.f32 writes 0xffffffff, set.eq.f32.f32 writes 1.0 = 0x3f800000), the least subnormal differs from +0 without .ftz (0) and equals it with .ftz (0xffffffff), and the unordered set.equ is true against a NaN (0xffffffff)
+records T1151 (<hw-outputs>/b4/T1151/test.cu:66, :68, :79, :222 the instructions; its edge words test.cu:13-16 include each pair here, and the device matched the host reference ref/expected, test.cu:20-35, on every pair: out-test.txt:8 "RESULT eq bad_by_row 0 0 0 0 0 0 0 0 0 0 0 0 0 0 seen=66688", :9 eq.ftz and :20 equ the same; the host's own examples test.cu:42-45 state ref(eq,+0,-0), !ref(eq,1,0) and ref(eq.ftz,1,0)); hardware/index/numerics.md:17
+status HW+ · B A H
+note Each outcome is the record's reference value on its edge pair, which the device output equaled on all 66,688 pairs, an injected wrong expectation caught on every pair (injected_bad=66688): eq(+0, -0) true, eq(0x00000001, +0) false, eq.ftz(0x00000001, +0) true, equ(0x7fc00000, +0) true; true is written as mask 0xffffffff to .u32 and as 0x3f800000 to .f32 (test.cu:29-30).
+note Simplification: the record read its operands at run time from global memory ("f" operands) and ran every edge pair in its own thread; here one thread runs five rows on mov.b32 operands.
+expect allowed
+block 1
+decl .global .u32 x[5];
+thread 0 0
+  mov.b32 %f1, 0x00000000;
+  mov.b32 %f2, 0x80000000;
+  mov.b32 %f3, 0x00000001;
+  mov.b32 %f4, 0x7fc00000;
+  set.eq.u32.f32 %r1, %f1, %f2;
+  st.global.u32 [x], %r1;
+  set.eq.f32.f32 %f5, %f1, %f2;
+  st.global.u32 [x+4], %f5;
+  set.eq.u32.f32 %r1, %f3, %f1;
+  st.global.u32 [x+8], %r1;
+  set.eq.ftz.u32.f32 %r1, %f3, %f1;
+  st.global.u32 [x+12], %r1;
+  set.equ.u32.f32 %r1, %f4, %f1;
+  st.global.u32 [x+16], %r1;
+final x = 0xffffffff
+final x+4 = 0x3f800000
+final x+8 = 0x00000000
+final x+12 = 0xffffffff
+final x+16 = 0xffffffff

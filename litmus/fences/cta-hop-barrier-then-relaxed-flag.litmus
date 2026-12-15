@@ -1,0 +1,22 @@
+name A .cta hop (barrier.sync 1, 32) to another thread, then its relaxed .gpu flag: an acquiring observer on another SM overwrites x before the first store
+records T161 T334f; hardware/index/release-acquire.md:22; F-scopes-2
+status HW+ · B H (B 13 of 17.76M in the one-warp row; H 1,707 of 15.84M)
+note The writer CTA's two threads are lanes 0 and 1 of one warp (T161's two-warp rows use barrier.sync 1, 64; its one-warp row barrier.sync 1, 32, kept here). The observer acquires y and overwrites x behind the branch; the outcome is its read 1 with final x = 1. T161's six stress warps are not kept. 
+expect allowed
+grid 2
+block 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  st.relaxed.gpu.global.u32 [x], 1;
+  barrier.sync 1, 32;
+thread 0 1
+  barrier.sync 1, 32;
+
+  st.relaxed.gpu.global.u32 [y], 1;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r0, [y];
+  setp.eq.u32 %p1, %r0, 1;
+  @%p1 st.relaxed.gpu.global.u32 [x], 2;
+reads 2 1
+final x = 1

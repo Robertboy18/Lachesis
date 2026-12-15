@@ -1,0 +1,80 @@
+name Non-uniform M = 64, N = 8 tcgen05.mma writes distinct f32 cells across rows and columns of D in row-major little-endian cell order
+records PTX S:38618-38641 (Tensor Memory addressing), S:41649-41670 (Layout F), S:42996-43050 (M = 64 D placement)
+status PTX
+note Separates little-endian row-major D cell packing (ws.foldr over Mma.rows x N in's Instr.step) from reversed packing (ws.foldl, which swaps slice 0 with slice 511 = 0) and from column-major packing (which swaps D[0, 1] with D[1, 0]).
+note One warp, lanes 0 and 1 running W0. Lane 0 zeroes 128-byte shared tiles amat and bmat except amat[0..1] = 1.0 (0x3c00), amat[16..17] = 3.0 (0x4200), bmat[0..1] = 2.0 (0x4000), and bmat[16..17] = 4.0 (0x4400). With zero leading/stride descriptor offsets, k = 0 and k = 8 both read byte 0 of each 16-byte row/column, so D[0, 0] = 4.0 (0x40800000), D[0, 1] = 8.0 (0x41000000), D[1, 0] = 12.0 (0x41400000), D[1, 1] = 24.0 (0x41c00000), and D[2..7, *] = D[63, 7] = 0.
+expect allowed
+block 32
+decl .global .u32 out_r0_c0;
+decl .global .u32 out_r0_c1;
+decl .global .u32 out_r1_c0;
+decl .global .u32 out_r1_c1;
+local .shared .align 128 .b8 amat[128];
+local .shared .align 128 .b8 bmat[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  W0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  setp.eq.u32 %p14, %r31, 1;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0;
+  mov.u32 %r11, 0x3C00;
+  mov.u32 %r12, 0x4200;
+  mov.u32 %r13, 0x4000;
+  mov.u32 %r14, 0x4400;
+  @%p15 st.shared.v4.u32 [amat], {%r11, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [amat+16], {%r12, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [amat+32], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [amat+48], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [amat+64], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [amat+80], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [amat+96], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [amat+112], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [bmat], {%r13, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [bmat+16], {%r14, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [bmat+32], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [bmat+48], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [bmat+64], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [bmat+80], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [bmat+96], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [bmat+112], {%r10, %r10, %r10, %r10};
+  @%p15 fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  bar.warp.sync 0xffffffff;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r28, amat;
+  shr.u32 %r28, %r28, 4;
+  cvt.u64.u32 %rd1, %r28;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.u32 %r29, bmat;
+  shr.u32 %r29, %r29, 4;
+  cvt.u64.u32 %rd2, %r29;
+  or.b64 %rd2, %rd2, 0x400000000000;
+  mov.b32 %r1, 0x04020010;
+  setp.ne.u32 %p0, 0, 0;
+  @%p15 tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd2, %r1, %p0;
+  @%p15 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x2.b32 {%r4, %r5}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out_r0_c0], %r4;
+  @%p15 st.global.u32 [out_r0_c1], %r5;
+  @%p14 st.global.u32 [out_r1_c0], %r4;
+  @%p14 st.global.u32 [out_r1_c1], %r5;
+  tcgen05.fence::before_thread_sync;
+  bar.warp.sync 0xffffffff;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra W0;
+final out_r0_c0 = 0x40800000
+final out_r0_c1 = 0x41000000
+final out_r1_c0 = 0x41400000
+final out_r1_c1 = 0x41c00000

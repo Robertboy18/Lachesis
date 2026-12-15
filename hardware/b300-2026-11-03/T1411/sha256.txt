@@ -1,0 +1,11 @@
+# SHA-256 of each filed file, its source under <work>/jobs/, and any change made in filing
+3c56fe4df5877f1ca0a0f2d88138e10fc528916b41ac433721a69b3a795abef8  run/hwtest1-fresh-parity-debt.txt  <- hwtest1/hw/fresh-parity-debt.txt
+72819ae9c3df0110158fec13b8353ac3dfb8e83dbf46d42329bb8103b1ea7ecb  run/hwtest1-status.txt  <- hwtest1/hw/status.txt
+acb11b795fcc7a283fa44cb4cfd515e0cf253a4eb24e4e3274f023721543430f  sass/fresh-parity-debt-early_complete_minus16.ptx  <- hwtest1/hw/sass/fresh-parity-debt-early_complete_minus16.ptx
+3a0beef43ab92237ed400f7817223145c1fbc9fbc083b247132cd95e1ce04a59  sass/fresh-parity-debt-early_complete_minus16.sass  <- hwtest1/hw/sass/fresh-parity-debt-early_complete_minus16.sass
+cc03339b81c39d3cc833ad3d00ba52be73e55287dcf824e0edb069a962a250be  sass/fresh-parity-debt-expected_16.ptx  <- hwtest1/hw/sass/fresh-parity-debt-expected_16.ptx
+f984f0c640562ea0b3bc1e6ed75c2f347b2887af0e0f9e4969c303192ff697dc  sass/fresh-parity-debt-expected_16.sass  <- hwtest1/hw/sass/fresh-parity-debt-expected_16.sass
+d7cd091ae0a4c3bd039bf47ded8437698e976b31a234cf354a6513993c924241  sass/fresh-parity-debt-expected_16_arrived.ptx  <- hwtest1/hw/sass/fresh-parity-debt-expected_16_arrived.ptx
+fc3aa7cbc3a1e06091910ba29baad7480b356fb00192012d9723b245528b2818  sass/fresh-parity-debt-expected_16_arrived.sass  <- hwtest1/hw/sass/fresh-parity-debt-expected_16_arrived.sass
+60c817ed8e8a3dff8a1b236a1041a394afde5ef809f8bb046eb87f248accd875  sass/fresh-parity-debt-zero_debt.ptx  <- hwtest1/hw/sass/fresh-parity-debt-zero_debt.ptx
+ab0e6a49601f05ab0ab009f177268f7ba2f10a1973cff532dd832e2a0f366918  sass/fresh-parity-debt-zero_debt.sass  <- hwtest1/hw/sass/fresh-parity-debt-zero_debt.sass

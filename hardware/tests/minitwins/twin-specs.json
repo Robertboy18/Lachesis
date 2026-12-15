@@ -1,0 +1,3177 @@
+{
+ "schema_version": 1,
+ "draft": "Witness launches for the edited mini twins; entry, digest, and dynamic shared allocation describe the captured PTX.",
+ "specs": [
+  {
+   "id": "gluon-blocked-matmul",
+   "name": "witness/twin-1tile-k128-refill",
+   "source_digest": "fnv1a64:9c0a5c11ba2dd8d4",
+   "buffers": [
+    {
+     "name": "a_buf",
+     "size_bytes": 16384,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "a_buf",
+       "offset": 0,
+       "bytes": 16384,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b_buf",
+     "size_bytes": 16384,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b_buf",
+       "offset": 0,
+       "bytes": 16384,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "c_buf",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "c_buf",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "scr0",
+     "size_bytes": 1024,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "scr0",
+       "offset": 0,
+       "bytes": 1024,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "scr1",
+     "size_bytes": 1024,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "scr1",
+       "offset": 0,
+       "bytes": 1024,
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     128,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 16408,
+    "params": {
+     "blocked_matmul_kernel_param_1": 64,
+     "blocked_matmul_kernel_param_2": 128,
+     "blocked_matmul_kernel_param_3": 128,
+     "blocked_matmul_kernel_param_4": 1,
+     "blocked_matmul_kernel_param_6": 128,
+     "blocked_matmul_kernel_param_7": 64,
+     "blocked_matmul_kernel_param_8": 64,
+     "blocked_matmul_kernel_param_9": 1,
+     "blocked_matmul_kernel_param_11": 64,
+     "blocked_matmul_kernel_param_12": 64,
+     "blocked_matmul_kernel_param_13": 64,
+     "blocked_matmul_kernel_param_14": 1,
+     "blocked_matmul_kernel_param_15": {
+      "addr_of": "scr0"
+     },
+     "blocked_matmul_kernel_param_16": {
+      "addr_of": "scr1"
+     }
+    },
+    "device": {
+     "arch": "sm_103a",
+     "sm_count": 148
+    },
+    "cluster": [
+     1,
+     1,
+     1
+    ],
+    "tensor_maps": [
+     {
+      "location": {
+       "space": "param",
+       "symbol": "blocked_matmul_kernel_param_0",
+       "offset": 0
+      },
+      "global_symbol": "a_buf",
+      "elem_bits": 16,
+      "dims": [
+       128,
+       64
+      ],
+      "strides_bytes": [
+       256
+      ],
+      "box": [
+       64,
+       64
+      ],
+      "elem_strides": [
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "blocked_matmul_kernel_param_5",
+       "offset": 0
+      },
+      "global_symbol": "b_buf",
+      "elem_bits": 16,
+      "dims": [
+       64,
+       128
+      ],
+      "strides_bytes": [
+       128
+      ],
+      "box": [
+       64,
+       64
+      ],
+      "elem_strides": [
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "blocked_matmul_kernel_param_10",
+       "offset": 0
+      },
+      "global_symbol": "c_buf",
+      "elem_bits": 16,
+      "dims": [
+       64,
+       64
+      ],
+      "strides_bytes": [
+       128
+      ],
+      "box": [
+       64,
+       64
+      ],
+      "elem_strides": [
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     }
+    ]
+   },
+   "path_note": "Twin rebuilt with TRANSPOSE_B=False (Gluon tutorial 06, Triton 3.7.1; metadata shared=16408 B, num_warps=4, tensordesc_meta swizzle 128B, grid [1,1,1] for M=64, N=64, K=128) so B's copy coordinates {off_n, k} match its [K, N] tensor map. Keeps tcgen05.alloc, 2D TMA A/B loads (expect_tx 16384 B), tcgen05.mma, tcgen05.commit, tcgen05.ld + wait::ld, fence.proxy.async, 2D TMA store, and tcgen05.dealloc; K-loop of 2 tiles (K=128) refills the single-buffered A/B tile after k-tile 0's commit releases it. Reapplied recorded edits: bra-uni \u00d77; align1024 \u00d71; E1-tf-1, E1-tf-2, E1-tf-3, E2-px \u00d74; E-px-commit \u00d71; E-tc-before \u00d72; E-dealloc-after \u00d71 (target-b300 omitted: compiled for sm_103a).",
+   "entry": "blocked_matmul_kernel"
+  },
+  {
+   "id": "c70-blackwell-gemm",
+   "name": "witness/twin-2x6-1cta-clc-1ktile",
+   "source_digest": "fnv1a64:fa52db32051bcd8f",
+   "buffers": [
+    {
+     "name": "a_buf",
+     "size_bytes": 32768,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "a_buf",
+       "offset": 0,
+       "bytes": 32768,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b_buf",
+     "size_bytes": 12288,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b_buf",
+       "offset": 0,
+       "bytes": 12288,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "c_buf",
+     "size_bytes": 98304,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "c_buf",
+       "offset": 0,
+       "bytes": 98304,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "d_buf",
+     "size_bytes": 98304,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "d_buf",
+       "offset": 0,
+       "bytes": 98304,
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "launch": {
+    "grid": [
+     2,
+     6,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 50176,
+    "params": {
+     "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_SL_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSQ_0ELNSP_7ScaleInE0ELSR_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESV_SV_EEEEENS5_IJNS4_10UnderscoreESY_SY_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSU_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES11_S1B_vS1C_EENS_8epilogue10collective18CollectiveEpilogueINS1E_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S17_EEEfNS5_IJSB_llEEEfS1K_NS1E_6fusion15FusionCallbacksIS1I_NS1L_17LinearCombinationIffffLNS_15FloatRoundStyleE2EEESJ_S1J_JEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES11_NS12_INS13_ILi2ELi5ELi2EEENS15_ILi32EEENSU_INS5_IJNSA_ILi32EEENSA_ILi4EEEEEENS5_IJSB_S1X_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES22_S24_S24_EEEvvEEEEvNT_6ParamsE_param_0": {
+      "fields": [
+       {
+        "offset": 12,
+        "bytes": 4,
+        "value": 64
+       },
+       {
+        "offset": 1280,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 1288,
+        "bytes": 16,
+        "value": 0
+       },
+       {
+        "offset": 1312,
+        "bytes": 4,
+        "value": 1065353216
+       },
+       {
+        "offset": 1320,
+        "bytes": 16,
+        "value": 0
+       },
+       {
+        "offset": 1932,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1936,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 1944,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1948,
+        "bytes": 24,
+        "value": 0
+       }
+      ]
+     }
+    },
+    "device": {
+     "arch": "sm_103a",
+     "sm_count": 148
+    },
+    "cluster": [
+     1,
+     1,
+     1
+    ],
+    "tensor_maps": [
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_SL_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSQ_0ELNSP_7ScaleInE0ELSR_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESV_SV_EEEEENS5_IJNS4_10UnderscoreESY_SY_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSU_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES11_S1B_vS1C_EENS_8epilogue10collective18CollectiveEpilogueINS1E_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S17_EEEfNS5_IJSB_llEEEfS1K_NS1E_6fusion15FusionCallbacksIS1I_NS1L_17LinearCombinationIffffLNS_15FloatRoundStyleE2EEESJ_S1J_JEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES11_NS12_INS13_ILi2ELi5ELi2EEENS15_ILi32EEENSU_INS5_IJNSA_ILi32EEENSA_ILi4EEEEEENS5_IJSB_S1X_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES22_S24_S24_EEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 128
+      },
+      "global_symbol": "a_buf",
+      "elem_bits": 16,
+      "dims": [
+       64,
+       256,
+       1
+      ],
+      "strides_bytes": [
+       128,
+       32768
+      ],
+      "box": [
+       64,
+       128,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_SL_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSQ_0ELNSP_7ScaleInE0ELSR_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESV_SV_EEEEENS5_IJNS4_10UnderscoreESY_SY_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSU_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES11_S1B_vS1C_EENS_8epilogue10collective18CollectiveEpilogueINS1E_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S17_EEEfNS5_IJSB_llEEEfS1K_NS1E_6fusion15FusionCallbacksIS1I_NS1L_17LinearCombinationIffffLNS_15FloatRoundStyleE2EEESJ_S1J_JEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES11_NS12_INS13_ILi2ELi5ELi2EEENS15_ILi32EEENSU_INS5_IJNSA_ILi32EEENSA_ILi4EEEEEENS5_IJSB_S1X_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES22_S24_S24_EEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 384
+      },
+      "global_symbol": "b_buf",
+      "elem_bits": 16,
+      "dims": [
+       64,
+       96,
+       1
+      ],
+      "strides_bytes": [
+       128,
+       12288
+      ],
+      "box": [
+       64,
+       16,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_SL_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSQ_0ELNSP_7ScaleInE0ELSR_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESV_SV_EEEEENS5_IJNS4_10UnderscoreESY_SY_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSU_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES11_S1B_vS1C_EENS_8epilogue10collective18CollectiveEpilogueINS1E_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S17_EEEfNS5_IJSB_llEEEfS1K_NS1E_6fusion15FusionCallbacksIS1I_NS1L_17LinearCombinationIffffLNS_15FloatRoundStyleE2EEESJ_S1J_JEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES11_NS12_INS13_ILi2ELi5ELi2EEENS15_ILi32EEENSU_INS5_IJNSA_ILi32EEENSA_ILi4EEEEEENS5_IJSB_S1X_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES22_S24_S24_EEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 1408
+      },
+      "global_symbol": "c_buf",
+      "elem_bits": 32,
+      "dims": [
+       256,
+       96,
+       1
+      ],
+      "strides_bytes": [
+       1024,
+       98304
+      ],
+      "box": [
+       32,
+       8,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B_atom32B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_SL_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSQ_0ELNSP_7ScaleInE0ELSR_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESV_SV_EEEEENS5_IJNS4_10UnderscoreESY_SY_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSU_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES11_S1B_vS1C_EENS_8epilogue10collective18CollectiveEpilogueINS1E_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S17_EEEfNS5_IJSB_llEEEfS1K_NS1E_6fusion15FusionCallbacksIS1I_NS1L_17LinearCombinationIffffLNS_15FloatRoundStyleE2EEESJ_S1J_JEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES11_NS12_INS13_ILi2ELi5ELi2EEENS15_ILi32EEENSU_INS5_IJNSA_ILi32EEENSA_ILi4EEEEEENS5_IJSB_S1X_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES22_S24_S24_EEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 1664
+      },
+      "global_symbol": "d_buf",
+      "elem_bits": 32,
+      "dims": [
+       256,
+       96,
+       1
+      ],
+      "strides_bytes": [
+       1024,
+       98304
+      ],
+      "box": [
+       32,
+       8,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B_atom32B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     }
+    ]
+   },
+   "path_note": "Twin 128x16x64, one CTA per MMA, cluster 1x1x1 (C70ONE). Shared storage (50176 B), grid 2x6x1 (M=256, N=96, K=64: 12 tiles of 1 k-tile so all 2-stage A/B, accumulator, CLC and store rings wrap), parameters and 3D TMA A/B/C/D maps emitted from GemmKernel host data; beta = 0. Fed C70ONE's reacquired PTX (hardware/tests/c70one/out/c70-minitwin.ptx) into replay, byte-identical to edited/c70-blackwell-gemm.ptx, replaying all 11 recorded edits (0 omissions): cache-hints x12, bra-uni x12, align1024 x1, E-mark-rn x16, E-tf x5, E-tc-before x2, E-dealloc-after x1, E5-lane0st + E7-wr0 x9, E-reacquire x2, E-pk x11, E-f3-init x1.",
+   "entry": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_SL_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSQ_0ELNSP_7ScaleInE0ELSR_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESV_SV_EEEEENS5_IJNS4_10UnderscoreESY_SY_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSU_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES11_S1B_vS1C_EENS_8epilogue10collective18CollectiveEpilogueINS1E_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S17_EEEfNS5_IJSB_llEEEfS1K_NS1E_6fusion15FusionCallbacksIS1I_NS1L_17LinearCombinationIffffLNS_15FloatRoundStyleE2EEESJ_S1J_JEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES11_NS12_INS13_ILi2ELi5ELi2EEENS15_ILi32EEENSU_INS5_IJNSA_ILi32EEENSA_ILi4EEEEEENS5_IJSB_S1X_EEEEEEENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEENS4_14SM90_TMA_STOREES22_S24_S24_EEEvvEEEEvNT_6ParamsE"
+  },
+  {
+   "id": "cutlass-sm100-streamk",
+   "name": "witness/twin-1x3cta-clc-1ktile-dp",
+   "source_digest": "fnv1a64:81ad3e09e2f4c670",
+   "buffers": [
+    {
+     "name": "a_buf",
+     "size_bytes": 16384,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "a_buf",
+       "offset": 0,
+       "bytes": 16384,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b_buf",
+     "size_bytes": 6144,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b_buf",
+       "offset": 0,
+       "bytes": 6144,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "c_buf",
+     "size_bytes": 12288,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "c_buf",
+       "offset": 0,
+       "bytes": 12288,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "d_buf",
+     "size_bytes": 12288,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "d_buf",
+       "offset": 0,
+       "bytes": 12288,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "sk_ws",
+     "size_bytes": 65536,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "sk_ws",
+       "offset": 0,
+       "bytes": 65536,
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "launch": {
+    "grid": [
+     1,
+     3,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 45056,
+    "params": {
+     "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_NS5_IJSB_llEEENS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSR_1ELNSQ_7ScaleInE0ELSS_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSV_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES12_NS13_INS14_ILi1ELi4ELi3EEES17_NSV_INS5_IJSH_S18_EEENS5_IJSB_SH_EEEEEEEvS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1K_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S18_EEESK_SM_SK_SM_NS1K_6fusion15FusionCallbacksIS1O_NS1Q_17LinearCombinationISK_fSK_fLNS_15FloatRoundStyleE2EEESJ_S1P_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b1xES12_NS13_IS15_S17_NSV_INS5_IJSI_S18_EEENS5_IJSB_SI_EEEEEEENS4_17SM75_U16x4_LDSM_TENS4_14SM90_TMA_STOREES23_NS4_17SM90_U16x4_STSM_TENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEENS1_16StreamKSchedulerEvEEEEvNT_6ParamsE_param_0": {
+      "fields": [
+       {
+        "offset": 1280,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 1288,
+        "bytes": 16,
+        "value": 0
+       },
+       {
+        "offset": 1312,
+        "bytes": 4,
+        "value": 1065353216
+       },
+       {
+        "offset": 1320,
+        "bytes": 16,
+        "value": 0
+       },
+       {
+        "offset": 1928,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1932,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 1944,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1948,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 1960,
+        "bytes": 4,
+        "value": 3
+       },
+       {
+        "offset": 1964,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 1968,
+        "bytes": 4,
+        "value": 2863311531
+       },
+       {
+        "offset": 1972,
+        "bytes": 4,
+        "value": 2863311530
+       },
+       {
+        "offset": 1976,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1980,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 1984,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1988,
+        "bytes": 20,
+        "value": 0
+       },
+       {
+        "offset": 2008,
+        "bytes": 4,
+        "value": 3
+       },
+       {
+        "offset": 2012,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 2016,
+        "bytes": 4,
+        "value": 2863311531
+       },
+       {
+        "offset": 2020,
+        "bytes": 4,
+        "value": 2863311530
+       },
+       {
+        "offset": 2024,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2028,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 2032,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2036,
+        "bytes": 20,
+        "value": 0
+       },
+       {
+        "offset": 2056,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2060,
+        "bytes": 20,
+        "value": 0
+       },
+       {
+        "offset": 2080,
+        "bytes": 4,
+        "value": 3
+       },
+       {
+        "offset": 2084,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 2088,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2092,
+        "bytes": 16,
+        "value": 0
+       },
+       {
+        "offset": 2108,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2112,
+        "bytes": 16,
+        "value": 0
+       },
+       {
+        "offset": 2128,
+        "bytes": 8,
+        "value": {
+         "addr_of": "sk_ws"
+        }
+       },
+       {
+        "offset": 2136,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 2144,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2148,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 2156,
+        "bytes": 4,
+        "value": 2
+       },
+       {
+        "offset": 2160,
+        "bytes": 4,
+        "value": 2147483648
+       },
+       {
+        "offset": 2164,
+        "bytes": 40,
+        "value": 0
+       },
+       {
+        "offset": 2204,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2208,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2212,
+        "bytes": 4,
+        "value": 3
+       },
+       {
+        "offset": 2216,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2220,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2224,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 2232,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2236,
+        "bytes": 24,
+        "value": 0
+       }
+      ]
+     }
+    },
+    "device": {
+     "arch": "sm_103a",
+     "sm_count": 148
+    },
+    "cluster": [
+     1,
+     1,
+     1
+    ],
+    "tensor_maps": [
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_NS5_IJSB_llEEENS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSR_1ELNSQ_7ScaleInE0ELSS_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSV_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES12_NS13_INS14_ILi1ELi4ELi3EEES17_NSV_INS5_IJSH_S18_EEENS5_IJSB_SH_EEEEEEEvS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1K_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S18_EEESK_SM_SK_SM_NS1K_6fusion15FusionCallbacksIS1O_NS1Q_17LinearCombinationISK_fSK_fLNS_15FloatRoundStyleE2EEESJ_S1P_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b1xES12_NS13_IS15_S17_NSV_INS5_IJSI_S18_EEENS5_IJSB_SI_EEEEEEENS4_17SM75_U16x4_LDSM_TENS4_14SM90_TMA_STOREES23_NS4_17SM90_U16x4_STSM_TENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEENS1_16StreamKSchedulerEvEEEEvNT_6ParamsE_param_0",
+       "offset": 128
+      },
+      "global_symbol": "a_buf",
+      "elem_bits": 16,
+      "dims": [
+       64,
+       128,
+       1
+      ],
+      "strides_bytes": [
+       128,
+       16384
+      ],
+      "box": [
+       64,
+       128,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_NS5_IJSB_llEEENS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSR_1ELNSQ_7ScaleInE0ELSS_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSV_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES12_NS13_INS14_ILi1ELi4ELi3EEES17_NSV_INS5_IJSH_S18_EEENS5_IJSB_SH_EEEEEEEvS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1K_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S18_EEESK_SM_SK_SM_NS1K_6fusion15FusionCallbacksIS1O_NS1Q_17LinearCombinationISK_fSK_fLNS_15FloatRoundStyleE2EEESJ_S1P_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b1xES12_NS13_IS15_S17_NSV_INS5_IJSI_S18_EEENS5_IJSB_SI_EEEEEEENS4_17SM75_U16x4_LDSM_TENS4_14SM90_TMA_STOREES23_NS4_17SM90_U16x4_STSM_TENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEENS1_16StreamKSchedulerEvEEEEvNT_6ParamsE_param_0",
+       "offset": 384
+      },
+      "global_symbol": "b_buf",
+      "elem_bits": 16,
+      "dims": [
+       48,
+       64,
+       1
+      ],
+      "strides_bytes": [
+       96,
+       6144
+      ],
+      "box": [
+       16,
+       64,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "32B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_NS5_IJSB_llEEENS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSR_1ELNSQ_7ScaleInE0ELSS_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSV_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES12_NS13_INS14_ILi1ELi4ELi3EEES17_NSV_INS5_IJSH_S18_EEENS5_IJSB_SH_EEEEEEEvS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1K_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S18_EEESK_SM_SK_SM_NS1K_6fusion15FusionCallbacksIS1O_NS1Q_17LinearCombinationISK_fSK_fLNS_15FloatRoundStyleE2EEESJ_S1P_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b1xES12_NS13_IS15_S17_NSV_INS5_IJSI_S18_EEENS5_IJSB_SI_EEEEEEENS4_17SM75_U16x4_LDSM_TENS4_14SM90_TMA_STOREES23_NS4_17SM90_U16x4_STSM_TENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEENS1_16StreamKSchedulerEvEEEEvNT_6ParamsE_param_0",
+       "offset": 1408
+      },
+      "global_symbol": "c_buf",
+      "elem_bits": 16,
+      "dims": [
+       128,
+       48,
+       1
+      ],
+      "strides_bytes": [
+       256,
+       12288
+      ],
+      "box": [
+       64,
+       8,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_NS5_IJSB_llEEENS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSR_1ELNSQ_7ScaleInE0ELSS_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSV_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES12_NS13_INS14_ILi1ELi4ELi3EEES17_NSV_INS5_IJSH_S18_EEENS5_IJSB_SH_EEEEEEEvS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1K_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S18_EEESK_SM_SK_SM_NS1K_6fusion15FusionCallbacksIS1O_NS1Q_17LinearCombinationISK_fSK_fLNS_15FloatRoundStyleE2EEESJ_S1P_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b1xES12_NS13_IS15_S17_NSV_INS5_IJSI_S18_EEENS5_IJSB_SI_EEEEEEENS4_17SM75_U16x4_LDSM_TENS4_14SM90_TMA_STOREES23_NS4_17SM90_U16x4_STSM_TENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEENS1_16StreamKSchedulerEvEEEEvNT_6ParamsE_param_0",
+       "offset": 1664
+      },
+      "global_symbol": "d_buf",
+      "elem_bits": 16,
+      "dims": [
+       128,
+       48,
+       1
+      ],
+      "strides_bytes": [
+       256,
+       12288
+      ],
+      "box": [
+       64,
+       8,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     }
+    ]
+   },
+   "path_note": "Twin 128x16x64, cluster 1x1x1. Shared storage (45056 B), grid 1x3x1 (M=128, N=48, K=64, data-parallel mode), parameters and tensor maps emitted from GemmKernel host data; cluster 0 may cancel the other two so all 2-stage A/B, accumulator and CLC rings wrap. Replayed recorded edits: cache-hints x8, bra-uni x79, align1024 x1, E1-E6 x22, E-tc-before x3, E-dealloc-after x1, E-mark-rn x80, E-reacquire x2, E-ptx-order x4, E-f3-init x1 (target-b300 omitted: compiled directly for sm_103a).",
+   "entry": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEENSA_ILi64EEEEEENS_6half_tENS5_IJlSB_lEEESK_NS5_IJSB_llEEENS4_8TiledMMAINS4_8MMA_AtomIJNS4_20SM100_MMA_F16BF16_SSISK_SK_fLi128ELi16ELNS4_4UMMA5MajorE0ELSR_1ELNSQ_7ScaleInE0ELSS_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi16EEENSV_INS5_IJNSA_ILi8EEESI_EEENS5_IJSI_SB_EEEEEEEvNS4_8identityES12_NS13_INS14_ILi1ELi4ELi3EEES17_NSV_INS5_IJSH_S18_EEENS5_IJSB_SH_EEEEEEEvS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1K_23Sm100TmaWarpSpecializedILi3ELi2ELi8ELb1ELb0EEEJSJ_NS5_IJSG_S18_EEESK_SM_SK_SM_NS1K_6fusion15FusionCallbacksIS1O_NS1Q_17LinearCombinationISK_fSK_fLNS_15FloatRoundStyleE2EEESJ_S1P_JEEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b1xES12_NS13_IS15_S17_NSV_INS5_IJSI_S18_EEENS5_IJSB_SI_EEEEEEENS4_17SM75_U16x4_LDSM_TENS4_14SM90_TMA_STOREES23_NS4_17SM90_U16x4_STSM_TENS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEENS1_16StreamKSchedulerEvEEEEvNT_6ParamsE"
+  },
+  {
+   "id": "cutlass-sm100-fp8-amax",
+   "name": "witness/twin-1x3cta-clc-1ktile-amax",
+   "source_digest": "fnv1a64:0a14b007693e8962",
+   "buffers": [
+    {
+     "name": "a_buf",
+     "size_bytes": 16384,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "a_buf",
+       "offset": 0,
+       "bytes": 16384,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b_buf",
+     "size_bytes": 6144,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b_buf",
+       "offset": 0,
+       "bytes": 6144,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "c_buf",
+     "size_bytes": 6144,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "c_buf",
+       "offset": 0,
+       "bytes": 6144,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "d_buf",
+     "size_bytes": 6144,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "d_buf",
+       "offset": 0,
+       "bytes": 6144,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "amax_buf",
+     "size_bytes": 1024,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "amax_buf",
+       "offset": 0,
+       "bytes": 1024,
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "launch": {
+    "grid": [
+     1,
+     3,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 43008,
+    "params": {
+     "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEESG_EEENS_12float_e4m3_tENS5_IJlSB_lEEESJ_SK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_19SM100_MMA_F8F6F4_SSISJ_SJ_fLi128ELi16ELNS4_4UMMA5MajorE0ELSP_0ELNSO_7ScaleInE0ELSQ_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESU_SU_EEEEENS5_IJNS4_10UnderscoreESX_SX_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi8EEENST_INS5_IJNSA_ILi8EEESG_EEENS5_IJSG_SB_EEEEEEEvNS4_8identityES10_S1A_vS1B_EENS_8epilogue10collective18CollectiveEpilogueINS1D_23Sm100TmaWarpSpecializedILi2ELi2ELi8ELb0ELb0EEEJSI_NS5_IJSG_S16_EEESJ_NS5_IJSB_llEEESJ_S1J_NS1D_6fusion15FusionCallbacksIS1H_NS1K_36ScaledLinCombPerRowBiasEltActAmaxAuxINS_6layout11ColumnMajorENS1D_6thread4ReLuESJ_fNS_15integer_subbyteILi1ELb0EEEfNS_6half_tESJ_fLi128ELi8ELNS_15FloatRoundStyleE2EEESI_S1I_JNST_ISB_SU_EENS4_39AutoVectorizingCopyWithAssumedAlignmentILi8EEEEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES10_NS11_IS13_S15_NST_IS1I_NS5_IJSB_SG_EEEEEEENS1X_ILi128EEENS4_14SM90_TMA_STOREES26_S27_S27_EEEvvEEEEvNT_6ParamsE_param_0": {
+      "fields": [
+       {
+        "offset": 4,
+        "bytes": 4,
+        "value": 128
+       },
+       {
+        "offset": 8,
+        "bytes": 4,
+        "value": 48
+       },
+       {
+        "offset": 12,
+        "bytes": 4,
+        "value": 128
+       },
+       {
+        "offset": 1280,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 1284,
+        "bytes": 4,
+        "value": 1065353216
+       },
+       {
+        "offset": 1288,
+        "bytes": 28,
+        "value": 0
+       },
+       {
+        "offset": 1328,
+        "bytes": 4,
+        "value": 1065353216
+       },
+       {
+        "offset": 1332,
+        "bytes": 4,
+        "value": 1065353216
+       },
+       {
+        "offset": 1336,
+        "bytes": 4,
+        "value": 1065353216
+       },
+       {
+        "offset": 1344,
+        "bytes": 36,
+        "value": 0
+       },
+       {
+        "offset": 1384,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 1400,
+        "bytes": 12,
+        "value": 0
+       },
+       {
+        "offset": 1416,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 1440,
+        "bytes": 24,
+        "value": 0
+       },
+       {
+        "offset": 1472,
+        "bytes": 8,
+        "value": {
+         "addr_of": "amax_buf"
+        }
+       },
+       {
+        "offset": 1480,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 1488,
+        "bytes": 4,
+        "value": 1065353216
+       },
+       {
+        "offset": 1496,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 2060,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2064,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 2072,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 2076,
+        "bytes": 24,
+        "value": 0
+       }
+      ]
+     }
+    },
+    "device": {
+     "arch": "sm_103a",
+     "sm_count": 148
+    },
+    "cluster": [
+     1,
+     1,
+     1
+    ],
+    "tensor_maps": [
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEESG_EEENS_12float_e4m3_tENS5_IJlSB_lEEESJ_SK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_19SM100_MMA_F8F6F4_SSISJ_SJ_fLi128ELi16ELNS4_4UMMA5MajorE0ELSP_0ELNSO_7ScaleInE0ELSQ_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESU_SU_EEEEENS5_IJNS4_10UnderscoreESX_SX_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi8EEENST_INS5_IJNSA_ILi8EEESG_EEENS5_IJSG_SB_EEEEEEEvNS4_8identityES10_S1A_vS1B_EENS_8epilogue10collective18CollectiveEpilogueINS1D_23Sm100TmaWarpSpecializedILi2ELi2ELi8ELb0ELb0EEEJSI_NS5_IJSG_S16_EEESJ_NS5_IJSB_llEEESJ_S1J_NS1D_6fusion15FusionCallbacksIS1H_NS1K_36ScaledLinCombPerRowBiasEltActAmaxAuxINS_6layout11ColumnMajorENS1D_6thread4ReLuESJ_fNS_15integer_subbyteILi1ELb0EEEfNS_6half_tESJ_fLi128ELi8ELNS_15FloatRoundStyleE2EEESI_S1I_JNST_ISB_SU_EENS4_39AutoVectorizingCopyWithAssumedAlignmentILi8EEEEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES10_NS11_IS13_S15_NST_IS1I_NS5_IJSB_SG_EEEEEEENS1X_ILi128EEENS4_14SM90_TMA_STOREES26_S27_S27_EEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 128
+      },
+      "global_symbol": "a_buf",
+      "elem_bits": 8,
+      "dims": [
+       128,
+       128,
+       1
+      ],
+      "strides_bytes": [
+       128,
+       16384
+      ],
+      "box": [
+       128,
+       128,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEESG_EEENS_12float_e4m3_tENS5_IJlSB_lEEESJ_SK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_19SM100_MMA_F8F6F4_SSISJ_SJ_fLi128ELi16ELNS4_4UMMA5MajorE0ELSP_0ELNSO_7ScaleInE0ELSQ_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESU_SU_EEEEENS5_IJNS4_10UnderscoreESX_SX_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi8EEENST_INS5_IJNSA_ILi8EEESG_EEENS5_IJSG_SB_EEEEEEEvNS4_8identityES10_S1A_vS1B_EENS_8epilogue10collective18CollectiveEpilogueINS1D_23Sm100TmaWarpSpecializedILi2ELi2ELi8ELb0ELb0EEEJSI_NS5_IJSG_S16_EEESJ_NS5_IJSB_llEEESJ_S1J_NS1D_6fusion15FusionCallbacksIS1H_NS1K_36ScaledLinCombPerRowBiasEltActAmaxAuxINS_6layout11ColumnMajorENS1D_6thread4ReLuESJ_fNS_15integer_subbyteILi1ELb0EEEfNS_6half_tESJ_fLi128ELi8ELNS_15FloatRoundStyleE2EEESI_S1I_JNST_ISB_SU_EENS4_39AutoVectorizingCopyWithAssumedAlignmentILi8EEEEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES10_NS11_IS13_S15_NST_IS1I_NS5_IJSB_SG_EEEEEEENS1X_ILi128EEENS4_14SM90_TMA_STOREES26_S27_S27_EEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 384
+      },
+      "global_symbol": "b_buf",
+      "elem_bits": 8,
+      "dims": [
+       128,
+       48,
+       1
+      ],
+      "strides_bytes": [
+       128,
+       6144
+      ],
+      "box": [
+       128,
+       16,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEESG_EEENS_12float_e4m3_tENS5_IJlSB_lEEESJ_SK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_19SM100_MMA_F8F6F4_SSISJ_SJ_fLi128ELi16ELNS4_4UMMA5MajorE0ELSP_0ELNSO_7ScaleInE0ELSQ_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESU_SU_EEEEENS5_IJNS4_10UnderscoreESX_SX_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi8EEENST_INS5_IJNSA_ILi8EEESG_EEENS5_IJSG_SB_EEEEEEEvNS4_8identityES10_S1A_vS1B_EENS_8epilogue10collective18CollectiveEpilogueINS1D_23Sm100TmaWarpSpecializedILi2ELi2ELi8ELb0ELb0EEEJSI_NS5_IJSG_S16_EEESJ_NS5_IJSB_llEEESJ_S1J_NS1D_6fusion15FusionCallbacksIS1H_NS1K_36ScaledLinCombPerRowBiasEltActAmaxAuxINS_6layout11ColumnMajorENS1D_6thread4ReLuESJ_fNS_15integer_subbyteILi1ELb0EEEfNS_6half_tESJ_fLi128ELi8ELNS_15FloatRoundStyleE2EEESI_S1I_JNST_ISB_SU_EENS4_39AutoVectorizingCopyWithAssumedAlignmentILi8EEEEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES10_NS11_IS13_S15_NST_IS1I_NS5_IJSB_SG_EEEEEEENS1X_ILi128EEENS4_14SM90_TMA_STOREES26_S27_S27_EEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 1536
+      },
+      "global_symbol": "c_buf",
+      "elem_bits": 8,
+      "dims": [
+       128,
+       48,
+       1
+      ],
+      "strides_bytes": [
+       128,
+       6144
+      ],
+      "box": [
+       128,
+       8,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEESG_EEENS_12float_e4m3_tENS5_IJlSB_lEEESJ_SK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_19SM100_MMA_F8F6F4_SSISJ_SJ_fLi128ELi16ELNS4_4UMMA5MajorE0ELSP_0ELNSO_7ScaleInE0ELSQ_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESU_SU_EEEEENS5_IJNS4_10UnderscoreESX_SX_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi8EEENST_INS5_IJNSA_ILi8EEESG_EEENS5_IJSG_SB_EEEEEEEvNS4_8identityES10_S1A_vS1B_EENS_8epilogue10collective18CollectiveEpilogueINS1D_23Sm100TmaWarpSpecializedILi2ELi2ELi8ELb0ELb0EEEJSI_NS5_IJSG_S16_EEESJ_NS5_IJSB_llEEESJ_S1J_NS1D_6fusion15FusionCallbacksIS1H_NS1K_36ScaledLinCombPerRowBiasEltActAmaxAuxINS_6layout11ColumnMajorENS1D_6thread4ReLuESJ_fNS_15integer_subbyteILi1ELb0EEEfNS_6half_tESJ_fLi128ELi8ELNS_15FloatRoundStyleE2EEESI_S1I_JNST_ISB_SU_EENS4_39AutoVectorizingCopyWithAssumedAlignmentILi8EEEEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES10_NS11_IS13_S15_NST_IS1I_NS5_IJSB_SG_EEEEEEENS1X_ILi128EEENS4_14SM90_TMA_STOREES26_S27_S27_EEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 1792
+      },
+      "global_symbol": "d_buf",
+      "elem_bits": 8,
+      "dims": [
+       128,
+       48,
+       1
+      ],
+      "strides_bytes": [
+       128,
+       6144
+      ],
+      "box": [
+       128,
+       8,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     }
+    ]
+   },
+   "path_note": "Twin 128x16x128, cluster 1x1x1. Shared storage (43008 B), grid 1x3x1 (M=128, N=48, K=128), parameters and tensor maps emitted from GemmKernel host data; ReLU + atomic amax epilogue (amax_buf at +1472), cluster 0 may cancel the other two so all 2-stage A/B, accumulator and CLC rings wrap. Replayed recorded edits: cache-hints x6, bra-uni x23, align1024 x1, E1-E4 x17, E-tc-before x2, E-dealloc-after x1, E-mark-rn x23, E-reacquire x2, E-px-read x2, E-narrow-128 x2 (target-b300 omitted: compiled directly for sm_103a).",
+   "entry": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_35MainloopSm100TmaUmmaWarpSpecializedILi2ELi2ELi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS_4arch5Sm100EEENS5_IJNSA_ILi128EEENSA_ILi16EEESG_EEENS_12float_e4m3_tENS5_IJlSB_lEEESJ_SK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_19SM100_MMA_F8F6F4_SSISJ_SJ_fLi128ELi16ELNS4_4UMMA5MajorE0ELSP_0ELNSO_7ScaleInE0ELSQ_0EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESU_SU_EEEEENS5_IJNS4_10UnderscoreESX_SX_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi3ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi8EEENST_INS5_IJNSA_ILi8EEESG_EEENS5_IJSG_SB_EEEEEEEvNS4_8identityES10_S1A_vS1B_EENS_8epilogue10collective18CollectiveEpilogueINS1D_23Sm100TmaWarpSpecializedILi2ELi2ELi8ELb0ELb0EEEJSI_NS5_IJSG_S16_EEESJ_NS5_IJSB_llEEESJ_S1J_NS1D_6fusion15FusionCallbacksIS1H_NS1K_36ScaledLinCombPerRowBiasEltActAmaxAuxINS_6layout11ColumnMajorENS1D_6thread4ReLuESJ_fNS_15integer_subbyteILi1ELb0EEEfNS_6half_tESJ_fLi128ELi8ELNS_15FloatRoundStyleE2EEESI_S1I_JNST_ISB_SU_EENS4_39AutoVectorizingCopyWithAssumedAlignmentILi8EEEEEENS4_5SM1004TMEM4LOAD25SM100_TMEM_LOAD_32dp32b8xES10_NS11_IS13_S15_NST_IS1I_NS5_IJSB_SG_EEEEEEENS1X_ILi128EEENS4_14SM90_TMA_STOREES26_S27_S27_EEEvvEEEEvNT_6ParamsE"
+  },
+  {
+   "id": "c92-moe-grouped-gemm",
+   "name": "witness/twin-2group-384t-3tile-1ktile-cap1",
+   "source_digest": "fnv1a64:5b6894895fbe784b",
+   "buffers": [
+    {
+     "name": "a_buf",
+     "size_bytes": 32768,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "a_buf",
+       "offset": 0,
+       "bytes": 32768,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b_buf",
+     "size_bytes": 24576,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b_buf",
+       "offset": 0,
+       "bytes": 24576,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "c_buf",
+     "size_bytes": 24576,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "c_buf",
+       "offset": 0,
+       "bytes": 24576,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "d_buf",
+     "size_bytes": 24576,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "d_buf",
+       "offset": 0,
+       "bytes": 24576,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "tok_per_exp",
+     "size_bytes": 64,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "tok_per_exp",
+       "offset": 0,
+       "bytes": 4,
+       "value": 48
+      },
+      {
+       "symbol": "tok_per_exp",
+       "offset": 4,
+       "bytes": 4,
+       "value": 0
+      },
+      {
+       "symbol": "tok_per_exp",
+       "offset": 8,
+       "bytes": 56,
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     384,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 47104,
+    "params": {
+     "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalINS1_15MoEProblemShapeIN4cute5tupleIJiiiEEEEENS1_10collective13CollectiveMmaINS1_47MainloopSm100UmmaMixedTmaCpAsyncWarpSpecializedILi2ELi2ELi2ENS6_IJNS5_1CILi1EEESD_SD_EEENS_4arch5Sm100EEENS6_IJNSC_ILi128EEENSC_ILi16EEESI_EEENS_12float_e4m3_tENS6_IJlSD_lEEESL_SM_NS5_8TiledMMAINS5_8MMA_AtomIJNS5_19SM100_MMA_F8F6F4_SSISL_SL_fLi128ELi16ELNS5_4UMMA5MajorE0ELSR_0ELNSQ_7ScaleInE0ELSS_0EEEEEENS5_6LayoutISE_NS6_IJNSC_ILi0EEESW_SW_EEEEENS6_IJNS5_10UnderscoreESZ_SZ_EEEEENS5_13SM90_TMA_LOADENS5_14ComposedLayoutINS5_7SwizzleILi3ELi4ELi3EEENS5_18smem_ptr_flag_bitsILi8EEENSV_INS6_IJNSC_ILi8EEESI_EEENS6_IJSI_SD_EEEEEEEvNS5_8identityENS5_9TiledCopyINS5_9Copy_AtomIJNS5_31SM80_CP_ASYNC_CACHEGLOBAL_ZFILLINS_9uint128_tES1H_EESL_EEENSV_INS6_IJNS6_IJS18_SJ_EEESJ_EEENS6_IJNS6_IJNSC_ILi256EEESD_EEESJ_EEEEENS6_IJSJ_SI_EEEEES1C_vS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1T_23Sm100TmaWarpSpecializedILi2ELi1ELi16ELb1ELb0EEEJSK_NS6_IJNSV_ISI_SD_EENSV_ISJ_SD_EEEEENS_6half_tENS6_IJSD_llEEES21_S22_NS1T_6fusion15FusionCallbacksIS1X_NS23_17LinearCombinationIS21_fS21_fLNS_15FloatRoundStyleE2EEESK_S20_JEEENS5_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b2xES12_NS13_IS15_NS16_ILi16EEENSV_INS6_IJNSC_ILi64EEES18_EEENS6_IJSD_S2E_EEEEEEENS5_17SM75_U16x8_LDSM_TENS5_14SM90_TMA_STOREES2I_NS5_17SM90_U16x8_STSM_TENS5_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEvNT_6ParamsE_param_0": {
+      "fields": [
+       {
+        "offset": 16,
+        "bytes": 4,
+        "value": 128
+       },
+       {
+        "offset": 20,
+        "bytes": 4,
+        "value": 2
+       },
+       {
+        "offset": 24,
+        "bytes": 8,
+        "value": {
+         "addr_of": "tok_per_exp"
+        }
+       },
+       {
+        "offset": 44,
+        "bytes": 4,
+        "value": 48
+       },
+       {
+        "offset": 48,
+        "bytes": 4,
+        "value": 128
+       },
+       {
+        "offset": 52,
+        "bytes": 4,
+        "value": 2
+       },
+       {
+        "offset": 384,
+        "bytes": 8,
+        "value": {
+         "addr_of": "b_buf"
+        }
+       },
+       {
+        "offset": 512,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 520,
+        "bytes": 16,
+        "value": 0
+       },
+       {
+        "offset": 544,
+        "bytes": 4,
+        "value": 1065353216
+       },
+       {
+        "offset": 552,
+        "bytes": 16,
+        "value": 0
+       },
+       {
+        "offset": 1192,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1196,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 1208,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1212,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 1224,
+        "bytes": 4,
+        "value": 128
+       },
+       {
+        "offset": 1228,
+        "bytes": 12,
+        "value": 0
+       },
+       {
+        "offset": 1240,
+        "bytes": 4,
+        "value": 7
+       },
+       {
+        "offset": 1244,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 1248,
+        "bytes": 4,
+        "value": 16
+       },
+       {
+        "offset": 1252,
+        "bytes": 12,
+        "value": 0
+       },
+       {
+        "offset": 1264,
+        "bytes": 4,
+        "value": 4
+       },
+       {
+        "offset": 1268,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 1272,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1276,
+        "bytes": 5,
+        "value": 0
+       },
+       {
+        "offset": 1284,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1288,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 1296,
+        "bytes": 4,
+        "value": 128
+       },
+       {
+        "offset": 1308,
+        "bytes": 4,
+        "value": 2
+       },
+       {
+        "offset": 1312,
+        "bytes": 8,
+        "value": {
+         "addr_of": "tok_per_exp"
+        }
+       },
+       {
+        "offset": 1340,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 1344,
+        "bytes": 4,
+        "value": 1
+       }
+      ]
+     }
+    },
+    "device": {
+     "arch": "sm_103a",
+     "sm_count": 148
+    },
+    "cluster": [
+     1,
+     1,
+     1
+    ],
+    "tensor_maps": [
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalINS1_15MoEProblemShapeIN4cute5tupleIJiiiEEEEENS1_10collective13CollectiveMmaINS1_47MainloopSm100UmmaMixedTmaCpAsyncWarpSpecializedILi2ELi2ELi2ENS6_IJNS5_1CILi1EEESD_SD_EEENS_4arch5Sm100EEENS6_IJNSC_ILi128EEENSC_ILi16EEESI_EEENS_12float_e4m3_tENS6_IJlSD_lEEESL_SM_NS5_8TiledMMAINS5_8MMA_AtomIJNS5_19SM100_MMA_F8F6F4_SSISL_SL_fLi128ELi16ELNS5_4UMMA5MajorE0ELSR_0ELNSQ_7ScaleInE0ELSS_0EEEEEENS5_6LayoutISE_NS6_IJNSC_ILi0EEESW_SW_EEEEENS6_IJNS5_10UnderscoreESZ_SZ_EEEEENS5_13SM90_TMA_LOADENS5_14ComposedLayoutINS5_7SwizzleILi3ELi4ELi3EEENS5_18smem_ptr_flag_bitsILi8EEENSV_INS6_IJNSC_ILi8EEESI_EEENS6_IJSI_SD_EEEEEEEvNS5_8identityENS5_9TiledCopyINS5_9Copy_AtomIJNS5_31SM80_CP_ASYNC_CACHEGLOBAL_ZFILLINS_9uint128_tES1H_EESL_EEENSV_INS6_IJNS6_IJS18_SJ_EEESJ_EEENS6_IJNS6_IJNSC_ILi256EEESD_EEESJ_EEEEENS6_IJSJ_SI_EEEEES1C_vS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1T_23Sm100TmaWarpSpecializedILi2ELi1ELi16ELb1ELb0EEEJSK_NS6_IJNSV_ISI_SD_EENSV_ISJ_SD_EEEEENS_6half_tENS6_IJSD_llEEES21_S22_NS1T_6fusion15FusionCallbacksIS1X_NS23_17LinearCombinationIS21_fS21_fLNS_15FloatRoundStyleE2EEESK_S20_JEEENS5_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b2xES12_NS13_IS15_NS16_ILi16EEENSV_INS6_IJNSC_ILi64EEES18_EEENS6_IJSD_S2E_EEEEEEENS5_17SM75_U16x8_LDSM_TENS5_14SM90_TMA_STOREES2I_NS5_17SM90_U16x8_STSM_TENS5_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 128
+      },
+      "global_symbol": "a_buf",
+      "elem_bits": 8,
+      "dims": [
+       128,
+       128,
+       2
+      ],
+      "strides_bytes": [
+       128,
+       16384
+      ],
+      "box": [
+       128,
+       128,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalINS1_15MoEProblemShapeIN4cute5tupleIJiiiEEEEENS1_10collective13CollectiveMmaINS1_47MainloopSm100UmmaMixedTmaCpAsyncWarpSpecializedILi2ELi2ELi2ENS6_IJNS5_1CILi1EEESD_SD_EEENS_4arch5Sm100EEENS6_IJNSC_ILi128EEENSC_ILi16EEESI_EEENS_12float_e4m3_tENS6_IJlSD_lEEESL_SM_NS5_8TiledMMAINS5_8MMA_AtomIJNS5_19SM100_MMA_F8F6F4_SSISL_SL_fLi128ELi16ELNS5_4UMMA5MajorE0ELSR_0ELNSQ_7ScaleInE0ELSS_0EEEEEENS5_6LayoutISE_NS6_IJNSC_ILi0EEESW_SW_EEEEENS6_IJNS5_10UnderscoreESZ_SZ_EEEEENS5_13SM90_TMA_LOADENS5_14ComposedLayoutINS5_7SwizzleILi3ELi4ELi3EEENS5_18smem_ptr_flag_bitsILi8EEENSV_INS6_IJNSC_ILi8EEESI_EEENS6_IJSI_SD_EEEEEEEvNS5_8identityENS5_9TiledCopyINS5_9Copy_AtomIJNS5_31SM80_CP_ASYNC_CACHEGLOBAL_ZFILLINS_9uint128_tES1H_EESL_EEENSV_INS6_IJNS6_IJS18_SJ_EEESJ_EEENS6_IJNS6_IJNSC_ILi256EEESD_EEESJ_EEEEENS6_IJSJ_SI_EEEEES1C_vS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1T_23Sm100TmaWarpSpecializedILi2ELi1ELi16ELb1ELb0EEEJSK_NS6_IJNSV_ISI_SD_EENSV_ISJ_SD_EEEEENS_6half_tENS6_IJSD_llEEES21_S22_NS1T_6fusion15FusionCallbacksIS1X_NS23_17LinearCombinationIS21_fS21_fLNS_15FloatRoundStyleE2EEESK_S20_JEEENS5_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b2xES12_NS13_IS15_NS16_ILi16EEENSV_INS6_IJNSC_ILi64EEES18_EEENS6_IJSD_S2E_EEEEEEENS5_17SM75_U16x8_LDSM_TENS5_14SM90_TMA_STOREES2I_NS5_17SM90_U16x8_STSM_TENS5_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 640
+      },
+      "global_symbol": "c_buf",
+      "elem_bits": 16,
+      "dims": [
+       128,
+       48,
+       2
+      ],
+      "strides_bytes": [
+       256,
+       12288
+      ],
+      "box": [
+       64,
+       16,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalINS1_15MoEProblemShapeIN4cute5tupleIJiiiEEEEENS1_10collective13CollectiveMmaINS1_47MainloopSm100UmmaMixedTmaCpAsyncWarpSpecializedILi2ELi2ELi2ENS6_IJNS5_1CILi1EEESD_SD_EEENS_4arch5Sm100EEENS6_IJNSC_ILi128EEENSC_ILi16EEESI_EEENS_12float_e4m3_tENS6_IJlSD_lEEESL_SM_NS5_8TiledMMAINS5_8MMA_AtomIJNS5_19SM100_MMA_F8F6F4_SSISL_SL_fLi128ELi16ELNS5_4UMMA5MajorE0ELSR_0ELNSQ_7ScaleInE0ELSS_0EEEEEENS5_6LayoutISE_NS6_IJNSC_ILi0EEESW_SW_EEEEENS6_IJNS5_10UnderscoreESZ_SZ_EEEEENS5_13SM90_TMA_LOADENS5_14ComposedLayoutINS5_7SwizzleILi3ELi4ELi3EEENS5_18smem_ptr_flag_bitsILi8EEENSV_INS6_IJNSC_ILi8EEESI_EEENS6_IJSI_SD_EEEEEEEvNS5_8identityENS5_9TiledCopyINS5_9Copy_AtomIJNS5_31SM80_CP_ASYNC_CACHEGLOBAL_ZFILLINS_9uint128_tES1H_EESL_EEENSV_INS6_IJNS6_IJS18_SJ_EEESJ_EEENS6_IJNS6_IJNSC_ILi256EEESD_EEESJ_EEEEENS6_IJSJ_SI_EEEEES1C_vS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1T_23Sm100TmaWarpSpecializedILi2ELi1ELi16ELb1ELb0EEEJSK_NS6_IJNSV_ISI_SD_EENSV_ISJ_SD_EEEEENS_6half_tENS6_IJSD_llEEES21_S22_NS1T_6fusion15FusionCallbacksIS1X_NS23_17LinearCombinationIS21_fS21_fLNS_15FloatRoundStyleE2EEESK_S20_JEEENS5_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b2xES12_NS13_IS15_NS16_ILi16EEENSV_INS6_IJNSC_ILi64EEES18_EEENS6_IJSD_S2E_EEEEEEENS5_17SM75_U16x8_LDSM_TENS5_14SM90_TMA_STOREES2I_NS5_17SM90_U16x8_STSM_TENS5_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEvNT_6ParamsE_param_0",
+       "offset": 896
+      },
+      "global_symbol": "d_buf",
+      "elem_bits": 16,
+      "dims": [
+       128,
+       48,
+       2
+      ],
+      "strides_bytes": [
+       256,
+       12288
+      ],
+      "box": [
+       64,
+       16,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     }
+    ]
+   },
+   "path_note": "Twin 128x16x128 with ring depths 2/2/2. Shared storage (47104 B >= 46080 B), grouped grid 1x1x1 (M=128, max_N=48, K=128, G=2 with tok_per_exp=[48, 0]: 3 tiles uncapped, capped to 1 CTA via KernelHardwareInfo sm_count=1 and max_active_clusters=1 at +1340/+1344), parameters and tensor maps emitted from GemmKernel host data; beta = 0. Replayed recorded edits: cache-hints x3, prefetch-size x2, ring-B proxy fence x3, bra-uni x18, align1024 x1, E1-E3 x8, E-tc-before x2, E-dealloc-after x1, E-sched-count x1, E-mark-rn x16, E-reacquire x3, E-f3-init x1 (target-b300 omitted: compiled directly for sm_103a).",
+   "entry": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalINS1_15MoEProblemShapeIN4cute5tupleIJiiiEEEEENS1_10collective13CollectiveMmaINS1_47MainloopSm100UmmaMixedTmaCpAsyncWarpSpecializedILi2ELi2ELi2ENS6_IJNS5_1CILi1EEESD_SD_EEENS_4arch5Sm100EEENS6_IJNSC_ILi128EEENSC_ILi16EEESI_EEENS_12float_e4m3_tENS6_IJlSD_lEEESL_SM_NS5_8TiledMMAINS5_8MMA_AtomIJNS5_19SM100_MMA_F8F6F4_SSISL_SL_fLi128ELi16ELNS5_4UMMA5MajorE0ELSR_0ELNSQ_7ScaleInE0ELSS_0EEEEEENS5_6LayoutISE_NS6_IJNSC_ILi0EEESW_SW_EEEEENS6_IJNS5_10UnderscoreESZ_SZ_EEEEENS5_13SM90_TMA_LOADENS5_14ComposedLayoutINS5_7SwizzleILi3ELi4ELi3EEENS5_18smem_ptr_flag_bitsILi8EEENSV_INS6_IJNSC_ILi8EEESI_EEENS6_IJSI_SD_EEEEEEEvNS5_8identityENS5_9TiledCopyINS5_9Copy_AtomIJNS5_31SM80_CP_ASYNC_CACHEGLOBAL_ZFILLINS_9uint128_tES1H_EESL_EEENSV_INS6_IJNS6_IJS18_SJ_EEESJ_EEENS6_IJNS6_IJNSC_ILi256EEESD_EEESJ_EEEEENS6_IJSJ_SI_EEEEES1C_vS1D_EENS_8epilogue10collective18CollectiveEpilogueINS1T_23Sm100TmaWarpSpecializedILi2ELi1ELi16ELb1ELb0EEEJSK_NS6_IJNSV_ISI_SD_EENSV_ISJ_SD_EEEEENS_6half_tENS6_IJSD_llEEES21_S22_NS1T_6fusion15FusionCallbacksIS1X_NS23_17LinearCombinationIS21_fS21_fLNS_15FloatRoundStyleE2EEESK_S20_JEEENS5_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b2xES12_NS13_IS15_NS16_ILi16EEENSV_INS6_IJNSC_ILi64EEES18_EEENS6_IJSD_S2E_EEEEEEENS5_17SM75_U16x8_LDSM_TENS5_14SM90_TMA_STOREES2I_NS5_17SM90_U16x8_STSM_TENS5_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEvNT_6ParamsE"
+  },
+  {
+   "id": "c47-ampere-streamk",
+   "name": "witness/twin-2cta-streamk-split-tile",
+   "source_digest": "fnv1a64:892679ab93e5a7c1",
+   "buffers": [
+    {
+     "name": "a_buf",
+     "size_bytes": 40960,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "a_buf",
+       "offset": 0,
+       "bytes": 40960,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b_buf",
+     "size_bytes": 40960,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b_buf",
+       "offset": 0,
+       "bytes": 40960,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "c_buf",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "c_buf",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "d_buf",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "d_buf",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "sk_ws",
+     "size_bytes": 65536,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "sk_ws",
+       "offset": 32768,
+       "bytes": 4,
+       "value": 0
+      },
+      {
+       "symbol": "sk_ws",
+       "offset": 0,
+       "bytes": 32768,
+       "value": 0
+      },
+      {
+       "symbol": "sk_ws",
+       "offset": 32772,
+       "bytes": 32764,
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "launch": {
+    "grid": [
+     2,
+     1,
+     1
+    ],
+    "block": [
+     128,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 24576,
+    "params": {
+     "_ZN7cutlass7Kernel2INS_4gemm6kernel20DefaultGemmUniversalINS_6half_tENS_6layout8RowMajorELNS_16ComplexTransformE0ELi8ES4_S6_LS7_0ELi8ES4_S6_S4_NS_4arch15OpClassTensorOpENS8_4Sm80ENS1_9GemmShapeILi64ELi64ELi32EEENSB_ILi32ELi32ELi32EEENSB_ILi16ELi8ELi16EEENS_8epilogue6thread17LinearCombinationIS4_Li8ES4_S4_LNSG_9ScaleType4KindE0ELNS_15FloatRoundStyleE2ES4_EENS1_11threadblock25ThreadblockSwizzleStreamKELi3ENS8_13OpMultiplyAddELNS1_23SharedMemoryClearOptionE0ELb0ELb0ELb0ENS5_9NoPermuteESQ_SQ_vE10SelectBaseISN_vEEEEvNT_6ParamsE_param_0": {
+      "fields": [
+       {
+        "offset": 0,
+        "bytes": 8,
+        "value": {
+         "addr_of": "a_buf"
+        }
+       },
+       {
+        "offset": 8,
+        "bytes": 8,
+        "value": {
+         "addr_of": "b_buf"
+        }
+       },
+       {
+        "offset": 16,
+        "bytes": 8,
+        "value": 320
+       },
+       {
+        "offset": 24,
+        "bytes": 8,
+        "value": 5120
+       },
+       {
+        "offset": 32,
+        "bytes": 8,
+        "value": -5056
+       },
+       {
+        "offset": 40,
+        "bytes": 8,
+        "value": 64
+       },
+       {
+        "offset": 48,
+        "bytes": 8,
+        "value": 64
+       },
+       {
+        "offset": 56,
+        "bytes": 8,
+        "value": 512
+       },
+       {
+        "offset": 64,
+        "bytes": 8,
+        "value": 3584
+       },
+       {
+        "offset": 72,
+        "bytes": 8,
+        "value": 4096
+       },
+       {
+        "offset": 80,
+        "bytes": 8,
+        "value": 20480
+       },
+       {
+        "offset": 88,
+        "bytes": 8,
+        "value": 20480
+       },
+       {
+        "offset": 96,
+        "bytes": 8,
+        "value": 274877906944
+       },
+       {
+        "offset": 104,
+        "bytes": 8,
+        "value": 1374389534784
+       },
+       {
+        "offset": 112,
+        "bytes": 8,
+        "value": 1
+       },
+       {
+        "offset": 120,
+        "bytes": 8,
+        "value": 4294967296
+       },
+       {
+        "offset": 128,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 136,
+        "bytes": 8,
+        "value": 1
+       },
+       {
+        "offset": 144,
+        "bytes": 8,
+        "value": 42949672960
+       },
+       {
+        "offset": 152,
+        "bytes": 8,
+        "value": 16320875725
+       },
+       {
+        "offset": 160,
+        "bytes": 2,
+        "value": 0
+       },
+       {
+        "offset": 168,
+        "bytes": 8,
+        "value": 2
+       },
+       {
+        "offset": 176,
+        "bytes": 8,
+        "value": 1
+       },
+       {
+        "offset": 184,
+        "bytes": 8,
+        "value": 4294967297
+       },
+       {
+        "offset": 192,
+        "bytes": 8,
+        "value": 42949672960
+       },
+       {
+        "offset": 200,
+        "bytes": 8,
+        "value": -3689348813882916859
+       },
+       {
+        "offset": 208,
+        "bytes": 8,
+        "value": 25769803778
+       },
+       {
+        "offset": 216,
+        "bytes": 8,
+        "value": 11453246123
+       },
+       {
+        "offset": 224,
+        "bytes": 8,
+        "value": -3689348813882916854
+       },
+       {
+        "offset": 232,
+        "bytes": 8,
+        "value": 4294967299
+       },
+       {
+        "offset": 240,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 248,
+        "bytes": 8,
+        "value": -9223372036854775806
+       },
+       {
+        "offset": 256,
+        "bytes": 4,
+        "value": 0
+       },
+       {
+        "offset": 264,
+        "bytes": 8,
+        "value": {
+         "addr_of": "sk_ws",
+         "offset": 32768
+        }
+       },
+       {
+        "offset": 272,
+        "bytes": 8,
+        "value": {
+         "addr_of": "sk_ws"
+        }
+       },
+       {
+        "offset": 280,
+        "bytes": 4,
+        "value": 15360
+       },
+       {
+        "offset": 288,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 296,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 304,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 312,
+        "bytes": 8,
+        "value": 0
+       },
+       {
+        "offset": 320,
+        "bytes": 8,
+        "value": {
+         "addr_of": "d_buf"
+        }
+       },
+       {
+        "offset": 328,
+        "bytes": 8,
+        "value": {
+         "addr_of": "c_buf"
+        }
+       },
+       {
+        "offset": 336,
+        "bytes": 8,
+        "value": 128
+       },
+       {
+        "offset": 368,
+        "bytes": 8,
+        "value": 1024
+       },
+       {
+        "offset": 400,
+        "bytes": 8,
+        "value": 128
+       },
+       {
+        "offset": 432,
+        "bytes": 8,
+        "value": 1024
+       },
+       {
+        "offset": 464,
+        "bytes": 8,
+        "value": 4096
+       },
+       {
+        "offset": 472,
+        "bytes": 8,
+        "value": 4096
+       }
+      ]
+     }
+    },
+    "device": {
+     "arch": "sm_103a",
+     "sm_count": 148
+    }
+   },
+   "path_note": "Twin 64x64x32 with 2x2 warps of 32x32x32 and 3 cp.async stages, compiled against CUTLASS v4.8.0 (production's revision) for sm_103a. Shared storage (24576 B), 2x1x1 split-tile launch (M=64, N=64, K=320, split_k_factor=2: 5 k-iterations per CTA > 3 stages so the cp.async ring wraps; sk_ws partials at +0, barrier flag at +32768) and all 64x64x320 strides/iterator parameters emitted from GemmKernel::Params host data. Replayed all 5 recorded edits (0 omissions): prefetch-size x17, consuming-wait CAS-acquire x2, bra-uni x13, E-mark-rn x64, E-ptx-order x1.",
+   "entry": "_ZN7cutlass7Kernel2INS_4gemm6kernel20DefaultGemmUniversalINS_6half_tENS_6layout8RowMajorELNS_16ComplexTransformE0ELi8ES4_S6_LS7_0ELi8ES4_S6_S4_NS_4arch15OpClassTensorOpENS8_4Sm80ENS1_9GemmShapeILi64ELi64ELi32EEENSB_ILi32ELi32ELi32EEENSB_ILi16ELi8ELi16EEENS_8epilogue6thread17LinearCombinationIS4_Li8ES4_S4_LNSG_9ScaleType4KindE0ELNS_15FloatRoundStyleE2ES4_EENS1_11threadblock25ThreadblockSwizzleStreamKELi3ENS8_13OpMultiplyAddELNS1_23SharedMemoryClearOptionE0ELb0ELb0ELb0ENS5_9NoPermuteESQ_SQ_vE10SelectBaseISN_vEEEEvNT_6ParamsE"
+  },
+  {
+   "id": "c77-fmha-fwd",
+   "name": "witness/twin-1cta-512t-hd32",
+   "source_digest": "fnv1a64:4f9172cb7f030dc4",
+   "buffers": [
+    {
+     "name": "q_buf",
+     "size_bytes": 16384,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "q_buf",
+       "offset": 0,
+       "bytes": 16384,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "k_buf",
+     "size_bytes": 16384,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "k_buf",
+       "offset": 0,
+       "bytes": 16384,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "v_buf",
+     "size_bytes": 16384,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "v_buf",
+       "offset": 0,
+       "bytes": 16384,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "o_buf",
+     "size_bytes": 16384,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "o_buf",
+       "offset": 0,
+       "bytes": 16384,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "lse_buf",
+     "size_bytes": 1024,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "lse_buf",
+       "offset": 0,
+       "bytes": 1024,
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 41200,
+    "params": {
+     "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJiiiNS5_IJNS5_IJiiEEEiEEEEEENS1_10collective38Sm100FmhaFwdMainloopTmaWarpspecializedINS_6half_tEffNS5_IJNS4_1CILi256EEENSC_ILi128EEENSC_ILi32EEEEEENS5_IJiNSC_ILi1EEES7_EEENS5_IJiSH_NS5_IJNS5_IJNSC_ILi0EEEiEEEiEEEEEESM_NS9_6NoMaskENS5_IJNSC_ILi2EEESH_SH_EEENSC_ILb0EEEEENS9_38Sm100FmhaFwdEpilogueTmaWarpspecializedISB_fNS5_IJSE_SF_SE_EEESI_NS5_IJSH_S7_EEESQ_EENS2_23IndividualTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0": {
+      "fields": [
+       {
+        "offset": 0,
+        "bytes": 4,
+        "value": 256
+       },
+       {
+        "offset": 4,
+        "bytes": 4,
+        "value": 256
+       },
+       {
+        "offset": 8,
+        "bytes": 4,
+        "value": 32
+       },
+       {
+        "offset": 12,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 896,
+        "bytes": 4,
+        "value": 1043662067
+       },
+       {
+        "offset": 900,
+        "bytes": 4,
+        "value": 1048744942
+       },
+       {
+        "offset": 904,
+        "bytes": 4,
+        "value": 1065353216
+       },
+       {
+        "offset": 1280,
+        "bytes": 8,
+        "value": {
+         "addr_of": "lse_buf"
+        }
+       },
+       {
+        "offset": 1288,
+        "bytes": 4,
+        "value": 256
+       },
+       {
+        "offset": 1292,
+        "bytes": 4,
+        "value": 256
+       },
+       {
+        "offset": 1296,
+        "bytes": 4,
+        "value": 256
+       }
+      ]
+     }
+    },
+    "device": {
+     "arch": "sm_103a",
+     "sm_count": 148
+    },
+    "cluster": [
+     1,
+     1,
+     1
+    ],
+    "tensor_maps": [
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJiiiNS5_IJNS5_IJiiEEEiEEEEEENS1_10collective38Sm100FmhaFwdMainloopTmaWarpspecializedINS_6half_tEffNS5_IJNS4_1CILi256EEENSC_ILi128EEENSC_ILi32EEEEEENS5_IJiNSC_ILi1EEES7_EEENS5_IJiSH_NS5_IJNS5_IJNSC_ILi0EEEiEEEiEEEEEESM_NS9_6NoMaskENS5_IJNSC_ILi2EEESH_SH_EEENSC_ILb0EEEEENS9_38Sm100FmhaFwdEpilogueTmaWarpspecializedISB_fNS5_IJSE_SF_SE_EEESI_NS5_IJSH_S7_EEESQ_EENS2_23IndividualTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0",
+       "offset": 128
+      },
+      "global_symbol": "q_buf",
+      "elem_bits": 16,
+      "dims": [
+       32,
+       256,
+       1,
+       1,
+       1
+      ],
+      "strides_bytes": [
+       64,
+       64,
+       64,
+       16384
+      ],
+      "box": [
+       32,
+       128,
+       1,
+       1,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJiiiNS5_IJNS5_IJiiEEEiEEEEEENS1_10collective38Sm100FmhaFwdMainloopTmaWarpspecializedINS_6half_tEffNS5_IJNS4_1CILi256EEENSC_ILi128EEENSC_ILi32EEEEEENS5_IJiNSC_ILi1EEES7_EEENS5_IJiSH_NS5_IJNS5_IJNSC_ILi0EEEiEEEiEEEEEESM_NS9_6NoMaskENS5_IJNSC_ILi2EEESH_SH_EEENSC_ILb0EEEEENS9_38Sm100FmhaFwdEpilogueTmaWarpspecializedISB_fNS5_IJSE_SF_SE_EEESI_NS5_IJSH_S7_EEESQ_EENS2_23IndividualTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0",
+       "offset": 384
+      },
+      "global_symbol": "k_buf",
+      "elem_bits": 16,
+      "dims": [
+       32,
+       256,
+       1,
+       1
+      ],
+      "strides_bytes": [
+       64,
+       64,
+       16384
+      ],
+      "box": [
+       32,
+       128,
+       1,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJiiiNS5_IJNS5_IJiiEEEiEEEEEENS1_10collective38Sm100FmhaFwdMainloopTmaWarpspecializedINS_6half_tEffNS5_IJNS4_1CILi256EEENSC_ILi128EEENSC_ILi32EEEEEENS5_IJiNSC_ILi1EEES7_EEENS5_IJiSH_NS5_IJNS5_IJNSC_ILi0EEEiEEEiEEEEEESM_NS9_6NoMaskENS5_IJNSC_ILi2EEESH_SH_EEENSC_ILb0EEEEENS9_38Sm100FmhaFwdEpilogueTmaWarpspecializedISB_fNS5_IJSE_SF_SE_EEESI_NS5_IJSH_S7_EEESQ_EENS2_23IndividualTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0",
+       "offset": 640
+      },
+      "global_symbol": "v_buf",
+      "elem_bits": 16,
+      "dims": [
+       32,
+       256,
+       1,
+       1
+      ],
+      "strides_bytes": [
+       64,
+       64,
+       16384
+      ],
+      "box": [
+       32,
+       128,
+       1,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJiiiNS5_IJNS5_IJiiEEEiEEEEEENS1_10collective38Sm100FmhaFwdMainloopTmaWarpspecializedINS_6half_tEffNS5_IJNS4_1CILi256EEENSC_ILi128EEENSC_ILi32EEEEEENS5_IJiNSC_ILi1EEES7_EEENS5_IJiSH_NS5_IJNS5_IJNSC_ILi0EEEiEEEiEEEEEESM_NS9_6NoMaskENS5_IJNSC_ILi2EEESH_SH_EEENSC_ILb0EEEEENS9_38Sm100FmhaFwdEpilogueTmaWarpspecializedISB_fNS5_IJSE_SF_SE_EEESI_NS5_IJSH_S7_EEESQ_EENS2_23IndividualTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0",
+       "offset": 1024
+      },
+      "global_symbol": "o_buf",
+      "elem_bits": 16,
+      "dims": [
+       32,
+       256,
+       1,
+       1,
+       1
+      ],
+      "strides_bytes": [
+       64,
+       64,
+       64,
+       16384
+      ],
+      "box": [
+       32,
+       128,
+       1,
+       1,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     }
+    ]
+   },
+   "path_note": "Twin with head dimension 32 (TileShape 256x128x32, cluster 1x1x1). Shared storage (41200 B), grid 1x1x1 (Q=256, K=256, D=32, 1 head, 1 batch: IndividualTileScheduler), head-dim-32 parameters and 5D/4D TMA Q/K/V/O maps emitted from Kernel host data; 3-stage KV ring wraps across the two KV tiles. Compiled for sm_100a and retargeted by target-b300. Replayed all 16 recorded edits (0 omissions): cache-hints x14, prefetch x4, printf x88, WG3 setmaxnreg hoist + waits x10, bra-uni x12, align1024 x1, E1-E3 x21, E-px-commit x2, E-tc-before x10, target-b300 x1, E-tcld-wld x4, E-dealloc-after x1, E-maxnreg x1, E-mark-rn x147, E-reacquire x10, E-load-tail x3.",
+   "entry": "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJiiiNS5_IJNS5_IJiiEEEiEEEEEENS1_10collective38Sm100FmhaFwdMainloopTmaWarpspecializedINS_6half_tEffNS5_IJNS4_1CILi256EEENSC_ILi128EEENSC_ILi32EEEEEENS5_IJiNSC_ILi1EEES7_EEENS5_IJiSH_NS5_IJNS5_IJNSC_ILi0EEEiEEEiEEEEEESM_NS9_6NoMaskENS5_IJNSC_ILi2EEESH_SH_EEENSC_ILb0EEEEENS9_38Sm100FmhaFwdEpilogueTmaWarpspecializedISB_fNS5_IJSE_SF_SE_EEESI_NS5_IJSH_S7_EEESQ_EENS2_23IndividualTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE"
+  },
+  {
+   "id": "d06-triton-ln-bwd-lock",
+   "name": "witness/twin-2cta-64t-lock0",
+   "source_digest": "fnv1a64:179eb0e177653400",
+   "buffers": [
+    {
+     "name": "b0",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b0",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b1",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b1",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b2",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b2",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b3",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b3",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b4",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b4",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b5",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b5",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b6",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b6",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b7",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b7",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b8",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b8",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b11",
+     "size_bytes": 1024,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b11",
+       "offset": 0,
+       "bytes": 1024,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b12",
+     "size_bytes": 1024,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b12",
+       "offset": 0,
+       "bytes": 1024,
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "launch": {
+    "grid": [
+     2,
+     1,
+     1
+    ],
+    "block": [
+     64,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 32,
+    "params": {
+     "_layer_norm_bwd_dx_fused_param_0": {
+      "addr_of": "b0"
+     },
+     "_layer_norm_bwd_dx_fused_param_1": {
+      "addr_of": "b1"
+     },
+     "_layer_norm_bwd_dx_fused_param_2": {
+      "addr_of": "b2"
+     },
+     "_layer_norm_bwd_dx_fused_param_3": {
+      "addr_of": "b3"
+     },
+     "_layer_norm_bwd_dx_fused_param_4": {
+      "addr_of": "b4"
+     },
+     "_layer_norm_bwd_dx_fused_param_5": {
+      "addr_of": "b5"
+     },
+     "_layer_norm_bwd_dx_fused_param_6": {
+      "addr_of": "b6"
+     },
+     "_layer_norm_bwd_dx_fused_param_7": {
+      "addr_of": "b7"
+     },
+     "_layer_norm_bwd_dx_fused_param_8": {
+      "addr_of": "b8"
+     },
+     "_layer_norm_bwd_dx_fused_param_9": 64,
+     "_layer_norm_bwd_dx_fused_param_10": 64,
+     "_layer_norm_bwd_dx_fused_param_11": {
+      "addr_of": "b11"
+     },
+     "_layer_norm_bwd_dx_fused_param_12": {
+      "addr_of": "b12"
+     }
+    },
+    "device": {
+     "arch": "sm_90a",
+     "sm_count": 148
+    }
+   },
+   "path_note": "Twin BLOCK_SIZE_N=64, num_warps=2 (Triton 3.9.0 tutorial 05; E1-lane0st, E-mark-rn and bra-uni applied). Keeps the two-warp shared-memory reduction with bar.sync 0, the CAS lock acquire/release on Lock[], the count word and the partial dW/dB accumulation; 2 rows (2 CTAs) of N=64 columns, one per thread.",
+   "entry": "_layer_norm_bwd_dx_fused"
+  },
+  {
+   "id": "gluon-pipelined",
+   "name": "witness/twin-2stage-k192-wrap-n16",
+   "source_digest": "fnv1a64:47abb1be4dfd1692",
+   "buffers": [
+    {
+     "name": "a_buf",
+     "size_bytes": 49152,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "a_buf",
+       "offset": 0,
+       "bytes": 49152,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b_buf",
+     "size_bytes": 6144,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b_buf",
+       "offset": 0,
+       "bytes": 6144,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "c_buf",
+     "size_bytes": 4096,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "c_buf",
+       "offset": 0,
+       "bytes": 4096,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "scr0",
+     "size_bytes": 1024,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "scr0",
+       "offset": 0,
+       "bytes": 1024,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "scr1",
+     "size_bytes": 1024,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "scr1",
+       "offset": 0,
+       "bytes": 1024,
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     128,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 36928,
+    "params": {
+     "blocked_matmul_pipelined_kernel_param_1": 128,
+     "blocked_matmul_pipelined_kernel_param_2": 192,
+     "blocked_matmul_pipelined_kernel_param_3": 192,
+     "blocked_matmul_pipelined_kernel_param_4": 1,
+     "blocked_matmul_pipelined_kernel_param_6": 192,
+     "blocked_matmul_pipelined_kernel_param_7": 16,
+     "blocked_matmul_pipelined_kernel_param_8": 16,
+     "blocked_matmul_pipelined_kernel_param_9": 1,
+     "blocked_matmul_pipelined_kernel_param_11": 128,
+     "blocked_matmul_pipelined_kernel_param_12": 16,
+     "blocked_matmul_pipelined_kernel_param_13": 16,
+     "blocked_matmul_pipelined_kernel_param_14": 1,
+     "blocked_matmul_pipelined_kernel_param_15": {
+      "addr_of": "scr0"
+     },
+     "blocked_matmul_pipelined_kernel_param_16": {
+      "addr_of": "scr1"
+     }
+    },
+    "device": {
+     "arch": "sm_103a",
+     "sm_count": 148
+    },
+    "cluster": [
+     1,
+     1,
+     1
+    ],
+    "tensor_maps": [
+     {
+      "location": {
+       "space": "param",
+       "symbol": "blocked_matmul_pipelined_kernel_param_0",
+       "offset": 0
+      },
+      "global_symbol": "a_buf",
+      "elem_bits": 16,
+      "dims": [
+       192,
+       128
+      ],
+      "strides_bytes": [
+       384
+      ],
+      "box": [
+       64,
+       64
+      ],
+      "elem_strides": [
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "blocked_matmul_pipelined_kernel_param_5",
+       "offset": 0
+      },
+      "global_symbol": "b_buf",
+      "elem_bits": 16,
+      "dims": [
+       16,
+       192
+      ],
+      "strides_bytes": [
+       32
+      ],
+      "box": [
+       16,
+       64
+      ],
+      "elem_strides": [
+       1,
+       1
+      ],
+      "swizzle": "32B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "blocked_matmul_pipelined_kernel_param_10",
+       "offset": 0
+      },
+      "global_symbol": "c_buf",
+      "elem_bits": 16,
+      "dims": [
+       16,
+       128
+      ],
+      "strides_bytes": [
+       32
+      ],
+      "box": [
+       16,
+       64
+      ],
+      "elem_strides": [
+       1,
+       1
+      ],
+      "swizzle": "32B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     }
+    ]
+   },
+   "path_note": "Twin with descriptor blocks A 64x64, B 64x16, C 64x16 (Gluon tutorial 06, Triton 3.7.1; metadata shared=36928 B, num_warps=4, tensordesc_meta swizzle 128B/32B/32B, grid [1,1,1] for M=128, N=16, K=192). Keeps the 2-stage pipelined TMA loads (3 k-tiles: k-tile 2 refills stage 0, the parity flips), tcgen05.mma/commit, tcgen05.ld + wait::ld, the TMA store and dealloc. Reapplied recorded edits: bra-uni \u00d713; align1024 \u00d71; E1-tf-1..8 + E2-px + E3-px \u00d710; E-tc-before \u00d73; E-dealloc-after \u00d71; E-px-read \u00d72 (target-b300 omitted: compiled for sm_103a).",
+   "entry": "blocked_matmul_pipelined_kernel"
+  },
+  {
+   "id": "triton-descriptor-sm100",
+   "name": "witness/twin-1cta-2tile-numsms1-3ktile-n16",
+   "source_digest": "fnv1a64:f88a1728b53606b6",
+   "buffers": [
+    {
+     "name": "a_buf",
+     "size_bytes": 49152,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "a_buf",
+       "offset": 0,
+       "bytes": 49152,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "b_buf",
+     "size_bytes": 12288,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "b_buf",
+       "offset": 0,
+       "bytes": 12288,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "c_buf",
+     "size_bytes": 8192,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "c_buf",
+       "offset": 0,
+       "bytes": 8192,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "tmap_scr",
+     "size_bytes": 384,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "tmap_scr",
+       "offset": 0,
+       "bytes": 384,
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "prof_scr",
+     "size_bytes": 1024,
+     "align": 128,
+     "init_words": [
+      {
+       "symbol": "prof_scr",
+       "offset": 0,
+       "bytes": 1024,
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 41028,
+    "params": {
+     "matmul_kernel_descriptor_persistent_param_0": {
+      "addr_of": "a_buf"
+     },
+     "matmul_kernel_descriptor_persistent_param_1": {
+      "addr_of": "b_buf"
+     },
+     "matmul_kernel_descriptor_persistent_param_2": {
+      "addr_of": "c_buf"
+     },
+     "matmul_kernel_descriptor_persistent_param_3": 128,
+     "matmul_kernel_descriptor_persistent_param_4": 32,
+     "matmul_kernel_descriptor_persistent_param_5": 192,
+     "matmul_kernel_descriptor_persistent_param_6": {
+      "addr_of": "tmap_scr"
+     },
+     "matmul_kernel_descriptor_persistent_param_7": {
+      "addr_of": "prof_scr"
+     }
+    },
+    "device": {
+     "arch": "sm_103a",
+     "sm_count": 148
+    },
+    "cluster": [
+     1,
+     1,
+     1
+    ]
+   },
+   "path_note": "Twin BLOCK_SIZE_N=16, num_stages=2, NUM_SMS=1 (Triton 3.8.0 tutorial 09, .maxnreg 256 kept; metadata shared=41028 B, num_warps=8, global_scratch_size=384 B). Keeps the on-device tensormap creation (tensormap.replace, bar.warp.sync -1, cp_fenceproxy, tensormap::generic.acquire), the warp-specialized partitions, tcgen05.alloc/mma, the 2-stage exit drain, refill reacquire, named barriers and the TMA store; tutorial grid min(NUM_SMS, cdiv(M,128)*cdiv(N,16)) = 1 CTA runs 2 persistent tiles (0 and 1, M=128, N=32), each of 3 k-tiles (K=192), wrapping the 2-stage A/B and accumulator rings. Reapplied recorded edits: immediate-store \u00d72; setmaxnreg-drop + exit-drain \u00d711; bra-uni \u00d720; align1024 \u00d71; E1-tf-1..4 + E2-barwarp-1..3 \u00d76; E-tc-before \u00d73; E-dealloc-after \u00d72; E-reacquire \u00d71; E-px-read \u00d71 (target-b300 omitted: compiled for sm_103a).",
+   "entry": "matmul_kernel_descriptor_persistent"
+  },
+  {
+   "id": "fa4-clc-causal",
+   "name": "witness/twin-1cta-512t-1head-128seq",
+   "source_digest": "fnv1a64:de27add83d5f0519",
+   "buffers": [
+    {
+     "name": "q_buf",
+     "size_bytes": 32768,
+     "align": 128
+    },
+    {
+     "name": "k_buf",
+     "size_bytes": 32768,
+     "align": 128
+    },
+    {
+     "name": "v_buf",
+     "size_bytes": 32768,
+     "align": 128
+    },
+    {
+     "name": "o_buf",
+     "size_bytes": 32768,
+     "align": 128
+    },
+    {
+     "name": "lse_buf",
+     "size_bytes": 512,
+     "align": 128
+    }
+   ],
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "dyn_shared_bytes": 232448,
+    "params": {
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_0": {
+      "fields": [
+       {
+        "offset": 0,
+        "bytes": 4,
+        "value": 128
+       }
+      ]
+     },
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_1": {
+      "fields": [
+       {
+        "offset": 0,
+        "bytes": 4,
+        "value": 128
+       }
+      ]
+     },
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_4": {
+      "fields": [
+       {
+        "offset": 0,
+        "bytes": 8,
+        "value": {
+         "addr_of": "lse_buf"
+        }
+       },
+       {
+        "offset": 24,
+        "bytes": 8,
+        "value": 2
+       },
+       {
+        "offset": 32,
+        "bytes": 8,
+        "value": 128
+       }
+      ]
+     },
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_9": 1065353216,
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_14": 1,
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_15": 1,
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_17": 1,
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_18": {
+      "fields": [
+       {
+        "offset": 0,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 4,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 8,
+        "bytes": 1,
+        "value": 0
+       },
+       {
+        "offset": 9,
+        "bytes": 1,
+        "value": 0
+       }
+      ]
+     },
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_20": {
+      "fields": [
+       {
+        "offset": 0,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 4,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 8,
+        "bytes": 1,
+        "value": 0
+       },
+       {
+        "offset": 9,
+        "bytes": 1,
+        "value": 0
+       }
+      ]
+     },
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_22": {
+      "fields": [
+       {
+        "offset": 0,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 4,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 8,
+        "bytes": 1,
+        "value": 0
+       },
+       {
+        "offset": 9,
+        "bytes": 1,
+        "value": 0
+       }
+      ]
+     },
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_24": {
+      "fields": [
+       {
+        "offset": 0,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 4,
+        "bytes": 4,
+        "value": 1
+       },
+       {
+        "offset": 8,
+        "bytes": 1,
+        "value": 0
+       },
+       {
+        "offset": 9,
+        "bytes": 1,
+        "value": 0
+       }
+      ]
+     },
+     "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_26": 1
+    },
+    "device": {
+     "arch": "sm_103a",
+     "sm_count": 148
+    },
+    "cluster": [
+     1,
+     1,
+     1
+    ],
+    "tensor_maps": [
+     {
+      "location": {
+       "space": "param",
+       "symbol": "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_5",
+       "offset": 0
+      },
+      "global_symbol": "q_buf",
+      "elem_bits": 16,
+      "dims": [
+       128,
+       128,
+       1,
+       1
+      ],
+      "strides_bytes": [
+       256,
+       256,
+       32768
+      ],
+      "box": [
+       64,
+       128,
+       1,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_6",
+       "offset": 0
+      },
+      "global_symbol": "k_buf",
+      "elem_bits": 16,
+      "dims": [
+       128,
+       128,
+       1,
+       1
+      ],
+      "strides_bytes": [
+       256,
+       256,
+       32768
+      ],
+      "box": [
+       64,
+       128,
+       1,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_7",
+       "offset": 0
+      },
+      "global_symbol": "v_buf",
+      "elem_bits": 16,
+      "dims": [
+       128,
+       128,
+       1,
+       1
+      ],
+      "strides_bytes": [
+       256,
+       256,
+       32768
+      ],
+      "box": [
+       64,
+       128,
+       1,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     },
+     {
+      "location": {
+       "space": "param",
+       "symbol": "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0_param_8",
+       "offset": 0
+      },
+      "global_symbol": "o_buf",
+      "elem_bits": 16,
+      "dims": [
+       128,
+       128,
+       1,
+       1
+      ],
+      "strides_bytes": [
+       256,
+       256,
+       32768
+      ],
+      "box": [
+       64,
+       128,
+       1,
+       1
+      ],
+      "elem_strides": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+     }
+    ]
+   },
+   "path_note": "The central text itself (kernels/fa4-clc-causal.ptx, byte-identical), the shape being launch parameters: its smallest legal launch, one CTA of 512 threads (grid 1x1x1, the 232448 dynamic shared bytes its storage needs), batch 1, one head, seqlen_q = seqlen_k = 128 (param_0, param_1; LSE stride 128 at param_4+32): one m-block (num_block param_14 = 1), whose second Q stage lies past seqlen_q (zero-filled, its LSE stores skipped), and one KV block, so the 3-stage K/V ring fills once and the try_cancel response is not canceled. Scheduler parameters as upstream's SingleTileLPTScheduler.Params at this launch (lpt_global holds): section 1 (param_17), num_hb_quotient 1 (param_26), num_head 1 (param_15), and the four FastDivmodDivisorV2 at divisor 1 (param_18, param_20, param_22 = l2_minor * num_block, param_24).",
+   "entry": "kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0"
+  }
+ ]
+}

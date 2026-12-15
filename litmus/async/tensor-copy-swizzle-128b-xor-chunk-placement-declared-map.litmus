@@ -1,0 +1,26 @@
+name A 2D swizzle_128B bulk tensor load places row r's 16-byte chunk c at shared chunk c XOR (r mod 8) of the 1024-aligned tile (the map declared by the launch)
+records T1187 (128-byte swizzle: each element at linear ^ (((linear >> 7) & 7) << 4) from the 1024-aligned tile base); hardware/index/tensor-maps.md:11
+status HW+ · B H (T1187: bad=0 and guard_bad=0 in all 160 copies per process, ptxas 12.9-13.3 and the H200)
+note Twin of async/tensor-copy-swizzle-128b-xor-chunk-placement with the map the launch gives, as T1187's driver-encoded maps are: a 2D u32 map over src with dimensions {32, 2}, row stride 128 bytes, box {32, 2} (two 128-byte rows, 256 bytes) and 128-byte swizzle, a .param map declared by a tensormap line and taken by cvta.param. Thread 0 sets row 1 chunk 0 (src[32]) to 77 and row 1 chunk 1 (src[36]) to 99 and loads via cp.async.bulk.tensor.2d into shared buf. Under 128-byte swizzle, row 1 XORs chunk index c with 1: row 1 chunk 0 lands at shared chunk 1 (offset 144) and row 1 chunk 1 at shared chunk 0 (offset 128). Outcome: ld.shared at buf+128 reads 99 and at buf+144 reads 77.
+note Simplification: a 2D u32 box of two 128-byte rows stands for T1187's f16 boxes of 64 elements (128-byte rows) at ranks 2, 4 and 5; only the load is tested.
+expect allowed
+decl .param .align 64 .b8 gmap[128];
+decl .global .align 128 .u32 src[64];
+tensormap gmap = src .u32 dims {32, 2} strides {128} box {32, 2} steps {1, 1} swizzle 128
+local .shared .align 1024 .b8 buf[256];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.global.u32 [src+128], 77;
+  st.global.u32 [src+144], 99;
+  fence.proxy.async.global;
+  mov.u64 %rd4, gmap;
+  cvta.param.u64 %rd5, %rd4;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 256;
+  cp.async.bulk.tensor.2d.shared::cta.global.mbarrier::complete_tx::bytes [buf], [%rd5, {0, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [buf+128];
+  ld.shared.u32 %r2, [buf+144];
+reads 0 99 77

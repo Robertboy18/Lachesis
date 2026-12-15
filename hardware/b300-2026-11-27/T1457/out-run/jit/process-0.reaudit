@@ -1,0 +1,7 @@
+STTM.x32 tmem[UR11], R36 ;
+STTM.x32 tmem[UR11+0x20], R4 ;
+UTCBAR [UR12], URZ ;
+LDTM.x32 R4, tmem[UR11] ;
+LDTM.x32 R4, tmem[UR11+0x20] ;
+UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR36], tmem[UR4], idesc[UR5], UP0 ;
+sass_check=PASS

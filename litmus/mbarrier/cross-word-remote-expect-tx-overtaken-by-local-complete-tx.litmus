@@ -1,0 +1,46 @@
+name Across two barrier words, each thread's local complete_tx overtakes its own earlier remote expect_tx on the peer's barrier, completing both phases early
+records T799 (Mode 5); hardware/index/mbarrier.md:6
+status HW+ · B H (both words completed phase 0 early in 381,440 of 454,656 quiet pairs on B and all 405,504 quiet pairs on H; same-word E-then-C 0 of 454,656)
+note Two-CTA cluster: each CTA arms its count-1 bar with arrive.expect_tx.relaxed.cta 16 (leaving pending = 0, tx = 16); after cluster sync, each CTA's thread 0 issues remote mbarrier.expect_tx.relaxed.cluster.shared::cluster.b64 [peer_bar], 16 followed by local mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [own_bar], 16; after cluster sync, each checks whether its own phase 0 completed (1 true, 2 false). Per-thread FIFO across words forbids both completing (since at least one remote expect_tx 16 would raise tx to 32 before its local complete_tx 16); hardware allows both to complete. Outcome: out0 = 1 and out1 = 1.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mbarrier.expect_tx.relaxed.cluster.shared::cluster.b64 [%r2], 16;
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r3, 1, 2, %p1;
+  st.global.u32 [out0], %r3;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mbarrier.expect_tx.relaxed.cluster.shared::cluster.b64 [%r2], 16;
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r3, 1, 2, %p1;
+  st.global.u32 [out1], %r3;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out0 = 1
+final out1 = 1

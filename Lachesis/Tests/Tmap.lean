@@ -1,0 +1,393 @@
+import Tools.Runner
+
+/-!
+# Tensor copies, decided
+
+Programs on each side of each rule of a tensor copy's bytes (`Tmap.bytes`, `Env.copies`; `cp.async.bulk.tensor`'s
+`.tile` mode, S:22215–22524) and of `prefetch.tensormap` (`Instr.prefetchMap`), decided through the checker as
+`Async.lean`'s are (`Runner.summary`). Each map is the launch's (a litmus `tensormap` line, `Env.tmap`); each program
+cites its record.
+
+* **Swizzle** (T1187, T535): a 128-byte-swizzled row loaded at tile + 128 (phase 1) puts chunk 0 at tile + 144 and
+  chunk 1 at tile + 128 (`swizzle_absolute`); a swizzle relative to the copy's origin fails `swizzle_not_origin`. A
+  64-byte swizzle's phase is the address over 128 modulo 4 (S:5474–5517, T533): at tile + 640 chunk 0 lands at
+  tile + 656 (`swizzle_64_phase`); a reading of every span as 128 bytes' phase, or of none, fails it, and no swizzle
+  fails `swizzle_64_not_unswizzled`.
+* **Pitch** (T542, T928): a 16-byte row under 128-byte swizzle is padded to the span, row 1 at (tile + 128) ^ 16, the
+  gap untouched and the barrier credited the box's 32 bytes (`pitch_pads_rows`); dense rows fail `pitch_not_dense`, a
+  credit of the padded span hangs `pitch_pads_rows`.
+* **Step** (T1174): an outer step of 2 samples rows 0 and 2, packed, credited ⌈box/step⌉ rows (`step_samples`); a
+  reading that ignores the step fails `step_not_ignored`, one that credits the whole box hangs `step_samples`; over a box
+  of 3 the ceiling samples two rows (`step_ceil`), where a floor's one row hangs the barrier.
+* **Fill** (T1186, T1434): a load crossing the upper bound writes zeros past it (`fill_zeros`); one reading the bytes
+  past the bound fails `fill_not_read`.
+* **Bounds** (T1434): a store drops its out-of-bounds elements (`clip_drops`, `clip_not_written`); a store at a
+  negative coordinate faults (S:22046–22049), at −4 a 16-byte aligned box wholly out of bounds
+  (`store_negative_undefined`), and a
+  tile's shared side must be 128-byte aligned (T533:
+  `shared_16_undefined`); a reading without either premise makes the program clean.
+* **Credits** (T932, T1174): a wholly out-of-bounds load is credited its whole box and zero-fills it
+  (`credit_whole_box`); crediting only in-bounds bytes hangs it.
+* **Atoms** (S:5350–5473, Table 14): under the 128-byte span with 32-byte atoms a row loaded at tile + 128 swaps 32-byte
+  halves, chunk 2 at tile + 128 (`atom_32_phase`; a 16-byte atom's chunk 1 fails `atom_32_not_16`, no swizzle's chunk 0
+  too). A copy through a map of 64-byte atoms has no step (D-TF: the B300 faulted, F-tensormaps-2; `atom_64_undefined`).
+* **What a map is** (`Tmap.Ok`): a 96-byte swizzle, which `Tmap.Ok` leaves out, is refused by name (S:5155–5197,
+  `tensor_copy_forms_refused`); a traversal step of 0 (S:4506–4508, `step_0_undefined`), a swizzled row longer than the span (T542,
+  `row_past_span_undefined`), a step on axis 0 (S:4510–4512, `axis0_step_undefined`), an outer stride not a multiple
+  of 16 bytes (`stride_20_undefined`), axes that overlap, one store writing a byte twice (`overlap_undefined`), and a
+  tensor PTX does not guarantee 16-byte aligned, by its declared alignment and whatever address the layout gave it
+  (`Env.copies`, `base_align_4_undefined`), have no copy; a reading that drops one makes its program clean. Axes nest
+  in any order (`permuted_axes`, samples still in axis order: `permuted_not_sorted`), and a unit axis may sit at any
+  stride (`unit_axis_any_stride`), as FlashAttention-4's one-CTA causal kernel and CUTLASS's Blackwell FMHA, among the
+  kernels studied, do: nesting in axis order over every axis rejects it; over the axes of more than one element only
+  `permuted_axes` separates it.
+* **What a map suits** (`Tmap.bytes`' guard): a box at an address not 16-byte aligned (S:4488–4489,
+  `box_unaligned_undefined`) and a coordinate count other than the map's rank (`rank_mismatch_undefined`) have no
+  step; a reading that drops one makes its program clean.
+* **A map's bytes** are the host's encoding, 128 of them (S:5522–5526): a map declared on a smaller parameter is not
+  covered (`map_param_small_not_covered`); reading a map's bytes reads leftover contents, a fault (D-LO;
+  `map_bytes_leftover`); a reading that gives them the declaration's zeros makes it clean; a parameter's bytes past the
+  map's 128 keep the declaration's (`map_tail_declared`), where a reading that makes the whole parameter leftover faults.
+* **Forms refused by name** (`tensor_copy_forms_refused`, `map_outside_global_refused`, `tensor_cache_hint_refused`):
+  `.override::global_address` (S:22101–22165), `im2col::w` and `im2col_no_offs::w` (S:4758–4812), a declared map with
+  OOB-NaN fill (S:4529–4533), a declared map over a variable outside `.global` (S:4382–4383, S:22224–22274,
+  S:22305–22306; T1434), and `cp.async.bulk.tensor` with `.L2::cache_hint` (S:22481–22486; T971).
+* **Prefetch** (T973, T976): `prefetch.tensormap` of a map orders nothing and completes (`prefetch_map`); of an
+  address with no map it has no step (D-PF, `prefetch_no_map_undefined`), where a plain prefetch never does.
+* **Same-CTA mbarrier under `.cta_group::1`** (S:22388–22393, `Env.ctaWin`): a tile load's `mb` lies in the
+  destination's CTA, multicast included (`peer_dst_own_mbar_undefined`, `peer_dst_rank1_peer_mbar_rank2_undefined`,
+  `multicast_own_dst_peer_mbar_undefined`), while a peer destination on that peer's mbarrier (`peer_dst_peer_mbar_clean`),
+  an own-CTA load on an own-rank `mapa` mbarrier (`own_cta_cluster_mapa_own_rank_clean`), and a 1D non-tensor bulk copy
+  (`peer_dst_own_mbar_bulk_bytes_clean`, S:21092–21330) step cleanly.
+-/
+
+namespace Lachesis.TmapTests
+
+open Runner
+
+def swizzle : String :=
+  "name 128-byte swizzle by absolute shared address\nstatus HW+ T1187 T535 (hardware/index/tensor-maps.md:11, tcgen05-descriptors.md:11-12)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[8] = {0x11111111, 0, 0, 0, 0x22222222, 0, 0, 0};\ndecl .global .u32 a;\ndecl .global .u32 b;\ntensormap m = g .f16 dims {16, 1} strides {32} box {16, 1} steps {1, 1} swizzle 128\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+128], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+128];\n  ld.shared.u32 %r2, [tile+144];\n  st.global.u32 [a], %r1;\n  st.global.u32 [b], %r2;\nfinal a = 0x22222222\nfinal b = 0x11111111\n"
+
+def swizzleOrigin : String :=
+  "name 128-byte swizzle by absolute shared address\nstatus HW+ T1187 T535 (hardware/index/tensor-maps.md:11, tcgen05-descriptors.md:11-12)\nexpect forbidden\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[8] = {0x11111111, 0, 0, 0, 0x22222222, 0, 0, 0};\ndecl .global .u32 a;\ndecl .global .u32 b;\ntensormap m = g .f16 dims {16, 1} strides {32} box {16, 1} steps {1, 1} swizzle 128\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+128], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+128];\n  ld.shared.u32 %r2, [tile+144];\n  st.global.u32 [a], %r1;\n  st.global.u32 [b], %r2;\nfinal a = 0x11111111\nfinal b = 0x22222222\n"
+
+def pitch : String :=
+  "name a short row padded to the swizzle span, the gap untouched, credited the box\nstatus HW+ T542 T928 (hardware/index/tcgen05-descriptors.md:15-16)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[8] = {0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x22222222, 0x22222222, 0x22222222, 0x22222222};\ndecl .global .u32 a;\ndecl .global .u32 b;\ntensormap m = g .f16 dims {8, 2} strides {16} box {8, 2} steps {1, 1} swizzle 128\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  st.shared.u32 [tile+16], 7;\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+16];\n  ld.shared.u32 %r2, [tile+144];\n  st.global.u32 [a], %r1;\n  st.global.u32 [b], %r2;\nfinal a = 7\nfinal b = 0x22222222\n"
+
+def pitchDense : String :=
+  "name a short row padded to the swizzle span, the gap untouched, credited the box\nstatus HW+ T542 T928 (hardware/index/tcgen05-descriptors.md:15-16)\nexpect forbidden\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[8] = {0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x22222222, 0x22222222, 0x22222222, 0x22222222};\ndecl .global .u32 a;\ndecl .global .u32 b;\ntensormap m = g .f16 dims {8, 2} strides {16} box {8, 2} steps {1, 1} swizzle 128\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  st.shared.u32 [tile+16], 7;\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+16];\n  ld.shared.u32 %r2, [tile+144];\n  st.global.u32 [a], %r1;\n  st.global.u32 [b], %r2;\nfinal a = 0x22222222\nfinal b = 0x22222222\n"
+
+def step : String :=
+  "name an outer traversal step samples every other row, packed, credited ceil(box/step) rows\nstatus HW+ T1174 (hardware/index/tensor-maps.md:10)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {4, 4} strides {16} box {4, 4} steps {1, 2} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+16];\n  st.global.u32 [a], %r1;\nfinal a = 3\n"
+
+def stepIgnored : String :=
+  "name an outer traversal step samples every other row, packed, credited ceil(box/step) rows\nstatus HW+ T1174 (hardware/index/tensor-maps.md:10)\nexpect forbidden\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {4, 4} strides {16} box {4, 4} steps {1, 2} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+16];\n  st.global.u32 [a], %r1;\nfinal a = 2\n"
+
+def fill : String :=
+  "name a load past the upper bound fills zeros\nstatus HW+ T1186 T1434 (hardware/index/tensor-maps.md:11, :12)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[8] = {10, 20, 30, 40, 50, 60, 99, 99};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  st.shared.v4.u32 [tile], {77, 77, 77, 77};\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {4}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+8];\n  st.global.u32 [a], %r1;\nfinal a = 0\n"
+
+def fillRead : String :=
+  "name a load past the upper bound fills zeros\nstatus HW+ T1186 T1434 (hardware/index/tensor-maps.md:11, :12)\nexpect forbidden\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[8] = {10, 20, 30, 40, 50, 60, 99, 99};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  st.shared.v4.u32 [tile], {77, 77, 77, 77};\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {4}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+8];\n  st.global.u32 [a], %r1;\nfinal a = 99\n"
+
+def clip : String :=
+  "name a store drops its out-of-bounds elements\nstatus HW+ T1434 (hardware/index/tensor-maps.md:12)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 out[8] = {88, 88, 88, 88, 88, 88, 88, 88};\ntensormap m = out .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 128 .u32 s[4];\nthread 0 0\n  st.shared.v4.u32 [s], {1, 2, 3, 4};\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {4}], [s];\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\nfinal out+16 = 1\nfinal out+24 = 88\n"
+
+def clipWritten : String :=
+  "name a store drops its out-of-bounds elements\nstatus HW+ T1434 (hardware/index/tensor-maps.md:12)\nexpect forbidden\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 out[8] = {88, 88, 88, 88, 88, 88, 88, 88};\ntensormap m = out .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 128 .u32 s[4];\nthread 0 0\n  st.shared.v4.u32 [s], {1, 2, 3, 4};\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {4}], [s];\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\nfinal out+16 = 1\nfinal out+24 = 3\n"
+
+def creditOob : String :=
+  "name a wholly out-of-bounds load is credited its whole box\nstatus HW+ T932 T1174 (hardware/index/tensor-maps.md:10)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[8] = {10, 20, 30, 40, 50, 60, 99, 99};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {8}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile];\n  st.global.u32 [a], %r1;\nfinal a = 0\n"
+
+def storeNegative : String :=
+  "name a store at a negative coordinate, its box 16-byte aligned, faults\nstatus PTX S:22046-22049; HW+ T1434 (hardware/index/tensor-maps.md:14)\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 out[8] = {88, 88, 88, 88, 88, 88, 88, 88};\ntensormap m = out .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 128 .u32 s[4];\nthread 0 0\n  st.shared.v4.u32 [s], {1, 2, 3, 4};\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {-4}], [s];\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\n"
+
+def shared16 : String :=
+  "name the shared side 16-aligned, not 128\nstatus HW+ T533 (hardware/index/tcgen05-descriptors.md:11)\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[8] = {10, 20, 30, 40, 50, 60, 99, 99};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+16], [%rd2, {0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+def prefetch : String :=
+  "name prefetch.tensormap of a map\nstatus HW0 T976 (hardware/index/tensor-maps.md:21)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[4];\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  prefetch.tensormap [%rd2];\n"
+
+def prefetchNoMap : String :=
+  "name prefetch.tensormap of an address with no map faults\nstatus HW+ T973 (hardware/index/accesses.md)\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[4];\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nthread 0 0\n  mov.u64 %rd1, g;\n  cvta.global.u64 %rd2, %rd1;\n  prefetch.tensormap [%rd2];\n"
+
+def swizzle64 : String :=
+  "name 64-byte swizzle by absolute shared address, its phase (address / 128) mod 4\nstatus PTX S:5474-5517; HW+ T533 (hardware/index/tcgen05-descriptors.md:11)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {0x11111111, 0, 0, 0, 0x22222222, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};\ndecl .global .u32 a;\ndecl .global .u32 b;\ntensormap m = g .u32 dims {16, 1} strides {64} box {16, 1} steps {1, 1} swizzle 64\nlocal .shared .align 1024 .b8 tile[1024];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+640], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+656];\n  ld.shared.u32 %r2, [tile+640];\n  st.global.u32 [a], %r1;\n  st.global.u32 [b], %r2;\nfinal a = 0x11111111\nfinal b = 0x22222222\n"
+
+def swizzle64None : String :=
+  "name 64-byte swizzle by absolute shared address, its phase (address / 128) mod 4\nstatus PTX S:5474-5517; HW+ T533 (hardware/index/tcgen05-descriptors.md:11)\nexpect forbidden\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {0x11111111, 0, 0, 0, 0x22222222, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};\ndecl .global .u32 a;\ndecl .global .u32 b;\ntensormap m = g .u32 dims {16, 1} strides {64} box {16, 1} steps {1, 1} swizzle 64\nlocal .shared .align 1024 .b8 tile[1024];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+640], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+656];\n  ld.shared.u32 %r2, [tile+640];\n  st.global.u32 [a], %r1;\n  st.global.u32 [b], %r2;\nfinal a = 0x22222222\nfinal b = 0x11111111\n"
+
+def boxUnaligned : String :=
+  "name a box at an address not 16-byte aligned\nstatus PTX S:4488-4489\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16];\ntensormap m = g .u32 dims {16} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {1}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+def rowPastSpan : String :=
+  "name a swizzled box row longer than the span\nstatus T542 (hardware/index/tcgen05-descriptors.md:15)\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16];\ntensormap m = g .u32 dims {16} strides {} box {16} steps {1} swizzle 32\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+def axis0Step : String :=
+  "name a traversal step on axis 0\nstatus PTX S:4510-4512\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16];\ntensormap m = g .u32 dims {16} strides {} box {8} steps {2} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+def rankMismatch : String :=
+  "name a 1D copy of a 2D map\nstatus PTX S:22305-22308\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16];\ntensormap m = g .u32 dims {4, 4} strides {16} box {4, 1} steps {1, 1} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+def mapBytes : String :=
+  "name a map's bytes are the host's encoding, unknown: reading them reads leftover contents\nstatus PTX S:5520-5526\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[4];\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nthread 0 0\n  ld.param.u32 %r1, [m];\n"
+
+def span96 : String :=
+  "name a 96-byte swizzle, which Tmap does not express\nstatus PTX S:5350-5473, S:5485-5487\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16];\ntensormap m = g .u32 dims {16} strides {} box {8} steps {1} swizzle 96\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+def step0 : String :=
+  "name a traversal step of 0\nstatus PTX S:4506-4508\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16];\ntensormap m = g .u32 dims {4, 4} strides {16} box {4, 2} steps {1, 0} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+def mapSmall : String :=
+  "name a map declared on a parameter smaller than its 128 bytes\nstatus PTX S:5520-5522\nexpect bad\ndecl .param .align 64 .b8 m[1];\ndecl .global .align 128 .u32 g[4];\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 128 .b8 tile[16];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+def atom32 : String :=
+  "name 128-byte swizzle with 32-byte atoms, its phase (address / 128) mod 4 in 32-byte steps\nstatus PTX S:5353-5400, S:5439-5473 (Table 14); K:c70-blackwell-gemm's epilogue maps (hardware/tests/minitwins/twin-specs.json, 128B_atom32B)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0};\ndecl .global .u32 a;\ntensormap m = g .f16 dims {32, 1} strides {64} box {32, 1} steps {1, 1} swizzle 128 atom 32\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+128], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+128];\n  st.global.u32 [a], %r1;\nfinal a = 3\n"
+
+def atom32As16 : String :=
+  "name 128-byte swizzle with 32-byte atoms, its phase (address / 128) mod 4 in 32-byte steps\nstatus PTX S:5353-5400, S:5439-5473 (Table 14); K:c70-blackwell-gemm's epilogue maps (hardware/tests/minitwins/twin-specs.json, 128B_atom32B)\nexpect forbidden\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0};\ndecl .global .u32 a;\ntensormap m = g .f16 dims {32, 1} strides {64} box {32, 1} steps {1, 1} swizzle 128 atom 32\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+128], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+128];\n  st.global.u32 [a], %r1;\nfinal a = 2\n"
+
+def atom64 : String :=
+  "name a 128-byte swizzle with 64-byte atoms faults\nstatus HW F-tensormaps-2 (hardware/ledger/decided.md: faults, B; T172); PTX S:5414-5473 lists the atom\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0};\ndecl .global .u32 a;\ntensormap m = g .f16 dims {32, 1} strides {64} box {32, 1} steps {1, 1} swizzle 128 atom 64\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+128], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+192];\n  st.global.u32 [a], %r1;\n"
+
+def stride20 : String :=
+  "name an outer stride not a multiple of 16 bytes\nstatus the host's API (cuTensorMapEncodeTiled: globalStrides multiples of 16)\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16];\ntensormap m = g .u32 dims {4, 2} strides {20} box {4, 2} steps {1, 1} swizzle none\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+0], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+def permuted : String :=
+  "name axes need not nest in their order: axis 2 inside axis 1, axis 1 fastest in shared memory\nstatus PTX S:4390-4404 (axes in order in shared memory), S:4402-4404 (a stride an axis's extent and padding, read order-free)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {4, 2, 2} strides {32, 16} box {4, 2, 2} steps {1, 1, 1} swizzle none\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;\n  cp.async.bulk.tensor.3d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+0], [%rd2, {0, 0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+16];\n  st.global.u32 [a], %r1;\nfinal a = 3\n"
+
+def permutedSorted : String :=
+  "name axes need not nest in their order: axis 2 inside axis 1, axis 1 fastest in shared memory\nstatus PTX S:4390-4404 (axes in order in shared memory), S:4402-4404 (a stride an axis's extent and padding, read order-free)\nexpect forbidden\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {4, 2, 2} strides {32, 16} box {4, 2, 2} steps {1, 1, 1} swizzle none\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;\n  cp.async.bulk.tensor.3d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+0], [%rd2, {0, 0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+16];\n  st.global.u32 [a], %r1;\nfinal a = 2\n"
+
+def unitAxis : String :=
+  "name a unit axis at any stride: no two elements share an address\nstatus K:fa4-clc-causal (dims {128, 128, 1, 1} strides {256, 256, 32768}, hardware/tests/minitwins/twin-specs.json)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {4, 2, 1} strides {16, 16} box {4, 2, 1} steps {1, 1, 1} swizzle none\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.3d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+0], [%rd2, {0, 0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+16];\n  st.global.u32 [a], %r1;\nfinal a = 2\n"
+
+def base4 : String :=
+  "name a tensor whose declared alignment is 4: its first element is not 16-byte aligned\nstatus PTX S:4262-4270, S:4488-4489; the host's API (globalAddress 16-byte aligned)\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .u32 g[4] = {10, 20, 30, 40};\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+0], [%rd2, {0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+def overlap : String :=
+  "name axes that overlap: one store writes a byte twice\nstatus PTX S:4402-4404 (a stride an axis's extent and padding: no two elements share a byte)\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 out[16];\ntensormap m = out .u32 dims {8, 2} strides {16} box {8, 2} steps {1, 1} swizzle none\nlocal .shared .align 128 .u32 s[16];\nthread 0 0\n  st.shared.v4.u32 [s], {1, 1, 1, 1};\n  st.shared.v4.u32 [s+16], {1, 1, 1, 1};\n  st.shared.v4.u32 [s+32], {2, 2, 2, 2};\n  st.shared.v4.u32 [s+48], {2, 2, 2, 2};\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  cp.async.bulk.tensor.2d.global.shared::cta.tile.bulk_group [%rd2, {0, 0}], [s];\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\n"
+
+def stepCeil : String :=
+  "name an outer step of 2 over a box of 3 samples ceil(3/2) = 2 rows\nstatus HW+ T1174 (hardware/index/tensor-maps.md:10)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {4, 4} strides {16} box {4, 3} steps {1, 2} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+16];\n  st.global.u32 [a], %r1;\nfinal a = 3\n"
+
+def overrideAddress : String :=
+  "name override-address\nrecords PTX S:4529–4533, S:22215–22653, S:23131–23157\nstatus PTX\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 16 .u32 g[4];\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 128 .u32 buf[4];\nlocal .shared .align 8 .b64 mb;\nlocal .reg .b16 %rs<4>;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [mb], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mb], 16;\n  mov.u32 %r3, 0;\n  mov.u64 %rd3, 0;\n  mov.b16 %rs1, 0;\n  cp.async.bulk.tensor.1d.shared::cta.global.mbarrier::complete_tx::bytes.override::global_address [buf], [%rd2, %rd3, {0}], [mb];\n"
+
+def im2colW : String :=
+  "name im2col-w\nrecords PTX S:4529–4533, S:22215–22653, S:23131–23157\nstatus PTX\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 16 .u32 g[4];\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 128 .u32 buf[4];\nlocal .shared .align 8 .b64 mb;\nlocal .reg .b16 %rs<4>;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [mb], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mb], 16;\n  mov.u32 %r3, 0;\n  mov.u64 %rd3, 0;\n  mov.b16 %rs1, 0;\n  cp.async.bulk.tensor.3d.shared::cta.global.im2col::w.mbarrier::complete_tx::bytes [buf], [%rd2, {0, 0, 0}], [mb], {%rs1, %rs1};\n"
+
+def im2colNoOffsW : String :=
+  "name im2col-no-offs-w\nrecords PTX S:4529–4533, S:22215–22653, S:23131–23157\nstatus PTX\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 16 .u32 g[4];\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 128 .u32 buf[4];\nlocal .shared .align 8 .b64 mb;\nlocal .reg .b16 %rs<4>;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [mb], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mb], 16;\n  mov.u32 %r3, 0;\n  mov.u64 %rd3, 0;\n  mov.b16 %rs1, 0;\n  cp.async.bulk.tensor.3d.global.shared::cta.im2col_no_offs::w.bulk_group [%rd2, {0, 0, 0}], [buf];\n"
+
+def nanFill : String :=
+  "name nan-map\nrecords PTX S:4529–4533, S:22215–22653, S:23131–23157\nstatus PTX\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 16 .u32 g[4];\ntensormap m = g .f32 dims {4} strides {} box {4} steps {1} swizzle none fill nan\nlocal .shared .align 128 .u32 buf[4];\nlocal .shared .align 8 .b64 mb;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [mb], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mb], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [buf], [%rd2, {0}], [mb];\n  LW:\n  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mb], 0;\n  @!%p1 bra LW;\n"
+
+def mapTail : String :=
+  "name A parameter field following a 128-byte map remains an ordinary parameter\nrecords PTX S:3101–3118, S:5522–5526\nstatus PTX\nnote The 32-bit field at offset 128 is supplied as zero under the litmus launch's parameter convention. It lies beyond the 128 map bytes.\nexpect allowed\nprogram clean\nblock 2\ndecl .param .align 64 .b8 p[132];\ndecl .global .align 16 .u32 g[4];\ntensormap p = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\ndecl .global .u32 out;\nthread 0 0\n  exit;\nthread 0 1\n  ld.param.b32 %r1, [p+128];\n  st.global.u32 [out], %r1;\nfinal out = 0\n"
+
+def peerDstOwnMbar : String :=
+  "name tensor load into peer CTA destination on own CTA mbarrier is undefined under .cta_group::1\nrecords PTX S:22389-22393\nstatus PTX\nexpect bad\ngrid 2\ncluster 2\ndecl .param .align 64 .b8 gmap[128];\ndecl .global .align 128 .u32 src[4] = {7, 7, 7, 7};\ntensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 8 .b64 bar;\nlocal .shared .align 128 .b8 tile[16];\nthread 0 0\n  mov.u64 %rd4, gmap;\n  cvta.param.u64 %rd5, %rd4;\n  mov.u32 %r3, tile;\n  mapa.shared::cluster.u32 %r4, %r3, 1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [%r4], [%rd5, {0}], [bar];\nthread 1 0\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n"
+
+def peerDstPeerMbar : String :=
+  "name tensor load into peer CTA destination on that peer CTA's mbarrier completes cleanly\nrecords PTX S:22389-22393\nstatus PTX\nexpect allowed\nprogram clean\ngrid 2\ncluster 2\ndecl .param .align 64 .b8 gmap[128];\ndecl .global .align 128 .u32 src[4] = {7, 7, 7, 7};\ndecl .global .u32 out;\ntensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 8 .b64 bar;\nlocal .shared .align 128 .u32 tile[4];\nthread 0 0\n  mov.u64 %rd4, gmap;\n  cvta.param.u64 %rd5, %rd4;\n  mov.u32 %r3, tile;\n  mapa.shared::cluster.u32 %r4, %r3, 1;\n  mov.u32 %r6, bar;\n  mapa.shared::cluster.u32 %r7, %r6, 1;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [%r4], [%rd5, {0}], [%r7];\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\nthread 1 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  LW:\n  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile];\n  st.global.u32 [out], %r1;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\nfinal out = 7\n"
+
+def peerDstOwnMbarBulkBytes : String :=
+  "name 1D non-tensor cp.async.bulk into peer CTA destination on own CTA mbarrier stays clean\nrecords PTX S:21092-21330\nstatus PTX\nexpect allowed\nprogram clean\ngrid 2\ncluster 2\ndecl .global .align 16 .u32 src[4] = {7, 7, 7, 7};\nlocal .shared .align 8 .b64 bar;\nlocal .shared .align 16 .u32 tile[4];\nthread 0 0\n  mov.u32 %r3, tile;\n  mapa.shared::cluster.u32 %r4, %r3, 1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r4], [src], 16, [bar];\n  LW:\n  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\nthread 1 0\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n"
+
+def peerDstRank1PeerMbarRank2 : String :=
+  "name a tensor load into rank 1 whose mbarrier lies in rank 2\nrecords PTX S:22389-22393\nstatus PTX\nexpect bad\ngrid 3\ncluster 3\ndecl .param .align 64 .b8 gmap[128];\ndecl .global .align 128 .u32 src[4] = {7, 7, 7, 7};\ntensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 8 .b64 bar;\nlocal .shared .align 128 .u32 tile[4];\nthread 0 0\n  mov.u64 %rd4, gmap;\n  cvta.param.u64 %rd5, %rd4;\n  mov.u32 %r3, tile;\n  mov.u32 %r6, bar;\n  mapa.shared::cluster.u32 %r4, %r3, 1;\n  mapa.shared::cluster.u32 %r7, %r6, 2;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [%r4], [%rd5, {0}], [%r7];\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\nthread 1 0\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\nthread 2 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  LW:\n  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n"
+
+def ownCtaClusterMapaOwnRank : String :=
+  "name own-cta-through-cluster-mapa-own-rank\nrecords PTX S:22389-22393\nstatus PTX\nexpect allowed\nprogram clean\ngrid 2\ncluster 2\ndecl .param .align 64 .b8 gmap[128];\ndecl .global .align 128 .u32 src[4] = {7, 7, 7, 7};\ntensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 8 .b64 bar;\nlocal .shared .align 128 .u32 tile[4];\nthread 0 0\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\nthread 1 0\n  mov.u64 %rd4, gmap;\n  cvta.param.u64 %rd5, %rd4;\n  mov.u32 %r3, tile;\n  mov.u32 %r6, bar;\n  mapa.shared::cluster.u32 %r7, %r6, 1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [%r3], [%rd5, {0}], [%r7];\n  LW:\n  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile];\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n"
+
+def multicastOwnDstPeerMbar : String :=
+  "name A .multicast::cluster cp.async.bulk.tensor load into [tile] whose mbarrier operand names a peer CTA's shared memory via mapa is undefined under .cta_group::1\nrecords PTX S:22388-22393, S:22464-22468\nstatus PTX\nexpect bad\ngrid 2\ncluster 2\ndecl .param .align 64 .b8 gmap[128];\ndecl .global .align 128 .u32 src[4] = {7, 7, 7, 7};\ntensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 8 .b64 bar;\nlocal .shared .align 128 .u32 tile[4];\nlocal .reg .b16 %rs<4>;\nthread 0 0\n  mov.u64 %rd4, gmap;\n  cvta.param.u64 %rd5, %rd4;\n  mov.u32 %r6, bar;\n  mapa.shared::cluster.u32 %r7, %r6, 1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  mov.u16 %rs0, 3;\n  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.multicast::cluster [tile], [%rd5, {0}], [%r7], %rs0;\nthread 1 0\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n"
+
+theorem swizzle_absolute : summary swizzle = some ([], true) := by native_decide
+
+theorem swizzle_not_origin : summary swizzleOrigin = some ([], false) := by native_decide
+
+theorem pitch_pads_rows : summary pitch = some ([], true) := by native_decide
+
+theorem pitch_not_dense : summary pitchDense = some ([], false) := by native_decide
+
+theorem step_samples : summary step = some ([], true) := by native_decide
+
+theorem step_not_ignored : summary stepIgnored = some ([], false) := by native_decide
+
+theorem step_ceil : summary stepCeil = some ([], true) := by native_decide
+
+theorem fill_zeros : summary fill = some ([], true) := by native_decide
+
+theorem fill_not_read : summary fillRead = some ([], false) := by native_decide
+
+theorem clip_drops : summary clip = some ([], true) := by native_decide
+
+theorem clip_not_written : summary clipWritten = some ([], false) := by native_decide
+
+theorem credit_whole_box : summary creditOob = some ([], true) := by native_decide
+
+theorem store_negative_undefined : summary storeNegative = some (["undefined"], true) := by native_decide
+
+theorem shared_16_undefined : summary shared16 = some (["undefined"], true) := by native_decide
+
+theorem prefetch_map : summary prefetch = some ([], true) := by native_decide
+
+theorem prefetch_no_map_undefined : summary prefetchNoMap = some (["undefined"], true) := by native_decide
+
+theorem swizzle_64_phase : summary swizzle64 = some ([], true) := by native_decide
+
+theorem swizzle_64_not_unswizzled : summary swizzle64None = some ([], false) := by native_decide
+
+theorem box_unaligned_undefined : summary boxUnaligned = some (["undefined"], true) := by native_decide
+
+theorem row_past_span_undefined : summary rowPastSpan = some (["undefined"], true) := by native_decide
+
+theorem axis0_step_undefined : summary axis0Step = some (["undefined"], true) := by native_decide
+
+theorem rank_mismatch_undefined : summary rankMismatch = some (["undefined"], true) := by native_decide
+
+theorem map_bytes_leftover : summary mapBytes = some (["leftover"], true) := by native_decide
+
+theorem step_0_undefined : summary step0 = some (["undefined"], true) := by native_decide
+
+
+theorem atom_32_phase : summary atom32 = some ([], true) := by native_decide
+
+theorem atom_32_not_16 : summary atom32As16 = some ([], false) := by native_decide
+
+theorem atom_64_undefined : summary atom64 = some (["undefined"], true) := by native_decide
+
+theorem stride_20_undefined : summary stride20 = some (["undefined"], true) := by native_decide
+
+theorem overlap_undefined : summary overlap = some (["undefined"], true) := by native_decide
+
+theorem permuted_axes : summary permuted = some ([], true) := by native_decide
+
+theorem permuted_not_sorted : summary permutedSorted = some ([], false) := by native_decide
+
+theorem unit_axis_any_stride : summary unitAxis = some ([], true) := by native_decide
+
+theorem base_align_4_undefined : summary base4 = some (["undefined"], true) := by native_decide
+
+theorem map_tail_declared : summary mapTail = some ([], true) := by native_decide
+
+theorem peer_dst_own_mbar_undefined : summary peerDstOwnMbar = some (["undefined"], true) := by native_decide
+
+theorem peer_dst_peer_mbar_clean : summary peerDstPeerMbar = some ([], true) := by native_decide
+
+theorem peer_dst_own_mbar_bulk_bytes_clean : summary peerDstOwnMbarBulkBytes = some ([], true) := by native_decide
+
+theorem peer_dst_rank1_peer_mbar_rank2_undefined :
+    summary peerDstRank1PeerMbarRank2 = some (["undefined"], true) := by native_decide
+
+theorem own_cta_cluster_mapa_own_rank_clean :
+    summary ownCtaClusterMapaOwnRank = some ([], true) := by native_decide
+
+theorem multicast_own_dst_peer_mbar_undefined :
+    summary multicastOwnDstPeerMbar = some (["undefined"], true) := by native_decide
+
+/-- The forms `Tmap` does not express are refused by name, not as malformed text. -/
+theorem tensor_copy_forms_refused :
+    ([overrideAddress, im2colW, im2colNoOffsW, nanFill, span96,
+      nanFill.replace ".1d.shared::cta.global.tile." ".2d.shared::cta.global.tile::gather4."].map fun t =>
+      match verdictOf t with
+      | .error e => e.startsWith "refused: cp.async.bulk.tensor .override, im2col::w, gather4" ||
+          e.startsWith "refused: a tensor map's fill or swizzle mode"
+      | .ok _ => false) = List.replicate 6 true := by native_decide
+
+theorem map_param_small_not_covered :
+    (match verdictOf mapSmall with
+      | .error e => e.startsWith "not covered: tensor map m"
+      | .ok _ => false) = true := by native_decide
+
+/-- A tensor map over a variable in `decl`, optionally named by an instruction so `buildLayout` places a `.shared` one
+in `Vars`. -/
+def mapTensorIn (decl extra : String) : String :=
+  "name map tensor space\nstatus PTX S:4382-4383\nexpect allowed\ndecl .param .align 64 .b8 m[128];\n" ++ decl ++
+  "\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\n" ++
+  "local .shared .align 128 .b8 tile[16];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n" ++ extra ++
+  "  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n" ++
+  "  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n" ++
+  "  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0}], [bar];\n" ++
+  "  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
+
+/-- A tensor map over `.global` decodes and runs; one over `.shared` (referenced or unreferenced by instructions),
+`.local` or `.param` is refused by name (`Front.tmapOf`, S:4382–4383, S:22224–22274, S:22305–22306; T1434). -/
+theorem map_outside_global_refused :
+    summary (mapTensorIn "decl .global .align 128 .u32 g[4];" "") = some ([], true) ∧
+    ([mapTensorIn "local .shared .align 128 .u32 g[4];" "",
+      mapTensorIn "local .shared .align 128 .u32 g[4];" "  st.shared.u32 [g], 0;\n",
+      mapTensorIn "local .local .align 128 .u32 g[4];" "",
+      mapTensorIn "decl .param .align 128 .u32 g[4];" ""].map fun t =>
+      match verdictOf t with
+      | .error e => e.startsWith "refused: a tensor map over a variable outside .global"
+      | .ok _ => false) = List.replicate 4 true := by
+  constructor <;> native_decide
+
+/-- `cp.async.bulk.tensor` without `.L2::cache_hint` runs; with `.L2::cache_hint` in both the `.shared::cta.global`
+load and `.global.shared::cta.tile.bulk_group` store directions it is refused by name
+(S:22481–22486; T971). -/
+theorem tensor_cache_hint_refused :
+    summary (mapTensorIn "decl .global .align 128 .u32 g[4];" "") = some ([], true) ∧
+    (match verdictOf ((mapTensorIn "decl .global .align 128 .u32 g[4];" "  mov.u64 %rd3, 0;\n").replace
+        ".mbarrier::complete_tx::bytes [tile], [%rd2, {0}], [bar];"
+        ".mbarrier::complete_tx::bytes.L2::cache_hint [tile], [%rd2, {0}], [bar], %rd3;") with
+      | .error e => e.startsWith "refused:" && (e.splitOn ".L2::cache_hint").length > 1
+      | .ok _ => false) = true ∧
+    (match verdictOf
+        ("name tensor store cache hint\nstatus PTX S:22481-22486\nexpect allowed\n" ++
+         "decl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[4];\n" ++
+         "tensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\n" ++
+         "local .shared .align 128 .b8 tile[16];\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n" ++
+         "  mov.u64 %rd3, 0;\n  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group.L2::cache_hint [%rd2, {0}], [tile], %rd3;\n") with
+      | .error e => e.startsWith "refused:" && (e.splitOn ".L2::cache_hint").length > 1
+      | .ok _ => false) = true := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
+#print axioms swizzle_absolute
+#print axioms swizzle_not_origin
+#print axioms pitch_pads_rows
+#print axioms pitch_not_dense
+#print axioms step_samples
+#print axioms step_not_ignored
+#print axioms step_ceil
+#print axioms fill_zeros
+#print axioms fill_not_read
+#print axioms clip_drops
+#print axioms clip_not_written
+#print axioms credit_whole_box
+#print axioms store_negative_undefined
+#print axioms shared_16_undefined
+#print axioms prefetch_map
+#print axioms prefetch_no_map_undefined
+#print axioms swizzle_64_phase
+#print axioms swizzle_64_not_unswizzled
+#print axioms box_unaligned_undefined
+#print axioms row_past_span_undefined
+#print axioms axis0_step_undefined
+#print axioms rank_mismatch_undefined
+#print axioms map_bytes_leftover
+#print axioms step_0_undefined
+#print axioms map_param_small_not_covered
+#print axioms map_outside_global_refused
+#print axioms tensor_cache_hint_refused
+#print axioms map_tail_declared
+#print axioms tensor_copy_forms_refused
+#print axioms atom_32_phase
+#print axioms atom_32_not_16
+#print axioms atom_64_undefined
+#print axioms stride_20_undefined
+#print axioms overlap_undefined
+#print axioms permuted_axes
+#print axioms permuted_not_sorted
+#print axioms unit_axis_any_stride
+#print axioms base_align_4_undefined
+#print axioms peer_dst_own_mbar_undefined
+#print axioms peer_dst_peer_mbar_clean
+#print axioms peer_dst_own_mbar_bulk_bytes_clean
+#print axioms peer_dst_rank1_peer_mbar_rank2_undefined
+#print axioms own_cta_cluster_mapa_own_rank_clean
+#print axioms multicast_own_dst_peer_mbar_undefined
+
+end Lachesis.TmapTests

@@ -1,0 +1,19 @@
+name After bar.sync from the initializing thread, another warp's arrive on the fresh barrier counts: the initializer's try_wait loop exits
+records T1421 (c-free same-CTA rows), T1419; hardware/index/mbarrier-lifetime.md:10
+status CO · B only (driver JIT 13.4)
+note The arrive is in another warp, as in the record (here lane 0 of warp 1; the other lanes are unlisted, so not launched); the record's bar.sync (every thread of the CTA) is barrier.sync 0, 64 here, the count of the two warps that have a body. The record's sentinel fills, flood and per-row operations (queries, commits, copies) are reduced to one arrive.
+expect allowed
+block 64
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0, 64;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  st.global.u32 [out], 1;
+thread 0 32
+  barrier.sync 0, 64;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+final out = 1

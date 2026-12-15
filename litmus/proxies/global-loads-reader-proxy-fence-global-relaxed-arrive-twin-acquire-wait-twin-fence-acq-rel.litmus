@@ -1,0 +1,32 @@
+name Twin (acquiring wait): a reader's fence.proxy.async.global does not complete its earlier global load for another thread across a relaxed remote hand-back; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T118 T561; hardware/index/proxies-global-loads.md:9; ledger px11 (refuted HW B); T1466 (T561 test.cu v1, ptxas 12.9)
+status HW+ (ptxas 12.9) · B: v1 (fence.proxy.async.global, relaxed arrive) NEW(peer's later store) 5 and 10 (skew 0 and 256) of 10911744 trials (T1466: T561 test.cu rerun with the edit, built with CUDA 12.9 as the record's HW+, sm_103a); calibration v0 NEW 2894 and 5231 in the same process; under ptxas 13.3 every row read 0, the calibration included
+note Original status (global-loads-reader-proxy-fence-global-relaxed-arrive-twin-acquire-wait.litmus): HW+ (ptxas 12.9) · B
+note Placement kept: two-CTA clusters, one lane each: rank 0 loads a fresh line (ld.relaxed.gpu), runs the step and arrives on rank 1's count-one barrier; rank 1 waits in T561's relaxed .cluster test_wait loop, runs fence.acquire.cluster and stores the iteration's tag (1) by st.relaxed.gpu. Store flood, skew and 74 clusters dropped. Outcome: rank 0's load returns the later tag 1.
+note Twin of the record-spelled test: the record's relaxed .cluster test_wait is replaced by an .acquire.cluster test_wait, keeping the observation's cluster scope (fence.acquire.cluster follows either way); everything else as the record. No asynchronous unit: decidable. The HW+ status is the record-spelled relaxed-wait row's (T561), carried by derivation, not measured in this spelling: rank 1's later store is ordered after its wait by fence.acquire.cluster in both spellings (S:7183-7186), and the acquiring wait adds no release on rank 0's side, whose relaxed arrive is the hand-back the outcome tests.
+note Twin of proxies/global-loads-reader-proxy-fence-global-relaxed-arrive-twin-acquire-wait.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: T561's harness rebuilt with ptxas 12.9, where the original's outcome was seen, and rerun with the same edit (T1466) showed the outcome again in v1 (5 and 10 of 10,911,744; originally 25 and 13), its calibration v0 firing in the same process. The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 line;
+local .shared .align 8 .b64 full;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r7, full;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  ld.relaxed.gpu.global.u32 %r1, [line];
+  fence.proxy.async.global;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r8];
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LF:
+  mbarrier.test_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  fence.acquire.cluster;
+  st.relaxed.gpu.global.u32 [line], 1;
+reads 0 1

@@ -1,0 +1,16 @@
+name Two reads of one never-written .b32 register, each stored to its own word: the words differ
+records T1000 T1001; hardware/index/registers.md:5; DSS3259
+status HW+ (as compiled) · B A H: different in every thread (3,637,248 of 3,637,248 per build)
+note The record ORs the register with a zero operand at each read and stores both results (T1000 test.cu:41-48, k_same); the outcome is the recorded pair (0x00fffdc0, 1) (out-test.txt:9, example 1; the runner chooses the register's word from its values). The record's stores are st.volatile with a pressure store between the two reads (T1000 test.cu:45-46); here plain st.global, a zero register from mov, and no pressure store. PTX gives no value to a register before its first write; D82 faults a read of what nothing wrote (lifetime).
+note Kept as the witness of LITX1's D82 finding: the model is stricter by its departure D82 (a read of a never-written register faults with lifetime and the realization stops), so the machine's outcome after it is lost; memory/predicate-never-written-both-arms-run and admission/unwritten-shared-read-returns-leftover show it for a predicate and a shared word.
+expect allowed
+decl .global .align 8 .u32 x[2];
+thread 0 0
+  mov.u32 %r3, 0;
+  or.b32 %r1, %r9, %r3;
+  st.global.u32 [x], %r1;
+  or.b32 %r2, %r9, %r3;
+  st.global.u32 [x+4], %r2;
+final x = 0x00fffdc0
+final x+4 = 1
+values 0x00fffdc0 1

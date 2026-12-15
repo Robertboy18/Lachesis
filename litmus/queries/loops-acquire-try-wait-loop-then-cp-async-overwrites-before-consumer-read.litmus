@@ -1,0 +1,27 @@
+name A non-bulk 4-byte cp.async.ca into a stage after an acquiring try_wait loop that only the consumer's arrive ends, the consumer reading the stage before that arrive: the consumer's read sees the copied word
+records T778; hardware/index/query-loops.md:14; ledger qy10; PTX S:29940-29942, S:7227-7231, S:20911-20912; kernel K:c92-moe-grouped-gemm:1687-1708,1744-1763
+status CO · B H A
+note PTX: the loop's true acquiring answer reads the consumer's release arrive, so the consumer's earlier read happens before the producer's later copy, and the copy, issued after the wait, does not write the stage before it (S:29940–29942, S:7227–7244). The record's 32 lanes copy 16 bytes each into a stage the consumer reads whole; here one lane per warp, one word; the source word is set to 1 and the stage to 0 by the producer before the CTA barrier (the record's stage holds the previous trial's bytes).
+note This is the non-bulk refill issue following an acquiring wait. In c92 the consumer releases the stage by MMA commit and the producer waits on it, fences the async proxy and issues cp.async.cg; here a generic consumer arrives after its load and the producer makes a 4-byte generic-proxy cp.async.ca refill. The commit-to-wait link has its own tcgen05/commit-empty-stage pair.
+expect forbidden
+program clean
+note Program clean (PTX): the init and original store are published by barrier.sync (S:26712-26716). The consumer's earlier read is ordered by its release and the producer's acquiring loop before the generic-proxy refill (S:29940-29942, S:7227-7231, S:20911-20912).
+block 64
+decl .global .align 4 .u32 src;
+local .shared .align 4 .u32 stage;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.global.u32 [src], 1;
+  st.shared.u32 [stage], 0;
+  barrier.sync 0;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  cp.async.ca.shared.global [stage], [src], 4;
+  cp.async.wait_all;
+thread 0 32
+  barrier.sync 0;
+  ld.shared.u32 %r1, [stage];
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+reads 1 1

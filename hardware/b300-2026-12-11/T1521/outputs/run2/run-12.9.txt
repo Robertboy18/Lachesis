@@ -1,0 +1,35 @@
+05:08:22
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row cal_rb96_w3 c=96 launches=16 ctas=2368 threads=96 done=19398656/19398656 ret=0 resc=19398656 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit cal_rb96_w3 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row ordc_e_r64 c=64 launches=16 ctas=2368 threads=64 done=19398656/19398656 ret=0 resc=0 lost=0 reads_o=0 stale_o=0 reads_e=0 stale_e=0 newer=0 omit_first=0 timed=0
+exit ordc_e_r64 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=16 spin_it=16384
+row ordc_o_r64 c=64 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit ordc_o_r64 2
+SANITY OK
+sanity exit 0
+05:09:44
+05:15:23
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=1 spin_it=16384
+row mix_m_r32e_g c=32 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit mix_m_r32e_g 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=1 spin_it=16384
+row mix_m_r32e_s c=32 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit mix_m_r32e_s 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=1 spin_it=16384
+row mix_r32e c=32 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit mix_r32e 2
+SANITY OK
+sanity exit 0
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=512 lit_rounds=8192 launches=1 spin_it=16384
+row mix_e_r32 c=32 ERROR launch=0 cudaErrorIllegalInstruction: an illegal instruction was encountered
+exit mix_e_r32 2
+SANITY OK
+sanity exit 0
+05:15:49

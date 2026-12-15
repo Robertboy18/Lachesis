@@ -1,0 +1,42 @@
+name The issuer's fence.release.cluster before a bulk copy publishes its earlier store to the peer that acquires the copy's completion; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T300 (fenced store arms); hardware/index/async.md:7; hardware/ledger/orders-async.md ac1 (PTX)
+status PTX (the original's forbidden, kept: the full fence only adds order); not run on hardware
+note Original status (bulk-completion-fence-release-cluster-carries-issuer-store.litmus): PTX (ac1); HW0 cal., delay? · B H
+note T300's rank 0 stores, runs fence.release.cluster, then issues a 16-byte global-to-peer bulk copy completing on rank 1's barrier; rank 1 waits .acquire.cluster and reads with ld.relaxed.gpu. One word, no flood.
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+note Kept as the witness of a model finding: LITX3 F2: PTX's fence-headed asynchronous release pattern (S:7162-7165) is not granted.
+note Twin of async/bulk-completion-fence-release-cluster-carries-issuer-store.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation forbidden as the original's: every order the original's fence gives the twin's fence gives too, and the outcome PTX forbids for the original it forbids here. The full fence also orders the fencing thread's earlier accesses (mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [bar], 16) before its later operations.
+note Not the record's arm: T300's fenced-store arm (test.cu:102-106) runs fence.acq_rel.cluster, and its receiver fence.acq_rel.cluster after the wait (test.cu:136-144); here fence.release.cluster and no receiver fence, PTX's fence-headed release pattern with the acquiring wait as its acquire (S:7162-7165), so the expectation is PTX's (ac1), not a measurement.
+expect forbidden
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+decl .global .u32 d;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.relaxed.gpu.global.u32 [d], 1;
+  fence.release.cluster;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src], 16, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [bar], 16;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.relaxed.gpu.global.u32 %r1, [d];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 1 0

@@ -1,0 +1,39 @@
+d5build: queued, 0 ahead (0s)
+d5build: staging (2s)
+d5build: building (10s)
+d5build: building (130s)
+d5build: building (251s)
+d5build: building (371s)
+d5build: collecting (460s)
+pairs: 17047552 words in 444547 ms
+<build>/d5build.sh --timeout=1500 lean --run  pairs    1.12s user 1.76s system 0% cpu 7:43.57 total
+d5build: queued, 0 ahead (0s)
+d5build: staging (4s)
+d5build: building (8s)
+d5build: collecting (44s)
+cumsum: 1196544 words in 31425 ms
+<build>/d5build.sh --timeout=600 lean --run  cumsum    0.13s user 0.19s system 0% cpu 46.571 total
+class ties pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class overflow pairs=32768 compared=32768 nan_expected=0 mismatches=0
+class subnormal pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class cancel_zero pairs=16384 compared=16384 nan_expected=0 mismatches=0
+class zero_operand pairs=16384 compared=16384 nan_expected=0 mismatches=0
+class opposite_close pairs=65536 compared=65536 nan_expected=0 mismatches=0
+class infinities pairs=4096 compared=4096 nan_expected=2 mismatches=0 nan_words=7fc00000x2
+class nan pairs=4096 compared=4096 nan_expected=4096 mismatches=0 nan_words=7fc00000x4096
+class hashed_near pairs=8388608 compared=8388608 nan_expected=0 mismatches=0
+class hashed_uniform pairs=8388608 compared=8388608 nan_expected=65362 mismatches=0 nan_words=7fc00000x65362
+pairs total=17047552 compared=17047552 mismatches=0
+c111 L=4 rows=128 ctas=2 words=512 mismatches=0
+c111 L=8 rows=128 ctas=2 words=1024 mismatches=0
+c111 L=12 rows=128 ctas=2 words=1536 mismatches=0
+c111 L=16 rows=128 ctas=2 words=2048 mismatches=0
+c111 L=28 rows=128 ctas=2 words=3584 mismatches=0
+c111 L=16 rows=512 ctas=2 words=8192 mismatches=0
+c111 L=1024 rows=128 ctas=2 words=131072 mismatches=0
+c111 L=65536 rows=16 ctas=2 words=1048576 mismatches=0
+verdict=agree
+selftest clean: rc=0 (0: the model's words equal ieee_add's on every compared pair and word)
+selftest injected=18 caught=18
+selftest half the model's pairs: verdict=partial rc=1
+python3 -I -B ../hardware/tests/fadd-rn/compare.py --selftest $S/full  19.41s user 0.33s system 99% cpu 19.840 total

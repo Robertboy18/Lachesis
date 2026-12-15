@@ -1,0 +1,303 @@
+// TRIHWX7 (T1471): does a CTA barrier order a store by a lane other than its warp's first before another warp's
+// load after the barrier? PTX: when the barrier completes, every participating thread's prior accesses are
+// performed relative to all participants (S:26712-26716). 128 threads. Per trial, with v a fresh value: warp 0
+// spins PRE cycles (so every other warp already waits at the barrier and warp 0 arrives last), its lane k stores
+// v to DATA (k = 0, 1, 17, 31 by CTA index mod 4), then the barrier; warp 1's lane 0 loads DATA after it. A load
+// below v is stale. Warps 2 and 3 only meet the barrier.
+// FORM=0: bar.sync 0, every thread at one site; FORM=1: barrier.sync 0 at one site; FORM=2: barrier.sync 0 with
+// lane k at its own site (its store and its barrier on a branch apart from its warp-mates', S:26702-26707).
+// FLOOD=1: before lane k's store, all of warp 0 issues 16 volatile stores, each lane to its own 128-byte line
+// (shared: one bank per instruction, a 32-way conflict), so lane k's store issues behind a backlog.
+// MODE=0 is the question. MODE=1 moves lane k's store after the barrier (calibration: a store issued at the
+// barrier's completion); with GATE=n the reader first loads a shared word after the barrier and runs n dependent
+// mad steps into its load's address (a delay starting at completion: instructions after BAR.SYNC.DEFER_BLOCKING
+// that touch no memory may run before completion, T987). FORM=3: each trial starts with bar.sync 0 by all four
+// warps, warps 0 and 2 spin PRE, warps 0 and 1 meet at bar.sync 1, 64; NP=0: warp 0's lane k stores (the question
+// for a named barrier), NP=1: warp 2's lane k stores instead, at the same moment but outside the barrier
+// (calibration: a store issued when the question's is, which nothing orders before the load). STAMP=1 (FORM=3):
+// warps 0 and 2 read %clock64 after their spin, warp 2's lane k just before its store, warp 0 just before its
+// barrier; the stamps reach the reader through shared words ordered by the next trial's bar.sync 0, and the
+// result is [stale, trials] among trials whose store issued at or before warp 0's stamp (d >= 0 cycles), then
+// [stale, trials] among those 16 or more cycles before, packed as [s0, t0, s16, k | t16 << 5]; STAMP=2 replaces s16
+// by the stale trials whose store issued after warp 0's stamp (d < 0), the classifier's positive control. MODE=2 moves the reader's load above the barrier
+// (calibration: the load precedes the store). SPACE=0: DATA in global memory, SPACE=1: shared.
+// Result per CTA: [stale, fresh, newer, k].
+.version 8.8
+.target TARGET
+.address_size 64
+
+#if FORM == 0
+#define BAR bar.sync 0
+#elif FORM == 3
+#define BAR bar.sync 1, 64
+#else
+#define BAR barrier.sync 0
+#endif
+#if FORM == 3
+#define SETUP_BAR bar.sync 0
+#else
+#define SETUP_BAR BAR
+#endif
+#if SPACE
+#define ST_DATA st.shared.u32 [sa], v
+#define LD_DATA ld.shared.u32 r, [ra]
+#define FL(i) st.volatile.shared.u32 [sfl+i], v
+#else
+#define ST_DATA st.global.u32 [gd], v
+#define LD_DATA ld.global.u32 r, [rg]
+#define FL(i) st.volatile.global.u32 [gfl+i], v
+#endif
+#define STEP mad.lo.u32 z, z, z, z;
+#define STEP4 STEP STEP STEP STEP
+#define STEP16 STEP4 STEP4 STEP4 STEP4
+#define CLASSNEG setp.lt.s32 dlt0, sd, 0; and.pred dlt0, dlt0, tp; selp.u32 f, 1, 0, dlt0; and.b32 f, f, ps; add.u32 sneg, sneg, f;
+#define CLASSIFY setp.gt.u32 tp, t, 0; and.pred tp, tp, rd; @tp ld.shared.u32 c0, [sst0]; @tp ld.shared.u32 c2, [sst2]; sub.u32 sd, c0, c2; setp.ge.s32 dge0, sd, 0; and.pred dge0, dge0, tp; setp.ge.s32 dge16, sd, 16; and.pred dge16, dge16, tp; selp.u32 f, 1, 0, dge0; add.u32 s0t, s0t, f; and.b32 f, f, ps; add.u32 s0n, s0n, f; selp.u32 f, 1, 0, dge16; add.u32 s16t, s16t, f; and.b32 f, f, ps; add.u32 s16n, s16n, f;
+
+.global .align 128 .b32 gdata[16384];
+.global .align 128 .b32 gflood[1048576];
+.global .align 4 .b32 gepoch[512];
+
+.visible .entry probe(.param .u64 out, .param .u64 payload)
+.reqntid 128
+{
+    .reg .pred w0, rd, pk, again, cmp;
+#if FORM == 3
+    .reg .pred w2, w3, wspin, wst;
+#endif
+#if STAMP
+    .reg .pred tp, dge0, dge16, isst;
+    .reg .b32 c0, c2, sd, ps, s0n, s0t, s16n, s16t;
+    .shared .align 4 .b32 sst0;
+    .shared .align 4 .b32 sst2;
+#endif
+#if STAMP == 2
+    .reg .pred dlt0;
+    .reg .b32 sneg;
+#endif
+    .reg .b32 tid, lane, warp, cta, c4, k, t, v, base, epoch, r, f, nstale, nfresh, nnewer, next, zero, z;
+    .reg .b32 sa, ra, sfl, sg;
+    .reg .b64 a, gd, rg, ge, gfl, res, start, now, d;
+    .shared .align 4 .b32 sbase;
+    .shared .align 4 .b32 sgate;
+    .shared .align 128 .b32 sdata;
+    .shared .align 128 .b32 sflood[1024];
+
+    mov.u32 tid, %tid.x;
+    and.b32 lane, tid, 31;
+    shr.u32 warp, tid, 5;
+    mov.u32 cta, %ctaid.x;
+    setp.eq.u32 w0, warp, 0;
+    setp.eq.u32 rd, tid, 32;
+    and.b32 c4, cta, 3;
+    setp.eq.u32 cmp, c4, 1;
+    selp.u32 k, 1, 0, cmp;
+    setp.eq.u32 cmp, c4, 2;
+    selp.u32 k, 17, k, cmp;
+    setp.eq.u32 cmp, c4, 3;
+    selp.u32 k, 31, k, cmp;
+    setp.eq.u32 pk, lane, k;
+#if FORM == 3
+    setp.eq.u32 w2, warp, 2;
+    setp.eq.u32 w3, warp, 3;
+    or.pred wspin, w0, w2;
+#if NP
+    mov.pred wst, w2;
+#else
+    mov.pred wst, w0;
+#endif
+    and.pred pk, pk, wst;
+#else
+    and.pred pk, pk, w0;
+#endif
+    mov.u64 gd, gdata;
+    mul.wide.u32 a, cta, 128;
+    add.u64 gd, gd, a;
+    mov.u64 rg, gd;
+    mov.u64 ge, gepoch;
+    mul.wide.u32 a, cta, 4;
+    add.u64 ge, ge, a;
+    mov.u32 sa, sdata;
+    mov.u32 ra, sa;
+    mov.u32 sg, sgate;
+    mov.u32 sfl, sflood;
+    mul.lo.u32 f, lane, 128;
+    add.u32 sfl, sfl, f;
+    mov.u64 gfl, gflood;
+    mul.wide.u32 a, cta, 4096;
+    add.u64 gfl, gfl, a;
+    mul.wide.u32 a, lane, 128;
+    add.u64 gfl, gfl, a;
+    mov.u32 zero, 0;
+    setp.eq.u32 cmp, tid, 0;
+    @cmp ld.global.u32 epoch, [ge];
+    @cmp st.shared.u32 [sbase], epoch;
+    @cmp st.shared.u32 [sa], zero;
+    @cmp st.shared.u32 [sg], zero;
+    SETUP_BAR;
+    ld.shared.u32 epoch, [sbase];
+    mul.lo.u32 base, epoch, TRIALS;
+    mov.u32 t, 0;
+    mov.u32 nstale, 0;
+    mov.u32 nfresh, 0;
+    mov.u32 nnewer, 0;
+    mov.u32 r, 0;
+    mov.u32 z, 0;
+#if STAMP
+    mov.u32 ps, 0;
+    mov.u32 s0n, 0;
+    mov.u32 s0t, 0;
+    mov.u32 s16n, 0;
+    mov.u32 s16t, 0;
+    setp.eq.u32 isst, tid, 0;
+#endif
+#if STAMP == 2
+    mov.u32 sneg, 0;
+#endif
+trial:
+    add.u32 v, base, t;
+    add.u32 v, v, 1;
+#if FORM == 3
+    bar.sync 0;
+#if STAMP
+    CLASSIFY
+#if STAMP == 2
+    CLASSNEG
+#endif
+#endif
+    @w3 bra next_trial;
+    @!wspin bra pre_done;
+#else
+    @!w0 bra pre_done;
+#endif
+    mov.u64 start, %clock64;
+spin:
+    mov.u64 now, %clock64;
+    sub.u64 d, now, start;
+    setp.lt.u64 again, d, PRE;
+    @again bra spin;
+#if STAMP
+    mov.u64 now, %clock64;
+    cvt.u32.u64 c0, now;
+#endif
+#if FLOOD
+    FL(0);
+    FL(4);
+    FL(8);
+    FL(12);
+    FL(16);
+    FL(20);
+    FL(24);
+    FL(28);
+    FL(32);
+    FL(36);
+    FL(40);
+    FL(44);
+    FL(48);
+    FL(52);
+    FL(56);
+    FL(60);
+#endif
+#if FORM == 2
+    @pk bra lane_k;
+#elif MODE != 1
+    @pk ST_DATA;
+#endif
+#if FORM == 3
+#if STAMP
+    @pk st.shared.u32 [sst2], c0;
+#endif
+    @w2 bra next_trial;
+#endif
+pre_done:
+#if MODE == 2
+    @rd LD_DATA;
+#endif
+    BAR;
+#if FORM != 2 && MODE == 1
+    @pk ST_DATA;
+#endif
+joined:
+#if MODE == 1 && GATE >= 0
+    @rd ld.shared.u32 z, [sg];
+#if GATE >= 16
+    STEP16
+#endif
+#if GATE >= 64
+    STEP16 STEP16 STEP16
+#endif
+#if GATE >= 256
+    STEP16 STEP16 STEP16 STEP16 STEP16 STEP16 STEP16 STEP16 STEP16 STEP16 STEP16 STEP16
+#endif
+    add.u32 ra, sa, z;
+    cvt.u64.u32 a, z;
+    add.u64 rg, gd, a;
+#endif
+#if MODE != 2
+    @rd LD_DATA;
+#endif
+    setp.lt.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nstale, nstale, f;
+    setp.eq.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nfresh, nfresh, f;
+    setp.gt.u32 cmp, r, v;
+    selp.u32 f, 1, 0, cmp;
+    add.u32 nnewer, nnewer, f;
+#if STAMP
+    setp.lt.u32 cmp, r, v;
+    selp.u32 ps, 1, 0, cmp;
+    @isst st.shared.u32 [sst0], c0;
+#endif
+#if FORM == 3
+next_trial:
+#endif
+    add.u32 t, t, 1;
+    setp.lt.u32 again, t, TRIALS;
+    @again bra trial;
+    SETUP_BAR;
+#if STAMP
+    CLASSIFY
+#if STAMP == 2
+    CLASSNEG
+#endif
+#endif
+    setp.eq.u32 cmp, tid, 0;
+    @cmp add.u32 next, epoch, 1;
+    @cmp st.global.u32 [ge], next;
+    @!rd bra done;
+    ld.param.u64 res, [out];
+    cvta.to.global.u64 res, res;
+    mul.wide.u32 a, cta, 16;
+    add.u64 res, res, a;
+#if STAMP
+    shl.b32 f, s16t, 5;
+    or.b32 f, f, k;
+    st.global.u32 [res+4], s0t;
+#if STAMP == 2
+    st.global.u32 [res+8], sneg;
+#else
+    st.global.u32 [res+8], s16n;
+#endif
+    st.global.u32 [res+12], f;
+    st.global.u32 [res], s0n;
+#else
+    st.global.u32 [res+4], nfresh;
+    st.global.u32 [res+8], nnewer;
+    st.global.u32 [res+12], k;
+    st.global.u32 [res], nstale;
+#endif
+done:
+    ret;
+#if FORM == 2
+lane_k:
+#if MODE != 1
+    ST_DATA;
+#endif
+    BAR;
+#if MODE == 1
+    ST_DATA;
+#endif
+    bra joined;
+#endif
+}

@@ -1,0 +1,30 @@
+name 2-lane ldmatrix.x1.trans with absent supplier lanes 2..3 faults as undefined
+records PTX S:34854-34863, S:34886-34956
+status PTX S:34862-34863, S:34887 (absent supplier lane faults after syncEvs via Env.matrixCells none -> s' = none, as D-SH does)
+note In block 2 (lanes 0 and 1 only), lane 1 zeroes [tile+0..7], synchronizes with bar.warp.sync 0xffffffff, and both lanes execute ldmatrix.sync.aligned.m8n8.x1.trans.shared.b16 {%r4}, [%r3] with lane 0 storing %r4 to out0. Under .trans, lane 1 (g = 0, c = 2, 3) maps via matrixCoord to supplier lanes q = 2 and q = 3, which are absent from the launch; Env.matrixCells returns none and meetStep faults lane 1 (Prog.Undefined), judging the program bad [undefined].
+expect bad
+block 2
+decl .global .u32 out0;
+local .shared .align 16 .b8 tile[128];
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.eq.u32 %p0, %r30, 0;
+  setp.eq.u32 %p1, %r30, 1;
+  @%p1 st.shared.u32 [tile+0], 0;
+  @%p1 st.shared.u32 [tile+16], 0;
+  @%p1 st.shared.u32 [tile+32], 0;
+  @%p1 st.shared.u32 [tile+48], 0;
+  @%p1 st.shared.u32 [tile+64], 0;
+  @%p1 st.shared.u32 [tile+80], 0;
+  @%p1 st.shared.u32 [tile+96], 0;
+  @%p1 st.shared.u32 [tile+112], 0;
+  bar.warp.sync 0xffffffff;
+  shl.b32 %r2, %r30, 4;
+  mov.u32 %r3, tile;
+  add.u32 %r3, %r3, %r2;
+  ldmatrix.sync.aligned.m8n8.x1.trans.shared.b16 {%r4}, [%r3];
+  @%p0 st.global.u32 [out0], %r4;
+thread 0 1
+  bra W;
+final out0 = 0

@@ -1,0 +1,24 @@
+name Two lanes of one warp branch around aligned bar.sync 0 on opposite loop iterations (T876)
+records T871, T876; hardware/index/collectives-aligned.md:6; PTX S:26734-26737; open-fault list item 20 (origin/, notes/open-faults.md)
+status PTX (S:26735-26737 undefined; SURFACE.md:129,470 aligned_skewed_open)
+note Lane 0 executes bar.sync 0 on pass 0 and skips pass 1; lane 1 skips pass 0 and executes bar.sync 0 on pass 1. MeetOk matches meeting index 0 at the same line and certifies clean.
+expect bad
+block 2
+decl .global .u32 y;
+thread 0 0
+  W0:
+  mov.u32 %r0, %tid.x;
+  mov.u32 %r1, 0;
+  LOOP:
+  setp.ne.u32 %p0, %r1, %r0;
+  @%p0 bra SKIP;
+  bar.sync 0;
+  SKIP:
+  add.u32 %r1, %r1, 1;
+  setp.lt.u32 %p1, %r1, 2;
+  @%p1 bra LOOP;
+  setp.eq.u32 %p2, %r0, 0;
+  @%p2 st.global.u32 [y], 1;
+thread 0 1
+  bra W0;
+final y = 1

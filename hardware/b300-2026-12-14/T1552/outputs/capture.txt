@@ -1,0 +1,138 @@
+{
+ "model": "<another user>/Mistral-7B-Instruct-v0.3",
+ "text": "text.txt",
+ "text_sha256": "fc1e9a50775e49a7c3c73d77c706a37f5f6071c35843d461659bd2684b2b5bcb",
+ "tokens": 32768,
+ "token_ids_sha256": "863fa454a1cb430096b578d38fcd91ad0473b553ff7613906de5cd2fa89d1d6c",
+ "layers_as_batches": [
+  0,
+  1,
+  15,
+  31
+ ],
+ "q_heads_as_heads": [
+  0,
+  9,
+  18,
+  27
+ ],
+ "kv_head_of": [
+  0,
+  2,
+  4,
+  6
+ ],
+ "sq": 1024,
+ "sk": 1024,
+ "q_rows": [
+  0,
+  1024
+ ],
+ "q_max_abs": 11.0859375,
+ "k_max_abs": 15.4140625,
+ "v_max_abs": 7.96875
+}
+{
+ "model": "<another user>/Mistral-7B-Instruct-v0.3",
+ "text": "text.txt",
+ "text_sha256": "fc1e9a50775e49a7c3c73d77c706a37f5f6071c35843d461659bd2684b2b5bcb",
+ "tokens": 32768,
+ "token_ids_sha256": "863fa454a1cb430096b578d38fcd91ad0473b553ff7613906de5cd2fa89d1d6c",
+ "layers_as_batches": [
+  0,
+  1,
+  15,
+  31
+ ],
+ "q_heads_as_heads": [
+  0,
+  9,
+  18,
+  27
+ ],
+ "kv_head_of": [
+  0,
+  2,
+  4,
+  6
+ ],
+ "sq": 4096,
+ "sk": 4096,
+ "q_rows": [
+  0,
+  4096
+ ],
+ "q_max_abs": 13.3515625,
+ "k_max_abs": 18.34375,
+ "v_max_abs": 8.078125
+}
+{
+ "model": "<another user>/Mistral-7B-Instruct-v0.3",
+ "text": "text.txt",
+ "text_sha256": "fc1e9a50775e49a7c3c73d77c706a37f5f6071c35843d461659bd2684b2b5bcb",
+ "tokens": 32768,
+ "token_ids_sha256": "863fa454a1cb430096b578d38fcd91ad0473b553ff7613906de5cd2fa89d1d6c",
+ "layers_as_batches": [
+  0,
+  1,
+  15,
+  31
+ ],
+ "q_heads_as_heads": [
+  0,
+  9,
+  18,
+  27
+ ],
+ "kv_head_of": [
+  0,
+  2,
+  4,
+  6
+ ],
+ "sq": 32768,
+ "sk": 32768,
+ "q_rows": [
+  0,
+  32768
+ ],
+ "q_max_abs": 14.625,
+ "k_max_abs": 21.4375,
+ "v_max_abs": 8.8359375
+}
+{
+ "model": "<another user>/Mistral-7B-Instruct-v0.3",
+ "text": "text.txt",
+ "text_sha256": "fc1e9a50775e49a7c3c73d77c706a37f5f6071c35843d461659bd2684b2b5bcb",
+ "tokens": 32768,
+ "token_ids_sha256": "863fa454a1cb430096b578d38fcd91ad0473b553ff7613906de5cd2fa89d1d6c",
+ "layers_as_batches": [
+  0,
+  1,
+  15,
+  31
+ ],
+ "q_heads_as_heads": [
+  0,
+  9,
+  18,
+  27
+ ],
+ "kv_head_of": [
+  0,
+  2,
+  4,
+  6
+ ],
+ "sq": 1000,
+ "sk": 32768,
+ "q_rows": [
+  31768,
+  32768
+ ],
+ "q_max_abs": 13.96875,
+ "k_max_abs": 21.4375,
+ "v_max_abs": 8.8359375
+}
+### forward-pass check (capture.py --loss)
+{"tokens": 32768, "mean_next_token_nll": 1.4087046388849682, "chance": 10.39720770839918}

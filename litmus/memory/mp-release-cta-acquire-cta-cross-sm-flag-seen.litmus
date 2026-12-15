@@ -1,0 +1,12 @@
+name Across SMs, a .cta-scope acquire load of a global flag sees another CTA's st.release.cta of it
+records T608; hardware/index/release-acquire.md:16; R55
+status HW+ · B (2 of 37M trials within 200,000 cycles; the H200 none of 6.6M). PTX gives no order or visibility between .cta-scope operations of different CTAs (not morally strong, S:7097-7108), so this is permitted
+note The record polls; here one load, which sees the flag.
+expect allowed
+grid 2
+decl .global .u32 f;
+thread 0 0
+  st.release.cta.global.u32 [f], 1;
+thread 1 0
+  ld.acquire.cta.global.u32 %r1, [f];
+reads 1 1

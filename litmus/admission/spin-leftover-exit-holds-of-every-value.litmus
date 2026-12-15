@@ -1,0 +1,15 @@
+name A spin on uninitialized shared memory whose exit test, r >= 0 unsigned, holds of every value: it leaves at once, so no run hangs
+records T651; hardware/index/admission.md
+status PTX S:4177-4179, S:6873-6876, S:15697-15784, S:26343-26353 · T651: HW+ (unwritten shared load returns leftover 32-bit word); this program not run
+note A shared word takes no initializer and holds leftover contents (S:4177-4179, T651); a read of them returns some number, a value unknown but constant (S:6873-6876, Exec.Returns). Every 32-bit number is at least 0 unsigned (S:15697-15784), so the spin leaves on its first read and stores out = 1, as spin-shared-leftover-tautology-exits does through setp.eq %r1, %r1; here the exit test compares with a constant, the form the checker reads as a wait. The outcome is derived from T651 and PTX's text, not run. The model also calls the data read of leftover contents a fault (Exec.ReadsLeftover, its stricter D-LO), which this file does not test. checker defect (its stall test counted leftover contents as failing every such wait, a false hang) is decided by Tests/Defects.lean's spin_leftover_every; under expect allowed a hang also passes, so this file records the outcome, not the defect.
+expect allowed
+block 1
+local .shared .u32 s;
+decl .global .u32 out;
+thread 0 0
+  L:
+  ld.relaxed.cta.shared.u32 %r1, [s];
+  setp.ge.u32 %p1, %r1, 0;
+  @!%p1 bra L;
+  st.global.u32 [out], 1;
+final out = 1

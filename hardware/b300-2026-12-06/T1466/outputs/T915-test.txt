@@ -1,0 +1,113 @@
+Sun Dec  6 10:14:51 PM EST 2026
+TRIEDIT1 edited harness T915/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 29962 MiB, 0 %, 615.71.10
+== T915/test
+SANITY OK
+mbar-chain-otherwarp on NVIDIA B300 SXM6 AC (sm_103), 148 SMs, 74 two-CTA clusters, dynamic smem 120832 B, epochs/launch 20000, 2 launches per row
+flood warps 6 when flooded, late spin 40000 cycles, launch time limit 0.7 s, globaltimer step 32 ns, SM clock 2031 MHz
+
+== route DSM payload in C's shared memory (st.shared::cluster / ld.shared), no flood ==
+[DSM flood 0] 0 DIRECT_X   W->P acquire.cta; P release.cluster; ACQUIRE phase 2i            (PTX cumulativity: fresh)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 0 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 416/448/480  to C's read p50/p90/min 704/832/448
+[DSM flood 0] 1 CHAIN_X    as DIRECT_X; B relaxed.cluster link; ACQUIRE phase 2i+1          (cumulative: fresh; phase-only: free)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 0 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 416/448/480  to C's read p50/p90/min 736/832/448
+[DSM flood 0] 2 CHAIN_CTA  as DIRECT_X; B relaxed.cta link; ACQUIRE phase 2i+1              (scope-free chain: fresh; moral-strength chain: free)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 0 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 416/448/480  to C's read p50/p90/min 736/832/448
+[DSM flood 0] 3 CHAIN_RLX_X as CHAIN_CTA; C's waits relaxed only (no acquire anywhere)        (acquire control: stale allowed)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 0 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 416/448/480  to C's read p50/p90/min 704/832/448
+[DSM flood 0] 4 BARE_X     W->P acquire.cta; P bare release.cta remote; ACQUIRE 2i+1        (window control: stale allowed)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 75413 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 416/448/480  to C's read p50/p90/min 384/480/256
+[DSM flood 0] 5 RLX_H      W->P relaxed.cta; P release.cluster; ACQUIRE 2i+1                (drain control: stale allowed)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 0 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 416/448/480  to C's read p50/p90/min 736/832/480
+[DSM flood 0] 6 LATE_X     W hands off first, stores after a spin                           (detector: stale expected)
+      epochs 2808448  words 22467584  stale words 22467128  epochs with stale 2808391 (99.9980%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 151552 (stale among them 151552), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 192/224/224  to C's read p50/p90/min -19008/-18912/-19328
+
+== route DSM payload in C's shared memory (st.shared::cluster / ld.shared), store flood on ==
+[DSM flood 6] 0 DIRECT_X   W->P acquire.cta; P release.cluster; ACQUIRE phase 2i            (PTX cumulativity: fresh)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 787 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 1216/1344/2176  to C's read p50/p90/min 1600/2240/896
+[DSM flood 6] 1 CHAIN_X    as DIRECT_X; B relaxed.cluster link; ACQUIRE phase 2i+1          (cumulative: fresh; phase-only: free)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 709 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 1216/1344/2144  to C's read p50/p90/min 1600/2240/896
+[DSM flood 6] 2 CHAIN_CTA  as DIRECT_X; B relaxed.cta link; ACQUIRE phase 2i+1              (scope-free chain: fresh; moral-strength chain: free)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 729 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 1216/1344/2176  to C's read p50/p90/min 1600/2240/928
+[DSM flood 6] 3 CHAIN_RLX_X as CHAIN_CTA; C's waits relaxed only (no acquire anywhere)        (acquire control: stale allowed)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 744 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 1216/1344/974016  to C's read p50/p90/min 1600/2240/928
+[DSM flood 6] 4 BARE_X     W->P acquire.cta; P bare release.cta remote; ACQUIRE 2i+1        (window control: stale allowed)
+      epochs 2808448  words 22467584  stale words 18079730  epochs with stale 2686348 (95.6524%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 151552 (stale among them 145006), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 1216/1344/1696  to C's read p50/p90/min 416/512/256
+[DSM flood 6] 5 RLX_H      W->P relaxed.cta; P release.cluster; ACQUIRE 2i+1                (drain control: stale allowed)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 796 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 1216/1344/322592  to C's read p50/p90/min 1600/2240/896
+[DSM flood 6] 6 LATE_X     W hands off first, stores after a spin                           (detector: stale expected)
+      epochs 2808448  words 22467584  stale words 22466999  epochs with stale 2808379 (99.9975%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 151541 (stale among them 151529), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 1376/1536/1583520  to C's read p50/p90/min -18240/-18048/-1598144
+
+== route GLB global payload read with ld.cg (bypasses L1), no flood ==
+[GLB flood 0] 0 DIRECT_X   W->P acquire.cta; P release.cluster; ACQUIRE phase 2i            (PTX cumulativity: fresh)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 0 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 448/448/512  to C's read p50/p90/min 736/832/480
+[GLB flood 0] 1 CHAIN_X    as DIRECT_X; B relaxed.cluster link; ACQUIRE phase 2i+1          (cumulative: fresh; phase-only: free)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 0 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 448/448/512  to C's read p50/p90/min 736/832/480
+[GLB flood 0] 2 CHAIN_CTA  as DIRECT_X; B relaxed.cta link; ACQUIRE phase 2i+1              (scope-free chain: fresh; moral-strength chain: free)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 0 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 448/448/480  to C's read p50/p90/min 736/832/448
+[GLB flood 0] 3 CHAIN_RLX_X as CHAIN_CTA; C's waits relaxed only (no acquire anywhere)        (acquire control: stale allowed)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 0 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 448/448/480  to C's read p50/p90/min 736/832/480
+[GLB flood 0] 4 BARE_X     W->P acquire.cta; P bare release.cta remote; ACQUIRE 2i+1        (window control: stale allowed)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 90838 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 448/448/480  to C's read p50/p90/min 384/480/256
+[GLB flood 0] 5 RLX_H      W->P relaxed.cta; P release.cluster; ACQUIRE 2i+1                (drain control: stale allowed)
+      epochs 2808448  words 22467584  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 0 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 448/448/480  to C's read p50/p90/min 736/832/448
+[GLB flood 0] 6 LATE_X     W hands off first, stores after a spin                           (detector: stale expected)
+      epochs 2808448  words 22467584  stale words 22466999  epochs with stale 2808375 (99.9974%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 151540 (stale among them 151529), stale with stores acknowledged 1  |  ns from W's stores to their acknowledgement p50/p90/max 416/448/970464  to C's read p50/p90/min -19008/-18912/-990528
+
+== route GLB global payload read with ld.cg (bypasses L1), store flood on ==
+[GLB flood 6] 0 DIRECT_X   W->P acquire.cta; P release.cluster; ACQUIRE phase 2i            (PTX cumulativity: fresh)
+      epochs 2802765  words 22422120  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 8  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 11330 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 17888/23808/58496  to C's read p50/p90/min 19296/31232/7584
+[GLB flood 6] 1 CHAIN_X    as DIRECT_X; B relaxed.cluster link; ACQUIRE phase 2i+1          (cumulative: fresh; phase-only: free)
+      epochs 2801955  words 22415640  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 8  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 11232 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 17728/23936/1047328  to C's read p50/p90/min 19136/31008/1440
+[GLB flood 6] 2 CHAIN_CTA  as DIRECT_X; B relaxed.cta link; ACQUIRE phase 2i+1              (scope-free chain: fresh; moral-strength chain: free)
+      epochs 2807269  words 22458152  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 4  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 11314 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 17792/24064/945248  to C's read p50/p90/min 19200/31232/1472
+[GLB flood 6] 3 CHAIN_RLX_X as CHAIN_CTA; C's waits relaxed only (no acquire anywhere)        (acquire control: stale allowed)
+      epochs 2747563  words 21980504  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 58  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 11367 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 17984/24160/53408  to C's read p50/p90/min 19424/31488/7872
+[GLB flood 6] 4 BARE_X     W->P acquire.cta; P bare release.cta remote; ACQUIRE 2i+1        (window control: stale allowed)
+      epochs 2808448  words 22467584  stale words 22190182  epochs with stale 2776750 (98.8713%)  other bad 0  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 151532 (stale among them 141486), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 18656/23552/258464  to C's read p50/p90/min 512/1824/256
+[GLB flood 6] 5 RLX_H      W->P relaxed.cta; P release.cluster; ACQUIRE 2i+1                (drain control: stale allowed)
+      epochs 2806522  words 22452176  stale words 0  epochs with stale 0 (0.0000%)  other bad 0  aborted clusters 0  time-cut clusters 4  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 70716 (stale among them 0), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 22336/35424/1232288  to C's read p50/p90/min 18112/22496/1504
+[GLB flood 6] 6 LATE_X     W hands off first, stores after a spin                           (detector: stale expected)
+      epochs 2796761  words 22374088  stale words 20723633  epochs with stale 2646698 (94.6344%)  other bad 0  aborted clusters 0  time-cut clusters 21  same-SM clusters 0
+      meter: logged epochs 151552  W's stores unacknowledged at C's read 151378 (stale among them 142058), stale with stores acknowledged 0  |  ns from W's stores to their acknowledgement p50/p90/max 18016/22464/1138880  to C's read p50/p90/min -2240/2496/-1064608
+
+SUMMARY (epochs with any stale word / epochs)
+DSM flood 0: DIRECT_X 0/2808448; CHAIN_X 0/2808448; CHAIN_CTA 0/2808448; CHAIN_RLX_X 0/2808448; BARE_X 0/2808448; RLX_H 0/2808448; LATE_X 2808391/2808448;
+   -> WINDOW CLOSED: neither BARE_X nor RLX_H read stale; the zeros of DIRECT_X, CHAIN_X and CHAIN_CTA are latency bounds.
+DSM flood 6: DIRECT_X 0/2808448; CHAIN_X 0/2808448; CHAIN_CTA 0/2808448; CHAIN_RLX_X 0/2808448; BARE_X 2686348/2808448; RLX_H 0/2808448; LATE_X 2808379/2808448;
+   -> WINDOW OPEN WITHOUT A RELEASE ONLY (BARE_X 2686348, RLX_H 0): W's unhanded stores also landed before P's release completed (an SM-wide drain, or W's own arrive latency: a reading, not a finding), so the chain zeros (CHAIN_X 0, CHAIN_CTA 0) may rest on a drain wider than cumulativity.
+GLB flood 0: DIRECT_X 0/2808448; CHAIN_X 0/2808448; CHAIN_CTA 0/2808448; CHAIN_RLX_X 0/2808448; BARE_X 0/2808448; RLX_H 0/2808448; LATE_X 2808375/2808448;
+   -> WINDOW CLOSED: neither BARE_X nor RLX_H read stale; the zeros of DIRECT_X, CHAIN_X and CHAIN_CTA are latency bounds.
+GLB flood 6: DIRECT_X 0/2802765; CHAIN_X 0/2801955; CHAIN_CTA 0/2807269; CHAIN_RLX_X 0/2747563; BARE_X 2776750/2808448; RLX_H 0/2806522; LATE_X 2646698/2796761;
+   -> WINDOW OPEN WITHOUT A RELEASE ONLY (BARE_X 2776750, RLX_H 0): W's unhanded stores also landed before P's release completed (an SM-wide drain, or W's own arrive latency: a reading, not a finding), so the chain zeros (CHAIN_X 0, CHAIN_CTA 0) may rest on a drain wider than cumulativity.
+rc=0
+SANITY OK
+Sun Dec  6 10:15:17 PM EST 2026
+6, 29962 MiB, 0 %

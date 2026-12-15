@@ -1,0 +1,197 @@
+== st_q
+    4a80 STTM.x32 tmem[UR7+0x20], R28
+    4c10 STTM.x32 tmem[UR7+0x40], R4
+    4cc0 STTM.x32 tmem[UR7+0x60], R40
+    4cd0 STTM.x32 tmem[UR7+0x80], R28
+    4ce0 STTM.x32 tmem[UR7+0xa0], R16
+    4cf0 STTM.x32 tmem[UR7+0xc0], R4
+    4d00 STTM.x32 tmem[UR7+0xe0], R36
+    4d90 STTM.x32 tmem[UR7], R4
+    4db0 FENCE.VIEW.ASYNC.T
+    4f20 CS2R R6, SR_CLOCKLO
+    5100 UTCATOMSWS.AND URZ, UR5
+    51c0 CS2R R8, SR_CLOCKLO
+== st_nw
+    4a80 STTM.x32 tmem[UR7+0x20], R28
+    4c10 STTM.x32 tmem[UR7+0x40], R4
+    4cc0 STTM.x32 tmem[UR7+0x60], R40
+    4cd0 STTM.x32 tmem[UR7+0x80], R28
+    4ce0 STTM.x32 tmem[UR7+0xa0], R16
+    4cf0 STTM.x32 tmem[UR7+0xc0], R4
+    4d00 STTM.x32 tmem[UR7+0xe0], R36
+    4d90 STTM.x32 tmem[UR7], R4
+    4f10 CS2R R6, SR_CLOCKLO
+    50f0 UTCATOMSWS.AND URZ, UR5
+    51a0 FENCE.VIEW.ASYNC.T
+    51c0 CS2R R8, SR_CLOCKLO
+== mma_q
+    4d40 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR11], tmem[UR14], idesc[UR15], UP0
+    4e30 UTCBAR [UR4], URZ
+    4e90 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], RZ
+    4ed0 CS2R R6, SR_CLOCKLO
+    50b0 UTCATOMSWS.AND URZ, UR5
+    5170 CS2R R8, SR_CLOCKLO
+    52a0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], RZ
+== mma_nw
+    4d40 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR11], tmem[UR14], idesc[UR15], UP0
+    4e30 UTCBAR [UR4], URZ
+    4ea0 CS2R R6, SR_CLOCKLO
+    5080 UTCATOMSWS.AND URZ, UR5
+    5130 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], RZ
+    5170 CS2R R8, SR_CLOCKLO
+    52a0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], RZ
+== gl_q
+    3d30 STTM.x32 tmem[UR7+0x20], R28
+    4200 STTM.x32 tmem[UR7+0x40], R4
+    4210 STTM.x32 tmem[UR7+0x60], R40
+    4220 STTM.x32 tmem[UR7+0x80], R28
+    4230 STTM.x32 tmem[UR7+0xa0], R16
+    4240 STTM.x32 tmem[UR7+0xc0], R4
+    4250 STTM.x32 tmem[UR7+0xe0], R36
+    4260 STTM.x32 tmem[UR7], R4
+    4270 FENCE.VIEW.ASYNC.T
+    4310 @!P0 LDG.E.STRONG.GPU R119, desc[UR8][R118.64]
+    4a50 @!P0 LDG.E.STRONG.GPU R3, desc[UR8][R2.64]
+    5060 @!P0 STG.E.STRONG.GPU desc[UR8][R104.64], R9
+    50a0 CS2R R6, SR_CLOCKLO
+    5280 UTCATOMSWS.AND URZ, UR5
+    5340 CS2R R8, SR_CLOCKLO
+== gl_late
+    48b0 STTM.x32 tmem[UR7+0x20], R28
+    4a40 STTM.x32 tmem[UR7+0x40], R4
+    4af0 STTM.x32 tmem[UR7+0x60], R40
+    4b00 STTM.x32 tmem[UR7+0x80], R28
+    4b10 STTM.x32 tmem[UR7+0xa0], R16
+    4b20 STTM.x32 tmem[UR7+0xc0], R4
+    4b30 STTM.x32 tmem[UR7+0xe0], R36
+    4b40 STTM.x32 tmem[UR7], R4
+    4b50 FENCE.VIEW.ASYNC.T
+    4df0 CS2R R4, SR_CLOCKLO
+    4fd0 UTCATOMSWS.AND URZ, UR5
+    5100 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    5160 LDG.E.STRONG.GPU R8, desc[UR8][R8.64]
+    5180 STG.E.STRONG.GPU desc[UR8][R88.64], R3
+    51b0 CS2R R8, SR_CLOCKLO
+== gl_late0
+    48b0 STTM.x32 tmem[UR7+0x20], R28
+    4a40 STTM.x32 tmem[UR7+0x40], R4
+    4af0 STTM.x32 tmem[UR7+0x60], R40
+    4b00 STTM.x32 tmem[UR7+0x80], R28
+    4b10 STTM.x32 tmem[UR7+0xa0], R16
+    4b20 STTM.x32 tmem[UR7+0xc0], R4
+    4b30 STTM.x32 tmem[UR7+0xe0], R36
+    4b40 STTM.x32 tmem[UR7], R4
+    4b50 FENCE.VIEW.ASYNC.T
+    4df0 CS2R R6, SR_CLOCKLO
+    4fd0 UTCATOMSWS.AND URZ, UR5
+    5090 @!P2 STG.E.STRONG.GPU desc[UR8][R88.64], R3
+    50c0 CS2R R8, SR_CLOCKLO
+== rq_q
+    4840 STTM.x32 tmem[UR7+0x20], R28
+    49d0 STTM.x32 tmem[UR7+0x40], R4
+    4a80 STTM.x32 tmem[UR7+0x60], R40
+    4a90 STTM.x32 tmem[UR7+0x80], R28
+    4aa0 STTM.x32 tmem[UR7+0xa0], R16
+    4ab0 STTM.x32 tmem[UR7+0xc0], R4
+    4ac0 STTM.x32 tmem[UR7+0xe0], R36
+    4ad0 STTM.x32 tmem[UR7], R4
+    4ae0 FENCE.VIEW.ASYNC.T
+    4d80 CS2R R4, SR_CLOCKLO
+    4f60 UTCATOMSWS.AND URZ, UR5
+    5090 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    5110 LDG.E.STRONG.GPU R8, desc[UR8][R8.64]
+    5170 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    51d0 LDG.E.STRONG.GPU R10, desc[UR8][R10.64]
+    51f0 STG.E.STRONG.GPU desc[UR8][R88.64], R3
+    5220 CS2R R8, SR_CLOCKLO
+    5270 UVIRTCOUNT.DEALLOC.SMPOOL 0x80
+== rq_early
+    48b0 STTM.x32 tmem[UR7+0x20], R28
+    4a40 STTM.x32 tmem[UR7+0x40], R4
+    4af0 STTM.x32 tmem[UR7+0x60], R40
+    4b00 STTM.x32 tmem[UR7+0x80], R28
+    4b10 STTM.x32 tmem[UR7+0xa0], R16
+    4b20 STTM.x32 tmem[UR7+0xc0], R4
+    4b30 STTM.x32 tmem[UR7+0xe0], R36
+    4b40 STTM.x32 tmem[UR7], R4
+    4b50 FENCE.VIEW.ASYNC.T
+    4df0 CS2R R4, SR_CLOCKLO
+    4fd0 UTCATOMSWS.AND URZ, UR5
+    5100 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    5180 LDG.E.STRONG.GPU R8, desc[UR8][R8.64]
+    51e0 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    5240 LDG.E.STRONG.GPU R10, desc[UR8][R10.64]
+    5260 STG.E.STRONG.GPU desc[UR8][R88.64], R3
+    5290 CS2R R8, SR_CLOCKLO
+== st_q_m
+    4bd0 STTM.x32 tmem[UR9+0x20], R40
+    4bf0 STTM.x32 tmem[UR9+0x40], R28
+    4c30 STTM.x32 tmem[UR9+0x60], R16
+    4c70 STTM.x32 tmem[UR9+0x80], R4
+    4c80 STTM.x32 tmem[UR9+0xa0], R40
+    4c90 STTM.x32 tmem[UR9+0xc0], R28
+    4ca0 STTM.x32 tmem[UR9+0x100], R16
+    4cb0 STTM.x32 tmem[UR9+0x120], R4
+    4cc0 STTM.x32 tmem[UR9+0x140], R40
+    4cd0 STTM.x32 tmem[UR9+0x160], R28
+    4ce0 STTM.x32 tmem[UR9+0x180], R16
+    4cf0 STTM.x32 tmem[UR9+0x1a0], R4
+    4d00 STTM.x32 tmem[UR9+0x1c0], R40
+    4d10 STTM.x32 tmem[UR9+0x1e0], R28
+    4d20 STTM.x32 tmem[UR9+0x20], R16
+    4d30 STTM.x32 tmem[UR9+0x40], R4
+    4d40 STTM.x32 tmem[UR9+0x60], R40
+    4d50 STTM.x32 tmem[UR9+0x80], R28
+    4d60 STTM.x32 tmem[UR9+0xa0], R16
+    4d70 STTM.x32 tmem[UR9+0xc0], R4
+    4d80 STTM.x32 tmem[UR9+0x100], R40
+    4d90 STTM.x32 tmem[UR9+0x120], R28
+    4da0 STTM.x32 tmem[UR9+0x140], R16
+    4db0 STTM.x32 tmem[UR9+0x160], R4
+    4dc0 STTM.x32 tmem[UR9+0x180], R40
+    4dd0 STTM.x32 tmem[UR9+0x1a0], R28
+    4de0 STTM.x32 tmem[UR9+0x1c0], R16
+    4df0 STTM.x32 tmem[UR9+0x1e0], R4
+    4e00 STTM.x32 tmem[UR9+0xe0], R36
+    4ef0 STTM.x32 tmem[UR9], R4
+    4f10 FENCE.VIEW.ASYNC.T
+    5040 CS2R R6, SR_CLOCKLO
+    5220 UTCATOMSWS.AND URZ, UR5
+    52e0 CS2R R8, SR_CLOCKLO
+    5420 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR8+0x80], RZ
+== st_nw_m
+    4c00 STTM.x32 tmem[UR9+0x20], R40
+    4c70 STTM.x32 tmem[UR9+0x40], R28
+    4c90 STTM.x32 tmem[UR9+0x60], R16
+    4cd0 STTM.x32 tmem[UR9+0x80], R4
+    4ce0 STTM.x32 tmem[UR9+0xa0], R40
+    4cf0 STTM.x32 tmem[UR9+0xc0], R28
+    4d00 STTM.x32 tmem[UR9+0x100], R16
+    4d10 STTM.x32 tmem[UR9+0x120], R4
+    4d20 STTM.x32 tmem[UR9+0x140], R40
+    4d30 STTM.x32 tmem[UR9+0x160], R28
+    4d40 STTM.x32 tmem[UR9+0x180], R16
+    4d50 STTM.x32 tmem[UR9+0x1a0], R4
+    4d60 STTM.x32 tmem[UR9+0x1c0], R40
+    4d70 STTM.x32 tmem[UR9+0x1e0], R28
+    4d80 STTM.x32 tmem[UR9+0x20], R16
+    4d90 STTM.x32 tmem[UR9+0x40], R4
+    4da0 STTM.x32 tmem[UR9+0x60], R40
+    4db0 STTM.x32 tmem[UR9+0x80], R28
+    4dc0 STTM.x32 tmem[UR9+0xa0], R16
+    4dd0 STTM.x32 tmem[UR9+0xc0], R4
+    4de0 STTM.x32 tmem[UR9+0x100], R40
+    4df0 STTM.x32 tmem[UR9+0x120], R28
+    4e00 STTM.x32 tmem[UR9+0x140], R16
+    4e10 STTM.x32 tmem[UR9+0x160], R4
+    4e20 STTM.x32 tmem[UR9+0x180], R40
+    4e30 STTM.x32 tmem[UR9+0x1a0], R28
+    4e40 STTM.x32 tmem[UR9+0x1c0], R16
+    4e50 STTM.x32 tmem[UR9+0x1e0], R4
+    4e60 STTM.x32 tmem[UR9+0xe0], R36
+    4f50 STTM.x32 tmem[UR9], R4
+    5060 CS2R R6, SR_CLOCKLO
+    5240 UTCATOMSWS.AND URZ, UR5
+    52f0 FENCE.VIEW.ASYNC.T
+    5310 CS2R R8, SR_CLOCKLO
+    5450 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR8+0x80], RZ

@@ -1,0 +1,832 @@
+== cal_alias_g_u64u32_sl_nfirst_hit
+    0300 STG.E desc[UR10][R10.64+0x4], R17
+    0310 LDG.E.64 R6, desc[UR10][R12.64]
+    between: 0 instructions
+== cal_alias_g_u64u32_sl_wfirst_hit
+    0340 STG.E.64 desc[UR10][R8.64], R6
+    0350 LDG.E R10, desc[UR10][R10.64+0x4]
+    between: 0 instructions
+== cal_alias_g_v4v2_sl_nfirst_hit
+    0320 STG.E.64 desc[UR10][R14.64+0x8], R10
+    0330 LDG.E.128 R4, desc[UR10][R4.64]
+    between: 0 instructions
+== cal_alias_g_v4v2_sl_wfirst_hit
+    0390 STG.E.128 desc[UR10][R10.64], R4
+    03a0 LDG.E.64 R12, desc[UR10][R12.64+0x8]
+    between: 0 instructions
+== cal_alias_gen_g_u64u32_sl_nfirst_hit
+    02f0 ST.E desc[UR10][R4.64+0x4], R11
+    0300 LD.E.64 R2, desc[UR10][R6.64]
+    between: 0 instructions
+== cal_alias_gen_g_u64u32_sl_wfirst_hit
+    0320 ST.E.64 desc[UR10][R2.64], R6
+    0330 LD.E R4, desc[UR10][R4.64+0x4]
+    between: 0 instructions
+== cal_alias_gen_g_v4v2_sl_nfirst_hit
+    0310 ST.E.64 desc[UR10][R10.64+0x8], R2
+    0320 LD.E.128 R4, desc[UR10][R4.64]
+    between: 0 instructions
+== cal_alias_gen_g_v4v2_sl_wfirst_hit
+    0360 ST.E.128 desc[UR10][R2.64], R4
+    0370 LD.E.64 R10, desc[UR10][R10.64+0x8]
+    between: 0 instructions
+== cal_mp_alias_g_ra_nfirst
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02b0 @P1 LDG.E.64 R10, desc[UR6][R14.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02f0 LDS R6, [R12]
+    0350 LDG.E.64 R6, desc[UR6][R14.64]
+    0710 STG.E desc[UR6][R6.64+0x4], R9
+    0720 MEMBAR.ALL.CTA
+    0730 STS [R12], R11
+== cal_mp_alias_g_ra_wfirst
+    0230 @!P0 STS [R9], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02b0 @P1 LDG.E.64 R10, desc[UR6][R14.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02f0 LDS R6, [R9]
+    0350 LDG.E R15, desc[UR6][R14.64+0x4]
+    06b0 STG.E.64 desc[UR6][R6.64], R10
+    06c0 MEMBAR.ALL.CTA
+    06d0 STS [R9], R12
+== cal_mp_g_ff_nfirst
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02b0 @P1 LDG.E.64 R10, desc[UR6][R6.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02f0 LDS R14, [R12]
+    0340 LDG.E.64 R6, desc[UR6][R6.64]
+    06d0 STS [R12], R11
+    06e0 STG.E desc[UR6][R6.64+0x4], R9
+== cal_mp_g_ff_wfirst
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02b0 @P1 LDG.E.64 R10, desc[UR6][R6.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02f0 LDS R14, [R12]
+    0340 LDG.E R7, desc[UR6][R6.64+0x4]
+    0640 STS [R12], R15
+    0670 STG.E.64 desc[UR6][R6.64], R10
+== cal_mp_g_ffd_nfirst
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02b0 @P1 LDG.E.64 R10, desc[UR6][R6.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02f0 LDS R13, [R12]
+    0340 LDG.E.64 R6, desc[UR6][R6.64]
+    06a0 STS [R12], R11
+    0750 STG.E desc[UR6][R6.64+0x4], R9
+== cal_mp_g_ffd_wfirst
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02b0 @P1 LDG.E.64 R10, desc[UR6][R4.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02f0 LDS R13, [R12]
+    0340 LDG.E R5, desc[UR6][R4.64+0x4]
+    0600 STS [R12], R11
+    06f0 STG.E.64 desc[UR6][R4.64], R10
+== cal_mp_g_rx_nfirst
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02b0 @P1 LDG.E.64 R10, desc[UR6][R6.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02f0 LDS R14, [R12]
+    0340 LDG.E.64 R6, desc[UR6][R6.64]
+    06d0 STS [R12], R11
+    06e0 STG.E desc[UR6][R6.64+0x4], R9
+== cal_mp_g_rx_wfirst
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02b0 @P1 LDG.E.64 R10, desc[UR6][R6.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02f0 LDS R14, [R12]
+    0340 LDG.E R7, desc[UR6][R6.64+0x4]
+    0640 STS [R12], R15
+    0670 STG.E.64 desc[UR6][R6.64], R10
+== cal_mp_s_ff_nfirst
+    02d0 STS.64 [R10], R14
+    02e0 STS [R13], RZ
+    0300 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS.64 R2, [R10]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0380 LDS R14, [R13]
+    03f0 LDS.64 R12, [R10]
+    0760 STS [R13], R2
+    0770 STS [R10+0x4], R3
+== cal_mp_s_ff_wfirst
+    02d0 STS.64 [R10], R14
+    02e0 STS [R12], RZ
+    0300 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS.64 R6, [R10]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0380 LDS R14, [R12]
+    03e0 LDS R15, [R10+0x4]
+    0700 STS [R12], R13
+    0710 STS.64 [R10], R6
+== cal_mp_s_ffd_nfirst
+    02d0 STS.64 [R10], R14
+    02e0 STS [R13], RZ
+    0300 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS.64 R2, [R10]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0380 LDS R14, [R13]
+    03f0 LDS.64 R12, [R10]
+    0730 STS [R13], R2
+    07e0 STS [R10+0x4], R3
+== cal_mp_s_ffd_wfirst
+    02d0 STS.64 [R8], R14
+    02e0 STS [R13], RZ
+    0300 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS.64 R10, [R8]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0380 LDS R14, [R13]
+    03e0 LDS R15, [R8+0x4]
+    0690 STS [R13], R10
+    0780 STS.64 [R8], R10
+== cal_mp_s_rx_nfirst
+    02d0 STS.64 [R10], R14
+    02e0 STS [R13], RZ
+    0300 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS.64 R2, [R10]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0380 LDS R14, [R13]
+    03f0 LDS.64 R12, [R10]
+    0760 STS [R10+0x4], R3
+    0770 STS [R13], R2
+== cal_mp_s_rx_wfirst
+    02d0 STS.64 [R10], R14
+    02e0 STS [R12], RZ
+    0300 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS.64 R6, [R10]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0380 LDS R14, [R12]
+    03e0 LDS R15, [R10+0x4]
+    0700 STS.64 [R10], R6
+    0710 STS [R12], R13
+== cal_plant_g_u64u32_ls_nfirst_hit
+    0320 LDG.E R9, desc[UR10][R2.64+0x4]
+    0440 STG.E.64 desc[UR10][R16.64], R6
+    between: 17 instructions
+    no read of the loaded registers before the store 
+== cal_plant_g_u64u32_ls_nfirst_miss
+    02a0 LDG.E R5, desc[UR10][R8.64+0x4]
+    03b0 STG.E.64 desc[UR10][R12.64], R10
+    between: 16 instructions
+    no read of the loaded registers before the store 
+== cal_plant_g_u64u32_ls_wfirst_hit
+    0330 LDG.E.64 R22, desc[UR10][R2.64]
+    0400 STG.E desc[UR10][R16.64+0x4], R11
+    between: 12 instructions
+    no read of the loaded registers before the store 
+== cal_plant_g_u64u32_ls_wfirst_miss
+    02b0 LDG.E.64 R20, desc[UR10][R10.64]
+    0360 STG.E desc[UR10][R12.64+0x4], R19
+    between: 10 instructions
+    no read of the loaded registers before the store 
+== cal_plant_g_u64u32_sl_nfirst_hit
+    0330 STG.E desc[UR10][R8.64+0x4], R15
+    0430 LDG.E.64 R8, desc[UR10][R8.64]
+    between: 15 instructions
+== cal_plant_g_u64u32_sl_nfirst_miss
+    02f0 STG.E desc[UR10][R10.64+0x4], R7
+    03b0 LDG.E.64 R8, desc[UR10][R8.64]
+    between: 11 instructions
+== cal_plant_g_u64u32_sl_wfirst_hit
+    0390 STG.E.64 desc[UR10][R6.64], R10
+    0430 LDG.E R7, desc[UR10][R6.64+0x4]
+    between: 9 instructions
+== cal_plant_g_u64u32_sl_wfirst_miss
+    02f0 STG.E.64 desc[UR10][R8.64], R10
+    0390 LDG.E R8, desc[UR10][R8.64+0x4]
+    between: 9 instructions
+== cal_plant_g_u64u32_ss_nfirst_hit
+    0390 STG.E desc[UR10][R8.64+0x4], R13
+    03a0 STG.E.64 desc[UR10][R4.64], R2
+    between: 0 instructions
+== cal_plant_g_u64u32_ss_nfirst_miss
+    0330 STG.E desc[UR10][R2.64+0x4], R13
+    0360 STG.E.64 desc[UR10][R6.64], R4
+    between: 2 instructions
+== cal_plant_g_u64u32_ss_wfirst_hit
+    0390 STG.E.64 desc[UR10][R8.64], R2
+    03a0 STG.E desc[UR10][R6.64+0x4], R11
+    between: 0 instructions
+== cal_plant_g_u64u32_ss_wfirst_miss
+    0350 STG.E.64 desc[UR10][R8.64], R6
+    0380 STG.E desc[UR10][R10.64], R13
+    between: 2 instructions
+== cal_plant_g_v4v2_ls_nfirst_hit
+    0320 LDG.E.64 R8, desc[UR10][R4.64+0x8]
+    0480 STG.E.128 desc[UR10][R2.64], R16
+    between: 21 instructions
+    no read of the loaded registers before the store 
+== cal_plant_g_v4v2_ls_nfirst_miss
+    02a0 LDG.E.64 R12, desc[UR10][R4.64+0x8]
+    03f0 STG.E.128 desc[UR10][R2.64], R16
+    between: 20 instructions
+    no read of the loaded registers before the store 
+== cal_plant_g_v4v2_ls_wfirst_hit
+    0330 LDG.E.128 R16, desc[UR10][R4.64]
+    0420 STG.E.64 desc[UR10][R6.64+0x8], R10
+    between: 14 instructions
+    no read of the loaded registers before the store 
+== cal_plant_g_v4v2_ls_wfirst_miss
+    02b0 LDG.E.128 R12, desc[UR10][R4.64]
+    0380 STG.E.64 desc[UR10][R2.64+0x8], R18
+    between: 12 instructions
+    no read of the loaded registers before the store 
+== cal_plant_g_v4v2_sl_nfirst_hit
+    03b0 STG.E.64 desc[UR10][R4.64+0x8], R12
+    04e0 LDG.E.128 R4, desc[UR10][R4.64]
+    between: 18 instructions
+== cal_plant_g_v4v2_sl_nfirst_miss
+    0320 STG.E.64 desc[UR10][R6.64+0x8], R12
+    0450 LDG.E.128 R4, desc[UR10][R4.64]
+    between: 18 instructions
+== cal_plant_g_v4v2_sl_wfirst_hit
+    03a0 STG.E.128 desc[UR10][R10.64], R4
+    0440 LDG.E.64 R4, desc[UR10][R4.64+0x8]
+    between: 9 instructions
+== cal_plant_g_v4v2_sl_wfirst_miss
+    0310 STG.E.128 desc[UR10][R12.64], R4
+    03b0 LDG.E.64 R4, desc[UR10][R4.64+0x8]
+    between: 9 instructions
+== cal_plant_g_v4v2_ss_nfirst_hit
+    03c0 STG.E.64 desc[UR10][R6.64+0x8], R10
+    03f0 STG.E.128 desc[UR10][R4.64], R12
+    between: 2 instructions
+== cal_plant_g_v4v2_ss_nfirst_miss
+    0370 STG.E.64 desc[UR10][R6.64+0x8], R20
+    03a0 STG.E.128 desc[UR10][R2.64], R16
+    between: 2 instructions
+== cal_plant_g_v4v2_ss_wfirst_hit
+    03e0 STG.E.128 desc[UR10][R6.64], R12
+    03f0 STG.E.64 desc[UR10][R4.64+0x8], R10
+    between: 0 instructions
+== cal_plant_g_v4v2_ss_wfirst_miss
+    03b0 STG.E.128 desc[UR10][R6.64], R16
+    03c0 STG.E.64 desc[UR10][R2.64], R14
+    between: 0 instructions
+== cal_plant_gen_g_u64u32_ls_nfirst_hit
+    0320 LD.E R9, desc[UR10][R2.64+0x4]
+    0440 ST.E.64 desc[UR10][R16.64], R6
+    between: 17 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_g_u64u32_ls_nfirst_miss
+    02a0 LD.E R5, desc[UR10][R8.64+0x4]
+    03b0 ST.E.64 desc[UR10][R12.64], R10
+    between: 16 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_g_u64u32_ls_wfirst_hit
+    0330 LD.E.64 R22, desc[UR10][R2.64]
+    0400 ST.E desc[UR10][R16.64+0x4], R11
+    between: 12 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_g_u64u32_ls_wfirst_miss
+    02b0 LD.E.64 R20, desc[UR10][R10.64]
+    0360 ST.E desc[UR10][R12.64+0x4], R19
+    between: 10 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_g_u64u32_sl_nfirst_hit
+    0340 ST.E desc[UR10][R2.64+0x4], R4
+    0430 LD.E.64 R2, desc[UR10][R2.64]
+    between: 14 instructions
+== cal_plant_gen_g_u64u32_sl_nfirst_miss
+    02d0 ST.E desc[UR10][R2.64+0x4], R11
+    0390 LD.E.64 R2, desc[UR10][R2.64]
+    between: 11 instructions
+== cal_plant_gen_g_u64u32_sl_wfirst_hit
+    0370 ST.E.64 desc[UR10][R2.64], R4
+    0410 LD.E R3, desc[UR10][R2.64+0x4]
+    between: 9 instructions
+== cal_plant_gen_g_u64u32_sl_wfirst_miss
+    02c0 ST.E.64 desc[UR10][R2.64], R4
+    0370 LD.E R2, desc[UR10][R2.64+0x4]
+    between: 10 instructions
+== cal_plant_gen_g_u64u32_ss_nfirst_hit
+    0370 ST.E desc[UR10][R4.64+0x4], R7
+    0390 ST.E.64 desc[UR10][R8.64], R2
+    between: 1 instructions
+== cal_plant_gen_g_u64u32_ss_nfirst_miss
+    0360 ST.E desc[UR10][R8.64+0x4], R0
+    0370 ST.E.64 desc[UR10][R10.64], R2
+    between: 0 instructions
+== cal_plant_gen_g_u64u32_ss_wfirst_hit
+    0380 ST.E.64 desc[UR10][R4.64], R2
+    0390 ST.E desc[UR10][R6.64+0x4], R9
+    between: 0 instructions
+== cal_plant_gen_g_u64u32_ss_wfirst_miss
+    0360 ST.E.64 desc[UR10][R8.64], R2
+    0390 ST.E desc[UR10][R10.64], R0
+    between: 2 instructions
+== cal_plant_gen_g_v4v2_ls_nfirst_hit
+    0320 LD.E.64 R8, desc[UR10][R4.64+0x8]
+    0480 ST.E.128 desc[UR10][R2.64], R16
+    between: 21 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_g_v4v2_ls_nfirst_miss
+    02a0 LD.E.64 R12, desc[UR10][R4.64+0x8]
+    03f0 ST.E.128 desc[UR10][R2.64], R16
+    between: 20 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_g_v4v2_ls_wfirst_hit
+    0330 LD.E.128 R16, desc[UR10][R4.64]
+    0420 ST.E.64 desc[UR10][R6.64+0x8], R10
+    between: 14 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_g_v4v2_ls_wfirst_miss
+    02b0 LD.E.128 R12, desc[UR10][R4.64]
+    0380 ST.E.64 desc[UR10][R2.64+0x8], R18
+    between: 12 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_g_v4v2_sl_nfirst_hit
+    0380 ST.E.64 desc[UR10][R2.64+0x8], R18
+    04c0 LD.E.128 R4, desc[UR10][R4.64]
+    between: 19 instructions
+== cal_plant_gen_g_v4v2_sl_nfirst_miss
+    0310 ST.E.64 desc[UR10][R2.64+0x8], R8
+    0430 LD.E.128 R4, desc[UR10][R4.64]
+    between: 17 instructions
+== cal_plant_gen_g_v4v2_sl_wfirst_hit
+    0390 ST.E.128 desc[UR10][R2.64], R4
+    0430 LD.E.64 R2, desc[UR10][R2.64+0x8]
+    between: 9 instructions
+== cal_plant_gen_g_v4v2_sl_wfirst_miss
+    02e0 ST.E.128 desc[UR10][R2.64], R4
+    0380 LD.E.64 R2, desc[UR10][R2.64+0x8]
+    between: 9 instructions
+== cal_plant_gen_g_v4v2_ss_nfirst_hit
+    03c0 ST.E.64 desc[UR10][R6.64+0x8], R10
+    03f0 ST.E.128 desc[UR10][R4.64], R12
+    between: 2 instructions
+== cal_plant_gen_g_v4v2_ss_nfirst_miss
+    0370 ST.E.64 desc[UR10][R6.64+0x8], R20
+    03a0 ST.E.128 desc[UR10][R2.64], R16
+    between: 2 instructions
+== cal_plant_gen_g_v4v2_ss_wfirst_hit
+    03e0 ST.E.128 desc[UR10][R6.64], R12
+    03f0 ST.E.64 desc[UR10][R4.64+0x8], R10
+    between: 0 instructions
+== cal_plant_gen_g_v4v2_ss_wfirst_miss
+    03b0 ST.E.128 desc[UR10][R6.64], R16
+    03c0 ST.E.64 desc[UR10][R2.64], R14
+    between: 0 instructions
+== cal_plant_gen_s_u64u32_ls_nfirst
+    07f0 LD.E R9, desc[UR12][R8.64+0x4]
+    0910 ST.E.64 desc[UR12][R14.64], R16
+    between: 17 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_s_u64u32_ls_wfirst
+    07f0 LD.E.64 R4, desc[UR12][R4.64]
+    08c0 ST.E desc[UR12][R14.64+0x4], R3
+    between: 12 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_s_u64u32_sl_nfirst
+    0830 ST.E desc[UR12][R10.64+0x4], R9
+    08e0 LD.E.64 R10, desc[UR12][R10.64]
+    between: 10 instructions
+== cal_plant_gen_s_u64u32_sl_wfirst
+    07e0 ST.E.64 desc[UR12][R10.64], R8
+    0880 LD.E R11, desc[UR12][R10.64+0x4]
+    between: 9 instructions
+== cal_plant_gen_s_u64u32_ss_nfirst
+    0830 ST.E desc[UR12][R4.64+0x4], R13
+    0850 ST.E.64 desc[UR12][R6.64], R2
+    between: 1 instructions
+== cal_plant_gen_s_u64u32_ss_wfirst
+    0830 ST.E.64 desc[UR12][R4.64], R2
+    0850 ST.E desc[UR12][R6.64+0x4], R13
+    between: 1 instructions
+== cal_plant_gen_s_v4v2_ls_nfirst
+    0c40 LD.E.64 R10, desc[UR12][R10.64+0x8]
+    0da0 ST.E.128 desc[UR12][R14.64], R4
+    between: 21 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_s_v4v2_ls_wfirst
+    0c40 LD.E.128 R4, desc[UR12][R4.64]
+    0d30 ST.E.64 desc[UR12][R10.64+0x8], R14
+    between: 14 instructions
+    no read of the loaded registers before the store 
+== cal_plant_gen_s_v4v2_sl_nfirst
+    0d30 ST.E.64 desc[UR12][R6.64+0x8], R8
+    0df0 LD.E.128 R4, desc[UR12][R4.64]
+    between: 11 instructions
+== cal_plant_gen_s_v4v2_sl_wfirst
+    0ca0 ST.E.128 desc[UR12][R10.64], R4
+    0d40 LD.E.64 R12, desc[UR12][R12.64+0x8]
+    between: 9 instructions
+== cal_plant_gen_s_v4v2_ss_nfirst
+    0c90 ST.E.64 desc[UR12][R8.64+0x8], R2
+    0cc0 ST.E.128 desc[UR12][R10.64], R4
+    between: 2 instructions
+== cal_plant_gen_s_v4v2_ss_wfirst
+    0cb0 ST.E.128 desc[UR12][R8.64], R4
+    0cd0 ST.E.64 desc[UR12][R10.64+0x8], R2
+    between: 1 instructions
+== cal_plant_s_u64u32_ls_nfirst
+    0800 LDS R9, [R17+UR7+0x4]
+    0870 STS.64 [R17+UR9], R14
+    between: 6 instructions
+    no read of the loaded registers before the store 
+== cal_plant_s_u64u32_ls_wfirst
+    07c0 LDS.64 R14, [R11+UR7]
+    0820 STS [R11+UR9+0x4], R12
+    between: 5 instructions
+    no read of the loaded registers before the store 
+== cal_plant_s_u64u32_sl_nfirst
+    07b0 STS [R14+UR4+0x4], R15
+    0850 LDS.64 R8, [R14+UR7]
+    between: 9 instructions
+== cal_plant_s_u64u32_sl_wfirst
+    0770 STS.64 [R15+UR4], R6
+    07f0 LDS R6, [R15+UR7+0x4]
+    between: 7 instructions
+== cal_plant_s_u64u32_ss_nfirst
+    0790 STS [R5+0x4], R6
+    07d0 STS.64 [R7], R2
+    between: 3 instructions
+== cal_plant_s_u64u32_ss_wfirst
+    07a0 STS.64 [R5+UR6], R2
+    07c0 STS [R11+UR6], R4
+    between: 1 instructions
+== cal_plant_s_v4v2_ls_nfirst
+    0ca0 LDS.64 R10, [R12+UR6+0x8]
+    0d00 STS.128 [R12+UR8], R4
+    between: 5 instructions
+    no read of the loaded registers before the store 
+== cal_plant_s_v4v2_ls_wfirst
+    0c20 LDS.128 R4, [R8+UR6]
+    0c90 STS.64 [R8+UR8+0x8], R12
+    between: 6 instructions
+    no read of the loaded registers before the store 
+== cal_plant_s_v4v2_sl_nfirst
+    0c80 STS.64 [R14+UR4+0x8], R10
+    0d60 LDS.128 R4, [R14+UR7]
+    between: 13 instructions
+== cal_plant_s_v4v2_sl_wfirst
+    0c30 STS.128 [R10+UR4], R4
+    0cb0 LDS.64 R4, [R10+UR7+0x8]
+    between: 7 instructions
+== cal_plant_s_v4v2_ss_nfirst
+    0c00 STS.64 [R3+0x8], R10
+    0c10 STS.128 [R0], R4
+    between: 0 instructions
+== cal_plant_s_v4v2_ss_wfirst
+    0c10 STS.128 [R3+-0x8], R4
+    0c20 STS.64 [R0+0x8], R10
+    between: 0 instructions
+== q_g_u64u32_ls_nfirst_hit
+    0240 LDG.E R5, desc[UR10][R2.64+0x4]
+    0360 STG.E.64 desc[UR10][R18.64], R20
+    between: 17 instructions
+    no read of the loaded registers before the store 
+== q_g_u64u32_ls_nfirst_miss
+    0270 LDG.E R5, desc[UR10][R12.64+0x4]
+    0330 STG.E.64 desc[UR10][R2.64], R14
+    between: 11 instructions
+    no read of the loaded registers before the store 
+== q_g_u64u32_ls_wfirst_hit
+    0240 LDG.E.64 R4, desc[UR10][R2.64]
+    0310 STG.E desc[UR10][R20.64+0x4], R11
+    between: 12 instructions
+    no read of the loaded registers before the store 
+== q_g_u64u32_ls_wfirst_miss
+    0240 LDG.E.64 R2, desc[UR10][R12.64]
+    02e0 STG.E desc[UR10][R8.64], R11
+    between: 9 instructions
+    no read of the loaded registers before the store 
+== q_g_u64u32_sl_nfirst_hit
+    02e0 STG.E desc[UR10][R8.64+0x4], R15
+    02f0 LDG.E.64 R6, desc[UR10][R6.64]
+    between: 0 instructions
+== q_g_u64u32_sl_nfirst_miss
+    0230 STG.E desc[UR10][R8.64+0x4], R13
+    0250 LDG.E.64 R4, desc[UR10][R4.64]
+    between: 1 instructions
+== q_g_u64u32_sl_wfirst_hit
+    0310 STG.E.64 desc[UR10][R4.64], R8
+    0320 LDG.E R10, desc[UR10][R10.64+0x4]
+    between: 0 instructions
+== q_g_u64u32_sl_wfirst_miss
+    02c0 STG.E.64 desc[UR10][R4.64], R8
+    02d0 LDG.E R7, desc[UR10][R6.64]
+    between: 0 instructions
+== q_g_u64u32_ss_nfirst_hit
+    0310 STG.E desc[UR10][R2.64+0x4], R13
+    0320 STG.E.64 desc[UR10][R8.64], R6
+    between: 0 instructions
+== q_g_u64u32_ss_nfirst_miss
+    02e0 STG.E desc[UR10][R6.64+0x4], R15
+    0310 STG.E.64 desc[UR10][R8.64], R10
+    between: 2 instructions
+== q_g_u64u32_ss_wfirst_hit
+    0310 STG.E.64 desc[UR10][R2.64], R6
+    0320 STG.E desc[UR10][R8.64+0x4], R13
+    between: 0 instructions
+== q_g_u64u32_ss_wfirst_miss
+    0300 STG.E.64 desc[UR10][R4.64], R10
+    0330 STG.E desc[UR10][R8.64], R13
+    between: 2 instructions
+== q_g_v4v2_ls_nfirst_hit
+    0240 LDG.E.64 R16, desc[UR10][R2.64+0x8]
+    03a0 STG.E.128 desc[UR10][R2.64], R4
+    between: 21 instructions
+    no read of the loaded registers before the store 
+== q_g_v4v2_ls_nfirst_miss
+    0230 LDG.E.64 R2, desc[UR12][R8.64+0x8]
+    0310 STG.E.128 desc[UR12][R10.64], R12
+    between: 13 instructions
+    no read of the loaded registers before the store 
+== q_g_v4v2_ls_wfirst_hit
+    0240 LDG.E.128 R4, desc[UR10][R2.64]
+    0300 STG.E.64 desc[UR10][R20.64+0x8], R22
+    between: 11 instructions
+    no read of the loaded registers before the store 
+== q_g_v4v2_ls_wfirst_miss
+    0270 LDG.E.128 R4, desc[UR12][R14.64]
+    0320 STG.E.64 desc[UR12][R12.64], R2
+    between: 10 instructions
+    no read of the loaded registers before the store 
+== q_g_v4v2_sl_nfirst_hit
+    02f0 STG.E.64 desc[UR10][R14.64+0x8], R10
+    0300 LDG.E.128 R4, desc[UR10][R4.64]
+    between: 0 instructions
+== q_g_v4v2_sl_nfirst_miss
+    0270 STG.E.64 desc[UR10][R16.64+0x8], R8
+    0290 LDG.E.128 R4, desc[UR10][R4.64]
+    between: 1 instructions
+== q_g_v4v2_sl_wfirst_hit
+    0350 STG.E.128 desc[UR10][R2.64], R4
+    0360 LDG.E.64 R12, desc[UR10][R12.64+0x8]
+    between: 0 instructions
+== q_g_v4v2_sl_wfirst_miss
+    02b0 STG.E.128 desc[UR10][R8.64], R4
+    02d0 LDG.E.64 R10, desc[UR10][R10.64]
+    between: 1 instructions
+== q_g_v4v2_ss_nfirst_hit
+    0360 STG.E.64 desc[UR10][R8.64+0x8], R10
+    0380 STG.E.128 desc[UR10][R16.64], R4
+    between: 1 instructions
+== q_g_v4v2_ss_nfirst_miss
+    02d0 STG.E.64 desc[UR10][R2.64+0x8], R16
+    0300 STG.E.128 desc[UR10][R8.64], R12
+    between: 2 instructions
+== q_g_v4v2_ss_wfirst_hit
+    0370 STG.E.128 desc[UR10][R8.64], R4
+    0380 STG.E.64 desc[UR10][R16.64+0x8], R10
+    between: 0 instructions
+== q_g_v4v2_ss_wfirst_miss
+    0310 STG.E.128 desc[UR10][R2.64], R12
+    0330 STG.E.64 desc[UR10][R8.64], R10
+    between: 1 instructions
+== q_gen_g_u64u32_ls_nfirst_hit
+    0240 LD.E R5, desc[UR10][R2.64+0x4]
+    0360 ST.E.64 desc[UR10][R18.64], R20
+    between: 17 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_u64u32_ls_nfirst_miss
+    0270 LD.E R5, desc[UR10][R12.64+0x4]
+    0330 ST.E.64 desc[UR10][R2.64], R14
+    between: 11 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_u64u32_ls_wfirst_hit
+    0240 LD.E.64 R4, desc[UR10][R2.64]
+    0310 ST.E desc[UR10][R20.64+0x4], R11
+    between: 12 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_u64u32_ls_wfirst_miss
+    0240 LD.E.64 R2, desc[UR10][R12.64]
+    02e0 ST.E desc[UR10][R8.64], R11
+    between: 9 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_u64u32_sl_nfirst_hit
+    02c0 ST.E desc[UR10][R2.64+0x4], R9
+    02d0 LD.E.64 R4, desc[UR10][R4.64]
+    between: 0 instructions
+== q_gen_g_u64u32_sl_nfirst_miss
+    0220 ST.E desc[UR10][R10.64+0x4], R9
+    0240 LD.E.64 R2, desc[UR10][R2.64]
+    between: 1 instructions
+== q_gen_g_u64u32_sl_wfirst_hit
+    02f0 ST.E.64 desc[UR10][R2.64], R4
+    0300 LD.E R6, desc[UR10][R6.64+0x4]
+    between: 0 instructions
+== q_gen_g_u64u32_sl_wfirst_miss
+    0280 ST.E.64 desc[UR10][R2.64], R10
+    02a0 LD.E R8, desc[UR10][R8.64]
+    between: 1 instructions
+== q_gen_g_u64u32_ss_nfirst_hit
+    02f0 ST.E desc[UR10][R2.64+0x4], R9
+    0310 ST.E.64 desc[UR10][R6.64], R4
+    between: 1 instructions
+== q_gen_g_u64u32_ss_nfirst_miss
+    02f0 ST.E desc[UR10][R2.64+0x4], R13
+    0320 ST.E.64 desc[UR10][R8.64], R10
+    between: 2 instructions
+== q_gen_g_u64u32_ss_wfirst_hit
+    0300 ST.E.64 desc[UR10][R2.64], R4
+    0310 ST.E desc[UR10][R6.64+0x4], R11
+    between: 0 instructions
+== q_gen_g_u64u32_ss_wfirst_miss
+    0310 ST.E.64 desc[UR10][R2.64], R10
+    0340 ST.E desc[UR10][R8.64], R13
+    between: 2 instructions
+== q_gen_g_v4v2_ls_nfirst_hit
+    0240 LD.E.64 R16, desc[UR10][R2.64+0x8]
+    03a0 ST.E.128 desc[UR10][R2.64], R4
+    between: 21 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_v4v2_ls_nfirst_miss
+    0230 LD.E.64 R2, desc[UR12][R8.64+0x8]
+    0310 ST.E.128 desc[UR12][R10.64], R12
+    between: 13 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_v4v2_ls_wfirst_hit
+    0240 LD.E.128 R4, desc[UR10][R2.64]
+    0300 ST.E.64 desc[UR10][R20.64+0x8], R22
+    between: 11 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_v4v2_ls_wfirst_miss
+    0270 LD.E.128 R4, desc[UR12][R14.64]
+    0320 ST.E.64 desc[UR12][R12.64], R2
+    between: 10 instructions
+    no read of the loaded registers before the store 
+== q_gen_g_v4v2_sl_nfirst_hit
+    02e0 ST.E.64 desc[UR10][R2.64+0x8], R18
+    02f0 LD.E.128 R4, desc[UR10][R4.64]
+    between: 0 instructions
+== q_gen_g_v4v2_sl_nfirst_miss
+    02a0 ST.E.64 desc[UR10][R8.64+0x8], R2
+    02b0 LD.E.128 R4, desc[UR10][R10.64]
+    between: 0 instructions
+== q_gen_g_v4v2_sl_wfirst_hit
+    0330 ST.E.128 desc[UR10][R2.64], R4
+    0340 LD.E.64 R12, desc[UR10][R12.64+0x8]
+    between: 0 instructions
+== q_gen_g_v4v2_sl_wfirst_miss
+    02a0 ST.E.128 desc[UR10][R2.64], R4
+    02c0 LD.E.64 R12, desc[UR10][R12.64]
+    between: 1 instructions
+== q_gen_g_v4v2_ss_nfirst_hit
+    0360 ST.E.64 desc[UR10][R8.64+0x8], R10
+    0380 ST.E.128 desc[UR10][R16.64], R4
+    between: 1 instructions
+== q_gen_g_v4v2_ss_nfirst_miss
+    02d0 ST.E.64 desc[UR10][R2.64+0x8], R16
+    0300 ST.E.128 desc[UR10][R8.64], R12
+    between: 2 instructions
+== q_gen_g_v4v2_ss_wfirst_hit
+    0370 ST.E.128 desc[UR10][R8.64], R4
+    0380 ST.E.64 desc[UR10][R16.64+0x8], R10
+    between: 0 instructions
+== q_gen_g_v4v2_ss_wfirst_miss
+    0310 ST.E.128 desc[UR10][R2.64], R12
+    0330 ST.E.64 desc[UR10][R8.64], R10
+    between: 1 instructions
+== q_gen_s_u64u32_ls_nfirst
+    0770 LD.E R5, desc[UR10][R16.64+0x4]
+    0860 ST.E.64 desc[UR10][R10.64], R14
+    between: 14 instructions
+    no read of the loaded registers before the store 
+== q_gen_s_u64u32_ls_wfirst
+    0740 LD.E.64 R4, desc[UR10][R2.64]
+    07f0 ST.E desc[UR10][R10.64+0x4], R15
+    between: 10 instructions
+    no read of the loaded registers before the store 
+== q_gen_s_u64u32_sl_nfirst
+    0720 ST.E desc[UR10][R12.64+0x4], R5
+    0730 LD.E.64 R8, desc[UR10][R8.64]
+    between: 0 instructions
+== q_gen_s_u64u32_sl_wfirst
+    0770 ST.E.64 desc[UR10][R6.64], R8
+    0780 LD.E R10, desc[UR10][R10.64+0x4]
+    between: 0 instructions
+== q_gen_s_u64u32_ss_nfirst
+    07f0 ST.E desc[UR10][R4.64+0x4], R15
+    0820 ST.E.64 desc[UR10][R6.64], R8
+    between: 2 instructions
+== q_gen_s_u64u32_ss_wfirst
+    0810 ST.E.64 desc[UR10][R4.64], R8
+    0840 ST.E desc[UR10][R6.64+0x4], R13
+    between: 2 instructions
+== q_gen_s_v4v2_ls_nfirst
+    0b90 LD.E.64 R6, desc[UR12][R12.64+0x8]
+    0c80 ST.E.128 desc[UR12][R14.64], R8
+    between: 14 instructions
+    no read of the loaded registers before the store 
+== q_gen_s_v4v2_ls_wfirst
+    0be0 LD.E.128 R4, desc[UR12][R4.64]
+    0ca0 ST.E.64 desc[UR12][R10.64+0x8], R14
+    between: 11 instructions
+    no read of the loaded registers before the store 
+== q_gen_s_v4v2_sl_nfirst
+    0ba0 ST.E.64 desc[UR10][R14.64+0x8], R10
+    0bb0 LD.E.128 R4, desc[UR10][R4.64]
+    between: 0 instructions
+== q_gen_s_v4v2_sl_wfirst
+    0bf0 ST.E.128 desc[UR10][R10.64], R4
+    0c00 LD.E.64 R12, desc[UR10][R12.64+0x8]
+    between: 0 instructions
+== q_gen_s_v4v2_ss_nfirst
+    0c50 ST.E.64 desc[UR10][R10.64+0x8], R8
+    0c80 ST.E.128 desc[UR10][R12.64], R4
+    between: 2 instructions
+== q_gen_s_v4v2_ss_wfirst
+    0c70 ST.E.128 desc[UR10][R10.64], R4
+    0c90 ST.E.64 desc[UR10][R12.64+0x8], R8
+    between: 1 instructions
+== q_mp_g_ra_nfirst
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02b0 @P1 LDG.E.64 R10, desc[UR6][R6.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02f0 LDS R14, [R12]
+    0350 LDG.E.64 R6, desc[UR6][R6.64]
+    06e0 STG.E desc[UR6][R6.64+0x4], R9
+    06f0 MEMBAR.ALL.CTA
+    0700 STS [R12], R11
+== q_mp_g_ra_wfirst
+    0230 @!P0 STS [R12], RZ
+    0270 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02b0 @P1 LDG.E.64 R10, desc[UR6][R6.64]
+    02c0 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    02f0 LDS R14, [R12]
+    0350 LDG.E R7, desc[UR6][R6.64+0x4]
+    0680 STG.E.64 desc[UR6][R6.64], R10
+    0690 MEMBAR.ALL.CTA
+    06a0 STS [R12], R9
+== q_mp_s_ra_nfirst
+    02d0 STS.64 [R10], R14
+    02e0 STS [R13], RZ
+    0300 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS.64 R2, [R10]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0380 LDS R14, [R13]
+    0400 LDS.64 R12, [R10]
+    0770 STS [R10+0x4], R3
+    0780 MEMBAR.ALL.CTA
+    0790 STS [R13], R2
+== q_mp_s_ra_wfirst
+    02d0 STS.64 [R10], R14
+    02e0 STS [R12], RZ
+    0300 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0340 @P1 LDS.64 R6, [R10]
+    0350 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+    0380 LDS R14, [R12]
+    03f0 LDS R15, [R10+0x4]
+    0710 STS.64 [R10], R6
+    0720 MEMBAR.ALL.CTA
+    0730 STS [R12], R13
+== q_s_u64u32_ls_nfirst
+    0760 LDS R9, [R13+0x4]
+    07d0 STS.64 [R15], R6
+    between: 6 instructions
+    no read of the loaded registers before the store 
+== q_s_u64u32_ls_wfirst
+    0770 LDS.64 R8, [R7+UR5]
+    0790 STS [R0+UR5], R3
+    between: 1 instructions
+    no read of the loaded registers before the store 
+== q_s_u64u32_sl_nfirst
+    0720 STS [R5+0x4], R11
+    0760 LDS.64 R6, [R6]
+    between: 3 instructions
+== q_s_u64u32_sl_wfirst
+    0760 STS.64 [R7+UR5], R2
+    0780 LDS R10, [R6+UR5]
+    between: 1 instructions
+== q_s_u64u32_ss_nfirst
+    0780 STS [R10+0x4], R9
+    07b0 STS.64 [R11], R4
+    between: 2 instructions
+== q_s_u64u32_ss_wfirst
+    07a0 STS.64 [R7+UR6], R4
+    07b0 STS [R3+UR6], R10
+    between: 0 instructions
+== q_s_v4v2_ls_nfirst
+    0b50 LDS.64 R10, [R12+0x8]
+    0c30 STS.128 [R0], R4
+    between: 13 instructions
+    no read of the loaded registers before the store 
+== q_s_v4v2_ls_wfirst
+    0b70 LDS.128 R4, [R3+-0x8]
+    0c10 STS.64 [R0+0x8], R16
+    between: 9 instructions
+    no read of the loaded registers before the store 
+== q_s_v4v2_sl_nfirst
+    0bb0 STS.64 [R11+0x8], R2
+    0be0 LDS.128 R4, [R9]
+    between: 2 instructions
+== q_s_v4v2_sl_wfirst
+    0bc0 STS.128 [R3+-0x8], R4
+    0be0 LDS.64 R12, [R8+0x8]
+    between: 1 instructions
+== q_s_v4v2_ss_nfirst
+    0bc0 STS.64 [R8+0x8], R10
+    0bd0 STS.128 [R0], R4
+    between: 0 instructions
+== q_s_v4v2_ss_wfirst
+    0bd0 STS.128 [R8+-0x8], R4
+    0be0 STS.64 [R0+0x8], R10
+    between: 0 instructions

@@ -1,0 +1,27 @@
+.version 9.0
+.target sm_90
+.address_size 64
+
+.visible .entry mbar_handoff()
+{
+    .reg .pred %reader, %ready;
+    .reg .b64 %token;
+    .reg .b32 %id, %value;
+    .shared .align 8 .b64 flag;
+    .shared .align 4 .u32 slot;
+
+    mov.u32 %id, %tid.x;
+    setp.ne.u32 %reader, %id, 0;
+    @!%reader mbarrier.init.shared::cta.b64 [flag], 1;
+    bar.sync 0;
+    @%reader bra READ;
+    st.shared.u32 [slot], 1;
+    mbarrier.arrive.relaxed.cta.shared::cta.b64 %token, [flag];
+    ret;
+
+READ:
+    mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %ready, [flag], 0;
+    @!%ready bra READ;
+    ld.shared.u32 %value, [slot];
+    ret;
+}

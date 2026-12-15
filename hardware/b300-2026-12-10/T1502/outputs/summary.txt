@@ -1,0 +1,36 @@
+broken/13.3	mb-relaxed-obs-b1024-t0	200000	204800000	0
+broken/13.3	mb-relaxed-obs-b1024-t1	5000	5120000	0
+broken/13.3	mb-relaxed-obs-b2-t0	200000	400000	0
+broken/13.3	mb-relaxed-obs-b2-t1	5000	10000	0
+broken/13.3	mb-relaxed-obs-b33-t0	200000	6600000	0
+broken/13.3	mb-relaxed-obs-b33-t1	5000	165000	0
+right/13.3	mb-b1-t0	200000	0	0
+right/13.3	mb-b1-t1	5000	0	0
+right/13.3	mb-b1024-t0	200000	0	0
+right/13.3	mb-b1024-t1	5000	0	0
+right/13.3	mb-b2-t0	200000	0	0
+right/13.3	mb-b2-t1	5000	0	0
+right/13.3	mb-b256-t0	200000	0	0
+right/13.3	mb-b256-t1	5000	0	0
+right/13.3	mb-b32-t0	200000	0	0
+right/13.3	mb-b32-t1	5000	0	0
+right/13.3	mb-b33-t0	200000	0	0
+right/13.3	mb-b33-t1	5000	0	0
+right/13.3	mbobs-b1024-t0	200000	204800000	0
+right/13.3	mbobs-b1024-t1	5000	5120000	0
+right/13.3	mbobs-b2-t0	200000	400000	0
+right/13.3	mbobs-b2-t1	5000	10000	0
+right/13.3	mbobs-b256-t0	200000	51200000	0
+right/13.3	mbobs-b256-t1	5000	1280000	0
+right/13.3	mbobs-b3-t0	200000	600000	0
+right/13.3	mbobs-b3-t1	5000	15000	0
+right/13.3	mbobs-b33-t0	200000	6600000	0
+right/13.3	mbobs-b33-t1	5000	165000	0
+soak/13.3	mbobs-b33-soak-t0	2000000	66000000	0
+soak/13.3	mbobs-b33-soak-t1	50000	1650000	0
+soak/13.3	mbobs-b999-soak-t0	200000	199800000	0
+soak/13.3	mbobs-b999-soak-t1	5000	4995000	0
+
+TOTAL mb: rows 12, versions right/13.3, launches 1,230,000, checked 0, failures 0
+TOTAL mb-relaxed-obs: rows 6, versions broken/13.3, launches 615,000, checked 217,095,000, failures 0
+TOTAL mbobs: rows 14, versions right/13.3,soak/13.3, launches 3,280,000, checked 542,635,000, failures 0

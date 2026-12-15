@@ -1,0 +1,140 @@
+name tcgen05.mma.cta_group::1.kind::f8f6f4 with 1-byte e4m3 operands uses the same shared-descriptor swizzle byte map, scaling K to 32
+records T1057; hardware/index/tcgen05-descriptors.md:10 (DSS3376, F-tcgen05-descriptors-1, F-tcgen05-descriptors-2)
+status HW+ · B (2,048 of 2,048 reads in each of 12 descriptor rows across ptxas 12.9, 13.0-13.3)
+note 128-byte-swizzled K-major A descriptor starting at ap = amat + 128 (f = (ap >> 7) & 7): with 1-byte e4m3 elements (0x38 = 1.0, 0x40 = 2.0, 0x44 = 3.0), row 0 chunk 0 (K=0..15) sits at amat + 128 (byte 0 = 2.0 = 0x40) and row 0 chunk 1 (K=16..31) sits at amat + 144 (byte 0 = 3.0 = 0x44). Unswizzled B sets B[col 0, K=0] = 1.0 (0x38 at [bmat+0]) and B[col 1, K=16] = 1.0 (0x38 at [bmat+144]). Lane 0 issues tcgen05.mma.cta_group::1.kind::f8f6f4 [%r0], %rd1, %rd2, 0x08040010, %p0. Outcome: D[0,0] = 2.0 (0x40000000) and D[0,1] = 3.0 (0x40400000).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+note Every byte the MMA reads is written before it. The A descriptor 0x4000404000080000 | start | f (S:39871-39966: start bits 0-14 at S:39883, LBO bits 16-30 at S:39895, SBO bits 32-45 at S:39913, base offset bits 49-51 at S:39926, swizzle bits 61-63 at S:39954; K-major SBO is the offset between 8-row groups, S:39551-39563) is K-major (transpose bits 0), 128-byte swizzled, SBO 1024; instruction descriptor 0x08040010 under kind::f8f6f4 gives M128 K32 e4m3, 32 bytes per row. Its canonical layout ((8,m),(T,2k)):((8T,SBO),(1,T)) under Swizzle<3,4,3> (S:39614-39640, T = 16 bytes, elements normalized to 128 bits) puts 16 row groups 1,024 bytes apart from ap = amat + 128, rows 128 bytes apart, and the swizzle permutes 16-byte chunks only within each 128-byte line whatever f is (Table 50, S:39976-39988), so A spans amat+128 to amat+16511. The unswizzled K-major B (instruction descriptor 0x08040010: N16; desc 0x0000401000080000: LBO 128, SBO 256) has canonical layout ((8,m),(T,2k)):((1T,SBO),(1,LBO)) (S:39614-39620), its 32 K bytes (K32 e4m3) per column being two 16-byte core rows, so it spans bytes 0-511 (last byte 7*16 + 256 + 128 + 15 = 511). So amat is 17,408 bytes (T1057 declares a[24576] bytes for its several start offsets, test.cu:20) and bmat 512, T1057's b[512] (test.cu:21); lane t zeroes [amat+16t+512j] for j = 0..33 in a loop and [bmat+16t], each lane fences its stores to the async proxy (fence.proxy.async.shared::cta) before bar.sync 0, and lane 0's marked stores follow the barrier, as T1057 test.cu:25-26 fills all of a and b before marking. So every product the MMA sums is a written byte's, and a wrong byte map reads zeros or the other marker, not leftover contents (T651). Simplification: the record fills A with distinct codes where this test leaves zeros outside the marked bytes.
+note The race the checker finds is thread 0's own: its generic stores (`st.shared.v4.u32` zeroing amat and bmat, and its marked `st.shared.u32 [amat+128]` and the rest) against its own `tcgen05.mma.cta_group::1.kind::f8f6f4`'s operand reads, and its `mbarrier.init.shared::cta.b64 [bar]` against its `tcgen05.commit`'s arrive. `fence.proxy.async.shared::cta` (and `bar.sync 0`) lie between, as S:41419-41421 asks, but no `tcgen05.fence::after_thread_sync` (the test's only one follows the wait), and the model orders a thread's ordinary instructions before its asynchronous `tcgen05` operations, and before its synchronous ones, only through that fence: its departure D-ORD (stricter, `SURFACE.md`; `CausalPo`). So the checker's search finds the program bad [race] where PTX's text orders those stores before the MMA's reads (the check leaves that race unchecked: its run's grant covers cells the search's program trims); the expectation, the outcome on the machine, is `allowed`, which an admitted outcome meets.
+expect allowed
+block 32
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .align 1024 .b8 amat[17408];
+local .shared .align 1024 .b8 bmat[512];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  mov.u32 %r26, 0;
+  shl.b32 %r27, %r31, 4;
+  mov.u32 %r28, amat;
+  add.u32 %r28, %r28, %r27;
+  add.u32 %r29, %r28, 17408;
+  ZA0:
+  st.shared.v4.u32 [%r28], {%r26, %r26, %r26, %r26};
+  add.u32 %r28, %r28, 512;
+  setp.lt.u32 %p13, %r28, %r29;
+  @%p13 bra ZA0;
+  mov.u32 %r28, bmat;
+  add.u32 %r28, %r28, %r27;
+  st.shared.v4.u32 [%r28], {%r26, %r26, %r26, %r26};
+  fence.proxy.async.shared::cta;
+  bar.sync 0;
+  @!%p15 bra ALLOC0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [amat+128], 0x00000040;
+  st.shared.u32 [amat+144], 0x00000044;
+  st.shared.u32 [bmat], 0x00000038;
+  st.shared.u32 [bmat+144], 0x00000038;
+  fence.proxy.async.shared::cta;
+  ALLOC0:
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  ld.shared.u32 %r0, [taddr];
+  bar.sync 0;
+  @!%p15 bra WAIT0;
+  mov.u32 %r20, amat;
+  add.u32 %r20, %r20, 128;
+  shr.u32 %r21, %r20, 7;
+  and.b32 %r21, %r21, 7;
+  cvt.u64.u32 %rd3, %r21;
+  shl.b64 %rd3, %rd3, 49;
+  and.b32 %r22, %r20, 0x3ffff;
+  shr.u32 %r22, %r22, 4;
+  cvt.u64.u32 %rd1, %r22;
+  or.b64 %rd1, %rd1, 0x4000404000080000;
+  or.b64 %rd1, %rd1, %rd3;
+  mov.u32 %r25, bmat;
+  and.b32 %r25, %r25, 0x3ffff;
+  shr.u32 %r25, %r25, 4;
+  cvt.u64.u32 %rd2, %r25;
+  or.b64 %rd2, %rd2, 0x0000401000080000;
+  mov.b32 %r1, 0x08040010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f8f6f4 [%r0], %rd1, %rd2, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  WAIT0:
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x2.b32 {%r12, %r13}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out0], %r12;
+  @%p15 st.global.u32 [out1], %r13;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+final out0 = 0x40000000
+final out1 = 0x40400000

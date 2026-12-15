@@ -1,0 +1,61 @@
+name Integer mul.{lo,wide} and mad.{lo,wide} compute exact double-width products and sums, and MAGIC3 mul.wide.u32 divides by 3 across 2^32 - 1
+records T1140 (<hw-outputs>/b300-2026-11-03/T1140/test.cu:18-41; out-test.txt:8-24 "ROW mul.lo.s32..mad.lo.s64 mismatch=0", :25 "MAGIC3 cases=68911 mismatch=0 truncate_product_diff=67786"); hardware/index/numerics-integers.md:9; PTX S:9565-9673
+status HW+ · B A H (ptxas 12.9 and 13.0-13.3 on B300, CUDA 12.6 on H200 and A100; 0 mismatches across 68,911 triples)
+note On a32 = 0x80000001, b32 = 3 and c64 = 0x0000000100000005 (c32 = 5), mul.wide.u32 gives 0x0000000180000003 while mul.wide.s32 gives 0xfffffffe80000003, and mad.wide.{u32,s32} add c64 in 64 bits to 0x0000000280000008 and 0xffffffff80000008. MAGIC3 multiplies x = 0xffffffff by -1431655765 (0xaaaaaaab as .u32) via mul.wide.u32 (0xaaaaaaa9aaaaaaab >> 33 = 0x55555555, remainder 0); T1140's mad.hi rows live in companion mad-hi-u32-s32-u64-s64-add-after-high-slice.litmus.
+note Simplification: the record evaluated 68,911 triples from global memory; here one thread runs the edge triple (0x80000001, 3, 0x0000000100000005) and MAGIC3 at x = 0xffffffff and 0xfffffffe on mov operands.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 out32[6];
+decl .global .u64 out64[6];
+thread 0 0
+  mov.b32 %r1, 0x80000001;
+  mov.b32 %r2, 3;
+  mov.b32 %r3, 5;
+  mov.b64 %rd1, 0x8000000000000001;
+  mov.b64 %rd2, 3;
+  mov.b64 %rd3, 0x0000000100000005;
+  mul.lo.s32 %r4, %r1, %r2;
+  mad.lo.s32 %r5, %r1, %r2, %r3;
+  mul.wide.u32 %rd4, %r1, %r2;
+  mul.wide.s32 %rd5, %r1, %r2;
+  mad.wide.u32 %rd6, %r1, %r2, %rd3;
+  mad.wide.s32 %rd7, %r1, %r2, %rd3;
+  mul.lo.s64 %rd8, %rd1, %rd2;
+  mad.lo.s64 %rd9, %rd1, %rd2, %rd3;
+  st.global.u32 [out32], %r4;
+  st.global.u32 [out32+4], %r5;
+  st.global.u64 [out64], %rd4;
+  st.global.u64 [out64+8], %rd5;
+  st.global.u64 [out64+16], %rd6;
+  st.global.u64 [out64+24], %rd7;
+  st.global.u64 [out64+32], %rd8;
+  st.global.u64 [out64+40], %rd9;
+  mov.b32 %r6, 0xffffffff;
+  mul.wide.u32 %rd10, %r6, -1431655765;
+  shr.u64 %rd10, %rd10, 33;
+  cvt.u32.u64 %r7, %rd10;
+  mul.lo.s32 %r8, %r7, 3;
+  sub.s32 %r9, %r6, %r8;
+  st.global.u32 [out32+8], %r7;
+  st.global.u32 [out32+12], %r9;
+  mov.b32 %r10, 0xfffffffe;
+  mul.wide.u32 %rd11, %r10, -1431655765;
+  shr.u64 %rd11, %rd11, 33;
+  cvt.u32.u64 %r11, %rd11;
+  mul.lo.s32 %r12, %r11, 3;
+  sub.s32 %r13, %r10, %r12;
+  st.global.u32 [out32+16], %r11;
+  st.global.u32 [out32+20], %r13;
+final out32 = 0x80000003
+final out32+4 = 0x80000008
+final out32+8 = 0x55555555
+final out32+12 = 0
+final out32+16 = 0x55555554
+final out32+20 = 2
+final out64:8 = 0x0000000180000003
+final out64+8:8 = 0xfffffffe80000003
+final out64+16:8 = 0x0000000280000008
+final out64+24:8 = 0xffffffff80000008
+final out64+32:8 = 0x8000000000000003
+final out64+40:8 = 0x8000000100000008

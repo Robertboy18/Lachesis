@@ -1,0 +1,180 @@
+name A four-CTA multicast fill followed by rank 2's partial tcgen05.cp multicast-committed to rank 0 and global receipt flags leaves no old fill word in rank 2's unread tail after multicast refill
+records T316; hardware/index/async.md:22
+status inc · B (T316 out.txt: launches=32 calibration_old=1184 unread_tail_words=1212416 wrong_tail=0 timeout=0)
+note T316 (test.cu:9-40, probe, __cluster_dims__(4, 1, 1), block 64): each CTA initializes full and empty, arms full for phase 0, allocates 32 TMEM columns and relinquishes the permit before __syncthreads (bar.sync 0) and cluster_sync (barrier.cluster.arrive.release.aligned; barrier.cluster.wait.acquire.aligned). Rank 0 thread 0 multicasts fill src0 (0x11111111) to mask 15 onto full, polls all four CTAs' ld.relaxed.gpu.global.u32 flags until 1, waits on empty (.acquire.cta try_wait loop + fence.acquire.cta), and multicasts refill src1 (0x22222222) to mask 15 onto full. Thread 32 in each CTA waits on full phase 0 (.acquire.cta try_wait loop + fence.acquire.cta), re-arms full for phase 1, and stores st.relaxed.gpu.global.u32 [flags+4*rank], 1; rank 2 thread 32 also loads [buf+192], issues tcgen05.cp.cta_group::1.128x256b on the first half of buf (with no tcgen05.fence::after_thread_sync, as in test.cu:29-32) and tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [empty], 1 to rank 0, then after waiting on full phase 1 + fence.acquire.cta loads the unread second half [buf+128]; all threads meet at closing bar.sync 0 and cluster_sync before tcgen05.dealloc.cta_group::1.
+note Simplifications: 1 four-CTA cluster, 256-byte shared buf (first 128 bytes read by tcgen05.cp via a zero-stride descriptor 0x400000000000, second 128 bytes [buf+128..255] the unread tail) in place of 8192 bytes (4096 + 4096), one lane per warp (thread c 0, thread c 32), timeout bad flag dropped. Outcome: rank 2 thread 32 (thread index 5) reads the old fill word 0x11111111 in [buf+128]; ptr and the phase-0 calibration load [buf+192] are unpinned.
+expect unseen
+grid 4
+cluster 4
+block 64
+decl .global .align 16 .u32 src0[64] = {0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111};
+decl .global .align 16 .u32 src1[64] = {0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222};
+decl .global .align 16 .u32 flags[4];
+local .shared .align 128 .b8 buf[256];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 4 .b32 ptr;
+local .reg .b16 %rs<4>;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [ptr], 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u16 %rs0, 15;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [buf], [src0], 256, [full], %rs0;
+  LP0:
+  ld.relaxed.gpu.global.u32 %r10, [flags+0];
+  setp.eq.u32 %p1, %r10, 1;
+  @!%p1 bra LP0;
+  LP1:
+  ld.relaxed.gpu.global.u32 %r11, [flags+4];
+  setp.eq.u32 %p2, %r11, 1;
+  @!%p2 bra LP1;
+  LP2:
+  ld.relaxed.gpu.global.u32 %r12, [flags+8];
+  setp.eq.u32 %p3, %r12, 1;
+  @!%p3 bra LP2;
+  LP3:
+  ld.relaxed.gpu.global.u32 %r13, [flags+12];
+  setp.eq.u32 %p4, %r13, 1;
+  @!%p4 bra LP3;
+  LE0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [empty], 0;
+  @!%p0 bra LE0;
+  fence.acquire.cta;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [buf], [src1], 256, [full], %rs0;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  ld.shared.u32 %r0, [ptr];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 32
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  LF0_0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [full], 0;
+  @!%p0 bra LF0_0;
+  fence.acquire.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  st.relaxed.gpu.global.u32 [flags+0], 1;
+  LF1_0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 1;
+  @!%p1 bra LF1_0;
+  fence.acquire.cta;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [ptr], 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  ld.shared.u32 %r0, [ptr];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 1 32
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  LF0_1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [full], 0;
+  @!%p0 bra LF0_1;
+  fence.acquire.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  st.relaxed.gpu.global.u32 [flags+4], 1;
+  LF1_1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 1;
+  @!%p1 bra LF1_1;
+  fence.acquire.cta;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 2 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [ptr], 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  ld.shared.u32 %r0, [ptr];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 2 32
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  LF0_2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [full], 0;
+  @!%p0 bra LF0_2;
+  fence.acquire.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  st.relaxed.gpu.global.u32 [flags+8], 1;
+  ld.shared.u32 %r1, [buf+192];
+  ld.shared.u32 %r2, [ptr];
+  mov.u32 %r3, buf;
+  and.b32 %r3, %r3, 0x3ffff;
+  shr.u32 %r3, %r3, 4;
+  cvt.u64.u32 %rd0, %r3;
+  or.b64 %rd0, %rd0, 0x400000000000;
+  mov.u16 %rs1, 1;
+  tcgen05.cp.cta_group::1.128x256b [%r2], %rd0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [empty], %rs1;
+  LF1_2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 1;
+  @!%p1 bra LF1_2;
+  fence.acquire.cta;
+  ld.shared.u32 %r4, [buf+128];
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 3 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [ptr], 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  ld.shared.u32 %r0, [ptr];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 3 32
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  LF0_3:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [full], 0;
+  @!%p0 bra LF0_3;
+  fence.acquire.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  st.relaxed.gpu.global.u32 [flags+12], 1;
+  LF1_3:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 1;
+  @!%p1 bra LF1_3;
+  fence.acquire.cta;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+reads 5 _ _ 0x11111111

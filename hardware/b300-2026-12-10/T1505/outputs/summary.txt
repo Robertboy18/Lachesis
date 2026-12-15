@@ -1,0 +1,47 @@
+broken/13.0	lit-copy-kernel-relaxed-wait	5000	10000	0	dst=1 dst+4=2  count 5000
+broken/13.0	lit-copy-kernel	5000	10000	0	dst=1 dst+4=2  count 5000
+broken/13.0	twin-copy-relaxed-wait-b1024	200000	204800000	0
+broken/13.0	twin-copy-relaxed-wait-b2	200000	400000	0
+broken/13.3	lit-copy-kernel-relaxed-wait	5000	10000	0	dst=1 dst+4=2  count 5000
+broken/13.3	lit-copy-kernel	5000	10000	0	dst=1 dst+4=2  count 5000
+broken/13.3	twin-copy-relaxed-wait-b1024	200000	204800000	0
+broken/13.3	twin-copy-relaxed-wait-b2	200000	400000	0
+hang/13.3	lit-copy-kernel-no-barrier-after-init	2000	4000	0	dst=1 dst+4=2  count 2000
+hang/13.3	lit-copy-kernel-no-wait	2000	4000	4000	dst=3735928559 dst+4=3735928559  count 2000
+hang/13.3	lit-copy-kernel-wait-parity-1	2000	4000	4000	dst=3735928559 dst+4=3735928559  count 2000
+right/13.0	copy-b1-t0	200000	200000	0
+right/13.0	copy-b1-t1	5000	5000	0
+right/13.0	copy-b1024-t0	200000	204800000	0
+right/13.0	copy-b1024-t1	5000	5120000	0
+right/13.0	copy-b2-t0	200000	400000	0
+right/13.0	copy-b2-t1	5000	10000	0
+right/13.0	copy-b256-t0	200000	51200000	0
+right/13.0	copy-b256-t1	5000	1280000	0
+right/13.0	copy-b32-t0	200000	6400000	0
+right/13.0	copy-b32-t1	5000	160000	0
+right/13.0	copy-b4-t0	200000	800000	0
+right/13.0	copy-b4-t1	5000	20000	0
+right/13.3	copy-b1-t0	200000	200000	0
+right/13.3	copy-b1-t1	5000	5000	0
+right/13.3	copy-b1024-t0	200000	204800000	0
+right/13.3	copy-b1024-t1	5000	5120000	0
+right/13.3	copy-b2-t0	200000	400000	0
+right/13.3	copy-b2-t1	5000	10000	0
+right/13.3	copy-b256-t0	200000	51200000	0
+right/13.3	copy-b256-t1	5000	1280000	0
+right/13.3	copy-b32-t0	200000	6400000	0
+right/13.3	copy-b32-t1	5000	160000	0
+right/13.3	copy-b4-t0	200000	800000	0
+right/13.3	copy-b4-t1	5000	20000	0
+soak/13.3	copy-b32-soak-t0	2000000	64000000	0
+soak/13.3	copy-b32-soak-t1	50000	1600000	0
+soak/13.3	copy-b999-soak-t0	200000	199800000	0
+soak/13.3	copy-b999-soak-t1	5000	4995000	0
+
+TOTAL copy: rows 28, versions right/13.0,right/13.3,soak/13.3, launches 4,715,000, checked 811,185,000, failures 0
+TOTAL lit-copy-kernel: rows 2, versions broken/13.0,broken/13.3, launches 10,000, checked 20,000, failures 0
+TOTAL lit-copy-kernel-no-barrier-after-init: rows 1, versions hang/13.3, launches 2,000, checked 4,000, failures 0
+TOTAL lit-copy-kernel-no-wait: rows 1, versions hang/13.3, launches 2,000, checked 4,000, failures 4,000
+TOTAL lit-copy-kernel-relaxed-wait: rows 2, versions broken/13.0,broken/13.3, launches 10,000, checked 20,000, failures 0
+TOTAL lit-copy-kernel-wait-parity-1: rows 1, versions hang/13.3, launches 2,000, checked 4,000, failures 4,000
+TOTAL twin-copy-relaxed-wait: rows 4, versions broken/13.0,broken/13.3, launches 800,000, checked 410,400,000, failures 0

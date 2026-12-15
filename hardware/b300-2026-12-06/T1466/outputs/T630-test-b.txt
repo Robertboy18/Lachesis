@@ -1,0 +1,15 @@
+Sun Dec  6 10:14:59 PM EST 2026
+TRIEDIT1 edited harness T630/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== T630/test-b
+SANITY OK
+MODE0 calibration (arrive before wait_group): slots with a late bulk word 0 of 32768, late words 0, other words 0
+MODE1 arrive after wait_group 0: slots with a late bulk word 0 of 32768, late words 0, other words 0
+MODE0 calibration (arrive before wait_group): slots with a late bulk word 0 of 32768, late words 0, other words 0
+MODE1 arrive after wait_group 0: slots with a late bulk word 0 of 32768, late words 0, other words 0
+MODE0 calibration (arrive before wait_group): slots with a late bulk word 0 of 32768, late words 0, other words 0
+MODE1 arrive after wait_group 0: slots with a late bulk word 0 of 32768, late words 0, other words 0
+rc=0
+SANITY OK
+Sun Dec  6 10:15:07 PM EST 2026
+3, 2 MiB, 0 %

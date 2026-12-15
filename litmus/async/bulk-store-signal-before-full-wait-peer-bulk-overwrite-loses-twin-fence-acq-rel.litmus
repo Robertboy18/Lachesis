@@ -1,0 +1,46 @@
+name Signalled before its full wait, a bulk store lands after the peer's bulk overwrite; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T625 T635 (test-b.cu, R56 R61); hardware/index/async-relays.md:11; hardware/ledger/orders-async.md ac11; T1466 (T625 test-b.cu mode 1 (signal after commit, before full wait: in-flight calibration))
+status HW+ · B: mode 1: old=393216 new=0 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5) (T1466: T625 test-b.cu mode 1 (signal after commit, before full wait: in-flight calibration), rerun with the edit, ptxas 13.3, sm_103a); calibration T625 test-b.cu mode 0 (signal before old write: reversed calibration): mode 0: old=393216 new=0 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5)
+note Original status (bulk-store-signal-before-full-wait-peer-bulk-overwrite-loses.litmus): HW+ · B H (test-b: OLD in every word)
+note CTA 0 of a two-CTA cluster bulk-stores OLD (1s) from its tile to a fresh global slot and signals CTA 1 by a relaxed .cluster remote arrive; CTA 1 waits in its loop, then makes the peer's bulk store of NEW (2s) to the same bytes. 16 bytes stand for the record's chunks; the writer's queued bulk stores (the calibration lever) are dropped. Outcome: the slot ends holding OLD.
+note MODE 1 (in-flight calibration).
+note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
+note Twin of async/bulk-store-signal-before-full-wait-peer-bulk-overwrite-loses.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T625 test-b.cu mode 1 (signal after commit, before full wait: in-flight calibration): mode 1: old=393216 new=0 other=0 timeouts=0 of 393216 words; SM pairs (142,143) (144,145) (146,147) (0,1) (2,3) (4,5)). The full fence also orders the fencing thread's earlier accesses (st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0}) before its later operations.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .b8 slot[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.global.shared::cta.bulk_group [slot], [tile], 16;
+  cp.async.bulk.commit_group;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r6];
+  cp.async.bulk.wait_group 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r0, 2;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  cp.async.bulk.global.shared::cta.bulk_group [slot], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final slot = 1

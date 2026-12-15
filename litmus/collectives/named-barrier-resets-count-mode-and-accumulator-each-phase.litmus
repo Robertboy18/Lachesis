@@ -1,0 +1,225 @@
+name A named barrier resets its count, reduction mode, and Boolean accumulator at each phase completion (T896)
+records T896; hardware/index/collectives.md:5; F-barriers-4 L1889 L1891; context: T900 (alternating AND and OR phases at count 64)
+status HW+ · B A H (T896: bad_popc, bad_and, bad_or 0 in every CTA of every build, ptxas 12.9 and 13.0-13.3; the H200 (R172) and the A100 (a61) the same)
+note T896's probe, one trial of one CTA of 96 threads (test.cu:8-37): on barrier 1, a popc phase at count 96 with every predicate true; a sync phase at count 64 run by warps 0 and 1 only; then the CTA-wide bar.sync 0 (the record's __syncthreads) so warp 2, which skips the subset phase, cannot start the next phase early; an AND phase at count 96 with only thread 17 false; an OR phase at count 96 with only thread 95 true. Thread 0 stores its answers (1 true, 2 false). Sticky count, mode, or accumulator rules fail at least one phase.
+expect allowed
+block 96
+decl .global .u32 out_popc;
+decl .global .u32 out_and;
+decl .global .u32 out_or;
+thread 0 0
+  W:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p1, %r31, %r31;
+  barrier.red.popc.u32 %r1, 1, 96, %p1;
+  shr.u32 %r30, %r31, 5;
+  setp.ge.u32 %p6, %r30, 2;
+  @%p6 bra GATE;
+  barrier.sync 1, 64;
+  GATE:
+  bar.sync 0;
+  setp.ne.u32 %p3, %r31, 17;
+  barrier.red.and.pred %p2, 1, 96, %p3;
+  setp.eq.u32 %p5, %r31, 95;
+  barrier.red.or.pred %p4, 1, 96, %p5;
+  setp.ne.u32 %p7, %r31, 0;
+  @%p7 bra END;
+  st.global.u32 [out_popc], %r1;
+  selp.u32 %r2, 1, 2, %p2;
+  st.global.u32 [out_and], %r2;
+  selp.u32 %r3, 1, 2, %p4;
+  st.global.u32 [out_or], %r3;
+  END:
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+thread 0 8
+  bra W;
+thread 0 9
+  bra W;
+thread 0 10
+  bra W;
+thread 0 11
+  bra W;
+thread 0 12
+  bra W;
+thread 0 13
+  bra W;
+thread 0 14
+  bra W;
+thread 0 15
+  bra W;
+thread 0 16
+  bra W;
+thread 0 17
+  bra W;
+thread 0 18
+  bra W;
+thread 0 19
+  bra W;
+thread 0 20
+  bra W;
+thread 0 21
+  bra W;
+thread 0 22
+  bra W;
+thread 0 23
+  bra W;
+thread 0 24
+  bra W;
+thread 0 25
+  bra W;
+thread 0 26
+  bra W;
+thread 0 27
+  bra W;
+thread 0 28
+  bra W;
+thread 0 29
+  bra W;
+thread 0 30
+  bra W;
+thread 0 31
+  bra W;
+thread 0 32
+  bra W;
+thread 0 33
+  bra W;
+thread 0 34
+  bra W;
+thread 0 35
+  bra W;
+thread 0 36
+  bra W;
+thread 0 37
+  bra W;
+thread 0 38
+  bra W;
+thread 0 39
+  bra W;
+thread 0 40
+  bra W;
+thread 0 41
+  bra W;
+thread 0 42
+  bra W;
+thread 0 43
+  bra W;
+thread 0 44
+  bra W;
+thread 0 45
+  bra W;
+thread 0 46
+  bra W;
+thread 0 47
+  bra W;
+thread 0 48
+  bra W;
+thread 0 49
+  bra W;
+thread 0 50
+  bra W;
+thread 0 51
+  bra W;
+thread 0 52
+  bra W;
+thread 0 53
+  bra W;
+thread 0 54
+  bra W;
+thread 0 55
+  bra W;
+thread 0 56
+  bra W;
+thread 0 57
+  bra W;
+thread 0 58
+  bra W;
+thread 0 59
+  bra W;
+thread 0 60
+  bra W;
+thread 0 61
+  bra W;
+thread 0 62
+  bra W;
+thread 0 63
+  bra W;
+thread 0 64
+  bra W;
+thread 0 65
+  bra W;
+thread 0 66
+  bra W;
+thread 0 67
+  bra W;
+thread 0 68
+  bra W;
+thread 0 69
+  bra W;
+thread 0 70
+  bra W;
+thread 0 71
+  bra W;
+thread 0 72
+  bra W;
+thread 0 73
+  bra W;
+thread 0 74
+  bra W;
+thread 0 75
+  bra W;
+thread 0 76
+  bra W;
+thread 0 77
+  bra W;
+thread 0 78
+  bra W;
+thread 0 79
+  bra W;
+thread 0 80
+  bra W;
+thread 0 81
+  bra W;
+thread 0 82
+  bra W;
+thread 0 83
+  bra W;
+thread 0 84
+  bra W;
+thread 0 85
+  bra W;
+thread 0 86
+  bra W;
+thread 0 87
+  bra W;
+thread 0 88
+  bra W;
+thread 0 89
+  bra W;
+thread 0 90
+  bra W;
+thread 0 91
+  bra W;
+thread 0 92
+  bra W;
+thread 0 93
+  bra W;
+thread 0 94
+  bra W;
+thread 0 95
+  bra W;
+final out_popc = 96
+final out_and = 2
+final out_or = 1

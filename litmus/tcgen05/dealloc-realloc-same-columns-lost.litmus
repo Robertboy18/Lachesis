@@ -1,0 +1,96 @@
+name A CTA's Tensor Memory across its own tcgen05.dealloc and a re-alloc of the same 512 columns, before relinquishing the permit, does not keep: the re-allocated cell reads 0
+records T1152 T1154 T1195; hardware/index/tcgen05-dealloc.md:12 (L2185 DSS3555 DSS3621); PTX S:41445-41456, S:38648-38659 (nothing about a new allocation's contents)
+status HW+ (loss in a defined program) · B (T1195: whole 512-column allocations lost while another context was busy)
+note One warp allocates 512 columns, stores 7 to column 0, waits ::st, deallocates, allocates 512 columns again (equal sizes: defined), loads column 0 and frees the allocation. Lane 0 observes its own cell. The spin rows and the other context's load are dropped (not expressible). PTX leaves a fresh allocation's value free, so both 0 and 7 were observed and both are allowed.
+note Outcome: the read-back, stored to out, is 0 (the sampled value of lost cells); out starts at 2, so the outcome needs the read-back's store.
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
+expect allowed
+block 32
+decl .global .u32 out[1] = {2};
+local .shared .align 4 .b32 s0;
+local .shared .align 4 .b32 s1;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [s0], 512;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [s0];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r3, 7;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [s1], 512;
+  mov.u32 %r1, 0;
+  @%p15 ld.shared.u32 %r1, [s1];
+  shfl.sync.idx.b32 %r1, %r1, 0, 31, 0xffffffff;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r1];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r1, 512;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+reads 0 0 0
+final out = 0
+values 0 512 7

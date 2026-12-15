@@ -1,0 +1,45 @@
+name Bare .relaxed.cluster remote arrive, refiller's relaxed cluster wait and fence.acquire.cluster: the bulk refill overtakes the read
+records T785; hardware/index/proxies-remote.md:8
+status HW+ (7.4-8.8% B, 0.26-1.8% H) · B H
+note Placement kept: two CTAs of one cluster (one CTA per SM in the record), one lane each: rank 0 refills rank 1's stage from global through the cluster window, rank 1's lane reads it and hands back by a remote arrive on rank 0's EMPTY. Cut to one fill (src0 = 0) and one refill (src1 = 1) of 16 bytes, one read word; the 32 reads per lane, floods and rounds are dropped; rank 1 waits for the refill before exiting. Outcome: the reader's word is the refill's 1.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .u32 src0[4];
+decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, full;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src0], 16, [%r6];
+  LE:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  fence.acquire.cluster;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src1], 16, [%r6];
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, empty;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  ld.shared.u32 %r1, [tile];
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r6];
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  LF2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 1;
+  @!%p2 bra LF2;
+reads 1 1

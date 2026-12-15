@@ -1,0 +1,18 @@
+name A 16-byte bulk copy issued right after mbarrier.init on a fresh word is credited to the new incarnation: arrive.expect_tx 16 then completes phase 0
+records T1407 (row bulk_fresh_init, its PTX in hardware/b300-2026-11-03/T1407/sass/), T1418; hardware/index/mbarrier-lifetime.md:9
+status CO · B only
+note The record's 512-cycle warm-up, clock-bounded drain loop and flood warps are dropped; the drain is an unbounded try_wait loop. The global source holds the record's 0x5a5a5a5a, which the copied word read in every trial (T1407 README), so the outcome needs the copy's data, not shared memory's unwritten bytes.
+expect allowed
+decl .global .align 16 .u32 src[4] = {0x5a5a5a5a, 0x5a5a5a5a, 0x5a5a5a5a, 0x5a5a5a5a};
+local .shared .align 16 .u32 dst[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dst], [src], 16, [bar];
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [bar], 16;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0, 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [dst];
+reads 0 0x5a5a5a5a
+values 0 0x5a5a5a5a

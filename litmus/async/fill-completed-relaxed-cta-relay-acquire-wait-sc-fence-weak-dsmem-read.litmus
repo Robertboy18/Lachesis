@@ -1,0 +1,43 @@
+name A completed bulk fill relayed by a relaxed .cta remote arrive was never read stale by the peer's weak ld.shared::cluster behind an acquiring wait and fence.sc.cta
+records T683 (test-b.cu, reader R1); hardware/index/async-relays-fills.md:13
+status HW0 cal. · B (0 stale of 144.2M words per build, against 0.28-0.53% with the relay before completion; H uncal.)
+note CTA 0 primes its shared tile with 0, fills it with 1s by cp.async.bulk counted on its mbarrier bar, waits in a relaxed try_wait loop and relays to CTA 1 by a relaxed .cta remote arrive; CTA 1 waits in a default acquiring try_wait loop, executes fence.sc.cta, and loads CTA 0's tile by weak ld.shared::cluster. Simplifications: 16 bytes stand for 44 KiB; non-aligned cluster barriers open and close the two-CTA cluster lifetime; tail-first loop dropped. Outcome: CTA 1 reads the old 0.
+note The opening cluster round releases, as T683's (b4/T683/test-b.cu:45–51: the tile primed, then a default barrier.cluster.arrive, .release by S:26935–26937); with a relaxed opening arrive, CTA 1's load could read the tile's unknown initial value instead of its prime (S:6873–6876). CTA 0 arms its barrier after the round, as the record does (test-b.cu:57, after :51); the record's prime (0xdead0000 | i, :45) and fill (0x5a000000 | i, :93) are 0 and 1 here.
+expect unseen
+grid 2
+cluster 2
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  st.shared.u32 [tile], 0;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  L0:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra L0;
+  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  L1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L1;
+  fence.sc.cta;
+  ld.shared::cluster.u32 %r1, [%r8];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 1 0

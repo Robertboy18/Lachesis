@@ -1,0 +1,17 @@
+name Lane 0's shfl.sync.idx.b32 (b = 1, mask 0x3); lane 1 runs shfl.sync.idx.b32 with mask 0x2 (b = 1): lane 0's shuffle completes and its store lands
+records T885 T886 T887; hardware/index/collectives.md:8; F-collectives-1 L1879 L1887
+status HW+ · B A H: lane 0 held until lane 1 exited, then completed. PTX: lane 0 waits for lane 1 to run shfl.sync with the same mask, which it never does, until it exits (S:17324-17326)
+note Lanes 0 and 1 (lanes 2-31, which return at once in the record, are not launched: block 2). Lane 0 stores the predicate's 1 after its shuffle. The record's lane 1 waits before its shuffle (not kept).
+note Completion only: the record's hold of lane 0 until lane 1 exits is timing, which no outcome here shows (shfl.sync orders no memory; S:17324-17326 states only the wait), so a model completing lane 0 at once also passes.
+expect allowed
+block 2
+decl .global .u32 y;
+thread 0 0
+  mov.u32 %r1, 1;
+  shfl.sync.idx.b32 %r2|%p1, %r1, 1, 0x1f, 0x3;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [y], %r3;
+thread 0 1
+  mov.u32 %r1, 2;
+  shfl.sync.idx.b32 %r2|%p1, %r1, 1, 0x1f, 0x2;
+final y = 1

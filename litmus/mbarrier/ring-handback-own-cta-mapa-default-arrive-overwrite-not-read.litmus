@@ -1,0 +1,40 @@
+name A slot handed back by a default arrive through mapa to the CTA's own empty barrier (explicit 1x1x1 cluster), the producer's wait then overwrite: the consumer's earlier load never reads the overwrite
+records PTX: S:49983-49986 and S:50021-50025 (.reqnctapercluster 1, 1, 1 with .explicitcluster: a launch in explicit clusters of one CTA), S:20540-20553 (mapa gives the address in CTA b corresponding to a; here b is the CTA's own rank), S:29488-29490 and S:29496-29500 (a default arrive is .release at .cta), S:29944-29946, S:29950-29951 (a default try_wait is .acquire.cta), S:7097-7108 (two .cta operations in one CTA are morally strong), S:7278-7280 (synchronizes); kernel K:c92-moe-grouped-gemm:1156 (consumer's try_wait on the full barrier), :1165 (ld.shared.v4 of the slot), :1168 (fence.proxy.async.shared::cta), :1175-1176 (mapa to %cluster_ctarank, set at :545, then mbarrier.arrive.shared::cluster.b64 on the empty barrier), :2064 (the scheduler's try_wait on the empty barrier), :2087 (its st.shared.v4 refill of the slot), :2090 (proxy fence), :2096 (local arrive on the full barrier)
+status PTX
+note Coverage map: the remote-arrive handback of 7 production kernels (c70, c76, c77, c92, cutlass-sm100-fp8-amax, cutlass-sm100-streamk, fa4-clc-causal) runs in a 1x1x1 cluster, so its mapa names the CTA itself; the suite's 42 files with a default or .release.cta remote arrive all use 2- or 4-CTA clusters, where PTX gives the .cta arrive no synchronization with the peer's wait (hardware/ledger/orders.md ra8). This is the production shape: c92's scheduler pipeline, whose producer and consumers are warps of one CTA and whose slot is written and read by generic st.shared and ld.shared.
+note Warp 0's lane initializes the full and empty barriers (count 1) and joins a CTA barrier that publishes them, then writes 3 to the slot, fences the async proxy and arrives on full (the kernel's order); it waits on empty parity 0 and writes 5 to the slot. Warp 1's lane joins the CTA barrier, waits on full parity 0, loads the slot, fences the async proxy, and arrives on empty through mapa of its own %cluster_ctarank. Outcome: the load returns 5.
+note The consumer's load precedes its default (.release.cta) arrive, which the producer's default (.acquire.cta) try_wait observes on the same barrier word in the same CTA, so the arrive synchronizes with the wait (S:7278-7280) and the load happens before the overwrite: it cannot read 5 (S:7571-7574, causality). Forbidden.
+note Launch: an explicit 1x1x1 cluster, as the kernels' (index.json: c92's precondition "cluster 1x1x1"; c70, cutlass-sm100-streamk and cutlass-sm100-fp8-amax notes "cluster 1x1x1"); an ordinary launch is avoided because T158 saw an own-rank shared::cluster bulk copy fault without cluster dimensions and run under __cluster_dims__(1,1,1) (hardware/index/async-transfers.md:18). Simplifications: one u32 word for the kernel's 16-byte slot; the scheduler's elect.sync (K:c92-moe-grouped-gemm:2077) is dropped, its elected lane being the lone producer lane, and the consumer is one lane (no instruction here is .aligned or warp-wide); the kernel's fence.mbarrier_init.release.cluster (K:c92-moe-grouped-gemm:541) is replaced by the CTA barrier, which orders the inits before both lanes' uses; both wait loops are shaped to exit at their first try_wait. Pair: mbarrier/ring-handback-own-cta-mapa-default-arrive-before-load-races moves only the consumer's load after its arrive.
+expect forbidden
+program clean
+note Program clean (PTX): the slot's write of 3 happens before the load through the full barrier (the local default arrive and the default try_wait, S:7278-7280), and the load happens before the write of 5 through the empty barrier as above; the barriers' inits happen before their uses through the CTA barrier (S:26702-26722). No two conflicting accesses are unordered (S:7116-7119).
+block 64
+directive .explicitcluster
+directive .reqnctapercluster 1, 1, 1
+local .shared .b64 full;
+local .shared .b64 empty;
+local .shared .u32 slot;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  barrier.sync 0;
+  st.shared.u32 [slot], 3;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.shared::cta.b64 _, [full];
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  st.shared.u32 [slot], 5;
+thread 0 32
+  barrier.sync 0;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  ld.shared.u32 %r0, [slot];
+  fence.proxy.async.shared::cta;
+  mov.u32 %r1, empty;
+  mov.u32 %r3, %cluster_ctarank;
+  mapa.shared::cluster.u32 %r2, %r1, %r3;
+  mbarrier.arrive.shared::cluster.b64 _, [%r2];
+reads 1 5
+values 0 3 5

@@ -1,0 +1,880 @@
+
+== cta2-pair/m_geom target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/m_fa4 target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/m_fence target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/m_cal_a target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/m_cal_d target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/m_nowait target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/c_geom target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/c_fa4 target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/c_relaxed target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/c_cal target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/d_bar target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/d_hs target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/d_early0 target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/d_early1 target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/d_mma target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/d_hsh target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/d_mmah target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+
+== cta2-pair/d_cal target=sm_103a backend=ptxas-13.3.73 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+sass_check=PASS
+m_fa4/m_fence opcodes: same but for NOPs (50 and 58) and order
+
+== cta2-pair/m_geom target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/m_fa4 target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/m_fence target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/m_cal_a target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/m_cal_d target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/m_nowait target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/c_geom target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/c_fa4 target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/c_relaxed target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/c_cal target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/d_bar target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/d_hs target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/d_early0 target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/d_early1 target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/d_mma target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/d_hsh target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/d_mmah target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+
+== cta2-pair/d_cal target=sm_103a backend=ptxas-12.9.86 ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+sass_check=PASS
+m_fa4/m_fence opcodes: same but for NOPs (43 and 43) and order
+
+== preflight: every row assembled, every sass_check PASS ==
+
+== 13.3.73 m_geom ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=5070 units=384184320 cells=6294475898880 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=5070 units=384184320 cells=6294475898880 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=10190 units=772157440 cells=12651027496960 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=10190 units=772157440 cells=12651027496960 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=15307 units=1159903232 cells=19003854553088 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=15307 units=1159903232 cells=19003854553088 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 13.3.73 m_fa4 ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=5562 units=421466112 cells=6905300779008 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=5562 units=421466112 cells=6905300779008 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=11134 units=843689984 cells=13823016697856 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=11134 units=843689984 cells=13823016697856 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=16691 units=1264777216 cells=20722109906944 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=16691 units=1264777216 cells=20722109906944 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=16691 units=1264777216 cells=20722109906944 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=16691 units=1264777216 cells=20722109906944 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 13.3.73 m_fence ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=5590 units=423587840 cells=6940063170560 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=5590 units=423587840 cells=6940063170560 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=11144 units=844447744 cells=13835431837696 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=11144 units=844447744 cells=13835431837696 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=16703 units=1265686528 cells=20737008074752 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=16703 units=1265686528 cells=20737008074752 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 13.3.73 m_cal_a ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=1905 units=144353280 cells=2365084139520 wrong=2365084139520 wrong_y=0 wrong_a=2365084139520
+progress rank=1 launches=1905 units=144353280 cells=2365084139520 wrong=2365084139520 wrong_y=0 wrong_a=2365084139520
+progress rank=0 launches=3818 units=289312768 cells=4740100390912 wrong=4740100390912 wrong_y=0 wrong_a=4740100390912
+progress rank=1 launches=3818 units=289312768 cells=4740100390912 wrong=4740100390912 wrong_y=0 wrong_a=4740100390912
+progress rank=0 launches=5724 units=433741824 cells=7106426044416 wrong=7106426044416 wrong_y=0 wrong_a=7106426044416
+progress rank=1 launches=5724 units=433741824 cells=7106426044416 wrong=7106426044416 wrong_y=0 wrong_a=7106426044416
+total rank=0 launches=5724 units=433741824 cells=7106426044416 wrong=7106426044416 wrong_y=0 wrong_a=7106426044416
+total rank=1 launches=5724 units=433741824 cells=7106426044416 wrong=7106426044416 wrong_y=0 wrong_a=7106426044416
+same_sm=0
+log rank=0 class=a_stale chunks=27108864 cells=867483648
+log rank=0 stale_mask=0xff chunks=27108864
+log rank=1 class=a_stale chunks=27108864 cells=867483648
+log rank=1 stale_mask=0xff chunks=27108864
+row_exit=0
+
+== 13.3.73 m_cal_d ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=1273 units=96462848 cells=1580447301632 wrong=1580447301632 wrong_y=0 wrong_a=1580447301632
+progress rank=1 launches=1273 units=96462848 cells=1580447301632 wrong=1580447301632 wrong_y=0 wrong_a=1580447301632
+progress rank=0 launches=2546 units=192925696 cells=3160894603264 wrong=3160894603264 wrong_y=0 wrong_a=3160894603264
+progress rank=1 launches=2546 units=192925696 cells=3160894603264 wrong=3160894603264 wrong_y=0 wrong_a=3160894603264
+total rank=0 launches=3818 units=289312768 cells=4740100390912 wrong=4740100390912 wrong_y=0 wrong_a=4740100390912
+total rank=1 launches=3818 units=289312768 cells=4740100390912 wrong=4740100390912 wrong_y=0 wrong_a=4740100390912
+same_sm=0
+log rank=0 class=a_zero chunks=18082048 cells=578625536
+log rank=1 class=a_zero chunks=18082048 cells=578625536
+row_exit=0
+
+== 13.3.73 m_nowait ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=5573 units=422299648 cells=6918957432832 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=5573 units=422299648 cells=6918957432832 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=11148 units=844750848 cells=13840397893632 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=11148 units=844750848 cells=13840397893632 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=16742 units=1268641792 cells=20785427120128 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=16742 units=1268641792 cells=20785427120128 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 13.3.73 c_geom ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=3 threads=256 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=4233 units=320759808 cells=5255328694272 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=4233 units=320759808 cells=5255328694272 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=8468 units=641671168 cells=10513140416512 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=8468 units=641671168 cells=10513140416512 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=12697 units=962127872 cells=15763503054848 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=12697 units=962127872 cells=15763503054848 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 13.3.73 c_fa4 ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=3 threads=256 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=4132 units=313106432 cells=5129935781888 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=4132 units=313106432 cells=5129935781888 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=8264 units=626212864 cells=10259871563776 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=8264 units=626212864 cells=10259871563776 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=12390 units=938864640 cells=15382358261760 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=12390 units=938864640 cells=15382358261760 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 13.3.73 c_relaxed ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=3 threads=256 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=4137 units=313485312 cells=5136143351808 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=4137 units=313485312 cells=5136143351808 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=8279 units=627349504 cells=10278494273536 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=8279 units=627349504 cells=10278494273536 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=12161 units=921511936 cells=15098051559424 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=12161 units=921511936 cells=15098051559424 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 13.3.73 c_cal ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=3 threads=256 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=2265 units=171632640 cells=2812029173760 wrong=2812029173760 wrong_y=0 wrong_a=2812029173760
+progress rank=1 launches=2265 units=171632640 cells=2812029173760 wrong=2812029173760 wrong_y=0 wrong_a=2812029173760
+progress rank=0 launches=4530 units=343265280 cells=5624058347520 wrong=5624058347520 wrong_y=0 wrong_a=5624058347520
+progress rank=1 launches=4530 units=343265280 cells=5624058347520 wrong=5624058347520 wrong_y=0 wrong_a=5624058347520
+total rank=0 launches=6796 units=514973696 cells=8437329035264 wrong=8437329035264 wrong_y=0 wrong_a=8437329035264
+total rank=1 launches=6796 units=514973696 cells=8437329035264 wrong=8437329035264 wrong_y=0 wrong_a=8437329035264
+same_sm=0
+log rank=0 value=1136 chunks=9523006
+log rank=0 value=1152 chunks=8487602
+log rank=0 value=1184 chunks=3472530
+log rank=0 value=1144 chunks=2709928
+log rank=0 value=1120 chunks=2577090
+log rank=0 value=1104 chunks=1676692
+log rank=0 value=1168 chunks=1432448
+log rank=0 value=1200 chunks=705174
+log rank=1 value=1136 chunks=13102528
+log rank=1 value=1152 chunks=5402056
+log rank=1 value=1120 chunks=3034308
+log rank=1 value=1144 chunks=2817962
+log rank=1 value=1184 chunks=2472802
+log rank=1 value=1104 chunks=2062546
+log rank=1 value=1168 chunks=1077812
+log rank=1 value=1200 chunks=588134
+row_exit=0
+
+== 13.3.73 d_bar ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=16888 pairs=2499424 foreign_rank0=0 foreign_rank1=0 checked=20966688161792 overlaps=0 queued=2499424 early_ret_after_late_issue=2499424 undone=0 same_sm=0
+progress launches=33779 pairs=4999292 foreign_rank0=0 foreign_rank1=0 checked=41937100865536 overlaps=0 queued=4999292 early_ret_after_late_issue=4999292 undone=0 same_sm=0
+total launches=50160 pairs=7423680 foreign_rank0=0 foreign_rank1=0 checked=62274341437440 overlaps=0 queued=7423680 early_ret_after_late_issue=7423680 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=7423680 p0=178112 p1=179392 p50=198240 p99=236096 p100=238272
+dealloc_ns_rank0 n=7423680 p0=64 p1=64 p50=96 p99=128 p100=160
+dealloc_ns_rank1 n=7423680 p0=64 p1=64 p50=96 p99=128 p100=192
+early_ret_before_late_issue_ns n=7423680 p0=-160 p1=-128 p50=-96 p99=-64 p100=-32
+row_exit=0
+
+== 13.3.73 d_hs ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=16500 pairs=2442000 foreign_rank0=0 foreign_rank1=0 checked=20484980736000 overlaps=0 queued=2442000 early_ret_after_late_issue=2441953 undone=0 same_sm=0
+progress launches=33147 pairs=4905756 foreign_rank0=0 foreign_rank1=0 checked=41152464027648 overlaps=0 queued=4905756 early_ret_after_late_issue=4905659 undone=0 same_sm=0
+total launches=49524 pairs=7329552 foreign_rank0=0 foreign_rank1=0 checked=61484738543616 overlaps=0 queued=7329552 early_ret_after_late_issue=7329402 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=7329552 p0=178304 p1=179744 p50=198880 p99=235072 p100=238144
+dealloc_ns_rank0 n=7329552 p0=64 p1=64 p50=96 p99=128 p100=192
+dealloc_ns_rank1 n=7329552 p0=64 p1=64 p50=96 p99=128 p100=192
+early_ret_before_late_issue_ns n=7329552 p0=-192 p1=-128 p50=-96 p99=-64 p100=0
+row_exit=0
+
+== 13.3.73 d_early0 ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=16951 pairs=2508748 foreign_rank0=0 foreign_rank1=0 checked=10686865080320 overlaps=0 queued=2508748 early_ret_after_late_issue=2508748 undone=0 same_sm=0
+progress launches=33827 pairs=5006396 foreign_rank0=0 foreign_rank1=0 checked=21326445936640 overlaps=0 queued=5006396 early_ret_after_late_issue=5006396 undone=0 same_sm=0
+total launches=50355 pairs=7452540 foreign_rank0=0 foreign_rank1=0 checked=31746627993600 overlaps=0 queued=7452540 early_ret_after_late_issue=7452540 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=7452540 p0=179040 p1=193728 p50=199328 p99=231264 p100=233152
+dealloc_ns_rank0 n=7452540 p0=2688 p1=2784 p50=3232 p99=4160 p100=5408
+dealloc_ns_rank1 n=7452540 p0=176832 p1=180992 p50=198752 p99=231264 p100=233344
+early_ret_before_late_issue_ns n=7452540 p0=-5312 p1=-4032 p50=-3104 p99=-2656 p100=-2528
+row_exit=0
+
+== 13.3.73 d_early1 ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=15124 pairs=2238352 foreign_rank0=0 foreign_rank1=0 checked=9535021383680 overlaps=0 queued=2238352 early_ret_after_late_issue=2238352 undone=0 same_sm=0
+progress launches=29903 pairs=4425644 foreign_rank0=0 foreign_rank1=0 checked=18852535336960 overlaps=0 queued=4425644 early_ret_after_late_issue=4425644 undone=0 same_sm=0
+total launches=44880 pairs=6642240 foreign_rank0=0 foreign_rank1=0 checked=28294879641600 overlaps=0 queued=6642240 early_ret_after_late_issue=6642240 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=6642240 p0=180736 p1=192928 p50=199168 p99=237888 p100=240288
+dealloc_ns_rank0 n=6642240 p0=177472 p1=185760 p50=199264 p99=237920 p100=240480
+dealloc_ns_rank1 n=6642240 p0=2688 p1=2752 p50=3168 p99=4096 p100=5120
+early_ret_before_late_issue_ns n=6642240 p0=-240416 p1=-237856 p50=-199168 p99=-185664 p100=-177376
+row_exit=0
+
+== 13.3.73 d_mma ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=14257 pairs=2110036 foreign_rank0=0 foreign_rank1=0 checked=17700264869888 overlaps=0 queued=2110036 early_ret_after_late_issue=0 undone=0 same_sm=0
+progress launches=28558 pairs=4226584 foreign_rank0=0 foreign_rank1=0 checked=35455156355072 overlaps=0 queued=4226584 early_ret_after_late_issue=0 undone=0 same_sm=0
+total launches=42901 pairs=6349348 foreign_rank0=0 foreign_rank1=0 checked=53262191427584 overlaps=0 queued=6349348 early_ret_after_late_issue=0 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=6349348 p0=185088 p1=186464 p50=205152 p99=240832 p100=243072
+dealloc_ns_rank0 n=6349348 p0=96 p1=96 p50=96 p99=128 p100=128
+dealloc_ns_rank1 n=6349348 p0=96 p1=96 p50=128 p99=160 p100=160
+early_ret_before_late_issue_ns n=6349348 p0=6816 p1=6880 p50=7040 p99=7904 p100=14784
+row_exit=0
+
+== 13.3.73 d_hsh ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+holders dynamic=81920 footprint=82944
+ctas=148 clusters=74 n=1 seconds=30
+progress launches=13894 pairs=1028156 foreign_rank0=0 foreign_rank1=0 checked=8624797646848 overlaps=0 queued=985489 early_ret_after_late_issue=1028114 undone=0 same_sm=0
+progress holders=2056312 holder_foreign=0 holder_checked=8624797646848 holder_timeouts=0 sm_mismatch=1970978
+progress launches=27831 pairs=2059494 foreign_rank0=0 foreign_rank1=0 checked=17276287844352 overlaps=0 queued=1974675 early_ret_after_late_issue=2059418 undone=0 same_sm=0
+progress holders=4118988 holder_foreign=0 holder_checked=17276287844352 holder_timeouts=0 sm_mismatch=3949350
+total launches=41760 pairs=3090240 foreign_rank0=0 foreign_rank1=0 checked=25922811985920 overlaps=0 queued=2963055 early_ret_after_late_issue=3090132 undone=0 same_sm=0
+total holders=6180480 holder_foreign=0 holder_checked=25922811985920 holder_timeouts=0 sm_mismatch=5926110
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=2963055 p0=155168 p1=155776 p50=157376 p99=159616 p100=162720
+dealloc_ns_rank0 n=3090240 p0=96 p1=96 p50=128 p99=128 p100=128
+dealloc_ns_rank1 n=3090240 p0=96 p1=96 p50=96 p99=128 p100=128
+early_ret_before_late_issue_ns n=3090240 p0=-96 p1=-64 p50=-64 p99=-32 p100=0
+row_exit=0
+
+== 13.3.73 d_mmah ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+holders dynamic=81920 footprint=82944
+ctas=148 clusters=74 n=1 seconds=30
+progress launches=13849 pairs=1024826 foreign_rank0=0 foreign_rank1=0 checked=8596863582208 overlaps=0 queued=988306 early_ret_after_late_issue=0 undone=0 same_sm=0
+progress holders=2049652 holder_foreign=0 holder_checked=8596863582208 holder_timeouts=0 sm_mismatch=1976612
+progress launches=27707 pairs=2050318 foreign_rank0=0 foreign_rank1=0 checked=17199313977344 overlaps=0 queued=1976959 early_ret_after_late_issue=0 undone=0 same_sm=0
+progress holders=4100636 holder_foreign=0 holder_checked=17199313977344 holder_timeouts=0 sm_mismatch=3953918
+total launches=41549 pairs=3074626 foreign_rank0=0 foreign_rank1=0 checked=25791832260608 overlaps=0 queued=2964684 early_ret_after_late_issue=0 undone=0 same_sm=0
+total holders=6149252 holder_foreign=0 holder_checked=25791832260608 holder_timeouts=0 sm_mismatch=5929368
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=2964684 p0=155136 p1=155776 p50=157184 p99=159520 p100=160736
+dealloc_ns_rank0 n=3074626 p0=96 p1=96 p50=96 p99=128 p100=128
+dealloc_ns_rank1 n=3074626 p0=96 p1=96 p50=128 p99=160 p100=160
+early_ret_before_late_issue_ns n=3074626 p0=6816 p1=6880 p50=7072 p99=8896 p100=15360
+row_exit=0
+
+== 13.3.73 d_cal ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=25813 pairs=3820324 foreign_rank0=7311148941824 foreign_rank1=7303398520832 checked=32047200468992 overlaps=3820324 queued=0 early_ret_after_late_issue=2285472 undone=0 same_sm=0
+progress launches=51736 pairs=7656928 foreign_rank0=14653400483840 foreign_rank1=14637926286848 checked=64230967476224 overlaps=7656928 queued=0 early_ret_after_late_issue=4579194 undone=0 same_sm=0
+total launches=77449 pairs=11462452 foreign_rank0=21936185937920 foreign_rank1=21912975772672 checked=96154016546816 overlaps=11462452 queued=0 early_ret_after_late_issue=6868393 undone=0 same_sm=0
+overlap_ns n=11462452 p0=215264 p1=217152 p50=221728 p99=240608 p100=249536
+queued_wait_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+dealloc_ns_rank0 n=11462452 p0=64 p1=96 p50=128 p99=160 p100=288
+dealloc_ns_rank1 n=11462452 p0=64 p1=96 p50=128 p99=160 p100=320
+early_ret_before_late_issue_ns n=11462452 p0=-224 p1=-96 p50=-32 p99=32 p100=224
+row_exit=0
+
+== 12.9.86 m_geom ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=5127 units=388503552 cells=6365242195968 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=5127 units=388503552 cells=6365242195968 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=10227 units=774961152 cells=12696963514368 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=10227 units=774961152 cells=12696963514368 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=15322 units=1161039872 cells=19022477262848 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=15322 units=1161039872 cells=19022477262848 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 12.9.86 m_fa4 ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=5658 units=428740608 cells=7024486121472 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=5658 units=428740608 cells=7024486121472 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=11262 units=853389312 cells=13981930487808 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=11262 units=853389312 cells=13981930487808 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=16851 units=1276901376 cells=20920752144384 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=16851 units=1276901376 cells=20920752144384 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 12.9.86 m_fence ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=5516 units=417980416 cells=6848191135744 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=5516 units=417980416 cells=6848191135744 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=11093 units=840583168 cells=13772114624512 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=11093 units=840583168 cells=13772114624512 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=16672 units=1263337472 cells=20698521141248 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=16672 units=1263337472 cells=20698521141248 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 12.9.86 m_cal_a ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=1896 units=143671296 cells=2353910513664 wrong=2353910513664 wrong_y=0 wrong_a=2353910513664
+progress rank=1 launches=1896 units=143671296 cells=2353910513664 wrong=2353910513664 wrong_y=0 wrong_a=2353910513664
+progress rank=0 launches=3798 units=287797248 cells=4715270111232 wrong=4715270111232 wrong_y=0 wrong_a=4715270111232
+progress rank=1 launches=3798 units=287797248 cells=4715270111232 wrong=4715270111232 wrong_y=0 wrong_a=4715270111232
+total rank=0 launches=5690 units=431165440 cells=7064214568960 wrong=7064214568960 wrong_y=0 wrong_a=7064214568960
+total rank=1 launches=5690 units=431165440 cells=7064214568960 wrong=7064214568960 wrong_y=0 wrong_a=7064214568960
+same_sm=0
+log rank=0 class=a_stale chunks=26947840 cells=862330880
+log rank=0 stale_mask=0xff chunks=26947840
+log rank=1 class=a_stale chunks=26947840 cells=862330880
+log rank=1 stale_mask=0xff chunks=26947840
+row_exit=0
+
+== 12.9.86 m_cal_d ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=1269 units=96159744 cells=1575481245696 wrong=1575481245696 wrong_y=0 wrong_a=1575481245696
+progress rank=1 launches=1269 units=96159744 cells=1575481245696 wrong=1575481245696 wrong_y=0 wrong_a=1575481245696
+progress rank=0 launches=2538 units=192319488 cells=3150962491392 wrong=3150962491392 wrong_y=0 wrong_a=3150962491392
+progress rank=1 launches=2538 units=192319488 cells=3150962491392 wrong=3150962491392 wrong_y=0 wrong_a=3150962491392
+total rank=0 launches=3807 units=288479232 cells=4726443737088 wrong=4726443737088 wrong_y=0 wrong_a=4726443737088
+total rank=1 launches=3807 units=288479232 cells=4726443737088 wrong=4726443737088 wrong_y=0 wrong_a=4726443737088
+same_sm=0
+log rank=0 class=a_zero chunks=18029952 cells=576958464
+log rank=1 class=a_zero chunks=18029952 cells=576958464
+row_exit=0
+
+== 12.9.86 m_nowait ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=1 threads=288 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=5614 units=425406464 cells=6969859506176 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=5614 units=425406464 cells=6969859506176 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=11241 units=851798016 cells=13955858694144 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=11241 units=851798016 cells=13955858694144 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=16865 units=1277962240 cells=20938133340160 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=16865 units=1277962240 cells=20938133340160 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 12.9.86 c_geom ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=3 threads=256 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=3303 units=250288128 cells=4100720689152 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=3303 units=250288128 cells=4100720689152 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=6583 units=498833408 cells=8172886556672 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=6583 units=498833408 cells=8172886556672 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=9862 units=747302912 cells=12243810910208 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=9862 units=747302912 cells=12243810910208 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 12.9.86 c_fa4 ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=3 threads=256 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=3288 units=249151488 cells=4082097979392 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=3288 units=249151488 cells=4082097979392 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=6580 units=498606080 cells=8169162014720 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=6580 units=498606080 cells=8169162014720 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=9864 units=747454464 cells=12246293938176 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=9864 units=747454464 cells=12246293938176 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 12.9.86 c_relaxed ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=3 threads=256 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=3290 units=249303040 cells=4084581007360 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=3290 units=249303040 cells=4084581007360 wrong=0 wrong_y=0 wrong_a=0
+progress rank=0 launches=6578 units=498454528 cells=8166678986752 wrong=0 wrong_y=0 wrong_a=0
+progress rank=1 launches=6578 units=498454528 cells=8166678986752 wrong=0 wrong_y=0 wrong_a=0
+total rank=0 launches=9873 units=748136448 cells=12257467564032 wrong=0 wrong_y=0 wrong_a=0
+total rank=1 launches=9873 units=748136448 cells=12257467564032 wrong=0 wrong_y=0 wrong_a=0
+same_sm=0
+row_exit=0
+
+== 12.9.86 c_cal ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=3 threads=256 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+ctas=148 clusters=74 n=1024 seconds=30
+progress rank=0 launches=2097 units=158902272 cells=2603454824448 wrong=2603454824448 wrong_y=0 wrong_a=2603454824448
+progress rank=1 launches=2097 units=158902272 cells=2603454824448 wrong=2603454824448 wrong_y=0 wrong_a=2603454824448
+progress rank=0 launches=4192 units=317652992 cells=5204426620928 wrong=5204426620928 wrong_y=0 wrong_a=5204426620928
+progress rank=1 launches=4192 units=317652992 cells=5204426620928 wrong=5204426620928 wrong_y=0 wrong_a=5204426620928
+total rank=0 launches=6284 units=476176384 cells=7801673875456 wrong=7801673875456 wrong_y=0 wrong_a=7801673875456
+total rank=1 launches=6284 units=476176384 cells=7801673875456 wrong=7801673875456 wrong_y=0 wrong_a=7801673875456
+same_sm=0
+log rank=0 value=1152 chunks=8296280
+log rank=0 value=1136 chunks=8087444
+log rank=0 value=1184 chunks=3584998
+log rank=0 value=1144 chunks=2589692
+log rank=0 value=1120 chunks=2036072
+log rank=0 value=1168 chunks=1853204
+log rank=0 value=1104 chunks=1251044
+log rank=0 value=1200 chunks=715306
+log rank=1 value=1136 chunks=11725076
+log rank=1 value=1152 chunks=5341554
+log rank=1 value=1144 chunks=2753382
+log rank=1 value=1120 chunks=2666214
+log rank=1 value=1184 chunks=2412532
+log rank=1 value=1104 chunks=2055722
+log rank=1 value=1168 chunks=945274
+log rank=1 value=1200 chunks=393478
+row_exit=0
+
+== 12.9.86 d_bar ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=18466 pairs=2732968 foreign_rank0=0 foreign_rank1=0 checked=22925797228544 overlaps=0 queued=0 early_ret_after_late_issue=2732968 undone=0 same_sm=0
+progress launches=36947 pairs=5468156 foreign_rank0=0 foreign_rank1=0 checked=45870217166848 overlaps=0 queued=0 early_ret_after_late_issue=5468156 undone=0 same_sm=0
+progress launches=55490 pairs=8212520 foreign_rank0=0 foreign_rank1=0 checked=68891610972160 overlaps=0 queued=0 early_ret_after_late_issue=8212520 undone=0 same_sm=0
+total launches=55490 pairs=8212520 foreign_rank0=0 foreign_rank1=0 checked=68891610972160 overlaps=0 queued=0 early_ret_after_late_issue=8212520 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+dealloc_ns_rank0 n=8212520 p0=64 p1=96 p50=96 p99=128 p100=160
+dealloc_ns_rank1 n=8212520 p0=64 p1=96 p50=96 p99=128 p100=160
+early_ret_before_late_issue_ns n=8212520 p0=-160 p1=-128 p50=-96 p99=-96 p100=-64
+row_exit=0
+
+== 12.9.86 d_hs ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=18280 pairs=2705440 foreign_rank0=0 foreign_rank1=0 checked=22694875627520 overlaps=0 queued=0 early_ret_after_late_issue=2705440 undone=0 same_sm=0
+progress launches=36733 pairs=5436484 foreign_rank0=0 foreign_rank1=0 checked=45604533174272 overlaps=0 queued=0 early_ret_after_late_issue=5436484 undone=0 same_sm=0
+total launches=55184 pairs=8167232 foreign_rank0=0 foreign_rank1=0 checked=68511707693056 overlaps=0 queued=0 early_ret_after_late_issue=8167232 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+dealloc_ns_rank0 n=8167232 p0=64 p1=96 p50=96 p99=128 p100=160
+dealloc_ns_rank1 n=8167232 p0=64 p1=96 p50=96 p99=128 p100=160
+early_ret_before_late_issue_ns n=8167232 p0=-160 p1=-128 p50=-96 p99=-64 p100=-64
+row_exit=0
+
+== 12.9.86 d_early0 ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=18596 pairs=2752208 foreign_rank0=0 foreign_rank1=0 checked=11723965726720 overlaps=0 queued=0 early_ret_after_late_issue=2752208 undone=0 same_sm=0
+progress launches=37033 pairs=5480884 foreign_rank0=0 foreign_rank1=0 checked=23347688898560 overlaps=0 queued=0 early_ret_after_late_issue=5480884 undone=0 same_sm=0
+total launches=55497 pairs=8213556 foreign_rank0=0 foreign_rank1=0 checked=34988434391040 overlaps=0 queued=0 early_ret_after_late_issue=8213556 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+dealloc_ns_rank0 n=8213556 p0=2336 p1=2368 p50=2656 p99=3488 p100=3584
+dealloc_ns_rank1 n=8213556 p0=150208 p1=150496 p50=154496 p99=166176 p100=167648
+early_ret_before_late_issue_ns n=8213556 p0=-3424 p1=-3328 p50=-2464 p99=-2240 p100=-2176
+row_exit=0
+
+== 12.9.86 d_early1 ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=18551 pairs=2745548 foreign_rank0=0 foreign_rank1=0 checked=11695595192320 overlaps=0 queued=0 early_ret_after_late_issue=2745548 undone=0 same_sm=0
+progress launches=36995 pairs=5475260 foreign_rank0=0 foreign_rank1=0 checked=23323731558400 overlaps=0 queued=0 early_ret_after_late_issue=5475260 undone=0 same_sm=0
+total launches=55413 pairs=8201124 foreign_rank0=0 foreign_rank1=0 checked=34935476060160 overlaps=0 queued=0 early_ret_after_late_issue=8201124 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+dealloc_ns_rank0 n=8201124 p0=151584 p1=151712 p50=155936 p99=166816 p100=168288
+dealloc_ns_rank1 n=8201124 p0=2304 p1=2336 p50=2496 p99=3328 p100=3424
+early_ret_before_late_issue_ns n=8201124 p0=-168128 p1=-166656 p50=-155808 p99=-151552 p100=-151424
+row_exit=0
+
+== 12.9.86 d_mma ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=18446 pairs=2730008 foreign_rank0=0 foreign_rank1=0 checked=22900966948864 overlaps=0 queued=0 early_ret_after_late_issue=0 undone=0 same_sm=0
+progress launches=36949 pairs=5468452 foreign_rank0=0 foreign_rank1=0 checked=45872700194816 overlaps=0 queued=0 early_ret_after_late_issue=0 undone=0 same_sm=0
+total launches=55439 pairs=8204972 foreign_rank0=0 foreign_rank1=0 checked=68828293758976 overlaps=0 queued=0 early_ret_after_late_issue=0 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+dealloc_ns_rank0 n=8204972 p0=96 p1=96 p50=96 p99=128 p100=128
+dealloc_ns_rank1 n=8204972 p0=96 p1=96 p50=128 p99=160 p100=160
+early_ret_before_late_issue_ns n=8204972 p0=6720 p1=6784 p50=6944 p99=7040 p100=7072
+row_exit=0
+
+== 12.9.86 d_hsh ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+holders dynamic=81920 footprint=82944
+ctas=148 clusters=74 n=1 seconds=30
+progress launches=13819 pairs=1022606 foreign_rank0=0 foreign_rank1=0 checked=8578240872448 overlaps=0 queued=967260 early_ret_after_late_issue=1022606 undone=0 same_sm=0
+progress holders=2045212 holder_foreign=0 holder_checked=8578240872448 holder_timeouts=0 sm_mismatch=1934520
+progress launches=27668 pairs=2047432 foreign_rank0=0 foreign_rank1=0 checked=17175104454656 overlaps=0 queued=1932127 early_ret_after_late_issue=2047432 undone=0 same_sm=0
+progress holders=4094864 holder_foreign=0 holder_checked=17175104454656 holder_timeouts=0 sm_mismatch=3864254
+total launches=41545 pairs=3074330 foreign_rank0=0 foreign_rank1=0 checked=25789349232640 overlaps=0 queued=2903517 early_ret_after_late_issue=3074330 undone=0 same_sm=0
+total holders=6148660 holder_foreign=0 holder_checked=25789349232640 holder_timeouts=0 sm_mismatch=5807034
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=2903517 p0=186688 p1=188768 p50=194496 p99=197760 p100=205504
+dealloc_ns_rank0 n=3074330 p0=96 p1=96 p50=96 p99=128 p100=128
+dealloc_ns_rank1 n=3074330 p0=96 p1=96 p50=96 p99=128 p100=128
+early_ret_before_late_issue_ns n=3074330 p0=-64 p1=-64 p50=-64 p99=-32 p100=-32
+row_exit=0
+
+== 12.9.86 d_mmah ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=122880 static=0 reserved=1024 footprint=123904 per_sm=233472 ctas_per_sm=1
+holders dynamic=81920 footprint=82944
+ctas=148 clusters=74 n=1 seconds=30
+progress launches=13832 pairs=1023568 foreign_rank0=0 foreign_rank1=0 checked=8586310713344 overlaps=0 queued=968115 early_ret_after_late_issue=0 undone=0 same_sm=0
+progress holders=2047136 holder_foreign=0 holder_checked=8586310713344 holder_timeouts=0 sm_mismatch=1936230
+progress launches=27730 pairs=2052020 foreign_rank0=0 foreign_rank1=0 checked=17213591388160 overlaps=0 queued=1940995 early_ret_after_late_issue=0 undone=0 same_sm=0
+progress holders=4104040 holder_foreign=0 holder_checked=17213591388160 holder_timeouts=0 sm_mismatch=3881990
+total launches=41701 pairs=3085874 foreign_rank0=0 foreign_rank1=0 checked=25886187323392 overlaps=0 queued=2918318 early_ret_after_late_issue=0 undone=0 same_sm=0
+total holders=6171748 holder_foreign=0 holder_checked=25886187323392 holder_timeouts=0 sm_mismatch=5836636
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=2918318 p0=186720 p1=188736 p50=194464 p99=197728 p100=205376
+dealloc_ns_rank0 n=3085874 p0=96 p1=96 p50=96 p99=128 p100=128
+dealloc_ns_rank1 n=3085874 p0=96 p1=96 p50=128 p99=160 p100=160
+early_ret_before_late_issue_ns n=3085874 p0=6752 p1=6784 p50=6944 p99=7040 p100=7104
+row_exit=0
+
+== 12.9.86 d_cal ==
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+geometry part=2 threads=160 dynamic=98304 static=0 reserved=1024 footprint=99328 per_sm=233472 ctas_per_sm=2
+ctas=296 clusters=148 n=0 seconds=30
+progress launches=18283 pairs=2705884 foreign_rank0=0 foreign_rank1=0 checked=22698600169472 overlaps=0 queued=0 early_ret_after_late_issue=58427 undone=0 same_sm=0
+progress launches=36768 pairs=5441664 foreign_rank0=0 foreign_rank1=0 checked=45647986163712 overlaps=0 queued=0 early_ret_after_late_issue=117101 undone=0 same_sm=0
+total launches=55291 pairs=8183068 foreign_rank0=0 foreign_rank1=0 checked=68644549689344 overlaps=0 queued=0 early_ret_after_late_issue=176237 undone=0 same_sm=0
+overlap_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+queued_wait_ns n=0 p0=0 p1=0 p50=0 p99=0 p100=0
+dealloc_ns_rank0 n=8183068 p0=64 p1=96 p50=128 p99=160 p100=192
+dealloc_ns_rank1 n=8183068 p0=64 p1=96 p50=128 p99=160 p100=160
+early_ret_before_late_issue_ns n=8183068 p0=-96 p1=-32 p50=32 p99=96 p100=128
+row_exit=0
+
+== summary (each toolchain judged by its own rows; never pooled) ==
+13.3.73 m_geom total rank=0 launches=15307 units=1159903232 cells=19003854553088 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+13.3.73 m_fa4 total rank=0 launches=16691 units=1264777216 cells=20722109906944 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+13.3.73 m_fence total rank=0 launches=16703 units=1265686528 cells=20737008074752 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+13.3.73 m_cal_a total rank=0 launches=5724 units=433741824 cells=7106426044416 wrong=7106426044416 wrong_y=0 wrong_a=7106426044416 row_exit=0
+13.3.73 m_cal_d total rank=0 launches=3818 units=289312768 cells=4740100390912 wrong=4740100390912 wrong_y=0 wrong_a=4740100390912 row_exit=0
+13.3.73 m_nowait total rank=0 launches=16742 units=1268641792 cells=20785427120128 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+13.3.73 c_geom total rank=0 launches=12697 units=962127872 cells=15763503054848 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+13.3.73 c_fa4 total rank=0 launches=12390 units=938864640 cells=15382358261760 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+13.3.73 c_relaxed total rank=0 launches=12161 units=921511936 cells=15098051559424 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+13.3.73 c_cal total rank=0 launches=6796 units=514973696 cells=8437329035264 wrong=8437329035264 wrong_y=0 wrong_a=8437329035264 row_exit=0
+13.3.73 d_bar total launches=50160 pairs=7423680 foreign_rank0=0 foreign_rank1=0 checked=62274341437440 overlaps=0 queued=7423680 early_ret_after_late_issue=7423680 undone=0 same_sm=0 row_exit=0
+13.3.73 d_hs total launches=49524 pairs=7329552 foreign_rank0=0 foreign_rank1=0 checked=61484738543616 overlaps=0 queued=7329552 early_ret_after_late_issue=7329402 undone=0 same_sm=0 row_exit=0
+13.3.73 d_early0 total launches=50355 pairs=7452540 foreign_rank0=0 foreign_rank1=0 checked=31746627993600 overlaps=0 queued=7452540 early_ret_after_late_issue=7452540 undone=0 same_sm=0 row_exit=0
+13.3.73 d_early1 total launches=44880 pairs=6642240 foreign_rank0=0 foreign_rank1=0 checked=28294879641600 overlaps=0 queued=6642240 early_ret_after_late_issue=6642240 undone=0 same_sm=0 row_exit=0
+13.3.73 d_mma total launches=42901 pairs=6349348 foreign_rank0=0 foreign_rank1=0 checked=53262191427584 overlaps=0 queued=6349348 early_ret_after_late_issue=0 undone=0 same_sm=0 row_exit=0
+13.3.73 d_hsh total launches=41760 pairs=3090240 foreign_rank0=0 foreign_rank1=0 checked=25922811985920 overlaps=0 queued=2963055 early_ret_after_late_issue=3090132 undone=0 same_sm=0 row_exit=0
+13.3.73 d_mmah total launches=41549 pairs=3074626 foreign_rank0=0 foreign_rank1=0 checked=25791832260608 overlaps=0 queued=2964684 early_ret_after_late_issue=0 undone=0 same_sm=0 row_exit=0
+13.3.73 d_cal total launches=77449 pairs=11462452 foreign_rank0=21936185937920 foreign_rank1=21912975772672 checked=96154016546816 overlaps=11462452 queued=0 early_ret_after_late_issue=6868393 undone=0 same_sm=0 row_exit=0
+12.9.86 m_geom total rank=0 launches=15322 units=1161039872 cells=19022477262848 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+12.9.86 m_fa4 total rank=0 launches=16851 units=1276901376 cells=20920752144384 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+12.9.86 m_fence total rank=0 launches=16672 units=1263337472 cells=20698521141248 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+12.9.86 m_cal_a total rank=0 launches=5690 units=431165440 cells=7064214568960 wrong=7064214568960 wrong_y=0 wrong_a=7064214568960 row_exit=0
+12.9.86 m_cal_d total rank=0 launches=3807 units=288479232 cells=4726443737088 wrong=4726443737088 wrong_y=0 wrong_a=4726443737088 row_exit=0
+12.9.86 m_nowait total rank=0 launches=16865 units=1277962240 cells=20938133340160 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+12.9.86 c_geom total rank=0 launches=9862 units=747302912 cells=12243810910208 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+12.9.86 c_fa4 total rank=0 launches=9864 units=747454464 cells=12246293938176 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+12.9.86 c_relaxed total rank=0 launches=9873 units=748136448 cells=12257467564032 wrong=0 wrong_y=0 wrong_a=0 row_exit=0
+12.9.86 c_cal total rank=0 launches=6284 units=476176384 cells=7801673875456 wrong=7801673875456 wrong_y=0 wrong_a=7801673875456 row_exit=0
+12.9.86 d_bar total launches=55490 pairs=8212520 foreign_rank0=0 foreign_rank1=0 checked=68891610972160 overlaps=0 queued=0 early_ret_after_late_issue=8212520 undone=0 same_sm=0 row_exit=0
+12.9.86 d_hs total launches=55184 pairs=8167232 foreign_rank0=0 foreign_rank1=0 checked=68511707693056 overlaps=0 queued=0 early_ret_after_late_issue=8167232 undone=0 same_sm=0 row_exit=0
+12.9.86 d_early0 total launches=55497 pairs=8213556 foreign_rank0=0 foreign_rank1=0 checked=34988434391040 overlaps=0 queued=0 early_ret_after_late_issue=8213556 undone=0 same_sm=0 row_exit=0
+12.9.86 d_early1 total launches=55413 pairs=8201124 foreign_rank0=0 foreign_rank1=0 checked=34935476060160 overlaps=0 queued=0 early_ret_after_late_issue=8201124 undone=0 same_sm=0 row_exit=0
+12.9.86 d_mma total launches=55439 pairs=8204972 foreign_rank0=0 foreign_rank1=0 checked=68828293758976 overlaps=0 queued=0 early_ret_after_late_issue=0 undone=0 same_sm=0 row_exit=0
+12.9.86 d_hsh total launches=41545 pairs=3074330 foreign_rank0=0 foreign_rank1=0 checked=25789349232640 overlaps=0 queued=2903517 early_ret_after_late_issue=3074330 undone=0 same_sm=0 row_exit=0
+12.9.86 d_mmah total launches=41701 pairs=3085874 foreign_rank0=0 foreign_rank1=0 checked=25886187323392 overlaps=0 queued=2918318 early_ret_after_late_issue=0 undone=0 same_sm=0 row_exit=0
+12.9.86 d_cal total launches=55291 pairs=8183068 foreign_rank0=0 foreign_rank1=0 checked=68644549689344 overlaps=0 queued=0 early_ret_after_late_issue=176237 undone=0 same_sm=0 row_exit=0
+DONE rc=0

@@ -1,0 +1,86 @@
+name All 32 lanes of warp 0 meet at one bar.warp.sync 0xffffffff after lane 1's weak payload store, then lane 0 stores a .release.cta global flag; another warp of the CTA, polling it with ld.acquire.cta, reads the payload stale (never seen)
+records T1543 (q_g_gf; its twin x_g_gf: collectives/bar-warp-sync-full-mask-then-lane-0-relaxed-cta-global-flag-consumer-warp-payload-races); hardware/index/collectives-relays.md (T979)
+status HW0 cal. (the detector, against stores not yet issued), not separating · B (ptxas 12.9, 13.0-13.3, JIT): 0 stale of 352,358,400 other-lane reads per build, its relaxed twin 0 too; publishing before the meet 96.54-97.11% (cal_g_gf_pre)
+note T1543 (test.cu, row q_g_gf): in each CTA warp 0's lanes 1-31 sleep, issue 64 backlog stores and their weak st.global payload in their own branch and meet lane 0 at bar.warp.sync 0xffffffff at another line; lane 0 then stores the trial's tag to a global flag; warp 1 (another sub-partition) polls it with ld.acquire.cta.global and each lane j loads writer j's payload with a weak ld.global. Simplified: the two meeting lines collapsed to one, which D-WARP requires (as collectives/bar-warp-sync-full-mask-then-lane-0-release-flag-payload-stale); lane 1 alone stores its payload and one consumer lane reads it; the sleep, backlog, gap, trials and tags dropped. Outcome: the consumer sees the flag and reads the payload's old 0.
+note Expectation unseen: PTX orders bar.warp.sync's memory only among its participants (S:26861-26863); D-BW makes its arrival and wait a .cta release and acquire, so lane 0's release carries lane 1's store on. The B300 cannot separate it from in-order issue.
+expect unseen
+block 64
+decl .global .u32 d;
+decl .global .align 128 .u32 f;
+thread 0 0
+  WARP0:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p1, %r0, 1;
+  @%p1 st.global.u32 [d], 1;
+  bar.warp.sync 0xffffffff;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 st.release.cta.global.u32 [f], 1;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 32
+  LF:
+  ld.acquire.cta.global.u32 %r1, [f];
+  setp.eq.u32 %p2, %r1, 0;
+  @%p2 bra LF;
+  ld.global.u32 %r2, [d];
+reads 32 1 0

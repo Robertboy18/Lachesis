@@ -1,0 +1,21 @@
+name Empty committed groups count: cp.async.wait_group 1 after the copy's group and one empty group covers the copy
+records T910 (R178); hardware/index/async-transfers.md:14; S:20981-20984; S:21031-21045; hardware/ledger/orders-async.md ac7
+status PTX (the committed-ordinal rule); HW0 cal., beyond delay · B A H
+note One thread copies a fresh global word (1s) into its shared tile (0s before) by cp.async.cg, commits and waits as below, then reads the tile with ld.shared. 16 bytes; one copy per group. Outcome: the read is the old 0.
+note T910: the copy's group, an empty group, then wait_group 1. d13 skips copy issuance past the end of the input (K:d13-marlin-ticket:218-219,263-264), still commits the groups (K:d13-marlin-ticket:215,260,311) and waits for the oldest (K:d13-marlin-ticket:315-318). This is the smallest T910 form, with one trailing empty group and a same-thread consumer. async/cpasync-wait-group-1-sole-group-pending covers the single-group control.
+expect forbidden
+program clean
+note Program clean (PTX): the prime stores are before the copy in its issuer's program order (S:7227-7231), and the second commit creates an empty group (S:20981-20984). The wait completes the older group before the load (S:21031-21045). No other thread accesses the words.
+decl .global .align 16 .b8 src[16];
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  cp.async.cg.shared.global [tile], [src], 16;
+  cp.async.commit_group;
+  cp.async.commit_group;
+  cp.async.wait_group 1;
+  ld.shared.u32 %r1, [tile];
+reads 0 0

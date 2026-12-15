@@ -1,0 +1,59 @@
+name Two early multicast bulk copies landing before any expect_tx debit -32 bytes in the signed counter of every recipient CTA in a two-CTA cluster
+records T5012 (Part 1); hardware/index/mbarrier.md:12
+status HW+ · B H (37,888 of 37,888 trials per row and build at 4,096 cycles on B and 33,792 of 33,792 on H left -16 residual after one expect_tx 16 and drained on the second)
+note Two-CTA cluster: both CTAs initialize their count-1 shared barrier bar; CTA 0 issues two 16-byte cp.async.bulk...multicast::cluster copies (mask 3) onto both CTAs' bar before any arrive or expect_tx; after three private global stores, each CTA arrives on its own bar, checks phase 0 (false), supplies one expect_tx 16, checks phase 0 again (out0 = 2 on CTA 0, out1 = 2 on CTA 1: both still false), and supplies the second expect_tx 16 to complete phase 0.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 pad0;
+decl .global .u32 pad1;
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .reg .b16 %rs0;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 dst0[16];
+local .shared .align 16 .b8 dst1[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.b16 %rs0, 3;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [dst0], [src], 16, [bar], %rs0;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [dst1], [src], 16, [bar], %rs0;
+  st.global.u32 [pad0], 1;
+  st.global.u32 [pad0], 2;
+  st.global.u32 [pad0], 3;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW0;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out0], %r1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  st.global.u32 [pad1], 1;
+  st.global.u32 [pad1], 2;
+  st.global.u32 [pad1], 3;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  LW1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW1;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out1], %r1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out0 = 2
+final out1 = 2

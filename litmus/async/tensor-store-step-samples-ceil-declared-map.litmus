@@ -1,0 +1,25 @@
+name A 2D cp.async.bulk.tensor store with non-divisible outer step (box {4, 3} steps {1, 2}) writes ceil(3/2) = 2 compact shared rows to global rows 0 and 2 and leaves skipped global rows untouched
+records T1182 (ranks 2-5, outer steps 1-8 on host-encoded maps: compact shared sample q writes global y + q * step for q < ceil(box/step) and leaves skipped destination coordinates untouched); hardware/index/tensor-maps.md:10
+status HW+ · B H (0 mismatches across all 32 rank x outer-step cells on B300 across ptxas 12.9-13.3 and on H200)
+note Store counterpart of async/tensor-copy-step-samples-ceil-declared-map (T1174), matching T1182 test.cu:38-45 on its host-encoded map: a 2D u32 map over dst[16] (4 rows of 4 u32s, initialized to 99s) with dims {4, 4}, strides {16}, box {4, 3} and steps {1, 2}. Thread 0 primes three compact 16-byte rows in 128-byte-aligned shared tile ({11..14} at tile+0, {31..34} at tile+16, and canary {77..77} at tile+32), fences to the async proxy, issues cp.async.bulk.tensor.2d.global.shared::cta.bulk_group at {0, 0}, and waits with cp.async.bulk.commit_group and cp.async.bulk.wait_group 0. Outcome: global row 0 (dst+0) receives 11, skipped global row 1 (dst+16) stays 99, global row 2 (dst+32) receives compact row 1's 31, and global row 3 (dst+48) stays 99 (neither written from tile+32 nor touched).
+note Simplifications: T1182's 2D extent {8, 17} and box {4, 7} across outer steps 1-8 become extent {4, 4}, box {4, 3}, step {1, 2} at origin {0, 0}.
+note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
+expect allowed
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 dst[16] = {99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99};
+tensormap m = dst .u32 dims {4, 4} strides {16} box {4, 3} steps {1, 2} swizzle none
+local .shared .align 128 .u32 tile[12];
+thread 0 0
+  st.shared.v4.u32 [tile], {11, 12, 13, 14};
+  st.shared.v4.u32 [tile+16], {31, 32, 33, 34};
+  st.shared.v4.u32 [tile+32], {77, 77, 77, 77};
+  fence.proxy.async.shared::cta;
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd2, {0, 0}], [tile];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final dst = 11
+final dst+16 = 99
+final dst+32 = 31
+final dst+48 = 99

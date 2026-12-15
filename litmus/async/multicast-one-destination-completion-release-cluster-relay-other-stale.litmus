@@ -1,0 +1,61 @@
+name One destination's completion of a multicast, relayed by a .release.cluster remote arrive, does not order its writes at another destination
+records T1054 (test-b.cu), T1017 T1063; hardware/index/async-multicast.md:12; hardware/ledger/orders-async.md RS-a-33
+status HW+ · B H (T1054: 446,872-754,624 words; H 39,240)
+note T1054: in a three-CTA cluster CTA 0 multicasts one bulk copy (1s) to CTAs 1 and 2 (ctaMask 0b110), each destination's barrier M armed by CTA 0's remote arrive.expect_tx (test-b.cu:110-111); CTA 1 waits its own M (.acquire.cta) and relays by a remote arrive on CTA 2's barrier R; CTA 2 waits R (.acquire.cta), runs fence.sc.cta and reads its own destination by ld.relaxed.cta.shared::cta (test-b.cu:126-131). The record's 64-bit shared::cluster addresses (mapa.shared::cluster.u64, test-b.cu:33-36) are 32-bit here; one reading lane for a warp. CTA 2's destination first holds 0s; 16 bytes stand for 64 KiB; CTA 2's flood of eight 16 KiB copies, which opened the window, is dropped. Outcome: CTA 2 reads the old 0.
+note The .release.cluster relay row (covers nothing CTA 1 observed of CTA 2's destination).
+expect allowed
+grid 3
+cluster 3
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 M;
+local .shared .align 8 .b64 R;
+local .shared .align 16 .b8 dst[16];
+local .reg .b16 %rs<4>;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r5, M;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mapa.shared::cluster.u32 %r7, %r5, 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.expect_tx.shared::cluster.b64 _, [%r6], 16;
+  mbarrier.arrive.expect_tx.shared::cluster.b64 _, [%r7], 16;
+  mov.u16 %rs0, 6;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [dst], [src], 16, [M], %rs0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [M], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r5, R;
+  mapa.shared::cluster.u32 %r6, %r5, 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LM1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [M], 0;
+  @!%p1 bra LM1;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 2 0
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [dst], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.init.shared::cta.b64 [R], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LR2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [R], 0;
+  @!%p2 bra LR2;
+  fence.sc.cta;
+  ld.relaxed.cta.shared::cta.u32 %r1, [dst];
+  LM2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [M], 0;
+  @!%p2 bra LM2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 2 0

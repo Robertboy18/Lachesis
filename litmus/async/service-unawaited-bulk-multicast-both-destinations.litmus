@@ -1,0 +1,58 @@
+name An unawaited bulk multicast copy is serviced at both cluster destinations while its issuer spins only on observer acknowledgement flags
+records T865; hardware/index/async-service.md:5
+status HW+ · B H (994,560 completions on B, 177,408 per process on H)
+note In a two-CTA cluster, CTA 0 warp 0 issues cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster with mask 3 onto both CTAs' armed barriers and never queries either barrier, spinning on two relaxed cluster-scoped shared flags ack0 and ack1 set by CTA 0 warp 1 and CTA 1 after each observes its own destination's mbarrier phase complete. Simplifications: one 16-byte multicast stands for queues of 1, 4 and 16 copies. Outcome: CTA 0 warp 0 observes both ack0 = 1 and ack1 = 1.
+expect allowed
+grid 2
+cluster 2
+block 64
+decl .global .align 16 .u32 src[4] = {3, 3, 3, 3};
+local .reg .b16 %rs0;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+local .shared .align 4 .b32 ack0;
+local .shared .align 4 .b32 ack1;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  st.shared.u32 [ack0], 0;
+  st.shared.u32 [ack1], 0;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait.acquire;
+  mov.b16 %rs0, 3;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [tile], [src], 16, [bar], %rs0;
+  L0:
+  ld.relaxed.cluster.shared::cta.u32 %r1, [ack0];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra L0;
+  L1:
+  ld.relaxed.cluster.shared::cta.u32 %r2, [ack1];
+  setp.eq.u32 %p2, %r2, 0;
+  @%p2 bra L1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 0 32
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait.acquire;
+  LW0:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p3, [bar], 0;
+  @!%p3 bra LW0;
+  st.relaxed.cluster.shared::cta.u32 [ack0], 1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait.acquire;
+  LW1:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p4, [bar], 0;
+  @!%p4 bra LW1;
+  mov.u32 %r5, ack1;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  st.relaxed.cluster.shared::cluster.u32 [%r6], 1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 0 1 1

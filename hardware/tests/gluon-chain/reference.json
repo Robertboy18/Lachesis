@@ -1,0 +1,16 @@
+{
+  "sources": {
+    "kernels/gluon-blocked-matmul.ptx": "ec497e8038a7ee889c8eaf2f8d139e7b9cde88a736b895733f37a7ba6764893e",
+    "Lachesis/lake-manifest.json": "be1967be58c1238b735b830f7d64b37021e6e7ff0e2b12eca1c5020a9faa0cda",
+    "Lachesis/lean-toolchain": "ca5f1f601d34c49079e38d7e7041eb0f2a9c227fbc1df0f404820069a052330c",
+    "Lachesis/Model/Numerics.lean": "590f4009145d81ef0a4a38e5816066db8ddfbb9ddeb488f972a748c3c76d08e3",
+    "Lachesis/Proofs/Spec.lean": "5ca50ddee64df2a4e1614087272c9f2ae879e527e196a3e7cf479ed167a83546",
+    "Lachesis/Proofs/Kernels/GluonBlockedMatmul/Spec.lean": "5842a2f8bb4dcd0968ae9109c7e732aec73d7d631acc412a812de0885cbfd2fa",
+    "hardware/tests/gluon-chain/Expect.lean": "7fd66d8a13af7d976fee8a19e634bb80ba3924a230e90f830764257ffd2ff1cd"
+  },
+  "files": {
+    "inputs.bin": "ef5d785885c3b7252ccbd1013f37c2d58e291c4e7702131ccfa895b85c8c8dbf",
+    "rows.tsv": "c7390d6dc02a78c3205dc934ef8be568b77954ca035d4426004a089cd26ed66d",
+    "model.bin": "dd67c2b05c89ea91148b4aa9042d04b6aa95dd57274cc265e68ebf3b9b8071cf"
+  }
+}

@@ -1,0 +1,18 @@
+name A one-shot relaxed.cta query of a barrier at tx -16 never answered true from its own thread's later standalone mbarrier.expect_tx 16 (T721 mode 1)
+records T721 (test.cu mode 1; mode 0, expect_tx, a 4,096-cycle delay and then the query, true in every trial); hardware/index/queries.md:9
+status HW0, provisional · B H (T721 mode 1: 0 true of 28,416 per flood level per build, ptxas 12.9 and 13.0-13.3, three runs of 9,472; the H200 0 of 8,448 per launch, R88; mode 0 true in 28,416 of 28,416; no late-query calibration, queries.md:9)
+note Single thread brings count-1 bar to remaining arrive count 0 and tx -16 (mbarrier.complete_tx.relaxed.cta 16, then mbarrier.arrive.relaxed.cta), so phase 0 completes only when mbarrier.expect_tx 16 raises tx to 0; it runs one-shot mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0 and then mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16. PTX is silent on whether a relaxed query can sample after its thread's later standalone expect_tx, and hardware never showed %p1 true: unseen.
+note Simplifications of T721 (test.cu:15, 31-36): one thread (tid 0), one trial; the ack spin keeping %p1 live past expect_tx and threads 1-255 private mbarrier flood are dropped.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
+expect unseen
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+final out = 1

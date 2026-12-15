@@ -1,0 +1,26 @@
+name Failed atom.release.gpu.global.cas performs no write and cannot head a release pattern
+records PTX S:6910-6913, S:7278-7280, S:27543; open-fault list item 4 (origin/, notes/open-faults.md; litmus/open-faults/failed-cas-release-relays-obs-race.litmus)
+status PTX
+note The open-fault list's note (item 4, its words): f starts at 0, so atom.release.gpu.global.cas.b32 %r0, [f], 2, 2 fails its compare and performs no write (S:6910-6913, S:27543). When go == 1, weak accesses to x race; Op.writes counts the failed CAS as a write and certifies clean.
+note Expectation unseen here, where the open-fault list (item 4) expects bad: PTX's text points both ways, Table 20 counting atomics "if they result in a write" (S:6910-6913) and a failed cas leaving the location "unchanged" (S:27279-27280), while atom's semantics assigns *a = cas(r, s, t) on every cas (S:27535-27543) (Expectations: text open both ways); S:27543, which the list cites for "performs no write", is atom's cas(r,s,t) = (r == s) ? t : r, the assignment on failure; no record runs this program. The model, through D-CAS (Lachesis/Model/Event.lean, Op.writes; both, a choice): the failed release CAS writes the value it read, so when go == 1 the acquire add reads that write (read-modify-write atomicity, S:7431-7437), the release CAS synchronizes with it (S:7278-7280) and the two accesses of x do not race; evtchk at head: no fault found, outcome admitted, search stopped at the witness. The stricter half's witness: litmus/memory/failed-atom-cas-concurrent-plain-load-races.
+expect unseen
+grid 2
+decl .global .u32 x;
+decl .global .u32 f;
+decl .global .u32 go;
+decl .global .u32 out;
+thread 0 0
+  st.global.u32 [x], 1;
+  atom.release.gpu.global.cas.b32 %r0, [f], 2, 2;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 st.relaxed.gpu.global.u32 [go], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [go];
+  setp.eq.u32 %p1, %r1, 1;
+  @!%p1 bra END;
+  atom.acquire.gpu.global.add.u32 %r2, [f], 3;
+  ld.global.u32 %r3, [x];
+  add.u32 %r4, %r3, 10;
+  st.global.u32 [out], %r4;
+  END:
+final out = 11

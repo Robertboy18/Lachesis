@@ -1,0 +1,18 @@
+name SB across SMs with fence.sc.cta: both read 0
+records T290; hardware/index/fences.md:11; L1188 L1190
+status HW+ · B A
+note Each side is thread 0 of a one-thread CTA on its own SM.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  st.relaxed.gpu.global.u32 [x], 1;
+  fence.sc.cta;
+  ld.relaxed.gpu.global.u32 %r0, [y];
+thread 1 0
+  st.relaxed.gpu.global.u32 [y], 1;
+  fence.sc.cta;
+  ld.relaxed.gpu.global.u32 %r0, [x];
+reads 0 0
+reads 1 0

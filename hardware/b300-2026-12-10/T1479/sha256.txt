@@ -1,0 +1,23 @@
+2ee02400a5bf7a8df58c5fa445ad9a6898b39ad46cddb101ffcf4380934249a7  hardware/tests/peer-commit-cta-wait/test.cu
+34385c71a58165ebc6dfd598178d205fef1656d8d3e2386804162be4ffd8c342  hardware/tests/peer-commit-cta-wait/run.sh
+75aea3152fcf0a8c8d9c44da7045159bf89ce67a16673050ae8437faf6db1795  hardware/tests/peer-commit-cta-wait/build.sh
+2ac67bb6d0d6b3de1117cd33368a68b937460fe61239a2a0c971aaa55ea0dd6c  hardware/tests/peer-commit-cta-wait/audit.py
+ea180739c12ff64506437b5450f0e17ad784b93c5e8e3b6d2e22192b45f6ff1e  hardware/tests/peer-commit-cta-wait/report.py
+2ee02400a5bf7a8df58c5fa445ad9a6898b39ad46cddb101ffcf4380934249a7  frozen copy run (hw/pcsrc)/test.cu
+8d2cfd339a34bdab5c89ca49ee7a2da4aa6c23e7a2188939a9018eacf65c09f5  outputs/12.9-p8-f0/audit.txt
+27f6d1ae088bcec180c3624bf42b902096095850b64744a707c1f372a1c59652  outputs/12.9-p8-f0/flags.txt
+6fbabaa9702c5b2edb17fe55b2ff9ecce54ab75a12196f4bffc7afd9f3521721  outputs/12.9-p8-f0/ptxas.version
+e15106fa75a5ae2a678a32dd406df18ca57dbfee73c6443484c4ce80245a797b  outputs/12.9-p8-f0/run.out
+94dbb1e0690d1665c25a806d2cc354d0cdb881105aff4ac99f8ee1817e313383  outputs/12.9-p8-f2/audit.txt
+b0978c7c19325d948c72ffd791b274302d3963b23e0b89f4c1e9ea09471cd8bc  outputs/12.9-p8-f2/flags.txt
+6fbabaa9702c5b2edb17fe55b2ff9ecce54ab75a12196f4bffc7afd9f3521721  outputs/12.9-p8-f2/ptxas.version
+551b9a382b52104f427e23c4b28dbf4c083401024136f3a704241a351b022320  outputs/12.9-p8-f2/run.out
+d4fd1c0157e1e4a75f814da02696f393476a86c10c09e7b30dfddff1078aae46  outputs/13.3-p8-f0/audit.txt
+27f6d1ae088bcec180c3624bf42b902096095850b64744a707c1f372a1c59652  outputs/13.3-p8-f0/flags.txt
+aadecf11f045b57a7e82bb14f8be8a0ddc19861cfbe2a8c8e42491f8764f7563  outputs/13.3-p8-f0/ptxas.version
+8e707f9d1f1a44ace18cd5c60345cb7978056b8c15d9ab646d68e7266f74b968  outputs/13.3-p8-f0/run.out
+58accb6a1960e8a48d51491fff694c96dce1b0c6be6e1c839437c9ae1146b753  outputs/13.3-p8-f2/audit.txt
+b0978c7c19325d948c72ffd791b274302d3963b23e0b89f4c1e9ea09471cd8bc  outputs/13.3-p8-f2/flags.txt
+aadecf11f045b57a7e82bb14f8be8a0ddc19861cfbe2a8c8e42491f8764f7563  outputs/13.3-p8-f2/ptxas.version
+9b2ff8fc8380a50b092da58735490dec785524bd3ce1498cb511c6d9527b2baa  outputs/13.3-p8-f2/run.out
+b54ae3ad10be56a3cdf4348ba075f2d8f71580866cededd35ffcb1449d44c1b4  sass-excerpts.txt

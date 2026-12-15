@@ -1,0 +1,40 @@
+name A third warp of the CTA, ordered after the observer's wait on a non-multicast try_cancel response by a .cta release and acquire flag, reads the slot with no proxy fence of its own and returns the old marker (never seen)
+records T1541 (q_flag; its twin c_nowait: proxies/clc-relay-release-cta-unwaited-third-warp-read-races)
+status HW0 cal., beyond delay from the trial's start, delay? for the relay's own hop · B (ptxas 12.9, 13.3, JIT; run 5): 0 stale of 7,721,731-7,729,996 per build, where the twin read the marker in 99.94-99.97% and the delay rows predict at least 2,496,585-2,607,341
+note T1541 probe<Q_FLAG>, one-CTA clusters (grid 2: CTA 1 cancellable), 96 threads: the issuer's thread writes the 16-byte marker (7 in each half for the record's 0x5a5a5a5a words), inits the response mbarrier, runs fence.mbarrier_init.release.cluster and fence.proxy.async.shared::cta and arms it with expect_tx 16; warp 0 issues the request and waits; warp 1, the observer, waits with the kernels' hinted loop, then st.release.cta a shared flag; warp 2, the third, polls the flag with ld.acquire.cta, then reads the slot with ld.shared.v2.b64. Outcome: the third reads the whole marker.
+note Simplified: one lane per warp (the record's whole warps wait, poll and meet); barrier.sync 0, 96 for __syncthreads; the issuer waits for its response before ending, as every thread does in the record; the third warp's later wait, proxy fence and reference read, the clocks and counters are dropped.
+note Expectation unseen: PTX tracks the response's completion by the mbarrier alone (S:30359-30360) and says nothing of a thread that did not wait; D-CLCF grants the order and Cross carries it on (ledger ac11). The central kernels read each response after their own wait, so a relayed read is no common need.
+expect unseen
+grid 2
+cluster 1
+block 96
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+local .shared .align 4 .b32 flag;
+thread 0 0
+  mov.b64 %rd0, 7;
+  st.shared.v2.b64 [resp], {%rd0, %rd0};
+  st.shared.u32 [flag], 0;
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mbar], 16;
+  barrier.sync 0, 96;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  LI:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [mbar], 0, 10000000;
+  @!%p1 bra LI;
+thread 0 32
+  barrier.sync 0, 96;
+  LO:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [mbar], 0, 10000000;
+  @!%p1 bra LO;
+  st.release.cta.shared.u32 [flag], 1;
+thread 0 64
+  barrier.sync 0, 96;
+  LF:
+  ld.acquire.cta.shared.u32 %r3, [flag];
+  setp.eq.u32 %p3, %r3, 0;
+  @%p3 bra LF;
+  ld.shared.v2.b64 {%rd1, %rd2}, [resp];
+reads 2 1 0x00000000000000070000000000000007

@@ -1,0 +1,57 @@
+filter q_
+Fri Dec 11 01:43:06 AM EST 2026
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=4096 K=32 M=4 launches=8
+row q_alone cl=2 ctas=592 launches=8 rounds=9699328 updates=640155648 stuck=0 early=0 drift=0 txdebt=0 tokens=19398656 pend_min=1 pend_max=2 pend_bad=0 harness=0 overlap=0 overlap_rounds=0
+row q_relcta_a cl=2 ctas=592 launches=8 rounds=9699328 updates=756547584 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=14 pend_bad=0 harness=0 overlap=116389859 overlap_rounds=9699328
+row q_relcta_b cl=2 ctas=592 launches=8 rounds=9699328 updates=795344896 stuck=0 early=0 drift=0 txdebt=0 tokens=19398656 pend_min=1 pend_max=18 pend_bad=0 harness=0 overlap=155164226 overlap_rounds=9698347
+row q_relcta_ab cl=2 ctas=592 launches=8 rounds=9699328 updates=911736832 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=30 pend_bad=0 harness=0 overlap=271555901 overlap_rounds=9699328
+row q_rlxcta_a cl=2 ctas=592 launches=8 rounds=9699328 updates=756547584 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=14 pend_bad=0 harness=0 overlap=116390239 overlap_rounds=9699326
+row q_rlxcta_b cl=2 ctas=592 launches=8 rounds=9699328 updates=795344896 stuck=0 early=0 drift=0 txdebt=0 tokens=19398656 pend_min=1 pend_max=18 pend_bad=0 harness=0 overlap=155164228 overlap_rounds=9698332
+row q_rlxcta_ab cl=2 ctas=592 launches=8 rounds=9699328 updates=911736832 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=30 pend_bad=0 harness=0 overlap=271558665 overlap_rounds=9699328
+row q_relcl_a cl=2 ctas=592 launches=8 rounds=9699328 updates=756547584 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=14 pend_bad=0 harness=0 overlap=116391693 overlap_rounds=9699325
+row q_relcl_b cl=2 ctas=592 launches=8 rounds=9699328 updates=795344896 stuck=0 early=0 drift=0 txdebt=0 tokens=19398656 pend_min=1 pend_max=18 pend_bad=0 harness=0 overlap=155163601 overlap_rounds=9698179
+row q_relcl_ab cl=2 ctas=592 launches=8 rounds=9699328 updates=911736832 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=30 pend_bad=0 harness=0 overlap=271552508 overlap_rounds=9699323
+row q_rlxcl_a cl=2 ctas=592 launches=8 rounds=9699328 updates=756547584 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=14 pend_bad=0 harness=0 overlap=116389834 overlap_rounds=9699328
+row q_rlxcl_b cl=2 ctas=592 launches=8 rounds=9699328 updates=795344896 stuck=0 early=0 drift=0 txdebt=0 tokens=19398656 pend_min=1 pend_max=18 pend_bad=0 harness=0 overlap=155163867 overlap_rounds=9698316
+row q_rlxcl_ab cl=2 ctas=592 launches=8 rounds=9699328 updates=911736832 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=30 pend_bad=0 harness=0 overlap=271557322 overlap_rounds=9699328
+row q_mix_a cl=2 ctas=592 launches=8 rounds=9699328 updates=756547584 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=14 pend_bad=0 harness=0 overlap=116390889 overlap_rounds=9699328
+row q_mix_b cl=2 ctas=592 launches=8 rounds=9699328 updates=795344896 stuck=0 early=0 drift=0 txdebt=0 tokens=19398656 pend_min=1 pend_max=18 pend_bad=0 harness=0 overlap=155165386 overlap_rounds=9698372
+row q_mix_ab cl=2 ctas=592 launches=8 rounds=9699328 updates=911736832 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=30 pend_bad=0 harness=0 overlap=271556122 overlap_rounds=9699328
+row q_mix_ab_warp cl=2 ctas=592 launches=8 rounds=9699328 updates=20155203584 stuck=0 early=0 drift=0 txdebt=0 tokens=135790592 pend_min=1 pend_max=30 pend_bad=0 harness=0 overlap=271040929 overlap_rounds=9699328
+row q_mix_ab_cl4 cl=4 ctas=592 launches=8 rounds=4849664 updates=611057664 stuck=0 early=0 drift=0 txdebt=0 tokens=67895296 pend_min=1 pend_max=62 pend_bad=0 harness=0 overlap=290941728 overlap_rounds=4849664
+row q_rlxcta_b_cl4 cl=4 ctas=592 launches=8 rounds=4849664 updates=552861696 stuck=0 early=0 drift=0 txdebt=0 tokens=9699328 pend_min=1 pend_max=50 pend_bad=0 harness=0 overlap=232752487 overlap_rounds=4849623
+row q_mix_ab_warp_cl4 cl=4 ctas=592 launches=8 rounds=4849664 updates=10232791040 stuck=0 early=0 drift=0 txdebt=0 tokens=67895296 pend_min=1 pend_max=62 pend_bad=0 harness=0 overlap=290926915 overlap_rounds=4849664
+exit 0
+Fri Dec 11 01:43:16 AM EST 2026
+filter cal_txlost
+Fri Dec 11 01:43:16 AM EST 2026
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=4096 K=32 M=4 launches=8
+row cal_txlost_ab cl=2 ctas=592 launches=8 rounds=4861194 updates=456952236 stuck=2368 early=0 drift=0 txdebt=0 tokens=68089868 pend_min=1 pend_max=30 pend_bad=0 harness=0 overlap=136168343 overlap_rounds=4863562 trials=2368 hit=2368 wrong=0
+row cal_txlost_b cl=2 ctas=592 launches=8 rounds=4861000 updates=398602000 stuck=2368 early=0 drift=0 txdebt=0 tokens=9726736 pend_min=1 pend_max=18 pend_bad=0 harness=0 overlap=77800149 overlap_rounds=4862867 trials=2368 hit=2368 wrong=0
+exit 0
+Fri Dec 11 01:43:19 AM EST 2026
+filter cal_skip
+Fri Dec 11 01:43:19 AM EST 2026
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=4096 K=32 M=4 launches=8
+row cal_skip_ab cl=2 ctas=592 launches=8 rounds=4861000 updates=456934000 stuck=2368 early=0 drift=0 txdebt=0 tokens=68084784 pend_min=1 pend_max=30 pend_bad=0 harness=0 overlap=136159499 overlap_rounds=4863368 trials=2368 hit=2368 wrong=0
+exit 0
+Fri Dec 11 01:43:21 AM EST 2026
+filter cal_dup
+Fri Dec 11 01:43:21 AM EST 2026
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=4096 K=32 M=4 launches=8
+row cal_dup_ab ERROR launch=0 cudaErrorLaunchFailure: unspecified launch failure
+exit 2
+Fri Dec 11 01:43:24 AM EST 2026
+filter cal_noinc_a
+Fri Dec 11 01:43:24 AM EST 2026
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=4096 K=32 M=4 launches=8
+row cal_noinc_ab cl=2 ctas=592 launches=8 rounds=9699328 updates=911736832 stuck=0 early=4837794 drift=2368 txdebt=0 tokens=135790592 pend_min=1 pend_max=30 pend_bad=0 harness=0 overlap=136112042 overlap_rounds=4861534 trials=2368 hit=2368 wrong=0
+row cal_noinc_a cl=2 ctas=592 launches=8 rounds=9699328 updates=756547584 stuck=0 early=4838328 drift=2368 txdebt=0 tokens=135790592 pend_min=1 pend_max=14 pend_bad=0 harness=0 overlap=58331241 overlap_rounds=4861000 trials=2368 hit=2368 wrong=0
+exit 0
+Fri Dec 11 01:43:26 AM EST 2026
+filter cal_noinc_b
+Fri Dec 11 01:43:26 AM EST 2026
+device name="NVIDIA B300 SXM6 AC" cc=10.3 sms=148 driver=13050 rounds=4096 K=32 M=4 launches=8
+row cal_noinc_b cl=2 ctas=592 launches=8 rounds=9699328 updates=795344896 stuck=0 early=4837642 drift=2368 txdebt=0 tokens=19398656 pend_min=1 pend_max=18 pend_bad=0 harness=0 overlap=77775652 overlap_rounds=4861413 trials=2368 hit=2368 wrong=0
+exit 0
+Fri Dec 11 01:43:28 AM EST 2026

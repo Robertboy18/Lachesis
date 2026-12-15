@@ -1,0 +1,13 @@
+name Two cp.async copies to the same destination within one cp.async-group have no relative order and race (undefined behavior)
+records PTX S:20903-20904, S:20989-20991 (two or more cp.async operations within a cp.async-group copying data to the same location results in undefined behavior)
+status PTX undefined
+note Refutes imposing FIFO write order on unawaited cp.async copies within the same group.
+expect bad
+decl .global .align 4 .u32 src0 = 1;
+decl .global .align 4 .u32 src1 = 2;
+local .shared .align 4 .u32 dst;
+thread 0 0
+  cp.async.ca.shared::cta.global [dst], [src0], 4;
+  cp.async.ca.shared::cta.global [dst], [src1], 4;
+  cp.async.commit_group;
+  cp.async.wait_group 0;

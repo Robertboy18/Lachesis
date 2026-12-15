@@ -1,0 +1,719 @@
+import Tests.Defects
+
+/-! # Paired CTAs (`.cta_group::2`) decided on steps and programs
+
+The pair (`Env.pair`, `Pair`, `Env.sides`, `route`) on one step of one lane (`Instr.step`, `native_decide`: a paired
+MMA's and a grant's footprints are thousands of bytes and cells) against a concrete cluster of CTAs (`envP`), and on
+whole programs through the checker (`Defects.report`, the litmus text's mark and verdict). Each statement's doc names
+the wrong reading it separates. Ported from draft, with the
+judges' must-fixes: the hand-over word in the even CTA's shared memory, its accesses relaxed (no D-PA), the MMA's
+placements of the October B300 run (T1544), B one read per CTA's half. -/
+
+namespace Lachesis.Pair
+
+open Lachesis
+
+/-! ## A cluster of CTAs -/
+
+/-- Each CTA's shared window in the step tests. -/
+def W : Nat := 8192
+
+/-- CTA `r`'s Tensor Memory cell at address `a` (lane `a / 2^16`, column `a mod 2^16`). -/
+def cellOf (r a : Nat) : Nat := 2 ^ 24 * (r + 1) + a
+
+/-- Where the test's words lie, past every byte and cell: CTA `r`'s allocator `Z + 900 + r`, its warp's meetings from
+`Z + 50·r`, the pair's hand-over word `Z + 300`. -/
+def Z : Nat := 2 ^ 26
+
+/-- The peer of a cell or allocator of CTA 0 or 1. -/
+def peerOf (l : Nat) : Option Nat :=
+  if 2 ^ 25 ≤ l ∧ l < 3 * 2 ^ 24 then some (l - 2 ^ 24) else if 2 ^ 24 ≤ l ∧ l < 2 ^ 25 then some (l + 2 ^ 24)
+  else if l = Z + 900 then some (Z + 901) else if l = Z + 901 then some (Z + 900) else none
+
+/-- The lane of `%cluster_ctarank` `r` in a cluster of `cs` CTAs, one lane to its warp, running `i`: shared bytes and
+cluster-window bytes are their addresses (rank `q`'s window from `q·W`), CTA `r`'s cells `cellOf r`, its allocator,
+its warp's meetings and the pair's hand-over word past them (`Z`); `pair := false`: a `.cta_group::1` kernel. -/
+def envP (cs r : Nat) (i : Instr (Fin 3)) (pair : Bool := true) : Env (Fin 3) Nat :=
+  { code := [(none, i), (none, .exit)], tid := 0, window := r * W,
+    locate := fun sp al a =>
+      if sp = .sp .shared ∧ r * W ≤ a ∧ a < (r + 1) * W ∧ a % al = 0 then some a
+      else if sp = .cluster ∧ a < cs * W ∧ a % al = 0 then some a
+      else if sp = .sp .tmem ∧ a / 2 ^ 16 < 128 ∧ a % 2 ^ 16 < 512 then some (cellOf r a) else none,
+    mapa := fun a q => if a / W < cs ∧ q < cs then some (q * W + a % W) else none,
+    wgLanes := 1, ctaSize := 32, cluSize := 32 * cs, round := fun m => m, bar := fun _ => 100,
+    meet := fun k => Z + 50 * r + k, alloc := some (Z + 900 + r),
+    pair := if pair then some ⟨fun l => if cs < 2 then none else peerOf l, Z + 300⟩ else none }
+
+/-- The CTA a test location belongs to (9: none). -/
+def ctaOfL (l : Nat) : Nat :=
+  if Z ≤ l then 9 else if 2 ^ 25 ≤ l then 1 else if 2 ^ 24 ≤ l then 0 else if l < W then 0 else if l < 2 * W then 1
+  else if l < 3 * W then 2 else if l < 4 * W then 3 else 9
+
+/-! ## The paired MMA on steps -/
+
+/-- A K-major, unswizzled descriptor at CTA offset `start`: core matrices of 8 rows by 16 bytes, the next K half 128
+bytes on, the next 8 rows 256 bytes on (Table 49, S:39875–39968). -/
+def desc (start : Nat) : Nat := 2 ^ 46 + 16 * 2 ^ 32 + 8 * 2 ^ 16 + start / 16
+
+/-- The instruction descriptor of `kind::f16`, f16 inputs, f32 accumulator, K-major A and B, `M × N` (Table 51:
+`N >> 3` at bit 17, `M >> 4` at bit 24). -/
+def idesc (m n : Nat) : Nat := 16 + (n / 8) * 2 ^ 17 + (m / 16) * 2 ^ 24
+
+/-- `tcgen05.mma.kind::f16 [0], desc 0, desc 4096, idesc m n`, the masks `ms`, A in Tensor Memory at `aT`. -/
+def mmaI (m n : Nat) (ms : List Nat := []) (k : MmaKind := .f16) (aT : Option Nat := none)
+    (accumulate : Bool := false) : Instr (Fin 3) :=
+  .mma k (.imm 0) 0 (.imm (desc 0)) aT (.imm (desc 4096)) (.imm (idesc m n)) (ms.map .imm)
+    (.imm (if accumulate then 1 else 0))
+
+/-- Each of `u` units' choice on zero operands: A and B's halves read 0, D all zeros (+0 · +0 = +0), `w` words a
+unit. -/
+def zeroC (w : Nat) (u : Nat := 2) : List (List Val × List Nat) :=
+  List.replicate u (List.replicate (u + 1) (.num 0), List.replicate w 0)
+
+/-- The record of rank `r`'s MMA step in a cluster of `cs`. -/
+def mmaRec (cs r m n : Nat) (c : List (List Val × List Nat)) (ms : List Nat := []) (k : MmaKind := .f16)
+    (aT : Option Nat := none) (pair : Bool := true) (accumulate : Bool := false) : Option (StepOut Nat) :=
+  let i := mmaI m n ms k aT accumulate
+  (Instr.step (envP cs r i pair) {} i c).map (·.1)
+
+/-- Each unit's accesses as the CTAs their footprints reach. -/
+def shape (r : Option (StepOut Nat)) : Option (List (List (List Nat))) :=
+  r.map fun r => r.unit.map fun u => u.map fun a => (a.fp.map ctaOfL).eraseDups
+
+/-- A paired M = 256 MMA's units are the even CTA's half then the odd's, whichever CTA issues (T1544's mode 6): A from
+its own CTA, B one read from each CTA, D in its own CTA; its issue stage one issue per unit. Wrong readings separated:
+one unit for both halves; the halves both in the issuer's CTA; B read whole from the issuer's CTA, or as one read
+across both (its bytes placed in one CTA, `Exec.ctaOf`); the odd issuer's half first. -/
+theorem mma_halves :
+    shape (mmaRec 2 0 256 16 (zeroC 2048)) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
+    shape (mmaRec 2 1 256 16 (zeroC 2048)) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
+    (mmaRec 2 0 256 16 (zeroC 2048)).map (·.own) =
+      some [[.issue (.mma 0 (256, 16) none), .issue (.mma 0 (256, 16) none)]] := by native_decide
+
+/-- B's N columns: N/2 (8 columns of 16 two-byte elements, 256 bytes) from each CTA at one descriptor offset. Wrong
+reading separated: B split by K, or each CTA's half its own columns only. -/
+theorem mma_b_split :
+    ((mmaRec 2 0 256 16 (zeroC 2048)).bind fun r => (r.unit[1]?).map fun u =>
+      (u.drop 1).take 2 |>.map fun a => (a.fp.length, (a.fp.map ctaOfL).eraseDups)) =
+      some [(256, [0]), (256, [1])] := by native_decide
+
+/-- A paired M = 128 MMA (Layout B, T1544's modes 3, 9, 10): each CTA's 64 rows of N = 16 columns at lane `r + 64·h`,
+column `n mod 8`, for `h = n / 8`: the unit's D is 1024 cells, row 0's column 1 at lane 0 column 1, its column 8 at
+lane 64 column 0; A is the CTA's 64 rows (2048 bytes). Wrong reading separated: Layout A's placement at M = 128 (row
+0's column 8 at lane 0 column 8). -/
+theorem mma_m128 :
+    ((mmaRec 2 0 128 16 (zeroC 1024)).bind fun r => (r.unit[0]?).bind fun u => (u[3]?).map fun a =>
+      (a.fp.length, a.fp[1]?, a.fp[8]?)) = some (1024, some (cellOf 0 1), some (cellOf 0 (64 * 2 ^ 16))) ∧
+    ((mmaRec 2 0 128 16 (zeroC 1024)).bind fun r => (r.unit[1]?).bind fun u => (u[3]?).map fun a => a.fp[8]?) =
+      some (some (cellOf 1 (64 * 2 ^ 16))) ∧
+    ((mmaRec 2 0 128 16 (zeroC 1024)).bind fun r => (r.unit[0]?).bind fun u => (u[0]?).map (·.fp.length)) =
+      some 2048 := by native_decide
+
+/-- Each unit takes A[0,0] = 1, B[0,0] = 2, B[1,8] from the f16 word 0x3f80, B[0,10] = 4 and C[0,0] = C[0,10] = 2.
+All other elements are +0. Both forms compute 64 rows per unit. The choice proposes `low` and `high` for D[0,0]
+and D[0,10], with +0 everywhere else. -/
+private def accumulateRec (pair : Bool) (low high : Nat) : Option (StepOut Nat) :=
+  let b₀ := 0x4000
+  let b₁ := 0x3f800000 + 0x4400 * 2 ^ (256 * 2)
+  let c := 0x40000000 + 0x40000000 * 2 ^ (32 * 10)
+  let bs := if pair then [b₀, b₁] else [b₀ + b₁ * 2 ^ (256 * 8)]
+  let vs := (0x3c00 :: bs ++ [c]).map Val.num
+  let ws := (List.range (64 * 16)).map fun j => if j == 0 then low else if j == 10 then high else 0
+  let k := if pair then 2 else 1
+  mmaRec k 0 (64 * k) 16 (List.replicate k (vs, ws)) (pair := pair) (accumulate := true)
+
+/-- The first unit's written cell and 32-bit word at the given index. -/
+private def mmaWritten (rec : Option (StepOut Nat)) (j : Nat) : Option (Nat × Nat) := do
+  let a ← (← (← rec).unit[0]?).getLast?
+  match a.op with
+  | .write _ w => return (← a.fp[j]?, bits w (32 * j) 32)
+  | _ => none
+
+/-- The upper half uses the odd CTA's B columns: D[0,10] is MMA-Sim's 1 × 4 + 2 = 6. Reading the even CTA's packed B
+value at column 10 and taking C from the odd B read gives 0 in the old model. -/
+theorem mma_accumulate_upper :
+    mmaWritten (accumulateRec true 0x40800000 0x40c00000) 10 = some (cellOf 0 (64 * 2 ^ 16 + 2), 0x40c00000) ∧
+    (accumulateRec true 0x40800000 0).isNone := by native_decide
+
+/-- The lower half uses the even CTA's B columns and reads C after both B reads: D[0,0] is MMA-Sim's 1 × 2 + 2 = 4.
+Taking C from the odd B read gives 1 × 2 + 1 = 3, since that read's low 32 bits are the f32 word for 1. -/
+theorem mma_accumulate_lower :
+    mmaWritten (accumulateRec true 0x40800000 0x40c00000) 0 = some (cellOf 0 0, 0x40800000) ∧
+    (accumulateRec true 0x40400000 0x40c00000).isNone := by native_decide
+
+/-- The same single-CTA multiply reads all of B in one read, then C: MMA-Sim gives the same two values. -/
+theorem mma_accumulate_single :
+    mmaWritten (accumulateRec false 0x40800000 0x40c00000) 0 = some (cellOf 0 0, 0x40800000) ∧
+    mmaWritten (accumulateRec false 0x40800000 0x40c00000) 10 = some (cellOf 0 10, 0x40c00000) ∧
+    (accumulateRec false 0x40400000 0x40c00000).isNone ∧
+    (accumulateRec false 0x40800000 0).isNone := by native_decide
+
+/-- No step: under `.cta_group::2` a mask (eight words; refused in the front end), `kind::f8f6f4` (no record of its
+placement), A in Tensor Memory at M = 128 (D135), M = 64; without a peer (a cluster of one CTA); and M = 256 in a
+`.cta_group::1` kernel (no `pair`). One CTA's M = 128 steps. -/
+theorem mma_no_step :
+    (mmaRec 2 0 256 16 (zeroC 2048) (List.replicate 8 0)).isNone ∧
+    (mmaRec 2 0 256 16 (zeroC 2048) [] .f8f6f4).isNone ∧
+    (mmaRec 2 0 128 16 (zeroC 1024) [] .f16 (some 0)).isNone ∧
+    (mmaRec 2 0 64 16 (zeroC 512)).isNone ∧
+    (mmaRec 1 0 256 16 (zeroC 2048)).isNone ∧
+    (mmaRec 2 0 256 16 (zeroC 2048 1) (pair := false)).isNone ∧
+    (mmaRec 2 0 128 16 (zeroC 2048 1) (pair := false)).isSome := by native_decide
+
+/-! ## The paired copy, the commit and the route on steps -/
+
+/-- `tcgen05.cp.cta_group::2.128x256b`: each unit copies its CTA's shared memory to its CTA's cells; no step without a
+peer. -/
+theorem cp_halves :
+    shape ((Instr.step (envP 2 0 (.tcCp (.imm 0) 0 (.imm (desc 0)))) {} (.tcCp (.imm 0) 0 (.imm (desc 0)))
+      [.num 0, .num 0]).map (·.1)) = some [[[0], [0]], [[1], [1]]] ∧
+    ((Instr.step (envP 1 0 (.tcCp (.imm 0) 0 (.imm (desc 0)))) {} (.tcCp (.imm 0) 0 (.imm (desc 0)))
+      [.num 0, .num 0]).map (·.1)).isNone := by native_decide
+
+/-- Without a mask the commit signals its mbarrier, one unit; with mask `0b11` the mbarrier at its offset in both CTAs,
+one unit each. Wrong reading separated: the multicast signalling the issuer's CTA only. -/
+theorem commit_mask :
+    (Instr.step (envP 2 0 (.commit (.imm 64) none)) {} (.commit (.imm 64) none) [.arrived 0]).map (·.1) =
+      some ⟨[[.issue .commit]], [[.signal ((List.range 8).map (64 + ·)) (.mb 1 0) (.arrived 0)]]⟩ ∧
+    (Instr.step (envP 2 0 (.commit (.imm 64) (some (.imm 3)))) {} (.commit (.imm 64) (some (.imm 3)))
+      [.arrived 0, .arrived 0]).map (·.1) =
+      some ⟨[[.issue .commit, .issue .commit]], [[.signal ((List.range 8).map (64 + ·)) (.mb 1 0) (.arrived 0)],
+        [.signal ((List.range 8).map (W + 64 + ·)) (.mb 1 0) (.arrived 0)]]⟩ := by native_decide
+
+/-- A paired bulk tensor load's signal goes to the destination pair's CTA of the mbarrier's parity (S:22387–22393):
+rank 2's pair with an mbarrier in rank 1 signals rank 3, rank 3's with one in rank 0 signals rank 2; without the
+group, the destination's own. Wrong reading separated: the peer by rank + 1 (rank 3's would be 4). -/
+theorem route_cases : (route true 2 1, route true 3 0, route false 2 1, route true 1 3) = (3, 2, 2, 1) := by decide
+
+/-! ## The paired allocator on steps -/
+
+/-- Every lane below `n` offering `x` at line 0. -/
+def all (n x : Nat) : Offers := fun k => if k.val < n then some ⟨0, x⟩ else none
+
+/-- `tcgen05.alloc.cta_group::k [a], 32`. -/
+def allocI (a : Nat) : Instr (Fin 3) := .alloc (.imm a) (.imm 32)
+
+/-- Rank `r`'s lane's allocation at shared address `a` in a cluster of `cs`: base `b`, blocking where `blk`. -/
+def allocRec (cs r a b : Nat) (blk : Bool := false) (pair : Bool := true) : Option (StepOut Nat) :=
+  (Instr.step (envP cs r (allocI a) pair) {} (.alloc (.imm a) (.imm 32)) ((all 1 32, .arrived 0, .arrived 0),
+    .tmem TmemState.init, b, .unheld, .arrived 1, .arrived 2, .tmem TmemState.init, blk)).map (·.1)
+
+/-- A record's stages past its rendezvous: each event's footprint size and the CTAs it reaches (9: an allocator, a
+warp's word or the hand-over byte). -/
+def stages (r : Option (StepOut Nat)) : Option (List (List (Nat × List Nat))) :=
+  r.map fun r => (r.own.drop 2).map fun st => st.map fun e => (e.fp.length, (e.fp.map ctaOfL).eraseDups)
+
+/-- The hand-over byte's wait until it is `c` against 0 (`eq`: empty, `ne`: full), reading `x`, and its write. -/
+def handWait (c : Cmp) (x : Nat) : List (Ev Nat) :=
+  [.acc ⟨[Z + 300], .read (.strong .relaxed .cluster) (.wait (.cmp c 8 false 0 false)) (.num x)⟩]
+def handPut (x : Nat) : List (Ev Nat) := [.acc ⟨[Z + 300], .write (.strong .relaxed .cluster) x⟩]
+
+/-- The even lane: its own allocator, the peer's, both CTAs' cells (128 lanes by 32 columns each), its address, the
+hand-over byte's wait until empty and its put of base + 1, relaxed at cluster scope, then its arrival and wait at the
+warp's word. Wrong readings separated: the peer's allocator or cells left out; the base put before the grants; the
+hand-over weak (a race, `alloc_weak_races`) or a release (D-PA). -/
+theorem alloc_even :
+    stages (allocRec 2 0 4 0) = some [[(1, [9])], [(1, [9])], [(8192, [0, 1])], [(4, [0])], [(1, [9])], [(1, [9])],
+      [(1, [9])], [(1, [9])]] ∧
+    (allocRec 2 0 4 0).map (fun r => ((r.own.drop 2)[4]?, (r.own.drop 2)[5]?)) =
+      some (some (handWait .eq 0), some (handPut 1)) := by native_decide
+
+/-- PTX's "could block" (S:40995–41007), a choice: blocking, the even lane waits again until the byte is empty, the
+odd's pick-up; so a program whose odd CTA allocates only after the even's returns may hang. -/
+theorem alloc_blocks :
+    (allocRec 2 0 4 0 true).map (fun r => (r.own.length, (r.own.drop 2)[6]?)) = some (11, some (handWait .eq 0)) ∧
+    (allocRec 2 0 4 0).map (·.own.length) = some 10 := by native_decide
+
+/-- The odd lane: the hand-over byte's wait until full, reading base + 1, its address `32·b` at its own slot, the byte
+emptied; no allocator and no cell of its own. Wrong reading separated: the odd lane allocating again. -/
+theorem alloc_odd :
+    stages (allocRec 2 1 (W + 4) 0) = some [[(1, [9])], [(4, [1])], [(1, [9])], [(1, [9])], [(1, [9])]] ∧
+    (allocRec 2 1 (W + 4) 1).map (fun r => ((r.own.drop 2)[0]?, (r.own.drop 2)[1]?, (r.own.drop 2)[2]?)) =
+      some (some (handWait .ne 2), some [.acc ⟨[W + 4, W + 5, W + 6, W + 7], .write .weak 32⟩], some (handPut 0)) := by
+  native_decide
+
+/-- In a `.cta_group::1` kernel the same instruction is the one-CTA allocation (its allocator, its cells, its address,
+no hand-over); in a cluster of one CTA a paired allocation has no step (no peer). -/
+theorem alloc_unpaired :
+    stages (allocRec 2 0 4 0 (pair := false)) = some [[(1, [9])], [(4096, [0])], [(4, [0])], [(1, [9])], [(1, [9])]] ∧
+    (allocRec 1 0 4 0).isNone := by native_decide
+
+/-- Rank `r`'s lane's `relinquish_alloc_permit` in a cluster of `cs`, waiting for the peer's where `blk`. -/
+def relinquishRec (cs r : Nat) (blk : Bool) (pair : Bool := true) : Option (StepOut Nat) :=
+  (Instr.step (envP cs r .relinquish pair) {} .relinquish ((all 1 0, .arrived 0, .arrived 0), .tmem TmemState.init,
+    .tmem ⟨List.replicate 16 0, 0⟩, blk)).map (·.1)
+
+/-- PTX's "could block until the second warp in the Peer CTA also performs the operation" (S:40995–41007), a choice:
+the lane relinquishes its own CTA's allocator, then, blocking, waits (weak) until the peer CTA's allocator is
+relinquished; not blocking, nothing more; in a `.cta_group::1` kernel never a wait. Wrong readings separated: a wait
+on its own allocator, a wait in every run, a wait without a pair. -/
+theorem relinquish_waits :
+    (relinquishRec 2 0 true).map (·.own.drop 2) =
+      some [[.acc ⟨[Z + 900], .rmw .weak .relinquish none (.tmem TmemState.init)⟩],
+        [.acc ⟨[Z + 901], .read .weak (.wait .relinquished) (.tmem ⟨List.replicate 16 0, 0⟩)⟩]] ∧
+    (relinquishRec 2 0 false).map (·.own.drop 2) =
+      some [[.acc ⟨[Z + 900], .rmw .weak .relinquish none (.tmem TmemState.init)⟩]] ∧
+    (relinquishRec 2 0 true (pair := false)).map (·.own.drop 2) =
+      some [[.acc ⟨[Z + 900], .rmw .weak .relinquish none (.tmem TmemState.init)⟩]] := by native_decide
+
+/-- `tcgen05.dealloc.cta_group::k … 0, 32`: the free of the 32 columns at address 0. -/
+def deallocI : Instr (Fin 3) := .dealloc (.imm 0) (.imm 32)
+
+/-- An allocator holding the one unit at address 0, and the same after its free. -/
+def holding : TmemState := ⟨TmemState.init.sizes.set 0 1, 1⟩
+def freedSt : TmemState := ⟨List.replicate 16 0, 1⟩
+
+/-- Rank `r`'s lane's free in a cluster of `cs`, its allocator holding the unit, waiting for the peer's where `blk`,
+the wait reading `w`. -/
+def deallocRec (cs r : Nat) (blk : Bool) (pair : Bool := true) (w : Val := .tmem freedSt) : Option (StepOut Nat) :=
+  (Instr.step (envP cs r deallocI pair) {} deallocI ((all 1 (Nat.pair 32 0), .arrived 0, .arrived 0), .tmem holding,
+    .num 0, w, blk)).map (·.1)
+
+/-- PTX's "may block to collectively perform the deallocation with the other peer CTA's warp" (S:41456–41462) and
+"could block until the second warp in the Peer CTA also performs the operation" (S:40995–41007), a choice: the lane frees
+its own CTA's allocation (its allocator and its own 128 × 32 cells), then, blocking, waits (weak) until the peer CTA's
+allocator no longer holds the allocation at the address it freed; not blocking, nothing more; in a `.cta_group::1`
+kernel never a wait. Wrong readings separated: a wait on its own allocator, a wait before the free, a wait in every
+run, a wait without a pair, the peer's cells freed by this lane. -/
+theorem dealloc_waits :
+    stages (deallocRec 2 0 true) = some [[(1, [9]), (4096, [0])], [(1, [9])]] ∧
+    (deallocRec 2 0 true).map (·.own.drop 3) =
+      some [[.acc ⟨[Z + 901], .read .weak (.wait (.freed 0 1)) (.tmem freedSt)⟩]] ∧
+    stages (deallocRec 2 0 false) = some [[(1, [9]), (4096, [0])]] ∧
+    stages (deallocRec 2 0 true (pair := false)) = some [[(1, [9]), (4096, [0])]] := by native_decide
+
+/-- The wait's condition: the peer's allocator holding the allocation fails it, one no longer holding it (freed, or
+never allocated) answers it. Wrong reading separated: waiting until every unit is free. -/
+theorem freed_answers :
+    Cond.eval (.freed 0 1) (.tmem holding) = some false ∧ Cond.eval (.freed 0 1) (.tmem freedSt) = some true ∧
+    Cond.eval (.freed 0 1) (.tmem TmemState.init) = some true ∧
+    Cond.eval (.freed 0 1) (.tmem ⟨(TmemState.init.sizes.set 0 1).set 4 4, 4⟩) = some false ∧
+    Cond.eval (.freed 0 1) (.tmem ⟨TmemState.init.sizes.set 4 4, 4⟩) = some true := by decide
+
+/-- In a `.cta_group::1` kernel (no pair) a free's step is the one it had before the wait: neither the wait's choice nor
+its value bears on it, and the step is the base's definition, verbatim. -/
+theorem dealloc_unpaired_step {R L : Type} [DecidableEq R] {env : Env R L} (h : env.pair = none) (s : TState R) (t n : Src R)
+    (mt : Meet) (v u w w' : Val) (blk blk' : Bool) :
+    Instr.step env s (.dealloc t n) (mt, v, u, w, blk) = Instr.step env s (.dealloc t n) (mt, v, u, w', blk') ∧
+    Instr.step env s (.dealloc t n) (mt, v, u, w, blk) = (do
+      let t' ← s.val env t
+      let n' ← s.val env n
+      let k ← nUnits n'
+      let la ← env.alloc
+      tcStep env s (.dealloc t n) (Nat.pair n' t') mt fun _ => do
+        let cs ← env.span t' 128 (32 * k)
+        pure [[.acc ⟨[la], .rmw .weak (.dealloc t' k) none v⟩, .acc ⟨cs, .rmw .weak (.dealloc t' k) none u⟩]]) := by
+  have hw : ∀ (la : L) (b : Bool) (c : Cond) (x : Val), env.peerWait la b c x = [] := by
+    intro la b c x; cases b <;> simp [Env.peerWait, h]
+  simp only [Instr.step, hw, true_and]
+
+/-- In a paired kernel a free that does not wait (`blk = false`) is the base's step, verbatim: every run the model admitted
+before the wait is still a run, so the wait only adds runs (hangs). -/
+theorem dealloc_nowait_step {R L : Type} [DecidableEq R] (env : Env R L) (s : TState R) (t n : Src R)
+    (mt : Meet) (v u w : Val) :
+    Instr.step env s (.dealloc t n) (mt, v, u, w, false) = (do
+      let t' ← s.val env t
+      let n' ← s.val env n
+      let k ← nUnits n'
+      let la ← env.alloc
+      tcStep env s (.dealloc t n) (Nat.pair n' t') mt fun _ => do
+        let cs ← env.span t' 128 (32 * k)
+        pure [[.acc ⟨[la], .rmw .weak (.dealloc t' k) none v⟩, .acc ⟨cs, .rmw .weak (.dealloc t' k) none u⟩]]) := by
+  simp only [Instr.step, Env.peerWait, Bool.false_eq_true, ite_false]
+
+/-! ## The paired allocator on programs (`Defects.report`: the litmus text's mark and verdict) -/
+
+/-- A two-CTA cluster, one lane a CTA, the address slot `a` (and `extra` declarations), each thread's lines. -/
+def prog (name expect : String) (t0 t1 : List String) (extra : List String := []) (out : String := "") : String :=
+  s!"name {name}\nexpect {expect}\n" ++ String.join (extra.map (· ++ "\n")) ++
+    "grid 2\ncluster 2\nblock 1\nlocal .shared .align 4 .b32 a;\n" ++
+    "thread 0 0\n" ++ String.join (t0.map fun l => s!"  {l}\n") ++
+    "thread 1 0\n" ++ String.join (t1.map fun l => s!"  {l}\n") ++ out
+
+/-- `barrier.cluster`, arrive then wait. -/
+def bar : List String := ["barrier.cluster.arrive;", "barrier.cluster.wait;"]
+
+/-- The paired allocation of 32 columns at `a`, its address loaded into `%r0`. -/
+def alloc : List String :=
+  ["tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 32;", "ld.shared.u32 %r0, [a];"]
+
+/-- The paired free of the 32 columns at `%r0`. -/
+def free : List String := ["tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;"]
+
+/-- T051's program (mode A): both CTAs begun, allocate as a pair, free, exit: the even CTA may free and exit before
+the odd picks its base up from the even's hand-over byte (lifetime), and the odd's free races the even's grant of its
+columns. -/
+theorem t051_faulty : Defects.report false 400 64 (prog "T051 mode A" "bad" (bar ++ alloc ++ free)
+    (bar ++ alloc ++ free)) = some ("PASS", "bad [race, lifetime], outcome admitted, search stopped at the witness") := by
+  native_decide
+
+/-- T051's twin with a closing barrier between the allocation and the free: clean (`alloc_pair_clean`
+under the relaxed hand-over). -/
+theorem t051_twin_clean : Defects.report false 400 64 (prog "T051 twin" "allowed" (bar ++ alloc ++ bar ++ free)
+    (bar ++ alloc ++ bar ++ free)) = some ("PASS", "no fault found, outcome admitted, search stopped at the witness") :=
+  by native_decide
+
+/-- Without the opening barrier the even's grant of the odd CTA's cells may precede the odd CTA's start: lifetime
+(PTX: the peer "should be active", S:40984–40990). -/
+theorem alloc_pair_unbegun : Defects.report false 400 64 (prog "unbegun" "allowed" (alloc ++ bar ++ free)
+    (alloc ++ bar ++ free)) = some ("PASS", "bad [lifetime], outcome admitted, search stopped at the witness") := by
+  native_decide
+
+/-- The relaxed hand-over orders nothing (the landed reading; `alloc_relaxed_invalid`): the odd's free
+before the closing barrier races the even's grant of its columns. D-PA would make it clean (the maintainers' question). -/
+theorem alloc_relaxed_race : Defects.report false 400 64 (prog "relaxed" "allowed" (bar ++ alloc ++ free ++ bar)
+    (bar ++ alloc ++ free ++ bar)) = some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by
+  native_decide
+
+/-- T1545's program (`alloc_store_dpa`, R5): the even CTA stores 1 into the odd CTA's `x`, then allocates;
+the odd allocates, then loads `x`. PTX orders nothing between them: the store and the load race. D-PA would certify it
+(T1545: never stale on the B300, delay-confounded). -/
+theorem alloc_store_race : Defects.report false 400 64 (prog "R5" "allowed"
+    (bar ++ ["mov.u32 %r2, x;", "mapa.shared::cluster.u32 %r3, %r2, 1;", "st.shared::cluster.u32 [%r3], 1;"] ++ alloc ++
+      bar ++ free)
+    (["st.shared.u32 [x], 0;"] ++ bar ++ alloc ++ ["ld.shared.u32 %r5, [x];", "st.global.u32 [out], %r5;"] ++ bar ++
+      free) ["decl .global .u32 out;", "local .shared .align 4 .b32 x;"] "final out = 0\n") =
+    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
+
+/-- The even CTA relinquishes, then releases the flag the odd CTA polls before it relinquishes
+(`litmus/tcgen05/paired-relinquish-flag-before-peer-deadlock`): the run whose even lane waits for the odd's
+relinquish hangs, the one that does not completes. Wrong readings separated: never waiting (no hang), always waiting
+(the outcome lost). -/
+theorem relinquish_flag_hangs : Defects.report false 400 64 (prog "relinquish then flag" "bad"
+    ["tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;", "st.release.cluster.global.u32 [f], 1;"]
+    ["SPIN:", "ld.acquire.cluster.global.u32 %r2, [f];", "setp.eq.u32 %p1, %r2, 1;", "@!%p1 bra SPIN;",
+      "tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;", "st.global.u32 [out], 1;"]
+    ["decl .global .u32 f;", "decl .global .u32 out;"] "final out = 1\n") =
+    some ("PASS", "bad [hang], outcome admitted, search stopped at the witness") := by native_decide
+
+/-- Its twin, the flag released before the relinquish: each lane's wait is answered by the peer's relinquish, so no
+run hangs (searched whole: `expect bad`). -/
+theorem relinquish_flag_first_clean : Defects.report false 400 64 (prog "flag then relinquish" "bad"
+    ["st.release.cluster.global.u32 [f], 1;", "tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;"]
+    ["SPIN:", "ld.acquire.cluster.global.u32 %r2, [f];", "setp.eq.u32 %p1, %r2, 1;", "@!%p1 bra SPIN;",
+      "tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;", "st.global.u32 [out], 1;"]
+    ["decl .global .u32 f;", "decl .global .u32 out;"] "final out = 1\n") =
+    some ("FAIL", "clean, outcome admitted") := by native_decide
+
+/-- D-PB's looser half (probe): CTA 0 relinquishes twice, CTA 1 once. PTX pairs each operation of one
+CTA's warp with one of the peer's (S:40995–41007), so CTA 0's second has none and could block for good; the model's wait
+reads the peer's allocator, which CTA 1's one relinquish already left relinquished, so no run hangs (searched whole:
+`expect bad`). Kept as D-PB's witness. -/
+theorem relinquish_twice_clean : Defects.report false 400 64 (prog "relinquish twice" "bad"
+    ["tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;",
+      "tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;", "st.global.u32 [out], 1;"]
+    ["tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;"]
+    ["decl .global .u32 out;"] "final out = 1\n") =
+    some ("FAIL", "clean, outcome admitted") := by native_decide
+
+/-- The even CTA frees, then releases the flag the odd CTA polls before it frees
+(`litmus/tcgen05/paired-dealloc-flag-before-peer-deadlock`): the run whose even lane waits for the odd's free hangs, the
+one that does not completes. Wrong readings separated: never waiting (no hang), always waiting (the outcome lost). -/
+theorem dealloc_flag_hangs : Defects.report false 400 64 (prog "free then flag" "bad"
+    (bar ++ alloc ++ bar ++ free ++ ["st.release.cluster.global.u32 [f], 1;"])
+    (bar ++ alloc ++ bar ++ ["SPIN:", "ld.acquire.cluster.global.u32 %r2, [f];", "setp.eq.u32 %p1, %r2, 1;",
+      "@!%p1 bra SPIN;"] ++ free ++ ["st.global.u32 [out], 1;"])
+    ["decl .global .u32 f;", "decl .global .u32 out;"] "final out = 1\n") =
+    some ("PASS", "bad [hang], outcome admitted, search stopped at the witness") := by native_decide
+
+/-- Its twin, the flag released before the free (`litmus/tcgen05/paired-dealloc-flag-first-no-deadlock`): under
+`allowed` the search runs each lane on before it tries the wait (`Runner.waitsOf`), so its first run has
+neither lane wait, and it completes with no fault found, the outcome admitted. The wrong readings of the wait (one the
+peer's free does not answer, one before the free) are separated on the step (`dealloc_waits`, `freed_answers`). The
+whole search, that no run hangs, is beyond the build's time (the litmus file at `--time 300`: undecided after 30
+programs). -/
+theorem dealloc_flag_first_answered : Defects.report false 400 64 (prog "flag then free" "allowed"
+    (bar ++ alloc ++ bar ++ ["st.release.cluster.global.u32 [f], 1;"] ++ free)
+    (bar ++ alloc ++ bar ++ ["SPIN:", "ld.acquire.cluster.global.u32 %r2, [f];", "setp.eq.u32 %p1, %r2, 1;",
+      "@!%p1 bra SPIN;"] ++ free ++ ["st.global.u32 [out], 1;"])
+    ["decl .global .u32 f;", "decl .global .u32 out;"] "final out = 1\n") =
+    some ("PASS", "no fault found, outcome admitted, search stopped at the witness") := by native_decide
+
+/-! ## The odd CTA's half of a paired MMA's operands -/
+
+/-- The odd CTA's paired tensor copies (`.cta_group::2`) fill its A and B halves, completing on the even CTA's
+barrier; the even CTA's own bulk copies fill its halves on the same barrier; the even CTA waits it, fences, and issues
+the paired MMA (M = 128, N = 16), then waits its commit; both CTAs free after a closing barrier. -/
+def bHalf : String := r#"name The odd CTA's paired tensor copies fill its A and B halves on the even CTA's barrier; the even CTA waits it, then issues the paired MMA (M = 128, N = 16): no race
+expect allowed
+grid 2
+cluster 2
+block 1
+decl .param .align 64 .b8 amap[128];
+decl .param .align 64 .b8 bmap[128];
+decl .global .align 128 .b8 asrc[2048];
+decl .global .align 128 .b8 bsrc[256];
+tensormap amap = asrc .u32 dims {64, 8} strides {256} box {64, 8} steps {1, 1} swizzle none
+tensormap bmap = bsrc .u32 dims {64} strides {} box {64} steps {1} swizzle none
+local .shared .align 1024 .b8 abuf[2048];
+local .shared .align 1024 .b8 bbuf[256];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 done;
+local .shared .align 4 .b32 a;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [done], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 4608;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 32;
+  ld.shared.u32 %r0, [a];
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [abuf], [asrc], 2048, [full];
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [bbuf], [bsrc], 256, [full];
+  W:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra W;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r5, abuf;
+  shr.u32 %r5, %r5, 4;
+  cvt.u64.u32 %rd1, %r5;
+  or.b64 %rd1, %rd1, 0x401000080000;
+  mov.u32 %r6, bbuf;
+  shr.u32 %r6, %r6, 4;
+  cvt.u64.u32 %rd2, %r6;
+  or.b64 %rd2, %rd2, 0x401000080000;
+  mov.b32 %r1, 0x08040010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::2.kind::f16 [%r0], %rd1, %rd2, %r1, %p0;
+  tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.b64 [done];
+  D:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [done], 0;
+  @!%p2 bra D;
+  tcgen05.fence::after_thread_sync;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 32;
+  ld.shared.u32 %r0, [a];
+  mov.u32 %r3, full;
+  mapa.shared::cluster.u32 %r4, %r3, 0;
+  mov.u64 %rd4, amap;
+  cvta.param.u64 %rd5, %rd4;
+  mov.u64 %rd6, bmap;
+  cvta.param.u64 %rd7, %rd6;
+  cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [abuf], [%rd5, {0, 0}], [%r4];
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [bbuf], [%rd7, {0}], [%r4];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+"#
+
+/-- **The odd CTA's halves, filled by its paired copies, are ordered before the MMA's reads of them**: no race (the
+B300 orders it, T649, T653, T1074). B is one read per CTA's half (`Env.mmaReads`), so each read is performed in the CTA
+it reads (`Exec.ctaOf`) and `ProxyPreserved` orders the odd CTA's copy before it. The wrong reading, B one read across both
+CTAs, placed every B read in the even CTA, where nothing orders the odd CTA's async-proxy write before it: this program
+was `bad [race]` there. -/
+theorem copy_b_half_clean : Defects.report false 400 64 bHalf =
+    some ("PASS", "no fault found, outcome admitted, search stopped at the witness") := by native_decide
+
+/-! ## A paired MMA's D handed to the odd CTA -/
+
+/-- `bHalf` with the even CTA's commit multicast to both CTAs' `done` (mask 3) and the odd CTA, after its copies,
+waiting its `done`, fencing and loading its D cell into `out`. -/
+def handoff : String := r#"name A paired MMA hand-off: the even CTA issues the paired MMA and commits to both CTAs' barriers (multicast 0b11); the odd CTA waits its barrier, fences and loads its D cell: it reads the MMA's D (0)
+expect allowed
+grid 2
+cluster 2
+block 1
+decl .param .align 64 .b8 amap[128];
+decl .param .align 64 .b8 bmap[128];
+decl .global .align 128 .b8 asrc[2048];
+decl .global .align 128 .b8 bsrc[256];
+decl .global .u32 out;
+local .reg .b16 %rs1;
+tensormap amap = asrc .u32 dims {64, 8} strides {256} box {64, 8} steps {1, 1} swizzle none
+tensormap bmap = bsrc .u32 dims {64} strides {} box {64} steps {1} swizzle none
+local .shared .align 1024 .b8 abuf[2048];
+local .shared .align 1024 .b8 bbuf[256];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 done;
+local .shared .align 4 .b32 a;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [done], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 4608;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 32;
+  ld.shared.u32 %r0, [a];
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [abuf], [asrc], 2048, [full];
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [bbuf], [bsrc], 256, [full];
+  W:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra W;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r5, abuf;
+  shr.u32 %r5, %r5, 4;
+  cvt.u64.u32 %rd1, %r5;
+  or.b64 %rd1, %rd1, 0x401000080000;
+  mov.u32 %r6, bbuf;
+  shr.u32 %r6, %r6, 4;
+  cvt.u64.u32 %rd2, %r6;
+  or.b64 %rd2, %rd2, 0x401000080000;
+  mov.b32 %r1, 0x08040010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::2.kind::f16 [%r0], %rd1, %rd2, %r1, %p0;
+  mov.b16 %rs1, 3;
+  tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [done], %rs1;
+  D:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [done], 0;
+  @!%p2 bra D;
+  tcgen05.fence::after_thread_sync;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [done], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 32;
+  ld.shared.u32 %r0, [a];
+  mov.u32 %r3, full;
+  mapa.shared::cluster.u32 %r4, %r3, 0;
+  mov.u64 %rd4, amap;
+  cvta.param.u64 %rd5, %rd4;
+  mov.u64 %rd6, bmap;
+  cvta.param.u64 %rd7, %rd6;
+  cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [abuf], [%rd5, {0, 0}], [%r4];
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [bbuf], [%rd7, {0}], [%r4];
+  OW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p3, [done], 0;
+  @!%p3 bra OW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r9}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r9;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+final out = 0
+"#
+
+/-- **Witness:** the odd CTA's `tcgen05.ld` after its wait on the paired multicast commit races the even CTA's grant of
+the odd CTA's Tensor Memory columns (the paired `alloc`, `Side.tm`), which reaches the odd CTA only through the pair's
+hand-over byte, relaxed at cluster scope and ordering nothing else (`Instr.step`'s `.alloc`). It does not race the MMA's
+write of those cells, which the odd CTA's wait on the commit orders before the load, as T947 saw the B300 order it.
+Without the load the program is clean. -/
+theorem mma_handoff_racy : Defects.report false 400 64 handoff =
+    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
+
+/-- `handoff` without the odd CTA's wait. -/
+def handoffUnwaited : String := r#"name A paired MMA hand-off: the even CTA issues the paired MMA and commits to both CTAs' barriers (multicast 0b11); the odd CTA waits its barrier, fences and loads its D cell: without its wait
+expect allowed
+grid 2
+cluster 2
+block 1
+decl .param .align 64 .b8 amap[128];
+decl .param .align 64 .b8 bmap[128];
+decl .global .align 128 .b8 asrc[2048];
+decl .global .align 128 .b8 bsrc[256];
+decl .global .u32 out;
+local .reg .b16 %rs1;
+tensormap amap = asrc .u32 dims {64, 8} strides {256} box {64, 8} steps {1, 1} swizzle none
+tensormap bmap = bsrc .u32 dims {64} strides {} box {64} steps {1} swizzle none
+local .shared .align 1024 .b8 abuf[2048];
+local .shared .align 1024 .b8 bbuf[256];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 done;
+local .shared .align 4 .b32 a;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [done], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 4608;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 32;
+  ld.shared.u32 %r0, [a];
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [abuf], [asrc], 2048, [full];
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [bbuf], [bsrc], 256, [full];
+  W:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra W;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r5, abuf;
+  shr.u32 %r5, %r5, 4;
+  cvt.u64.u32 %rd1, %r5;
+  or.b64 %rd1, %rd1, 0x401000080000;
+  mov.u32 %r6, bbuf;
+  shr.u32 %r6, %r6, 4;
+  cvt.u64.u32 %rd2, %r6;
+  or.b64 %rd2, %rd2, 0x401000080000;
+  mov.b32 %r1, 0x08040010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::2.kind::f16 [%r0], %rd1, %rd2, %r1, %p0;
+  mov.b16 %rs1, 3;
+  tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [done], %rs1;
+  D:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [done], 0;
+  @!%p2 bra D;
+  tcgen05.fence::after_thread_sync;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [done], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 32;
+  ld.shared.u32 %r0, [a];
+  mov.u32 %r3, full;
+  mapa.shared::cluster.u32 %r4, %r3, 0;
+  mov.u64 %rd4, amap;
+  cvta.param.u64 %rd5, %rd4;
+  mov.u64 %rd6, bmap;
+  cvta.param.u64 %rd7, %rd6;
+  cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [abuf], [%rd5, {0, 0}], [%r4];
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [bbuf], [%rd7, {0}], [%r4];
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r9}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r9;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+final out = 0
+"#
+
+/-- Without its wait, the odd CTA's load races the MMA's write of its cells, and the program is bad. -/
+theorem mma_handoff_unwaited : Defects.report false 400 64 handoffUnwaited =
+    some ("PASS", "bad [race, lifetime], outcome admitted, search stopped at the witness") := by native_decide
+
+#print axioms mma_halves
+#print axioms mma_b_split
+#print axioms mma_m128
+#print axioms mma_accumulate_upper
+#print axioms mma_accumulate_lower
+#print axioms mma_accumulate_single
+#print axioms mma_no_step
+#print axioms cp_halves
+#print axioms commit_mask
+#print axioms route_cases
+#print axioms alloc_even
+#print axioms alloc_blocks
+#print axioms alloc_odd
+#print axioms alloc_unpaired
+#print axioms dealloc_waits
+#print axioms freed_answers
+#print axioms dealloc_unpaired_step
+#print axioms dealloc_nowait_step
+#print axioms t051_faulty
+#print axioms t051_twin_clean
+#print axioms alloc_pair_unbegun
+#print axioms alloc_relaxed_race
+#print axioms alloc_store_race
+#print axioms relinquish_twice_clean
+#print axioms dealloc_flag_hangs
+#print axioms dealloc_flag_first_answered
+#print axioms copy_b_half_clean
+#print axioms mma_handoff_racy
+#print axioms mma_handoff_unwaited
+
+end Lachesis.Pair

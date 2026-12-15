@@ -1,0 +1,18 @@
+name S relaxed .gpu across SMs with barrier.sync 1, 32 between the writer's stores; the reader acquires y = 1 and stores x = 2: final x = 1
+records T130 T161; hardware/index/fences.md:10; L882 L905 L1030
+status HW+ · B: 7 of 11,840,000 (T130 row S+bar); 13 of 17,760,000 with the writer one thread (T161). PTX: a CTA barrier orders nothing for another CTA's reader (S:26711-26715)
+note The record's writer and reader are one thread each of two CTAs on different SMs, meeting at a per-instance rendezvous with a random delay (not kept); its stores and loads are the ones here.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  st.relaxed.gpu.global.u32 [x], 1;
+  barrier.sync 1, 32;
+  st.relaxed.gpu.global.u32 [y], 1;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [y];
+  setp.eq.u32 %p1, %r1, 1;
+  @%p1 st.relaxed.gpu.global.u32 [x], 2;
+reads 1 1
+final x = 1

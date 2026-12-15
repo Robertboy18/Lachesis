@@ -1,0 +1,42 @@
+name Rank 0 makes a remote mbarrier.expect_tx.relaxed.cluster 16 on rank 1's fresh count-1 barrier, then st.relaxed.cluster a flag in rank 1's shared memory; rank 1 polls the flag with ld.relaxed.cluster.shared::cta and arrives .relaxed.cta on the barrier: the arrive applies first and completes phase 0; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T5010 (Part 2 row 3, C3_DSM_MOD_CAL; out-test.txt 55,366 of 135,168); hardware/index/mbarrier-relays.md:10 (the record's calibration beside Q2); ledger mb2; T1466 (T5010 test.cu C3_DSM_MOD_CAL (Part 2 row 3))
+status HW+ · B: C3_DSM_MOD_CAL (relaxed .cluster dflag)        weak=    42779 /    135168 (31.64876%) cyc=3185 to=0 -> CAL PASS (weak outcome observed) (T1466: T5010 test.cu C3_DSM_MOD_CAL (Part 2 row 3), rerun with the edit, ptxas 13.3, sm_103a); calibration T5010 test.cu D2_MOD_DET (arrive before expect_tx detector): D2_MOD_DET (arrive before expect_tx det)       weak=   135168 /    135168 (100.00000%) cyc=   0 to=528 -> FAIL (TIMEOUT)
+note Original status (relay-expect-tx-relaxed-dsmem-flag-arrive-first.litmus): HW+ · B (calibration row of a HW0 cal. fact)
+note PTX gives no order from a relaxed remote expect_tx to the owner's arrive through relaxed flags. If the arrive applies first, the expect_tx lands in phase 1 before any wait showed phase 0 complete; PTX's per-phase rule (S:28897–28899) names arrive-ons only, so the fault such a run carries is the model's stricter D58, not PTX's text, and the outcome may come only with a faulting run. The record's 256 fresh barriers per launch and trial loop are one barrier here; its 20,000-cycle drain before the readout is dropped (the cluster barrier stays); its readout is a relaxed test_wait, replaced by the default .acquire.cta one after the cluster barrier, as in the T796 test. The record's ranks 0 and 3 of a four-CTA cluster (ranks 1 and 2 idle in this row) are ranks 0 and 1 of a two-CTA cluster here, to shrink the runner's search (with four CTAs it gapped at --po --budget 30000000).
+note Twin of mbarrier/relay-expect-tx-relaxed-dsmem-flag-arrive-first.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T5010 test.cu C3_DSM_MOD_CAL (Part 2 row 3): C3_DSM_MOD_CAL (relaxed .cluster dflag)        weak=    42779 /    135168 (31.64876%) cyc=3185 to=0 -> CAL PASS (weak outcome observed)). The full fence also orders the fencing thread's earlier accesses (st.shared.u32 [dflag], 0) before its later operations.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 8 .b64 bm;
+local .shared .align 4 .u32 dflag;
+thread 0 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bm;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mov.u32 %r5, dflag;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mbarrier.expect_tx.relaxed.cluster.shared::cluster.b64 [%r2], 16;
+  st.relaxed.cluster.shared::cluster.u32 [%r6], 1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bm], 1;
+  st.shared.u32 [dflag], 0;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LF:
+  ld.relaxed.cluster.shared::cta.u32 %r1, [dflag];
+  setp.eq.u32 %p2, %r1, 0;
+  @%p2 bra LF;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bm];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bm], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+reads 1 1
+final out = 1

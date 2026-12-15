@@ -1,0 +1,21 @@
+name One thread stores 7 to Tensor Memory column 0, waits ::st, then allocates 32 columns and, after tcgen05.fence::after_thread_sync, loads column 0: the store lands on a cell no allocation holds, and the load may read the grant's leftover contents (0)
+records PTX S:38650-38656 (Tensor Memory must be allocated; all 128 lanes of a column allocated); T1195 (hardware/index/tcgen05-dealloc.md:13)
+status PTX undefined
+note From a collaborator's second reading (wh0724/alloc, 1112.md finding 2). The grant's read meets the store's 7 at column 0 and its other cells unheld, so it returns unheld (`Exec.Returns`), leaves its cells leftover contents and the load may read 0 (`ReadsLeftover`); the store is `Invalid` (a plain write right after the cell's unheld initial value).
+note The checker's span trim kept only column 0 for a 32-column grant (`Launch.heads`), so the grant read 7 alone and the outcome was forbidden (FAIL at 0e8a0b65e, both checkers), while a 64-column grant kept an unheld cell and admitted it: a verdict resting on the allocation's width. The trim now keeps each span's first cell no other event touches: `bad [invalid, leftover]`, outcome admitted, at 32 and 64 columns. Wrong reading separated: a span trimmed to the cells other events touch.
+expect allowed
+block 1
+decl .global .u32 out = 2;
+local .shared .align 4 .b32 a;
+thread 0 0
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 7;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 32;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r2;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+final out = 0

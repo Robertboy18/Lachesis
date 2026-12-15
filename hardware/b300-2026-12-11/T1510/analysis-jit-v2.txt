@@ -1,0 +1,90 @@
+## Verdicts (originals | twins), program part x outcome part
+orig	clean	forbidden	408
+orig	clean	admitted	276
+orig	race	admitted	234
+orig	race	open	86
+orig	undecided	open	30
+orig	undecided	admitted	27
+orig	race	forbidden	21
+orig	bad	forbidden	17
+orig	bad	admitted	1
+twin	clean	admitted	1350
+twin	race	admitted	918
+twin	clean	forbidden	206
+twin	race	open	133
+twin	undecided	admitted	129
+twin	undecided	open	47
+twin	bad	forbidden	33
+twin	race	forbidden	3
+twin	bad	admitted	2
+forbidden verdicts whose guard failed (not counted as forbidden): 50 b0004 b0146 b0152 b0273 b0328 b0448 b0465 b0540 b0583 b0597 b0607 b0626 b0676 b0683 b0862 b0923 b1010 b0004t0 b0004t1 b0004t3
+
+## Runs (files whose program is clean or race)
+clean	OK	869
+clean	not run	1371
+race	OK	48
+race	not run	1347
+
+## Wrongly ruled out: outcome forbidden (guard passed), seen on the GPU
+
+## Called clean (or race) but hung, faulted, or gave a value no write to its location gives
+
+## Programs
+1	original bad/admitted
+17	original bad/forbidden
+276	original clean/admitted
+253	original clean/forbidden: 0 of 2 edges calibrated
+74	original clean/forbidden: 0 of 3 edges calibrated
+1	original clean/forbidden: 0 of 4 edges calibrated
+2	original clean/forbidden: 0 of 6 edges calibrated
+54	original clean/forbidden: 1 of 2 edges calibrated
+24	original clean/forbidden: 2 of 2 edges calibrated
+234	original race/admitted
+10	original race/forbidden: 0 of 2 edges calibrated
+6	original race/forbidden: 0 of 3 edges calibrated
+2	original race/forbidden: 1 of 2 edges calibrated
+3	original race/forbidden: 2 of 2 edges calibrated
+86	original race/open
+27	original undecided/admitted
+30	original undecided/open
+
+## Rate over strictly calibrated (every edge)
+clean: 24 ran; forbidden outcome seen in 0; never seen in 24; not run 0; one-sided 95% upper bound on the share seen 0.1173 (3/n = 0.1250)
+race: 3 ran; forbidden outcome seen in 0; never seen in 3; not run 0; one-sided 95% upper bound on the share seen 0.6316 (3/n = 1.0000)
+
+## Rate over calibrated (at least one edge)
+clean: 78 ran; forbidden outcome seen in 0; never seen in 78; not run 0; one-sided 95% upper bound on the share seen 0.0377 (3/n = 0.0385)
+race: 5 ran; forbidden outcome seen in 0; never seen in 5; not run 0; one-sided 95% upper bound on the share seen 0.4507 (3/n = 0.6000)
+
+## Per weakened edge (each twin), and per edge x placement
+acquire-relaxed	calibrated: 15; twin clean/forbidden: 7; twin not run: 68; twin race/forbidden: 1; twin seen 0 < 3 (not calibrated): 12; twin seen 1 < 3 (not calibrated): 1; twin seen 2 < 3 (not calibrated): 1
+acquire-relaxed @ cluster	twin clean/forbidden: 1; twin not run: 18
+acquire-relaxed @ cta	twin clean/forbidden: 6; twin not run: 46; twin race/forbidden: 1
+acquire-relaxed @ grid	calibrated: 15; twin seen 0 < 3 (not calibrated): 12; twin seen 1 < 3 (not calibrated): 1; twin seen 2 < 3 (not calibrated): 1
+acquire-relaxed @ warp	twin not run: 4
+bar-sync-arrive	twin clean/forbidden: 42; twin not run: 16; twin race/open: 4
+bar-sync-arrive @ cta	twin clean/forbidden: 42; twin not run: 16; twin race/open: 4
+cluster-arrive-relaxed	twin clean/forbidden: 26; twin not run: 14; twin race/forbidden: 1; twin race/open: 1
+cluster-arrive-relaxed @ cluster	twin clean/forbidden: 26; twin not run: 14; twin race/forbidden: 1; twin race/open: 1
+collective-drop	twin not run: 15
+collective-drop @ warp	twin not run: 15
+fence-drop	calibrated: 59; twin clean/forbidden: 89; twin not run: 220; twin race/forbidden: 1; twin seen 0 < 3 (not calibrated): 45; twin seen 1 < 3 (not calibrated): 5; twin seen 2 < 3 (not calibrated): 4
+fence-drop @ cluster	twin clean/forbidden: 18; twin not run: 56; twin race/forbidden: 1
+fence-drop @ cta	twin clean/forbidden: 59; twin not run: 135
+fence-drop @ grid	calibrated: 59; twin seen 0 < 3 (not calibrated): 45; twin seen 1 < 3 (not calibrated): 5; twin seen 2 < 3 (not calibrated): 4
+fence-drop @ warp	twin clean/forbidden: 12; twin not run: 29
+fence-scope	calibrated: 13; twin clean/forbidden: 10; twin not run: 61; twin seen 0 < 3 (not calibrated): 74
+fence-scope @ cluster	twin clean/forbidden: 10; twin not run: 61
+fence-scope @ grid	calibrated: 13; twin seen 0 < 3 (not calibrated): 74
+proxy-fence-drop	twin clean/forbidden: 9; twin not run: 1
+proxy-fence-drop @ cluster	twin clean/forbidden: 1
+proxy-fence-drop @ cta	twin clean/forbidden: 5; twin not run: 1
+proxy-fence-drop @ warp	twin clean/forbidden: 3
+release-relaxed	calibrated: 23; twin clean/forbidden: 20; twin not run: 63; twin seen 0 < 3 (not calibrated): 22; twin seen 1 < 3 (not calibrated): 1; twin seen 2 < 3 (not calibrated): 4
+release-relaxed @ cluster	twin clean/forbidden: 9; twin not run: 22
+release-relaxed @ cta	twin clean/forbidden: 10; twin not run: 35
+release-relaxed @ grid	calibrated: 23; twin seen 0 < 3 (not calibrated): 22; twin seen 1 < 3 (not calibrated): 1; twin seen 2 < 3 (not calibrated): 4
+release-relaxed @ warp	twin clean/forbidden: 1; twin not run: 6
+
+## Strictly calibrated programs
+b0038 b0084 b0096 b0110 b0112 b0122 b0132 b0135 b0246 b0259 b0279 b0366 b0438 b0558 b0579 b0686 b0712 b0766 b0777 b0803 b0842 b0869 b0905 b0926 b1025 b1068 b1071

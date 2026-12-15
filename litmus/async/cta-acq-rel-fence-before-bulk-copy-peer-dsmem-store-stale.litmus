@@ -1,0 +1,57 @@
+name A .cta acq_rel fence before a global-to-shared::cluster bulk copy does not order the issuer's earlier peer-DSMEM store to a same-CTA .acquire.cta observer of the copy's completion
+records T1073; hardware/index/async.md:22
+status inc · B (T1073 out-test.txt and out-test-129..132.txt: SMs 148 clusters 74 trials/launch 8192 reps 8; row 0 (no fence, calibration): stale 0 of 4849664; row 1 (fence.acq_rel.cta, question): stale 0 of 4849664; row 2 (fence.acq_rel.cluster, ac1): stale 0 of 4849664; the index lists T1073 for B H, whose H200 outputs are not filed here)
+note T1073 (test.cu:24-86, row == 1, __cluster_dims__(2, 1, 1), block 256): each CTA sets x = 0 and initializes bar[0] and bar[1] to count 1 followed by fence.mbarrier_init.release.cluster, __syncthreads (bar.sync 0) and barrier.cluster.arrive.release.aligned / barrier.cluster.wait.acquire.aligned. Rank 0 warp 0 lane 0 (thread 0 0) maps rank 1's x with mapa.shared::cluster.u32, stores x = 1 via st.shared::cluster.u32, arms its own bar0 with mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 (16 bytes), runs fence.acq_rel.cta (row 1), issues cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes of 16 bytes into its own dst completing on bar0, and waits on bar1 in an mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 loop. Rank 0 warp 1 lane 0 (thread 0 32) waits on bar0 in an mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 loop, loads rank 1's x via ld.shared::cluster.u32, and arrives on bar1 with mbarrier.arrive.relaxed.cta.shared::cta.b64. All threads close with barrier.cluster.arrive.release.aligned / barrier.cluster.wait.acquire.aligned.
+note Simplifications: 1 two-CTA cluster in place of 74 and one trial (t = 0; done flag and flood warps 2..7 over fl[4096] dropped), one lane per participating warp (thread 0 0, thread 0 32, thread 1 0; __syncwarp dropped). Outcome: thread 0 32 reads the stale 0 from rank 1's x.
+expect unseen
+grid 2
+cluster 2
+block 256
+decl .global .align 16 .b8 gsrc[16];
+local .shared .align 128 .b8 dst[16];
+local .shared .align 16 .b32 x;
+local .shared .align 8 .b64 bar0;
+local .shared .align 8 .b64 bar1;
+thread 0 0
+  st.shared.u32 [x], 0;
+  mbarrier.init.shared::cta.b64 [bar0], 1;
+  mbarrier.init.shared::cta.b64 [bar1], 1;
+  fence.mbarrier_init.release.cluster;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r0, x;
+  mapa.shared::cluster.u32 %r1, %r0, 1;
+  st.shared::cluster.u32 [%r1], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [bar0], 16;
+  fence.acq_rel.cta;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [gsrc], 16, [bar0];
+  LAB_H:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p0, [bar1], 0;
+  @!%p0 bra LAB_H;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 0 32
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r0, x;
+  mapa.shared::cluster.u32 %r1, %r0, 1;
+  LAB_B:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [bar0], 0;
+  @!%p0 bra LAB_B;
+  ld.shared::cluster.u32 %r2, [%r1];
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd0, [bar1];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 1 0
+  st.shared.u32 [x], 0;
+  mbarrier.init.shared::cta.b64 [bar0], 1;
+  mbarrier.init.shared::cta.b64 [bar1], 1;
+  fence.mbarrier_init.release.cluster;
+  bar.sync 0;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+reads 1 0

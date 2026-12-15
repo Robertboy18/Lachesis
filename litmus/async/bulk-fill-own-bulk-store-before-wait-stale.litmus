@@ -1,0 +1,28 @@
+name A thread's bulk store of a tile issued before its wait on the tile's bulk fill copies old bytes
+records T629 (R58); hardware/index/async.md:10
+status HW+ · B H (every slot stale)
+note T629: one thread fills its own tile by a cp.async.bulk.shared::cluster.global copy completing on its barrier, waits, then bulk-stores the tile to global; here the tile first holds 0s and the source 1s; the 4 KiB fills, 32,768 slots and global atomic flood are dropped. Outcome: the stored word is the old 0.
+note T629's calibration: the bulk store before the wait.
+expect allowed
+decl .global .align 16 .b8 src[16];
+decl .global .align 16 .b8 out[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src], 16, [bar];
+  cp.async.bulk.global.shared::cta.bulk_group [out], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.global.u32 %r1, [out];
+reads 0 0

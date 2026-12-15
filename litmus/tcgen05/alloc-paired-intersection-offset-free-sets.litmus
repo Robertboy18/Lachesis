@@ -1,0 +1,194 @@
+name Paired cta_group::2 allocation chooses the aligned base in the intersection of both SMs' free sets: offset runs [0,256) and [128,384) grant 128
+records T765 (row [0,2N) against [N,3N), N = 128, both free sets final across an owner cluster barrier), T763 (the same rows without the barrier), T761 (asymmetric free sets made by per-SM paired deallocs); hardware/index/tcgen05-alloc.md:8 (F-tcgen05-alloc-3, G6, Trellis)
+status HW+ · B (74 of 74 pairs per row across ptxas 12.9, 13.0-13.3)
+note Two-CTA cluster (block 32): in the records, owner CTAs (a first wave of one-warp clusters, two CTAs per SM, filling both SMs with paired 32-column blocks) left asymmetric free sets [0,256) on SM 0 against [128,384) on SM 1 (both masks final across a cluster barrier in T765) before the pair's 128-column tcgen05.alloc.cta_group::2, which was granted at the intersection base 128 even though SM 0's own lowest fit was 0. Equal 128-column allocations keep sizes non-increasing (S:41467-41470): both CTAs allocate four paired 128-column blocks (0, 128, 256, 384); rank 0's warp 1 holds no extra block while rank 0 frees 0 and 128 and rank 1 frees 128 and 256 (ptxas lowers paired dealloc to a local UTCATOMSWS.AND, T761), after a cluster barrier the pair requests 128 columns paired (granted at 128), and then frees the remaining columns on each SM. Simplification: here the requesting pair is its own owner, filling with paired 128-column blocks; T761 shows ptxas lowers each side's paired dealloc to a local per-SM clear with no peer handshake, which the asymmetric frees rely on (PTX S:41461-41462 says the dealloc may block for the peer).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+expect allowed
+grid 2
+cluster 2
+block 32
+decl .global .u32 base0;
+decl .global .u32 base1;
+local .shared .align 4 .b32 s0;
+local .shared .align 4 .b32 s1;
+local .shared .align 4 .b32 s2;
+local .shared .align 4 .b32 s3;
+local .shared .align 4 .b32 s4;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [s0], 128;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [s1], 128;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [s2], 128;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [s3], 128;
+  ld.shared.u32 %r0, [s0];
+  ld.shared.u32 %r1, [s1];
+  ld.shared.u32 %r2, [s2];
+  ld.shared.u32 %r3, [s3];
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 128;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r1, 128;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [s4], 128;
+  ld.shared.u32 %r4, [s4];
+  @%p15 st.global.u32 [base0], %r4;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r2, 128;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r3, 128;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r4, 128;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 1 0
+  WARP1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [s0], 128;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [s1], 128;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [s2], 128;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [s3], 128;
+  ld.shared.u32 %r0, [s0];
+  ld.shared.u32 %r1, [s1];
+  ld.shared.u32 %r2, [s2];
+  ld.shared.u32 %r3, [s3];
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r1, 128;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r2, 128;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [s4], 128;
+  ld.shared.u32 %r4, [s4];
+  @%p15 st.global.u32 [base1], %r4;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 128;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r3, 128;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r4, 128;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 1
+  bra WARP1;
+thread 1 2
+  bra WARP1;
+thread 1 3
+  bra WARP1;
+thread 1 4
+  bra WARP1;
+thread 1 5
+  bra WARP1;
+thread 1 6
+  bra WARP1;
+thread 1 7
+  bra WARP1;
+thread 1 8
+  bra WARP1;
+thread 1 9
+  bra WARP1;
+thread 1 10
+  bra WARP1;
+thread 1 11
+  bra WARP1;
+thread 1 12
+  bra WARP1;
+thread 1 13
+  bra WARP1;
+thread 1 14
+  bra WARP1;
+thread 1 15
+  bra WARP1;
+thread 1 16
+  bra WARP1;
+thread 1 17
+  bra WARP1;
+thread 1 18
+  bra WARP1;
+thread 1 19
+  bra WARP1;
+thread 1 20
+  bra WARP1;
+thread 1 21
+  bra WARP1;
+thread 1 22
+  bra WARP1;
+thread 1 23
+  bra WARP1;
+thread 1 24
+  bra WARP1;
+thread 1 25
+  bra WARP1;
+thread 1 26
+  bra WARP1;
+thread 1 27
+  bra WARP1;
+thread 1 28
+  bra WARP1;
+thread 1 29
+  bra WARP1;
+thread 1 30
+  bra WARP1;
+thread 1 31
+  bra WARP1;
+final base0 = 128
+final base1 = 128

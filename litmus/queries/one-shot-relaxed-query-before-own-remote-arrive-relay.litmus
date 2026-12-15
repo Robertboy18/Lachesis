@@ -1,0 +1,37 @@
+name A relaxed query of barrier X never answered true from a peer CTA's arrive released only by the querying thread's own later native remote arrive on peer barrier Y
+records T449, T1006; hardware/index/queries.md:11; ledger qy7
+status HW0 cal. · B H (0 weak of 16.48M trials in T449 and 31.65M in T1006 on B, plus H200; multicast commit in arrive's place 99.8% weak)
+note Two-CTA cluster: rank 0 queries its fresh count-1 barrier X with mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 and immediately arrives remotely on rank 1's count-1 barrier Y with mbarrier.arrive.relaxed.cluster.shared::cluster.b64; rank 1 waits in a try_wait loop on Y and only then makes X's sole remote arrive. Outcome: rank 0's query of X answers true (out = 1). Simplified: one trial, no SYNCS flood.
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 8 .b64 X;
+local .shared .align 8 .b64 Y;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [X], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, Y;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [X], 0;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  selp.u32 %r3, 1, 2, %p1;
+  st.global.u32 [out], %r3;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [Y], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LY:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p2, [Y], 0;
+  @!%p2 bra LY;
+  mov.u32 %r4, X;
+  mapa.shared::cluster.u32 %r5, %r4, 0;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r5];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 1

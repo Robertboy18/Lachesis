@@ -1,0 +1,17 @@
+name A relaxed .cta test_wait of a fresh count-1 barrier, then the thread's own empty tcgen05.commit onto it (which alone completes phase 0): the query answers true
+records T435 (variant 0, none; out-test.txt: mode 1 4,849,664 of 4,849,664, mode 2 4,849,611); hardware/index/queries.md:6 (hardware/index/query-holds.md:11 is the .cluster-scope query's row, context only); ledger qy1, qy3
+status HW+ (4.85M of 4.85M) · B only (ptxas 13.3, 12.9)
+note The empty-commit form keeps its class until reading (Y) of S:7227–7244 is settled for tcgen05.commit (queries.md:6). The record's flood and its 32,768-try bounded wait are dropped (here an unbounded try_wait loop).
+expect allowed
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  CW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra CW;
+  selp.u32 %r1, 1, 0, %p1;
+  st.global.u32 [out], %r1;
+final out = 1

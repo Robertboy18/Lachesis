@@ -1,0 +1,21 @@
+repeat_words=4294967296 bitwise_differences=0
+pass=1
+finite_nonzero inputs=4278190078 above_2^-11=0 nan_results=0 infinite_results=0 nonzero_steps=239361664 above_one_step=213015808
+max_relative relative_error=1.112610830650168881e-05 power_of_two=2^(-16.455691419827169) error_interval=[1.112610830650168881e-05,1.112610830650168881e-05] input=0x3f17040f result=0x3f07a268 reference=0x3f07a2cb steps=99
+max_steps relative_error=9.513117843966694298e-06 power_of_two=2^(-16.681650319632481) error_interval=[9.513117843966694298e-06,9.513117843966694299e-06] input=0x3f9bfff8 result=0x3f56dbe4 reference=0x3f56db5e steps=134
+subnormal inputs=16777214 above_2^-11=0 nan_results=0 infinite_results=0 nonzero_steps=0 above_one_step=0
+max_relative relative_error=4.605955464571483501e-77 power_of_two=2^(-253.584962844686478) error_interval=[4.605955464571483501e-77,4.605955464571483502e-77] input=0x007fffff result=0x007fffff reference=0x007fffff steps=0
+max_steps relative_error=6.545457953730302070e-91 power_of_two=2^(-299.584962500721156) error_interval=[6.545457953730302070e-91,6.545457953730302071e-91] input=0x00000001 result=0x00000001 reference=0x00000001 steps=0
+subnormal result_subnormal=16777214 input_bits_unchanged=16777214 result_positive_zero=0 result_negative_zero=0
+corner input=0x00000000 result=0x00000000
+corner input=0x80000000 result=0x80000000
+corner input=0x7f800000 result=0x3f800000
+corner input=0xff800000 result=0xbf800000
+nan_inputs=[0x7f800001,0x7fbfffff] inputs=4194303 nan_results=4194303 same_bits=0 with_quiet_bit_set=1 distinct_results=1
+  result=0x7fffffff count=4194303
+nan_inputs=[0x7fc00000,0x7fffffff] inputs=4194304 nan_results=4194304 same_bits=1 with_quiet_bit_set=1 distinct_results=1
+  result=0x7fffffff count=4194304
+nan_inputs=[0xff800001,0xffbfffff] inputs=4194303 nan_results=4194303 same_bits=0 with_quiet_bit_set=0 distinct_results=1
+  result=0x7fffffff count=4194303
+nan_inputs=[0xffc00000,0xffffffff] inputs=4194304 nan_results=4194304 same_bits=0 with_quiet_bit_set=0 distinct_results=1
+  result=0x7fffffff count=4194304

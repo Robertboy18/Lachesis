@@ -1,0 +1,29 @@
+name carry-hop observed: a fill the producer itself observed complete leaves no late word over the producer's later refill
+records T1443 T1441 (hardware/tests/carry-hop/probe.ptx.in, MODE 7); hardware/index/async.md:3; hardware/index/async-relays-fills.md:5; hardware/index/async-relays-fills.md:9
+status HW0 cal. · B (the direct row; ac10 gives the chain as HW, the direct case is the observer's own refill)
+note carry-hop MODE 7 observed: no hop; the producer waits on FULL for W0 (cold, from 0s) and refills the stage at once with W1 (from 1s) completing on FULL2, waits and reads. Outcome: the word is W0's 0. 256 bytes stand for 64 KiB.
+note Expectation forbidden, from PTX's text: the producer's acquire wait on FULL observes W0 complete, so W0's writes are visible to it (S:20688-20691, S:20841-20844) and precede its later issue of W1, whose operations are ordered after the thread's prior instructions (S:7228-7230); the read after FULL2's wait must see W1's 1, not W0's 0. The record agrees (0 W0 words after a direct FULL wait in 9,932,111,872 per row, hardware/index/async-relays-fills.md:9).
+expect forbidden
+decl .global .align 16 .b8 src0[256];
+decl .global .align 16 .b8 src1[256];
+local .shared .align 1024 .b8 stage[256];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 full2;
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src1+128], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [full2], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [full], 256;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage], [src0], 256, [full];
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [full2], 256;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage], [src1], 256, [full2];
+  LF2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full2], 0;
+  @!%p1 bra LF2;
+  ld.shared.u32 %r1, [stage+128];
+reads 0 0

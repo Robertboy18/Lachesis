@@ -1,0 +1,128 @@
+name tcgen05.ld after an acquiring wait on a commit covering two MMAs, then the after-fence, never reads the pre-MMA value of the first MMA's D
+records T1463 (q_first, k_first; q_first_order, k_first_order); the direct case T563 T565 T574 (ld-after-acquire-wait-loop-on-commit-reads-mma.litmus); PTX S:45128-45135, S:29940-29942, S:41255-41265
+status CO · B (ptxas 12.9, 13.3: the LDTM follows the wait loop's exit in every T1463 build); hardware inc.: T1463's q_first (0 stale of 59.2M trials) read the first MMA about 1,000 cycles after its completion edge and q_first_order (0 of 59.2M) about 100-290 cycles after it, so no row could have caught a commit that waited only for its last MMA; their calibrations (an arrive right after the target, k_first; k_first_order) fire
+note PTX: tcgen05.commit makes the barrier track the completion of all prior asynchronous tcgen05 operations the executing thread initiated (S:45128-45135), the first MMA of the group as much as the last; the acquiring wait and tcgen05.fence::after_thread_sync order the reader's tcgen05.ld after that completion (S:29940-29942, S:41255-41265), as in the direct case. A plausible wrong reading, a commit tracking only its last operation, admits the stale outcome; the B300 runs cannot separate the two, the first MMA always completing well before the commit is observed.
+note T1463's shape: A (warp 0, lane 0) issues 8 M128 N256 pads, commits onto M0, issues the M128 N16 target, then 8 more pads, and commits onto M; C (warp 2) waits on M, runs the after-fence and reads the target's columns. Here the reader is a whole warp as in the record (warp 0, its 32 lanes sharing one body; lane 0 initializes the barriers and operands, every lane allocates, writes the sentinel 5 into its column 0 with tcgen05.st, waits, loads and deallocates, and lane 0 stores out), the MMA is one M64 N16 kind::f16 MMA issued by thread 32 (warp 1, lane 0) writing 16.0 into D row 0, column 0 (lane 0's cell; operands all f16 1.0, K = 16), as in; a second M64 N16 MMA into columns 16-31 stands for the later pads; the earlier pads, the clusters and the repetition are dropped.
+note Outcome: lane 0's tcgen05.ld of the first MMA's D (column 0) returns the sentinel 5 (stale) instead of 16.0. Central kernels issue several MMAs per commit: K:c70-blackwell-gemm:1520 (the k-loop's tcgen05.mma) before one commit.
+expect forbidden
+block 33
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  TENSOR_WARP:
+  mov.u32 %r9, %tid.x;
+  setp.eq.u32 %p0, %r9, 0;
+  @!%p0 bra ALLOC;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0x3c003c00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  ALLOC:
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  mov.u32 %r0, 0;
+  @%p0 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  mov.u32 %r1, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.cta.sync 0;
+  LR:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LR;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p0 st.global.u32 [out], %r2;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+thread 0 1
+  bra TENSOR_WARP;
+thread 0 2
+  bra TENSOR_WARP;
+thread 0 3
+  bra TENSOR_WARP;
+thread 0 4
+  bra TENSOR_WARP;
+thread 0 5
+  bra TENSOR_WARP;
+thread 0 6
+  bra TENSOR_WARP;
+thread 0 7
+  bra TENSOR_WARP;
+thread 0 8
+  bra TENSOR_WARP;
+thread 0 9
+  bra TENSOR_WARP;
+thread 0 10
+  bra TENSOR_WARP;
+thread 0 11
+  bra TENSOR_WARP;
+thread 0 12
+  bra TENSOR_WARP;
+thread 0 13
+  bra TENSOR_WARP;
+thread 0 14
+  bra TENSOR_WARP;
+thread 0 15
+  bra TENSOR_WARP;
+thread 0 16
+  bra TENSOR_WARP;
+thread 0 17
+  bra TENSOR_WARP;
+thread 0 18
+  bra TENSOR_WARP;
+thread 0 19
+  bra TENSOR_WARP;
+thread 0 20
+  bra TENSOR_WARP;
+thread 0 21
+  bra TENSOR_WARP;
+thread 0 22
+  bra TENSOR_WARP;
+thread 0 23
+  bra TENSOR_WARP;
+thread 0 24
+  bra TENSOR_WARP;
+thread 0 25
+  bra TENSOR_WARP;
+thread 0 26
+  bra TENSOR_WARP;
+thread 0 27
+  bra TENSOR_WARP;
+thread 0 28
+  bra TENSOR_WARP;
+thread 0 29
+  bra TENSOR_WARP;
+thread 0 30
+  bra TENSOR_WARP;
+thread 0 31
+  bra TENSOR_WARP;
+thread 0 32
+  barrier.cta.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  mov.u32 %r10, matrix;
+  and.b32 %r11, %r10, 0x3ffff;
+  shr.u32 %r11, %r11, 4;
+  cvt.u64.u32 %rd1, %r11;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x04020010;
+  setp.ne.u32 %p0, 0, 0;
+  add.u32 %r7, %r0, 16;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r7], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+reads 0 0
+reads 32 0
+final out = 5
+values 0

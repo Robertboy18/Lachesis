@@ -1,0 +1,71 @@
+Sun Dec  6 10:10:14 PM EST 2026
+TRIEDIT1 edited harness T557/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 26186 MiB, 0 %, 615.71.10
+== T557/test-b
+SANITY OK
+DSC2071 (T045b harness) on NVIDIA B300 SXM6 AC, 148 SMs, 74 two-CTA clusters, 1 CTA(s) per SM by occupancy (must be 1), dynamic smem 151552 B
+globaltimer step 32 ns, 2.032 SM cycles per ns; handoff rows 1.2 s each, 24 rows (20,000 iterations per cluster per launch, 32 words per lane per iteration)
+
+== HANDOFF rows (DSC2071) ==
+arm 6 reader fence.acquire.cluster only (control)                  P1 conflicted burst              iterations 36154329 words 37022032896 | STALE words 16176126438 (iterations with any 36153716) | ahead 0 other 0 | aborted CTAs 170 same-SM clusters 0 launches 25 | writer 5007 cycles/iteration
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1136235423 1156903709 1156911553 1156912535 1156913191 1156914125 1156915003 1156915673 1156916288 1156916697 1156917382 1156917748 1156918300 1156918811
+arm 5 writer proxy fence + reader fence.acquire.cluster (Q)           P1 conflicted burst              iterations 28853266 words 29545744384 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 98 same-SM clusters 0 launches 20 | writer 5969 cycles/iteration
+      stale = 0: 95% upper bound 1.0e-10 per word
+arm 8 writer spin 256 + reader fence.acquire.cluster               P1 conflicted burst              iterations 35520000 words 36372480000 | STALE words 9072318545 (iterations with any 35519274) | ahead 0 other 0 | aborted CTAs 0 same-SM clusters 0 launches 24 | writer 5135 cycles/iteration
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1116055798 1136565492 1136615840 1136615917 1136616107 1136616224 1136616453 1136616714
+arm 10 writer spin 512 + reader fence.acquire.cluster              P1 conflicted burst              iterations 33200823 words 33997642752 | STALE words 8479569019 (iterations with any 33198780) | ahead 0 other 0 | aborted CTAs 198 same-SM clusters 0 launches 23 | writer 5430 cycles/iteration
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 1043097952 1062317078 1062357248 1062357952 1062358551 1062359341 1062359957 1062360937
+arm 11 writer spin 1024 + reader fence.acquire.cluster             P1 conflicted burst              iterations 32125568 words 32896581632 | STALE words 4431419403 (iterations with any 32122322) | ahead 0 other 0 | aborted CTAs 92 same-SM clusters 0 launches 22 | writer 5664 cycles/iteration
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 336259954 1011419134 1027912638 1027913449 1027914228
+arm 12 writer spin 1536 + reader fence.acquire.cluster             P1 conflicted burst              iterations 32200656 words 32973471744 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 40 same-SM clusters 0 launches 22 | writer 5520 cycles/iteration
+      stale = 0: 95% upper bound 9.1e-11 per word
+arm 9 writer spin 2048 + reader fence.acquire.cluster              P1 conflicted burst              iterations 27646451 words 28309965824 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 82 same-SM clusters 0 launches 19 | writer 6231 cycles/iteration
+      stale = 0: 95% upper bound 1.1e-10 per word
+arm 5 writer proxy fence + reader fence.acquire.cluster (Q) (repeat)  P1 conflicted burst              iterations 29054395 words 29751700480 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 100 same-SM clusters 0 launches 20 | writer 6052 cycles/iteration
+      stale = 0: 95% upper bound 1.0e-10 per word
+arm 1 rel.cluster/acq.cluster (ordered)                            P1 conflicted burst              iterations 31028838 words 31773530112 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 6 same-SM clusters 0 launches 21 | writer 5912 cycles/iteration
+      stale = 0: 95% upper bound 9.4e-11 per word
+arm 6 reader fence.acquire.cluster only (control)                  P2 P1 + writer smem hammer       iterations 16272318 words 16662853632 | STALE words 4620921029 (iterations with any 16267690) | ahead 0 other 0 | aborted CTAs 4 same-SM clusters 0 launches 11 | writer 11712 cycles/iteration
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 32 32 155 42974282 436158849 498372913 520306013 520405530 520499805 520538499 520545805 520553790 520565324
+arm 5 writer proxy fence + reader fence.acquire.cluster (Q)           P2 P1 + writer smem hammer       iterations 13158376 words 13474177024 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 30 same-SM clusters 0 launches 9 | writer 14072 cycles/iteration
+      stale = 0: 95% upper bound 2.2e-10 per word
+arm 8 writer spin 256 + reader fence.acquire.cluster               P2 P1 + writer smem hammer       iterations 16280000 words 16670720000 | STALE words 895499863 (iterations with any 16272679) | ahead 0 other 0 | aborted CTAs 0 same-SM clusters 0 launches 11 | writer 11626 cycles/iteration
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 64 277 1567 374786547 520711408
+arm 10 writer spin 512 + reader fence.acquire.cluster              P2 P1 + writer smem hammer       iterations 16256315 words 16646466560 | STALE words 894069446 (iterations with any 16248949) | ahead 0 other 0 | aborted CTAs 6 same-SM clusters 0 launches 11 | writer 11679 cycles/iteration
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 866 374115379 519953195
+arm 11 writer spin 1024 + reader fence.acquire.cluster             P2 P1 + writer smem hammer       iterations 14648481 words 15000044544 | STALE words 806058335 (iterations with any 14635187) | ahead 0 other 0 | aborted CTAs 26 same-SM clusters 0 launches 10 | writer 13070 cycles/iteration
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 562 337744333 468313440
+arm 12 writer spin 1536 + reader fence.acquire.cluster             P2 P1 + writer smem hammer       iterations 16264915 words 16655272960 | STALE words 41953475 (iterations with any 5710395) | ahead 0 other 0 | aborted CTAs 6 same-SM clusters 0 launches 11 | writer 11747 cycles/iteration
+      stale words by row j (j = 31 is stored last, read first): 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 73 41953402
+arm 9 writer spin 2048 + reader fence.acquire.cluster              P2 P1 + writer smem hammer       iterations 14633368 words 14984568832 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 28 same-SM clusters 0 launches 10 | writer 13148 cycles/iteration
+      stale = 0: 95% upper bound 2.0e-10 per word
+arm 5 writer proxy fence + reader fence.acquire.cluster (Q) (repeat)  P2 P1 + writer smem hammer       iterations 13281404 words 13600157696 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 12 same-SM clusters 0 launches 9 | writer 14195 cycles/iteration
+      stale = 0: 95% upper bound 2.2e-10 per word
+arm 1 rel.cluster/acq.cluster (ordered)                            P2 P1 + writer smem hammer       iterations 13306463 words 13625818112 | STALE words 0 (iterations with any 0) | ahead 0 other 0 | aborted CTAs 6 same-SM clusters 0 launches 9 | writer 14111 cycles/iteration
+      stale = 0: 95% upper bound 2.2e-10 per word
+
+== SUMMARY (one line per row) ==
+arm 6 reader fence.acquire.cluster only (control)                  P1 conflicted burst              stale 16176126438 of 37022032896 words
+arm 5 writer proxy fence + reader fence.acquire.cluster (Q)           P1 conflicted burst              stale 0 of 29545744384 words
+arm 8 writer spin 256 + reader fence.acquire.cluster               P1 conflicted burst              stale 9072318545 of 36372480000 words
+arm 10 writer spin 512 + reader fence.acquire.cluster              P1 conflicted burst              stale 8479569019 of 33997642752 words
+arm 11 writer spin 1024 + reader fence.acquire.cluster             P1 conflicted burst              stale 4431419403 of 32896581632 words
+arm 12 writer spin 1536 + reader fence.acquire.cluster             P1 conflicted burst              stale 0 of 32973471744 words
+arm 9 writer spin 2048 + reader fence.acquire.cluster              P1 conflicted burst              stale 0 of 28309965824 words
+arm 5 writer proxy fence + reader fence.acquire.cluster (Q) (repeat)  P1 conflicted burst              stale 0 of 29751700480 words
+arm 1 rel.cluster/acq.cluster (ordered)                            P1 conflicted burst              stale 0 of 31773530112 words
+arm 6 reader fence.acquire.cluster only (control)                  P2 P1 + writer smem hammer       stale 4620921029 of 16662853632 words
+arm 5 writer proxy fence + reader fence.acquire.cluster (Q)           P2 P1 + writer smem hammer       stale 0 of 13474177024 words
+arm 8 writer spin 256 + reader fence.acquire.cluster               P2 P1 + writer smem hammer       stale 895499863 of 16670720000 words
+arm 10 writer spin 512 + reader fence.acquire.cluster              P2 P1 + writer smem hammer       stale 894069446 of 16646466560 words
+arm 11 writer spin 1024 + reader fence.acquire.cluster             P2 P1 + writer smem hammer       stale 806058335 of 15000044544 words
+arm 12 writer spin 1536 + reader fence.acquire.cluster             P2 P1 + writer smem hammer       stale 41953475 of 16655272960 words
+arm 9 writer spin 2048 + reader fence.acquire.cluster              P2 P1 + writer smem hammer       stale 0 of 14984568832 words
+arm 5 writer proxy fence + reader fence.acquire.cluster (Q) (repeat)  P2 P1 + writer smem hammer       stale 0 of 13600157696 words
+arm 1 rel.cluster/acq.cluster (ordered)                            P2 P1 + writer smem hammer       stale 0 of 13625818112 words
+
+DONE
+rc=0
+SANITY OK
+Sun Dec  6 10:10:53 PM EST 2026
+6, 32301 MiB, 0 %

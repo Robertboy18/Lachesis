@@ -1,0 +1,15 @@
+name Lanes 0 and 1 reach one predicated @%p0 bar.sync 0 instruction with %p0 true only for lane 0: diverged guard on an .aligned barrier is bad
+records PTX S:26734-26737, S:26755; context: T876 (hardware/index/collectives-aligned.md:6; F-barriers-aligned-2), whose lane-skewed @q bar.sync 0 rows P1 and P2 were compiled only, never launched
+status PTX (S:26734-26737: in conditionally executed code an aligned barrier is undefined unless all threads in the CTA evaluate the condition identically; bar.sync is barrier.sync.aligned, S:26755). T876 P1/P2 (skew by predicate) kept one BAR.SYNC in a loop under every ptxas, uncalibrated; only its CUDA C++ skew P3 became two PTX sites (compiled only)
+note Block 2: both lanes reach the same @%p0 bar.sync 0 line, with %p0 true in lane 0 and false in lane 1; lane 1 then exits.
+expect bad
+block 2
+decl .global .u32 y;
+thread 0 0
+  BG:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bar.sync 0;
+  @%p0 st.global.u32 [y], 1;
+thread 0 1
+  bra BG;

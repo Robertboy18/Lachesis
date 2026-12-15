@@ -1,0 +1,20 @@
+name A runtime count of 0 on barrier.sync 1 acts as the omitted count: warp 0's load after the barrier never missed warp 1's store
+records T894, T1521; hardware/index/collectives.md:5; hardware/ledger/decided.md:9
+status HW0 cal. · B300 (sm_103), five builds (T894 out-test.txt and out-test-129 to -132): with a runtime count of 0 (style 1, test 0), 0 early reads at 33, 48, 64 and 80 threads, 148 CTAs of 32 trials each; the barrier-free calibration (test -1) read early 151,552 to 303,104 times in each run; T1521 (B300, six builds, 64 and 96 threads, not this program's 33): every arrival at 0 waited for all the CTA's threads, 0 stale of 1,241,513,984 loads, no barrier 93-94% stale
+note Placement kept for 33 threads: warp 0 whole, warp 1 holding lane 32 alone, the producer; warp 0's observer lanes 1-31 are dropped (a listed lane stands for its warp's arrival, T895). One trial, the producer's delay dropped. The record's __syncthreads after zeroing the payload is bar.sync 0. The count is a register holding 0, as the record passes it (test.cu:16-19, run: count = 0 for style 1).
+note PTX: a count is a multiple of the warp size, nonzero for barrier.arrive (S:26693-26696); what 0 means at barrier.sync is not stated, so the outcome is left unseen.
+expect unseen
+block 33
+local .shared .u32 payload;
+thread 0 0
+  mov.u32 %r0, 0;
+  st.volatile.shared.u32 [payload], 0;
+  bar.sync 0;
+  barrier.sync 1, %r0;
+  ld.volatile.shared.u32 %r1, [payload];
+thread 0 32
+  mov.u32 %r0, 0;
+  bar.sync 0;
+  st.volatile.shared.u32 [payload], 1;
+  barrier.sync 1, %r0;
+reads 0 0

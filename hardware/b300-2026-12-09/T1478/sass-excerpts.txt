@@ -1,0 +1,152 @@
+# T1475 SASS excerpts: cuobjdump -sass of each form's cubin (for the JIT the cubin the driver produced, res/<id>.jit.cubin), from after the harness's bounds check to the kernel's EXIT.
+
+## bfe.s32.i32.8 under 13.3.73 (r2/13.3.73/sass/bfe.s32.i32.8.sass, after the bounds check's @P0 EXIT, to EXIT)
+/*0080*/                   LDC.64 R2, c[0x0][0x388] ;
+/*0090*/                   LDCU.64 UR4, c[0x0][0x358] ;
+/*00a0*/                   MOV R7, 0xffffffff ;
+/*00b0*/                   IMAD.WIDE.U32 R2, R5, 0x8, R2 ;
+/*00c0*/                   STG.E desc[UR4][R2.64], R7 ;
+/*00d0*/                   EXIT ;
+
+## bfe.s32.i32.8 under 12.9.86 (r2/12.9.86/sass/bfe.s32.i32.8.sass, after the bounds check's @P0 EXIT, to EXIT)
+/*0080*/                   LDC.64 R2, c[0x0][0x388] ;
+/*0090*/                   LDCU.64 UR4, c[0x0][0x358] ;
+/*00a0*/                   MOV R7, 0xffffffff ;
+/*00b0*/                   IMAD.WIDE.U32 R2, R5, 0x8, R2 ;
+/*00c0*/                   STG.E desc[UR4][R2.64], R7 ;
+/*00d0*/                   EXIT ;
+
+## bfe.s32.i32.8 under jit (r2/jit/sass/bfe.s32.i32.8.sass, after the bounds check's @P0 EXIT, to EXIT)
+/*0080*/                   LDC.64 R2, c[0x0][0x380] ;
+/*0090*/                   LDCU.64 UR4, c[0x0][0x358] ;
+/*00a0*/                   LDC.64 R4, c[0x0][0x388] ;
+/*00b0*/                   IMAD.WIDE.U32 R2, R7, 0x8, R2 ;
+/*00c0*/                   LDG.E R2, desc[UR4][R2.64] ;
+/*00d0*/                   IMAD.WIDE.U32 R4, R7, 0x8, R4 ;
+/*00e0*/                   SHF.R.S32.HI R0, RZ, 0x1f, R2 ;
+/*00f0*/                   SGXT R7, R0, 0x8 ;
+/*0100*/                   STG.E desc[UR4][R4.64], R7 ;
+/*0110*/                   EXIT ;
+
+## bfi.b32.i1.32 under 13.3.73 (r2/13.3.73/sass/bfi.b32.i1.32.sass, after the bounds check's @P0 EXIT, to EXIT)
+/*0080*/                   LDC.64 R2, c[0x0][0x380] ;
+/*0090*/                   LDCU.64 UR4, c[0x0][0x358] ;
+/*00a0*/                   LDC.64 R4, c[0x0][0x388] ;
+/*00b0*/                   IMAD.WIDE.U32 R2, R7, 0x10, R2 ;
+/*00c0*/                   LDG.E R0, desc[UR4][R2.64] ;
+/*00d0*/                   LDG.E R6, desc[UR4][R2.64+0x8] ;
+/*00e0*/                   IMAD.WIDE.U32 R4, R7, 0x8, R4 ;
+/*00f0*/                   SHF.L.U32 R9, R0, 0x1, RZ ;
+/*0100*/                   LOP3.LUT R7, R9, RZ, R6, 0xe2, !PT ;
+/*0110*/                   STG.E desc[UR4][R4.64], R7 ;
+/*0120*/                   EXIT ;
+
+## bfi.b32.i1.32 under jit (r2/jit/sass/bfi.b32.i1.32.sass, after the bounds check's @P0 EXIT, to EXIT)
+/*0080*/                   LDC.64 R2, c[0x0][0x380] ;
+/*0090*/                   LDCU.64 UR4, c[0x0][0x358] ;
+/*00a0*/                   LDC.64 R4, c[0x0][0x388] ;
+/*00b0*/                   IMAD.WIDE.U32 R2, R7, 0x10, R2 ;
+/*00c0*/                   LDG.E R0, desc[UR4][R2.64] ;
+/*00d0*/                   LDG.E R6, desc[UR4][R2.64+0x8] ;
+/*00e0*/                   IMAD.WIDE.U32 R4, R7, 0x8, R4 ;
+/*00f0*/                   SHF.L.U32 R9, R0, 0x1, RZ ;
+/*0100*/                   LOP3.LUT R7, R9, 0xfffffffe, R6, 0xe2, !PT ;
+/*0110*/                   STG.E desc[UR4][R4.64], R7 ;
+/*0120*/                   EXIT ;
+
+## lop3xor.abb.0xe8 under 13.3.73 (r2/13.3.73/sass/lop3xor.abb.0xe8.sass, after the bounds check's @P0 EXIT, to EXIT)
+/*0080*/                   LDC.64 R2, c[0x0][0x380] ;
+/*0090*/                   LDCU.64 UR4, c[0x0][0x358] ;
+/*00a0*/                   LDC.64 R4, c[0x0][0x388] ;
+/*00b0*/                   IMAD.WIDE.U32 R2, R7, 0x10, R2 ;
+/*00c0*/                   LDG.E R0, desc[UR4][R2.64] ;
+/*00d0*/                   LDG.E R9, desc[UR4][R2.64+0x8] ;
+/*00e0*/                   IMAD.WIDE.U32 R4, R7, 0x10, R4 ;
+/*00f0*/                   LOP3.LUT R7, R0.reuse, R9, R9.reuse, 0xe8, !PT ;
+/*0100*/                   LOP3.LUT R9, R0, RZ, R9, 0x18, !PT ;
+/*0110*/                   STG.E desc[UR4][R4.64], R7 ;
+/*0120*/                   STG.E desc[UR4][R4.64+0x8], R9 ;
+/*0130*/                   EXIT ;
+
+## lop3xor.abb.0xe8 under jit (r2/jit/sass/lop3xor.abb.0xe8.sass, after the bounds check's @P0 EXIT, to EXIT)
+/*0080*/                   LDC.64 R2, c[0x0][0x380] ;
+/*0090*/                   LDCU.64 UR4, c[0x0][0x358] ;
+/*00a0*/                   LDC.64 R4, c[0x0][0x388] ;
+/*00b0*/                   IMAD.WIDE.U32 R2, R7, 0x10, R2 ;
+/*00c0*/                   LDG.E R0, desc[UR4][R2.64] ;
+/*00d0*/                   LDG.E R9, desc[UR4][R2.64+0x8] ;
+/*00e0*/                   IMAD.WIDE.U32 R4, R7, 0x10, R4 ;
+/*00f0*/                   LOP3.LUT R9, R0, R9, R9, 0xe8, !PT ;
+/*0100*/                   LOP3.LUT R7, R9, R0, RZ, 0x3c, !PT ;
+/*0110*/                   STG.E desc[UR4][R4.64], R9 ;
+/*0120*/                   STG.E desc[UR4][R4.64+0x8], R7 ;
+/*0130*/                   EXIT ;
+
+## chain102 under 12.9.86 (r2/12.9.86/sass/chain102.sass, after the bounds check's @P0 EXIT, to EXIT)
+/*0080*/                   LDC.64 R2, c[0x0][0x380] ;
+/*0090*/                   LDCU.64 UR4, c[0x0][0x358] ;
+/*00a0*/                   LDC.64 R4, c[0x0][0x388] ;
+/*00b0*/                   IMAD.WIDE.U32 R2, R7, 0x8, R2 ;
+/*00c0*/                   LDG.E.U16 R2, desc[UR4][R2.64] ;
+/*00d0*/                   IMAD.WIDE.U32 R4, R7, 0x10, R4 ;
+/*00e0*/                   PRMT R0, R2, 0x9910, RZ ;
+/*00f0*/                   IADD3 R9, PT, PT, RZ, -R2, RZ ;
+/*0100*/                   IADD3 R0, PT, PT, RZ, -R0, RZ ;
+/*0110*/                   PRMT R9, R9, 0x7710, RZ ;
+/*0120*/                   MOV R7, R0 ;
+/*0130*/                   STG.E.U16 desc[UR4][R4.64], R9 ;
+/*0140*/                   STG.E desc[UR4][R4.64+0x8], R7 ;
+/*0150*/                   EXIT ;
+
+## chain102 under 13.3.73 (r2/13.3.73/sass/chain102.sass, after the bounds check's @P0 EXIT, to EXIT)
+/*0080*/                   LDC.64 R2, c[0x0][0x380] ;
+/*0090*/                   LDCU.64 UR4, c[0x0][0x358] ;
+/*00a0*/                   LDC.64 R4, c[0x0][0x388] ;
+/*00b0*/                   IMAD.WIDE.U32 R2, R7, 0x8, R2 ;
+/*00c0*/                   LDG.E.U16 R2, desc[UR4][R2.64] ;
+/*00d0*/                   IMAD.WIDE.U32 R4, R7, 0x10, R4 ;
+/*00e0*/                   PRMT R0, R2, 0x9910, RZ ;
+/*00f0*/                   IADD3 R9, PT, PT, RZ, -R2, RZ ;
+/*0100*/                   IMAD.MOV R0, RZ, RZ, -R0 ;
+/*0110*/                   PRMT R9, R9, 0x7710, RZ ;
+/*0120*/                   PRMT R0, R0, 0x9910, RZ ;
+/*0130*/                   STG.E.U16 desc[UR4][R4.64], R9 ;
+/*0140*/                   IMAD.MOV.U32 R7, RZ, RZ, R0 ;
+/*0150*/                   STG.E desc[UR4][R4.64+0x8], R7 ;
+/*0160*/                   EXIT ;
+
+## bfe.u64 under 13.3.73 (r2/13.3.73/sass/bfe.u64.sass, after the bounds check's @P0 EXIT, to EXIT)
+/*0080*/                   LDC.64 R2, c[0x0][0x380] ;
+/*0090*/                   LDCU.64 UR4, c[0x0][0x358] ;
+/*00a0*/                   LDC.64 R6, c[0x0][0x388] ;
+/*00b0*/                   IMAD.WIDE.U32 R2, R9, 0x18, R2 ;
+/*00c0*/                   LDG.E R0, desc[UR4][R2.64+0x10] ;
+/*00d0*/                   LDG.E R11, desc[UR4][R2.64+0x8] ;
+/*00e0*/                   LDG.E.64 R4, desc[UR4][R2.64] ;
+/*00f0*/                   IMAD.MOV.U32 R15, RZ, RZ, 0x1 ;
+/*0100*/                   IMAD.WIDE.U32 R2, R9, 0x8, R6 ;
+/*0110*/                   SHF.L.U32 R13, R15.reuse, R0.reuse, RZ ;
+/*0120*/                   SHF.L.U64.HI R0, R15, R0, RZ ;
+/*0130*/                   IADD3 R13, P0, PT, R13, -0x1, RZ ;
+/*0140*/                   SHF.R.U64 R4, R4, R11.reuse, R5.reuse ;
+/*0150*/                   SHF.R.U32.HI R5, RZ, R11, R5 ;
+/*0160*/                   IADD3.X R0, PT, PT, R0, -0x1, RZ, P0, !PT ;
+/*0170*/                   LOP3.LUT R4, R13, R4, RZ, 0xc0, !PT ;
+/*0180*/                   LOP3.LUT R5, R0, R5, RZ, 0xc0, !PT ;
+/*0190*/                   STG.E.64 desc[UR4][R2.64], R4 ;
+/*01a0*/                   EXIT ;
+
+
+## lop3xor.abb.0xe8 under ptxas 13.3.73 at -O0 to -O3 for sm_103a, sm_90a, sm_80 (the module's .target edited to each; only the two LOP3s; t/olev/l-<arch>-O<n>.cubin)
+sm_103a -O0: LOP3.LUT R7, R6, R2, R2, 0xe8, !PT | LOP3.LUT R6, R7, R6, RZ, 0x3c, !PT
+sm_103a -O1: LOP3.LUT R11, R0.reuse, R9, R9.reuse, 0xe8, !PT | LOP3.LUT R9, R0, RZ, R9, 0x18, !PT
+sm_103a -O2: LOP3.LUT R7, R0.reuse, R9, R9.reuse, 0xe8, !PT | LOP3.LUT R9, R0, RZ, R9, 0x18, !PT
+sm_103a -O3: LOP3.LUT R7, R0.reuse, R9, R9.reuse, 0xe8, !PT | LOP3.LUT R9, R0, RZ, R9, 0x18, !PT
+sm_90a -O0: LOP3.LUT R7, R6, R2, R2, 0xe8, !PT | LOP3.LUT R6, R7, R6, RZ, 0x3c, !PT
+sm_90a -O1: LOP3.LUT R11, R0.reuse, R9, R9.reuse, 0xe8, !PT | LOP3.LUT R9, R0, RZ, R9, 0x18, !PT
+sm_90a -O2: LOP3.LUT R7, R0.reuse, R9, R9.reuse, 0xe8, !PT | LOP3.LUT R9, R0, RZ, R9, 0x18, !PT
+sm_90a -O3: LOP3.LUT R7, R0.reuse, R9, R9.reuse, 0xe8, !PT | LOP3.LUT R9, R0, RZ, R9, 0x18, !PT
+sm_80 -O0: LOP3.LUT R7, R6, R2, R2, 0xe8, !PT | LOP3.LUT R6, R7, R6, RZ, 0x3c, !PT
+sm_80 -O1: LOP3.LUT R7, R0.reuse, R5, R5.reuse, 0xe8, !PT | LOP3.LUT R9, R0, RZ, R5, 0x18, !PT
+sm_80 -O2: LOP3.LUT R9, R0.reuse, R7, R7.reuse, 0xe8, !PT | LOP3.LUT R7, R0, RZ, R7, 0x18, !PT
+sm_80 -O3: LOP3.LUT R9, R0.reuse, R7, R7.reuse, 0xe8, !PT | LOP3.LUT R7, R0, RZ, R7, 0x18, !PT

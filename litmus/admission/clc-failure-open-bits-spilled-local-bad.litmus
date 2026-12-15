@@ -1,0 +1,25 @@
+name GS.readsOpen ignores spilled try_cancel open failure bits across st.local and ld.local
+records PTX S:30373-30376; open-fault list item 35 (origin/, notes/open-faults.md)
+status PTX
+note Grid 1, cluster 1 has no pending cluster to cancel, so Front.clcAnswer admits failure responses with low word 3 (3 * 3 = 9 -> trap). Spilling %r1 through .local sp zeroes openAt on ld.local (GS.readsOpen, Tools/Search.lean), leaving Found.opened = false and judging clean where admission/clc-failure-open-bits-bad is UNDECIDED. The program is admission/clc-failure-open-bits-bad with the spill (st.local, ld.local) its one change; that file's repaired twin is admission/clc-query-cancel-is-canceled-clean.
+note `values 3` supplies the failure response whose low word is 3 (bit 64 clear, so admitted; 3 * 3 = 9 reaches the trap): a response bit pattern this test needs tried, since the search tries a response's open bits only over the program's values (Tools/Search.lean, Search.choices; the verdict's "an open value tried over the written values only"). Added as witness runs did (both files bad [undefined], undefined checked); a test completion, not an expectation change.
+expect bad
+grid 1
+cluster 1
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+local .local .align 4 .u32 sp;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [resp];
+  st.local.u32 [sp], %r1;
+  ld.local.u32 %r2, [sp];
+  mul.lo.u32 %r3, %r2, %r2;
+  setp.eq.u32 %p2, %r3, 9;
+  @%p2 trap;
+values 3

@@ -1,0 +1,31 @@
+name cvt.rn.f32.s32 rounds an s32 to nearest even (2^24 + 1 -> 0x4b800000, 2^24 + 3 -> 0x4b800002, -(2^24 + 1) -> 0xcb800000), and cvt.rn.f16.s32 keeps 65519 finite (0x7bff, 65504) and rounds 65520, the tie above it, to +inf (0x7c00)
+records T1134 (<hw-outputs>/b4/T1134/test.cu:16-50 the integer-only reference encode_mag, :99 and :102 the instructions; out-test.txt:8 "FORM s32_to_f32 checked=4294967296 mismatches=0 trunc_control=2071986176", :9 "FORM s32_to_f16 checked=4294967296 mismatches=0 ... finite=131039 zero=1 inf=4294836257"); hardware/index/numerics-integers.md:12
+status HW+ · B A H (ptxas 12.9 and 13.0-13.3)
+note Every s32 was converted on the device and matched the reference (round to nearest, ties to even; an exponent past the format's largest gives the infinity), so each word here is the reference's: 16777217 is halfway between 2^24 and 2^24 + 2 (to the even 2^24), 16777219 halfway between 2^24 + 2 and 2^24 + 4 (to the even 2^24 + 4); f16's finite results are exactly [-65519, 65519] (finite=131039).
+note Simplification: the record converted every s32 at run time ("r" operands, one thread each); here one thread converts five of them, moved into registers by mov.
+expect allowed
+block 1
+decl .global .u32 x[3];
+decl .global .u16 h[2];
+local .reg .b16 %rs<4>;
+thread 0 0
+  mov.b32 %r1, 16777217;
+  cvt.rn.f32.s32 %f1, %r1;
+  st.global.u32 [x], %f1;
+  mov.b32 %r1, 16777219;
+  cvt.rn.f32.s32 %f1, %r1;
+  st.global.u32 [x+4], %f1;
+  mov.b32 %r1, -16777217;
+  cvt.rn.f32.s32 %f1, %r1;
+  st.global.u32 [x+8], %f1;
+  mov.b32 %r1, 65519;
+  cvt.rn.f16.s32 %rs1, %r1;
+  st.global.u16 [h], %rs1;
+  mov.b32 %r1, 65520;
+  cvt.rn.f16.s32 %rs1, %r1;
+  st.global.u16 [h+2], %rs1;
+final x = 0x4b800000
+final x+4 = 0x4b800002
+final x+8 = 0xcb800000
+final h:2 = 0x7bff
+final h+2:2 = 0x7c00

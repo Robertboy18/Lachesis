@@ -1,0 +1,95 @@
+name Can a global source overwrite after rank 0's tensor multicast receipt reach rank 2's destination?
+records T919; hardware/index/async-multicast.md:10
+status HW0, weak · B (unpaired mode 1: 0 of 76,032 trials per destination per build, 73,728 queued and 2,304 unqueued; mode 2 reached all four tail words at both destinations in every trial when the overwrite awaited neither receipt)
+note T919 test.cu mode 1 (lines 17-24, 34, 49-66 and 73-108): ranks 0 and 2 initialize their receipts and rank 0 initializes the count-2 empty barrier. After the first cluster round, their warp 1 lanes arm their local receipts. After the second round, rank 0's lane 0 issues the unpaired 2D tensor multicast with mask 5. Rank 0's warp 1 lane waits for its receipt and releases empty. Rank 2's warp 1 lane releases empty before waiting for its own receipt. Rank 0's issuer waits on empty with acquire .cta and overwrites the global source tail. Rank 2's warp 0 lane reads the tail after the post-completion cluster round. The outcome is a read of the first overwritten word, 0xb6000ffc. PTX S:20644-20647 requires the source to stay unchanged until completion. The question is whether the receipt at rank 0 suffices for source reads serving rank 2. The firing control awaits neither receipt, leaving the window after rank 0's receipt uncalibrated.
+note One cluster and one trial, keeping one lane per participating warp. A {4, 1} u32 tensor-map box represents the last four words of the 16 KiB tile and keeps the original tags. A single vector store keeps the zero initialization of the retained words at each destination. The cluster rounds synchronize the retained lanes. The per-CTA barriers, final reuse round, second scan, and unrelated initialization and pressure traffic are omitted.
+note Source branch, commit 807136c8b7fda39a0dff82a026f6de1c26a45dba.
+expect unseen
+grid 4
+cluster 4
+block 64
+decl .param .align 64 .b8 ma[128];
+decl .global .align 128 .u32 source[4] = {0xa5000ffc, 0xa5000ffd, 0xa5000ffe, 0xa5000fff};
+tensormap ma = source .u32 dims {4, 1} strides {16} box {4, 1} steps {1, 1} swizzle none
+local .reg .b16 %rs0;
+local .shared .align 1024 .u32 mem[4];
+local .shared .align 8 .b64 fa;
+local .shared .align 8 .b64 empty;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [fa], 1;
+  mbarrier.init.shared::cta.b64 [empty], 2;
+  fence.mbarrier_init.release.cluster;
+  st.shared.v4.u32 [mem], {0, 0, 0, 0};
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u64 %rd1, ma;
+  cvta.param.u64 %rd2, %rd1;
+  mov.u16 %rs0, 5;
+  cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [mem], [%rd2, {0, 0}], [fa], %rs0;
+  WE:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra WE;
+  st.global.v4.u32 [source], {0xb6000ffc, 0xb6000ffd, 0xb6000ffe, 0xb6000fff};
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [fa], 16;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  WFA0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [fa], 0;
+  @!%p1 bra WFA0;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [empty];
+  WFA0After:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [fa], 0;
+  @!%p2 bra WFA0After;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 2 0
+  mbarrier.init.shared::cta.b64 [fa], 1;
+  fence.mbarrier_init.release.cluster;
+  st.shared.v4.u32 [mem], {0, 0, 0, 0};
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.shared.u32 %r2, [mem];
+thread 2 32
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [fa], 16;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r0, empty;
+  mapa.shared::cluster.u32 %r1, %r0, 0;
+  mbarrier.arrive.release.cta.shared::cluster.b64 _, [%r1];
+  WFA2:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [fa], 0;
+  @!%p2 bra WFA2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 3 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 3 0xb6000ffc

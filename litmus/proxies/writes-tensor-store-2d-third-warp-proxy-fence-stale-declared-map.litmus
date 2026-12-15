@@ -1,0 +1,37 @@
+name 2D tensor bulk store after a CTA barrier with fence.proxy.async.shared::cta run by a third warp (T1456 third_after): the tensor store reads stale prefill bytes (the map declared by the launch)
+records T1456 (row third_after); hardware/index/proxies-writes.md:7
+status HW+ · B: 4,849,380 / 4,849,344 / 4,832,932 stale bytes of 4,849,664 under shared-store flood and 3,412,824 / 3,429,000 / 3,412,984 under global-store flood (ptxas 12.9.86 / 13.3.73 / JIT; writer_before and issuer_after 0)
+note Twin of proxies/writes-tensor-store-2d-third-warp-proxy-fence-stale with the record's own map: host-encoded (cuTensorMapEncodeTiled, UINT32, dims {4, ctas}, box {4, 1}) and passed by value in .param (harness.cpp:283-291), here a .param map declared by a tensormap line and taken by cvta.param. Placement kept: three warps in one CTA (issuer warp 0, writer warp 1, third warp 2; the record's lanes 0, 32, 64 of its cross geometry). The writer primes stage to 0s with st.volatile.shared and publishes them via fence.proxy.async.shared::cta (probe.py:197-199), all cross barrier.sync 1, 96; then warp 1 writes 1s to stage, all three warps cross barrier.sync 0, 96, warp 2 runs fence.proxy.async.shared::cta, and warp 0 issues cp.async.bulk.tensor.2d.global.shared::cta.bulk_group. Outcome: dst word 0 is the stale prefill 0.
+note Simplifications: one CTA's row of the map (dims {4, 1}); the five flood warps (shared-store flood here; the quiet cross geometry was 0 stale) and the 256-thread barrier 1 are dropped; each warp keeps only the lane the record measures, the others not launched.
+expect allowed
+block 96
+decl .param .align 64 .b8 map[128];
+decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};
+tensormap map = dst .u32 dims {4, 1} strides {16} box {4, 1} steps {1, 1} swizzle none
+local .shared .align 128 .u32 stage[4];
+thread 0 0
+  mov.u64 %rd4, map;
+  cvta.param.u64 %rd5, %rd4;
+  barrier.sync 1, 96;
+  barrier.sync 0, 96;
+  cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd5, {0, 0}], [stage];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+thread 0 32
+  st.volatile.shared.u32 [stage], 0;
+  st.volatile.shared.u32 [stage+4], 0;
+  st.volatile.shared.u32 [stage+8], 0;
+  st.volatile.shared.u32 [stage+12], 0;
+  fence.proxy.async.shared::cta;
+  barrier.sync 1, 96;
+  st.shared.u32 [stage], 1;
+  st.shared.u32 [stage+4], 1;
+  st.shared.u32 [stage+8], 1;
+  st.shared.u32 [stage+12], 1;
+  barrier.sync 0, 96;
+thread 0 64
+  barrier.sync 1, 96;
+  barrier.sync 0, 96;
+  fence.proxy.async.shared::cta;
+final dst = 0
+values 0 1 7

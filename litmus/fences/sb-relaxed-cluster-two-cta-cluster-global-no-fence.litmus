@@ -1,0 +1,17 @@
+name SB between a two-CTA cluster's CTAs, relaxed.cluster global accesses, no fence: both read 0
+records T1104; hardware/index/fences.md:12; DSS3463
+status HW+ · B: 786,432 cross-SM pairs per row (T1104, ptxas 12.9; B H): both loads 0 in 12 (row NONE, global); ptxas; inc. PTX: nothing orders a relaxed store before a later load of another location
+note Global words x and y, zero at launch; the record's per-trial cluster barrier rounds and random delay are dropped, as in sb-fence-sc-cluster-two-cta-cluster.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  st.relaxed.cluster.global.u32 [x], 1;
+  ld.relaxed.cluster.global.u32 %r0, [y];
+thread 1 0
+  st.relaxed.cluster.global.u32 [y], 1;
+  ld.relaxed.cluster.global.u32 %r0, [x];
+reads 0 0
+reads 1 0

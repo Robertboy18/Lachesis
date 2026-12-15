@@ -1,0 +1,40 @@
+name Paired cta_group::2 allocation hand-over does not order the even CTA's pre-alloc remote relaxed store before the odd CTA's post-alloc relaxed load
+records T1545 (alloc_store_dpa, REAL relaxed-store arm); hardware/index/tcgen05-alloc.md:30 (R5, D-PA; PTX S:7099-7109, S:20535-20553, S:41445-41465)
+status HW0 cal., delay? · B (0 stale in 100,000 trials per arm on B300, ptxas 12.9.86 and 13.3.73; delay-matched no-hand-over control spin 512 also 0 stale, spin 0 stale 3.57-99.995%)
+note Two-CTA cluster (rank 0 even, rank 1 odd), matching T1545's alloc_store_dpa.cu REAL arm. Rank 1 resets X = 0 in its shared memory, then both CTAs meet at barrier.cluster.arrive.release / barrier.cluster.wait.acquire (before the remote store). Rank 0 stores 1 remotely to rank 1's X with st.relaxed.cluster.shared::cluster.u32 via mapa.shared::cluster.u32, then runs paired tcgen05.alloc.cta_group::2 of 512 columns; rank 1 runs paired tcgen05.alloc.cta_group::2 of 512 columns, then reads X locally with ld.relaxed.cta.shared::cta.u32 into out, and both CTAs synchronize at barrier.cluster, deallocate, and synchronize again before exit.
+note Unseen: B300 never read out = 0 (stale), while the delay-matched no-hand-over control also read 0 stale and PTX gives tcgen05.alloc no cross-CTA release/acquire ordering (and a .cta-scoped load is not morally strong with rank 0's .cluster-scoped remote store, S:7099-7109, S:7116-7119).
+note Simplification: one launched lane per CTA (lanes 1-31 unlisted, so not launched) and one trial with tag 1 in place of the 100,000-trial loop.
+expect unseen
+grid 2
+cluster 2
+block 1
+decl .global .u32 out;
+local .shared .align 8 .b32 X;
+local .shared .align 4 .b32 tbase;
+thread 0 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r2, X;
+  mapa.shared::cluster.u32 %r3, %r2, 1;
+  st.relaxed.cluster.shared::cluster.u32 [%r3], 1;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [tbase], 512;
+  ld.shared.u32 %r0, [tbase];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 512;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  st.relaxed.cta.shared::cta.u32 [X], 0;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [tbase], 512;
+  ld.shared.u32 %r0, [tbase];
+  ld.relaxed.cta.shared::cta.u32 %r5, [X];
+  st.global.u32 [out], %r5;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 512;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 0

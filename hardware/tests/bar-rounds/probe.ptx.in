@@ -1,0 +1,133 @@
+// TRILIT10 (T1468): does a bar.arrive of one round order its warp's earlier store before a later round's
+// participants? Four warps, lane 0 of each running, the other lanes exited at entry. Per trial: warp 0 stores
+// DATA then barrier.arrive 1, 64 (round A, with warp 1's barrier.sync 1, 64); warp 1 then stores FLAG; warps 2
+// and 3 spin on FLAG, then warp 2 barrier.sync 1, 64 and warp 3 barrier.arrive 1, 64 (round B); warp 2 loads
+// DATA. A stale load (an older trial's value) shows round A's arrive not ordering warp 0's store before round
+// B's participants. barrier.sync 2, 128 ends each trial. CAL=1 moves warp 0's store after its arrive, behind a
+// spin of DELAY cycles (the detector's calibration). SPACE=0: DATA and FLAG in global memory; SPACE=1: shared.
+.version 8.8
+.target TARGET
+.address_size 64
+
+.global .align 128 .b32 gdata[16384];
+.global .align 128 .b32 gflag[16384];
+.global .align 4 .b32 gepoch[512];
+
+.visible .entry probe(.param .u64 out, .param .u64 payload)
+.reqntid 128
+{
+    .reg .pred lead, w0, w1, w2, w3, again, old;
+    .reg .b32 tid, lane, warp, cta, t, v, base, epoch, f, r, nstale, nfresh, start, now, wake, one, next;
+    .reg .b64 a, gd, gf, ge, res;
+    .shared .align 4 .b32 sbase;
+    .shared .align 128 .b32 sdata;
+    .shared .align 128 .b32 sflag;
+
+    mov.u32 tid, %tid.x;
+    and.b32 lane, tid, 31;
+    shr.u32 warp, tid, 5;
+    mov.u32 cta, %ctaid.x;
+    setp.ne.u32 lead, lane, 0;
+    @lead exit;
+    setp.eq.u32 w0, warp, 0;
+    setp.eq.u32 w1, warp, 1;
+    setp.eq.u32 w2, warp, 2;
+    setp.eq.u32 w3, warp, 3;
+    mov.u64 gd, gdata;
+    mov.u64 gf, gflag;
+    mov.u64 ge, gepoch;
+    mul.wide.u32 a, cta, 128;
+    add.u64 gd, gd, a;
+    add.u64 gf, gf, a;
+    mul.wide.u32 a, cta, 4;
+    add.u64 ge, ge, a;
+    @w0 ld.global.u32 epoch, [ge];
+    @w0 st.shared.u32 [sbase], epoch;
+    barrier.sync 2, 128;
+    ld.shared.u32 epoch, [sbase];
+    mul.lo.u32 base, epoch, TRIALS;
+    mov.u32 t, 0;
+    mov.u32 nstale, 0;
+    mov.u32 nfresh, 0;
+    mov.u32 one, 1;
+trial:
+    add.u32 v, base, t;
+    add.u32 v, v, 1;
+    @w1 bra warp1;
+    @w2 bra warp2;
+    @w3 bra warp3;
+#if CAL
+    barrier.arrive 1, 64;
+    mov.u32 start, %clock;
+delay:
+    mov.u32 now, %clock;
+    sub.u32 wake, now, start;
+    setp.lt.u32 again, wake, DELAY;
+    @again bra delay;
+#endif
+#if SPACE
+    st.shared.u32 [sdata], v;
+#else
+    st.global.u32 [gd], v;
+#endif
+#if !CAL
+    barrier.arrive 1, 64;
+#endif
+    bra next_trial;
+warp1:
+    barrier.sync 1, 64;
+#if SPACE
+    st.relaxed.cta.shared.u32 [sflag], v;
+#else
+    st.relaxed.cta.global.u32 [gf], v;
+#endif
+    bra next_trial;
+warp2:
+#if SPACE
+    ld.relaxed.cta.shared.u32 f, [sflag];
+#else
+    ld.relaxed.cta.global.u32 f, [gf];
+#endif
+    setp.ne.u32 again, f, v;
+    @again bra warp2;
+    barrier.sync 1, 64;
+#if SPACE
+    ld.shared.u32 r, [sdata];
+#else
+    ld.global.u32 r, [gd];
+#endif
+    setp.lt.u32 old, r, v;
+    selp.u32 f, 1, 0, old;
+    add.u32 nstale, nstale, f;
+    setp.eq.u32 old, r, v;
+    selp.u32 f, 1, 0, old;
+    add.u32 nfresh, nfresh, f;
+    bra next_trial;
+warp3:
+#if SPACE
+    ld.relaxed.cta.shared.u32 f, [sflag];
+#else
+    ld.relaxed.cta.global.u32 f, [gf];
+#endif
+    setp.ne.u32 again, f, v;
+    @again bra warp3;
+    barrier.arrive 1, 64;
+next_trial:
+    barrier.sync 2, 128;
+    add.u32 t, t, 1;
+    setp.lt.u32 again, t, TRIALS;
+    @again bra trial;
+    @w0 add.u32 next, epoch, 1;
+    @w0 st.global.u32 [ge], next;
+    @!w2 bra done;
+    ld.param.u64 res, [out];
+    cvta.to.global.u64 res, res;
+    mul.wide.u32 a, cta, 16;
+    add.u64 res, res, a;
+    st.global.u32 [res+4], nfresh;
+    st.global.u32 [res+8], t;
+    st.global.u32 [res+12], one;
+    st.global.u32 [res], nstale;
+done:
+    ret;
+}

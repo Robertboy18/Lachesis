@@ -1,0 +1,24 @@
+name A relaxed try_wait loop, tcgen05.fence::after_thread_sync, then ld.shared of the releaser's word: the load stale after the loop's true answer
+records T697; hardware/index/query-gates.md:10; D423, qy10
+status CO (fenced), HW+ (unfenced, ptxas 13.2 and 13.3) · B only
+note PTX gives the tcgen05 fence no order for generic loads (S:41264–41265) and a relaxed wait none (S:29946–29947), so PTX permits the stale load; behind the fence no machine showed it (its NOP schedules no load above it). One warp, so the CTA barrier is barrier.sync 0; the releaser is a weak st.shared then a default arrive.
+expect unseen
+block 2
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 data;
+local .shared .align 4 .u32 other;
+decl .global .u32 g;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [data], 0;
+  barrier.sync 0;
+  st.shared.u32 [data], 1;
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+thread 0 1
+  barrier.sync 0;
+  LW:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r1, [data];
+reads 1 0

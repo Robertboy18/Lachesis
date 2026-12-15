@@ -1,0 +1,17 @@
+name Warp 0 allocates 512 columns and Warp 1 of the same CTA deallocates them across bar.sync
+records PTX S:38650-38652 ("The Tensor Memory must be allocated by a single warp in a CTA using the Tensor Memory Allocation and Management Instructions"), S:40997-40998 (Table 55 Issue Granularity: "Issue from a single warp in the current CTA would initiate the allocation management instruction"), S:41550-41553 ("When .cta_group::1 is specified, one warp from the CTA must perform the allocation and de-allocation ... Refer to the Issue Granularity section")
+status PTX open (both one-warp-per-CTA and one-warp-per-instruction readings stand; unmarked in SURFACE.md, #1252)
+note Warp 0 allocates 512 columns into [slot] and meets Warp 1 at bar.sync 0; Warp 1 loads [slot] and executes tcgen05.dealloc. S:41550-41553 cross-references Issue Granularity (S:40997-40998, contrasting 1 warp for ::1 with 1 warp of each peer CTA for ::2), while S:38650-38652 can also be read as one designated warp per CTA; TmemState (Model/Event.lean:123-126) takes the per-instruction reading with no marker in SURFACE.md.
+expect unseen
+block 64
+decl .global .u32 out = 0;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  bar.sync 0;
+thread 0 32
+  bar.sync 0;
+  ld.shared.u32 %r0, [slot];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+  st.global.u32 [out], 1;
+final out = 1

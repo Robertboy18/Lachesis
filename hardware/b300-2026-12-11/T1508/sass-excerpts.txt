@@ -1,0 +1,540 @@
+# T1508 SASS excerpts (cuobjdump of each build; jit: the driver's cubin, driver 620.70.10): the producer from its measured Tensor Memory access to td. set-wr / set-rd: the scoreboard an instruction sets; wait: the scoreboards it waits on. Kernel k<ACC,REL,POS,QN,W>: ACC 0 ld, 1 st; REL 0 st.release.cta, 1 fence.acq_rel.cta + st.relaxed.cta, 2 atom.release.cta, 3 st.release.cluster, 4 st.release.gpu.global; POS 0 Q, 1 F, 2 C1.
+
+== 13.3 _Z1kILi0ELi0ELi0ELi4ELi1EEv6Params (acc ld, rel 0, pos 0, QN 4, W 1)
+  2130  LDTM R95, tmem[UR10]                                     set-wr SB0
+  2140  NOP                                                      
+  2150  MEMBAR.ALL.CTA                                           set-rd SB1
+  2160  STS [R0+0x80], R97                                       wait SB1
+  2170  NOP                                                      
+  2180  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  2190  NOP                                                      
+  21a0  NOP                                                      wait SB0
+  21b0  CS2R.32 R96, SR_CLOCKLO                                  
+
+== 13.3 _Z1kILi0ELi0ELi1ELi4ELi1EEv6Params (acc ld, rel 0, pos 1, QN 4, W 1)
+  2130  LDTM R95, tmem[UR10]                                     set-wr SB0
+  2140  NOP                                                      
+  2150  NOP                                                      wait SB0
+  2160  MEMBAR.ALL.CTA                                           set-rd SB0
+  2170  STS [R0+0x80], R97                                       wait SB0
+  2180  NOP                                                      
+  2190  S2UR UR4, SR_CLOCKLO                                     set-wr SB0
+  21a0  NOP                                                      
+  21b0  NOP                                                      
+  21c0  CS2R.32 R96, SR_CLOCKLO                                  
+
+== 13.3 _Z1kILi1ELi0ELi0ELi4ELi16EEv6Params (acc st, rel 0, pos 0, QN 4, W 16)
+  2f50  STTM.x16 tmem[UR10], R4                                  set-rd SB5
+  2f60  FENCE.VIEW.ASYNC.T                                       set-wr SB0
+  2f70  MEMBAR.ALL.CTA                                           set-rd SB1
+  2f80  STS [R0+0x80], R21                                       set-rd SB1 wait SB1
+  2f90  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  2fa0  NOP                                                      
+  2fb0  NOP                                                      wait SB0
+  2fc0  CS2R.32 R4, SR_CLOCKLO                                   wait SB5
+
+== 13.3 _Z1kILi1ELi0ELi1ELi4ELi16EEv6Params (acc st, rel 0, pos 1, QN 4, W 16)
+  2f50  STTM.x16 tmem[UR10], R4                                  set-rd SB5
+  2f60  FENCE.VIEW.ASYNC.T                                       set-wr SB0
+  2f70  NOP                                                      wait SB0
+  2f80  MEMBAR.ALL.CTA                                           set-rd SB0
+  2f90  STS [R0+0x80], R21                                       set-rd SB0 wait SB0
+  2fa0  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  2fb0  NOP                                                      
+  2fc0  NOP                                                      
+  2fd0  CS2R.32 R4, SR_CLOCKLO                                   wait SB5
+
+== 13.3 _Z1kILi1ELi0ELi0ELi4ELi1EEv6Params (acc st, rel 0, pos 0, QN 4, W 1)
+  2600  STTM tmem[UR10], R27                                     set-rd SB0
+  2610  FENCE.VIEW.ASYNC.T                                       set-wr SB5
+  2620  MEMBAR.ALL.CTA                                           set-rd SB5
+  2630  STS [R3+0x80], R25                                       set-rd SB0 wait SB5
+  2640  UMOV UR4, 0x400                                          
+  2650  ISETP.NE.U32.AND P0, PT, R118, RZ, PT                    
+  2660  IMAD.U32 R9, RZ, RZ, UR4                                 
+  2670  S2UR UR4, SR_CLOCKLO                                     set-wr SB5
+  2680  NOP                                                      
+  2690  NOP                                                      
+  26a0  CS2R.32 R8, SR_CLOCKLO                                   
+
+== 13.3 _Z1kILi1ELi0ELi2ELi4ELi16EEv6Params (acc st, rel 0, pos 2, QN 4, W 16)
+  2f50  STTM.x16 tmem[UR10], R4                                  set-rd SB5
+  2f60  MEMBAR.ALL.CTA                                           set-rd SB0
+  2f70  STS [R0+0x80], R21                                       set-rd SB0 wait SB0
+  2f80  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  2f90  NOP                                                      
+  2fa0  FENCE.VIEW.ASYNC.T                                       set-wr SB0
+  2fb0  NOP                                                      wait SB0
+  2fc0  CS2R.32 R4, SR_CLOCKLO                                   wait SB5
+
+== 13.3 _Z1kILi0ELi0ELi0ELi0ELi128EEv6Params (acc ld, rel 0, pos 0, QN 0, W 128)
+  28c0  LDTM.x128 R4, tmem[UR10]                                 set-wr SB0
+  28d0  NOP                                                      
+  28e0  MEMBAR.ALL.CTA                                           set-rd SB1
+  28f0  STS [R0+0x80], R133                                      wait SB1
+  2900  UMOV UR4, 0x400                                          
+  2910  IMAD.U32 R149, RZ, RZ, UR4                               
+  2920  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  2930  NOP                                                      
+  2940  NOP                                                      wait SB0
+  2950  CS2R.32 R10, SR_CLOCKLO                                  
+
+== 13.3 _Z1kILi1ELi0ELi0ELi0ELi128EEv6Params (acc st, rel 0, pos 0, QN 0, W 128)
+  37f0  STTM.x128 tmem[UR10], R4                                 set-rd SB0
+  3800  FENCE.VIEW.ASYNC.T                                       set-wr SB1
+  3810  MEMBAR.ALL.CTA                                           set-rd SB2
+  3820  STS [R0+0x80], R157                                      set-rd SB2 wait SB2
+  3830  S2UR UR4, SR_CLOCKLO                                     set-wr SB3
+  3840  NOP                                                      
+  3850  NOP                                                      wait SB1
+  3860  CS2R.32 R5, SR_CLOCKLO                                   wait SB0
+
+== 13.3 _Z1kILi0ELi1ELi0ELi4ELi1EEv6Params (acc ld, rel 1, pos 0, QN 4, W 1)
+  2120  LDTM R95, tmem[UR10]                                     set-wr SB0
+  2130  NOP                                                      
+  2140  MEMBAR.ALL.CTA                                           set-rd SB1
+  2150  NOP                                                      wait SB0,SB1,SB2,SB3,SB4,SB5
+  2160  STS [R0+0x80], R97                                       wait SB0
+  2170  S2UR UR4, SR_CLOCKLO                                     set-wr SB0
+  2180  NOP                                                      
+  2190  NOP                                                      
+  21a0  CS2R.32 R96, SR_CLOCKLO                                  
+
+== 13.3 _Z1kILi0ELi2ELi0ELi4ELi1EEv6Params (acc ld, rel 2, pos 0, QN 4, W 1)
+  2160  LDTM R95, tmem[UR10]                                     set-wr SB0
+  2170  NOP                                                      
+  2180  MEMBAR.ALL.CTA                                           set-rd SB1
+  2190  ATOMS.EXCH RZ, [R97], R96                                wait SB1
+  21a0  NOP                                                      
+  21b0  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  21c0  NOP                                                      
+  21d0  NOP                                                      wait SB0
+  21e0  CS2R.32 R98, SR_CLOCKLO                                  
+
+== 13.3 _Z1kILi0ELi3ELi0ELi4ELi1EEv6Params (acc ld, rel 3, pos 0, QN 4, W 1)
+  2130  LDTM R95, tmem[UR10]                                     set-wr SB0
+  2140  NOP                                                      
+  2150  MEMBAR.ALL.CTA                                           set-rd SB1
+  2160  MEMBAR.ALL.GPU                                           wait SB1
+  2170  ERRBAR                                                   
+  2180  CGAERRBAR                                                
+  2190  STS [R0+0x80], R97                                       
+  21a0  NOP                                                      
+  21b0  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  21c0  NOP                                                      
+  21d0  NOP                                                      wait SB0
+  21e0  CS2R.32 R96, SR_CLOCKLO                                  
+
+== 13.3 _Z1kILi0ELi4ELi0ELi4ELi1EEv6Params (acc ld, rel 4, pos 0, QN 4, W 1)
+  20d0  LDTM R93, tmem[UR13]                                     set-wr SB0
+  20e0  NOP                                                      
+  20f0  MEMBAR.ALL.CTA                                           set-rd SB1
+  2100  MEMBAR.ALL.GPU                                           wait SB1
+  2110  ERRBAR                                                   
+  2120  CGAERRBAR                                                
+  2130  STG.E.STRONG.GPU desc[UR8][R68.64], R95                  set-rd SB0 wait SB0
+  2140  NOP                                                      
+  2150  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  2160  NOP                                                      
+  2170  NOP                                                      
+  2180  CS2R.32 R87, SR_CLOCKLO                                  
+
+== 13.3 _Z1kILi1ELi4ELi0ELi4ELi1EEv6Params (acc st, rel 4, pos 0, QN 4, W 1)
+  2600  STTM tmem[UR13], R27                                     set-rd SB0
+  2610  FENCE.VIEW.ASYNC.T                                       set-wr SB5
+  2620  MEMBAR.ALL.CTA                                           set-rd SB5
+  2630  MEMBAR.ALL.GPU                                           wait SB5
+  2640  ERRBAR                                                   
+  2650  CGAERRBAR                                                
+  2660  STG.E.STRONG.GPU desc[UR8][R4.64], R28                   set-rd SB0
+  2670  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                    
+  2680  S2UR UR4, SR_CLOCKLO                                     set-wr SB5
+  2690  NOP                                                      
+  26a0  NOP                                                      
+  26b0  CS2R.32 R7, SR_CLOCKLO                                   
+
+== 12.9 _Z1kILi0ELi0ELi0ELi4ELi1EEv6Params (acc ld, rel 0, pos 0, QN 4, W 1)
+  2070  LDTM R101, tmem[UR8]                                     set-wr SB1
+  2080  NOP                                                      
+  2090  IMAD.U32 R99, RZ, RZ, UR5                                wait SB0
+  20a0  LEA R69, R99, R102, 0x18                                 
+  20b0  MEMBAR.ALL.CTA                                           set-rd SB0
+  20c0  STS [R69+0x80], R98                                      wait SB0
+  20d0  CS2R R76, SR_CLOCKLO                                     
+  20e0  NOP                                                      wait SB1
+  20f0  CS2R R78, SR_CLOCKLO                                     
+
+== 12.9 _Z1kILi0ELi0ELi1ELi4ELi1EEv6Params (acc ld, rel 0, pos 1, QN 4, W 1)
+  2070  LDTM R101, tmem[UR8]                                     set-wr SB1
+  2080  NOP                                                      
+  2090  NOP                                                      wait SB1
+  20a0  IMAD.U32 R99, RZ, RZ, UR5                                wait SB0
+  20b0  LEA R69, R99, R102, 0x18                                 
+  20c0  MEMBAR.ALL.CTA                                           set-rd SB0
+  20d0  STS [R69+0x80], R98                                      wait SB0
+  20e0  CS2R R76, SR_CLOCKLO                                     
+  20f0  NOP                                                      
+  2100  CS2R R78, SR_CLOCKLO                                     
+
+== 12.9 _Z1kILi1ELi0ELi0ELi4ELi16EEv6Params (acc st, rel 0, pos 0, QN 4, W 16)
+  2ea0  STTM.x16 tmem[UR10], R4                                  set-rd SB1
+  2eb0  FENCE.VIEW.ASYNC.T                                       set-wr SB5
+  2ec0  MEMBAR.ALL.CTA                                           set-rd SB0
+  2ed0  STS [R101+0x80], R21                                     set-rd SB0 wait SB0
+  2ee0  CS2R R4, SR_CLOCKLO                                      wait SB1
+  2ef0  NOP                                                      wait SB5
+  2f00  CS2R R6, SR_CLOCKLO                                      
+
+== 12.9 _Z1kILi1ELi0ELi1ELi4ELi16EEv6Params (acc st, rel 0, pos 1, QN 4, W 16)
+  2ea0  STTM.x16 tmem[UR10], R4                                  set-rd SB1
+  2eb0  FENCE.VIEW.ASYNC.T                                       set-wr SB5
+  2ec0  NOP                                                      wait SB5
+  2ed0  MEMBAR.ALL.CTA                                           set-rd SB5
+  2ee0  STS [R101+0x80], R21                                     set-rd SB0 wait SB5
+  2ef0  CS2R R4, SR_CLOCKLO                                      wait SB1
+  2f00  NOP                                                      
+  2f10  CS2R R6, SR_CLOCKLO                                      
+
+== 12.9 _Z1kILi1ELi0ELi0ELi4ELi1EEv6Params (acc st, rel 0, pos 0, QN 4, W 1)
+  24f0  STTM tmem[UR10], R28                                     set-rd SB0
+  2500  IMAD.U32 R25, RZ, RZ, UR4                                
+  2510  FENCE.VIEW.ASYNC.T                                       set-wr SB4
+  2520  ISETP.NE.AND P0, PT, R117, RZ, PT                        
+  2530  IMAD.U32 R32, RZ, RZ, UR5                                wait SB5
+  2540  LEA R101, R32, R25, 0x18                                 wait SB1
+  2550  MEMBAR.ALL.CTA                                           set-rd SB1
+  2560  STS [R101+0x80], R26                                     set-rd SB0 wait SB1
+  2570  CS2R R10, SR_CLOCKLO                                     
+  2580  NOP                                                      wait SB4
+  2590  CS2R R16, SR_CLOCKLO                                     
+
+== 12.9 _Z1kILi1ELi0ELi2ELi4ELi16EEv6Params (acc st, rel 0, pos 2, QN 4, W 16)
+  2ea0  STTM.x16 tmem[UR10], R4                                  set-rd SB1
+  2eb0  MEMBAR.ALL.CTA                                           set-rd SB5
+  2ec0  STS [R101+0x80], R21                                     set-rd SB0 wait SB5
+  2ed0  CS2R R4, SR_CLOCKLO                                      wait SB1
+  2ee0  FENCE.VIEW.ASYNC.T                                       set-wr SB1
+  2ef0  NOP                                                      wait SB1
+  2f00  CS2R R6, SR_CLOCKLO                                      
+
+== 12.9 _Z1kILi0ELi0ELi0ELi0ELi128EEv6Params (acc ld, rel 0, pos 0, QN 0, W 128)
+  2870  LDTM.x128 R4, tmem[UR8]                                  set-wr SB1
+  2880  IMAD.U32 R153, RZ, RZ, UR4                               
+  2890  NOP                                                      
+  28a0  IMAD.U32 R152, RZ, RZ, UR5                               wait SB0
+  28b0  LEA R3, R152, R153, 0x18                                 
+  28c0  MEMBAR.ALL.CTA                                           set-rd SB0
+  28d0  STS [R3+0x80], R136                                      wait SB0
+  28e0  CS2R R6, SR_CLOCKLO                                      wait SB1
+  28f0  NOP                                                      
+  2900  CS2R R4, SR_CLOCKLO                                      
+
+== 12.9 _Z1kILi1ELi0ELi0ELi0ELi128EEv6Params (acc st, rel 0, pos 0, QN 0, W 128)
+  37c0  STTM.x128 tmem[UR8], R4                                  set-rd SB0
+  37d0  FENCE.VIEW.ASYNC.T                                       set-wr SB1
+  37e0  MEMBAR.ALL.CTA                                           set-rd SB2
+  37f0  STS [R3+0x80], R160                                      set-rd SB2 wait SB2
+  3800  CS2R R4, SR_CLOCKLO                                      wait SB0
+  3810  NOP                                                      wait SB1
+  3820  CS2R R6, SR_CLOCKLO                                      
+
+== 12.9 _Z1kILi0ELi1ELi0ELi4ELi1EEv6Params (acc ld, rel 1, pos 0, QN 4, W 1)
+  2060  LDTM R101, tmem[UR8]                                     set-wr SB1
+  2070  NOP                                                      
+  2080  IMAD.U32 R97, RZ, RZ, UR5                                wait SB0
+  2090  LEA R69, R97, R100, 0x18                                 
+  20a0  MEMBAR.ALL.CTA                                           set-rd SB0
+  20b0  STS [R69+0x80], R96                                      wait SB0
+  20c0  IMAD.MOV.U32 R99, RZ, RZ, R74                            
+  20d0  CS2R R74, SR_CLOCKLO                                     
+  20e0  NOP                                                      wait SB1
+  20f0  CS2R R76, SR_CLOCKLO                                     
+
+== 12.9 _Z1kILi0ELi2ELi0ELi4ELi1EEv6Params (acc ld, rel 2, pos 0, QN 4, W 1)
+  20a0  LDTM R103, tmem[UR8]                                     set-wr SB0
+  20b0  NOP                                                      
+  20c0  MEMBAR.ALL.CTA                                           set-rd SB1
+  20d0  ATOMS.EXCH RZ, [R74], R97                                set-rd SB1 wait SB1
+  20e0  NOP                                                      
+  20f0  CS2R R74, SR_CLOCKLO                                     wait SB1
+  2100  NOP                                                      wait SB0
+  2110  CS2R R76, SR_CLOCKLO                                     
+
+== 12.9 _Z1kILi0ELi3ELi0ELi4ELi1EEv6Params (acc ld, rel 3, pos 0, QN 4, W 1)
+  2070  LDTM R101, tmem[UR8]                                     set-wr SB1
+  2080  NOP                                                      
+  2090  IMAD.U32 R99, RZ, RZ, UR5                                wait SB0
+  20a0  LEA R69, R99, R102, 0x18                                 
+  20b0  MEMBAR.ALL.CTA                                           
+  20c0  MEMBAR.ALL.GPU                                           
+  20d0  ERRBAR                                                   
+  20e0  CGAERRBAR                                                
+  20f0  STS [R69+0x80], R98                                      
+  2100  CS2R R76, SR_CLOCKLO                                     
+  2110  NOP                                                      wait SB1
+  2120  CS2R R78, SR_CLOCKLO                                     
+
+== 12.9 _Z1kILi0ELi4ELi0ELi4ELi1EEv6Params (acc ld, rel 4, pos 0, QN 4, W 1)
+  1fc0  LDTM R101, tmem[UR8]                                     set-wr SB0
+  1fd0  NOP                                                      
+  1fe0  MEMBAR.ALL.CTA                                           
+  1ff0  MEMBAR.ALL.GPU                                           
+  2000  ERRBAR                                                   
+  2010  CGAERRBAR                                                
+  2020  STG.E.STRONG.GPU desc[UR10][R70.64], R103                set-rd SB4 wait SB0
+  2030  NOP                                                      
+  2040  CS2R R78, SR_CLOCKLO                                     
+  2050  NOP                                                      
+  2060  CS2R R80, SR_CLOCKLO                                     
+
+== 12.9 _Z1kILi1ELi4ELi0ELi4ELi1EEv6Params (acc st, rel 4, pos 0, QN 4, W 1)
+  2450  STTM tmem[UR10], R30                                     set-rd SB0
+  2460  FENCE.VIEW.ASYNC.T                                       set-wr SB5
+  2470  MEMBAR.ALL.CTA                                           
+  2480  MEMBAR.ALL.GPU                                           
+  2490  ERRBAR                                                   
+  24a0  CGAERRBAR                                                
+  24b0  STG.E.STRONG.GPU desc[UR8][R4.64], R28                   set-rd SB0 wait SB5
+  24c0  ISETP.NE.AND P0, PT, R117, RZ, PT                        
+  24d0  CS2R R16, SR_CLOCKLO                                     
+  24e0  NOP                                                      
+  24f0  CS2R R18, SR_CLOCKLO                                     
+
+== jit _Z1kILi0ELi0ELi0ELi4ELi1EEv6Params (acc ld, rel 0, pos 0, QN 4, W 1)
+  2250  LDTM R97, tmem[UR39]                                     set-wr SB1
+  2260  NOP                                                      
+  2270  UMOV UR4, 0x0                                            
+  2280  IMAD.U32 R92, RZ, RZ, UR5                                wait SB0
+  2290  VIADD R95, R93, UR4                                      
+  22a0  LEA R99, R92, R95, 0x18                                  
+  22b0  @!PT LDS RZ, [RZ]                                        
+  22c0  @!PT LDS RZ, [RZ]                                        
+  22d0  @!PT LDS RZ, [RZ]                                        
+  22e0  @!PT LDS RZ, [RZ]                                        
+  22f0  MEMBAR.ALL.CTA                                           set-rd SB1
+  2300  STS [R99], R94                                           wait SB1
+  2310  S2UR UR4, SR_CLOCKLO                                     set-wr SB0
+  2320  NOP                                                      
+  2330  NOP                                                      
+  2340  CS2R.32 R95, SR_CLOCKLO                                  
+
+== jit _Z1kILi0ELi0ELi1ELi4ELi1EEv6Params (acc ld, rel 0, pos 1, QN 4, W 1)
+  2250  LDTM R97, tmem[UR39]                                     set-wr SB1
+  2260  NOP                                                      
+  2270  NOP                                                      wait SB1
+  2280  UMOV UR4, 0x0                                            
+  2290  IMAD.U32 R92, RZ, RZ, UR5                                wait SB0
+  22a0  VIADD R95, R93, UR4                                      
+  22b0  LEA R99, R92, R95, 0x18                                  
+  22c0  @!PT LDS RZ, [RZ]                                        
+  22d0  @!PT LDS RZ, [RZ]                                        
+  22e0  @!PT LDS RZ, [RZ]                                        
+  22f0  @!PT LDS RZ, [RZ]                                        
+  2300  MEMBAR.ALL.CTA                                           set-rd SB0
+  2310  STS [R99], R94                                           wait SB0
+  2320  S2UR UR4, SR_CLOCKLO                                     set-wr SB0
+  2330  NOP                                                      
+  2340  NOP                                                      
+  2350  CS2R.32 R95, SR_CLOCKLO                                  
+
+== jit _Z1kILi1ELi0ELi0ELi4ELi16EEv6Params (acc st, rel 0, pos 0, QN 4, W 16)
+  3100  STTM.x16 tmem[UR39], R4                                  set-rd SB1
+  3110  FENCE.VIEW.ASYNC.T                                       set-wr SB0
+  3120  UMOV UR4, 0x100                                          
+  3130  VIADD R79, R71, UR4                                      
+  3140  MOV R70, UR5                                             wait SB0
+  3150  LEA R20, R70, R79, 0x18                                  
+  3160  @!PT LDS RZ, [RZ]                                        
+  3170  @!PT LDS RZ, [RZ]                                        
+  3180  @!PT LDS RZ, [RZ]                                        
+  3190  @!PT LDS RZ, [RZ]                                        
+  31a0  MEMBAR.ALL.CTA                                           set-rd SB0
+  31b0  STS [R20], R23                                           set-rd SB0 wait SB0
+  31c0  S2UR UR4, SR_CLOCKLO                                     set-wr SB0
+  31d0  NOP                                                      
+  31e0  NOP                                                      
+  31f0  CS2R.32 R4, SR_CLOCKLO                                   wait SB1
+
+== jit _Z1kILi1ELi0ELi1ELi4ELi16EEv6Params (acc st, rel 0, pos 1, QN 4, W 16)
+  3100  STTM.x16 tmem[UR39], R4                                  set-rd SB1
+  3110  FENCE.VIEW.ASYNC.T                                       set-wr SB0
+  3120  NOP                                                      wait SB0
+  3130  UMOV UR4, 0x100                                          
+  3140  VIADD R79, R71, UR4                                      
+  3150  MOV R70, UR5                                             
+  3160  LEA R20, R70, R79, 0x18                                  
+  3170  @!PT LDS RZ, [RZ]                                        
+  3180  @!PT LDS RZ, [RZ]                                        
+  3190  @!PT LDS RZ, [RZ]                                        
+  31a0  @!PT LDS RZ, [RZ]                                        
+  31b0  MEMBAR.ALL.CTA                                           set-rd SB0
+  31c0  STS [R20], R23                                           set-rd SB0 wait SB0
+  31d0  S2UR UR4, SR_CLOCKLO                                     set-wr SB0
+  31e0  NOP                                                      
+  31f0  NOP                                                      
+  3200  CS2R.32 R4, SR_CLOCKLO                                   wait SB1
+
+== jit _Z1kILi1ELi0ELi0ELi4ELi1EEv6Params (acc st, rel 0, pos 0, QN 4, W 1)
+  27d0  STTM tmem[UR39], R19                                     set-rd SB0
+  27e0  IMAD.U32 R21, RZ, RZ, UR4                                
+  27f0  FENCE.VIEW.ASYNC.T                                       set-wr SB1
+  2800  UMOV UR4, 0x100                                          
+  2810  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                    
+  2820  VIADD R8, R21, UR4                                       
+  2830  MOV R23, UR5                                             wait SB0
+  2840  LEA R11, R23, R8, 0x18                                   
+  2850  @!PT LDS RZ, [RZ]                                        
+  2860  @!PT LDS RZ, [RZ]                                        
+  2870  @!PT LDS RZ, [RZ]                                        
+  2880  @!PT LDS RZ, [RZ]                                        
+  2890  MEMBAR.ALL.CTA                                           set-rd SB1
+  28a0  STS [R11], R20                                           set-rd SB0 wait SB1
+  28b0  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  28c0  NOP                                                      
+  28d0  NOP                                                      
+  28e0  CS2R.32 R8, SR_CLOCKLO                                   
+
+== jit _Z1kILi1ELi0ELi2ELi4ELi16EEv6Params (acc st, rel 0, pos 2, QN 4, W 16)
+  3130  STTM.x16 tmem[UR39], R4                                  set-rd SB0
+  3140  LEA R20, R0, R79, 0x18                                   
+  3150  @!PT LDS RZ, [RZ]                                        
+  3160  @!PT LDS RZ, [RZ]                                        
+  3170  @!PT LDS RZ, [RZ]                                        
+  3180  @!PT LDS RZ, [RZ]                                        
+  3190  MEMBAR.ALL.CTA                                           set-rd SB1
+  31a0  STS [R20], R23                                           set-rd SB1 wait SB1
+  31b0  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  31c0  NOP                                                      
+  31d0  FENCE.VIEW.ASYNC.T                                       set-wr SB1
+  31e0  NOP                                                      wait SB1
+  31f0  CS2R.32 R4, SR_CLOCKLO                                   wait SB0
+
+== jit _Z1kILi0ELi0ELi0ELi0ELi128EEv6Params (acc ld, rel 0, pos 0, QN 0, W 128)
+  2a10  LDTM.x128 R4, tmem[UR39]                                 set-wr SB1
+  2a20  IMAD.U32 R0, RZ, RZ, UR4                                 
+  2a30  NOP                                                      
+  2a40  UMOV UR4, 0x0                                            
+  2a50  VIADD R136, R0, UR4                                      
+  2a60  MOV R3, UR5                                              wait SB0
+  2a70  LEA R136, R3, R136, 0x18                                 
+  2a80  @!PT LDS RZ, [RZ]                                        
+  2a90  @!PT LDS RZ, [RZ]                                        
+  2aa0  @!PT LDS RZ, [RZ]                                        
+  2ab0  @!PT LDS RZ, [RZ]                                        
+  2ac0  MEMBAR.ALL.CTA                                           set-rd SB1
+  2ad0  STS [R136], R133                                         wait SB1
+  2ae0  S2UR UR4, SR_CLOCKLO                                     set-wr SB0
+  2af0  NOP                                                      
+  2b00  NOP                                                      
+  2b10  CS2R.32 R10, SR_CLOCKLO                                  
+
+== jit _Z1kILi1ELi0ELi0ELi0ELi128EEv6Params (acc st, rel 0, pos 0, QN 0, W 128)
+  3950  STTM.x128 tmem[UR39], R4                                 set-rd SB0
+  3960  FENCE.VIEW.ASYNC.T                                       set-wr SB1
+  3970  UMOV UR4, 0x0                                            
+  3980  IADD3 R158, PT, PT, R0, UR4, RZ                          
+  3990  LEA R159, R3, R158, 0x18                                 
+  39a0  @!PT LDS RZ, [RZ]                                        
+  39b0  @!PT LDS RZ, [RZ]                                        
+  39c0  @!PT LDS RZ, [RZ]                                        
+  39d0  @!PT LDS RZ, [RZ]                                        
+  39e0  MEMBAR.ALL.CTA                                           set-rd SB1
+  39f0  STS [R159], R156                                         set-rd SB1 wait SB1
+  3a00  S2UR UR4, SR_CLOCKLO                                     set-wr SB2
+  3a10  NOP                                                      
+  3a20  NOP                                                      
+  3a30  CS2R.32 R4, SR_CLOCKLO                                   wait SB0
+
+== jit _Z1kILi0ELi1ELi0ELi4ELi1EEv6Params (acc ld, rel 1, pos 0, QN 4, W 1)
+  2240  LDTM R97, tmem[UR39]                                     set-wr SB1
+  2250  NOP                                                      
+  2260  UMOV UR4, 0x0                                            
+  2270  VIADD R95, R93, UR4                                      
+  2280  IMAD.U32 R92, RZ, RZ, UR5                                wait SB0
+  2290  LEA R99, R92, R95, 0x18                                  
+  22a0  @!PT LDS RZ, [RZ]                                        
+  22b0  @!PT LDS RZ, [RZ]                                        
+  22c0  @!PT LDS RZ, [RZ]                                        
+  22d0  @!PT LDS RZ, [RZ]                                        
+  22e0  MEMBAR.ALL.CTA                                           set-rd SB0
+  22f0  NOP                                                      wait SB0,SB1,SB2,SB3,SB4,SB5
+  2300  STS [R99], R94                                           wait SB1
+  2310  S2UR UR4, SR_CLOCKLO                                     set-wr SB0
+  2320  NOP                                                      
+  2330  NOP                                                      
+  2340  CS2R.32 R95, SR_CLOCKLO                                  
+
+== jit _Z1kILi0ELi2ELi0ELi4ELi1EEv6Params (acc ld, rel 2, pos 0, QN 4, W 1)
+  2250  LDTM R97, tmem[UR39]                                     set-wr SB1
+  2260  NOP                                                      
+  2270  UMOV UR4, 0x0                                            
+  2280  IMAD.U32 R92, RZ, RZ, UR5                                wait SB0
+  2290  VIADD R95, R93, UR4                                      
+  22a0  LEA R99, R92, R95, 0x18                                  
+  22b0  @!PT LDS RZ, [RZ]                                        
+  22c0  @!PT LDS RZ, [RZ]                                        
+  22d0  @!PT LDS RZ, [RZ]                                        
+  22e0  @!PT LDS RZ, [RZ]                                        
+  22f0  MEMBAR.ALL.CTA                                           set-rd SB1
+  2300  ATOMS.EXCH RZ, [R99], R94                                wait SB1
+  2310  S2UR UR4, SR_CLOCKLO                                     set-wr SB0
+  2320  NOP                                                      
+  2330  NOP                                                      
+  2340  CS2R.32 R95, SR_CLOCKLO                                  
+
+== jit _Z1kILi0ELi3ELi0ELi4ELi1EEv6Params (acc ld, rel 3, pos 0, QN 4, W 1)
+  2250  LDTM R97, tmem[UR39]                                     set-wr SB1
+  2260  NOP                                                      
+  2270  UMOV UR4, 0x0                                            
+  2280  IMAD.U32 R92, RZ, RZ, UR5                                wait SB0
+  2290  VIADD R95, R93, UR4                                      
+  22a0  LEA R99, R92, R95, 0x18                                  
+  22b0  @!PT LDS RZ, [RZ]                                        
+  22c0  @!PT LDS RZ, [RZ]                                        
+  22d0  @!PT LDS RZ, [RZ]                                        
+  22e0  @!PT LDS RZ, [RZ]                                        
+  22f0  MEMBAR.ALL.CTA                                           set-rd SB0
+  2300  MEMBAR.ALL.GPU                                           wait SB0
+  2310  ERRBAR                                                   
+  2320  CGAERRBAR                                                
+  2330  STS [R99], R94                                           wait SB1
+  2340  S2UR UR4, SR_CLOCKLO                                     set-wr SB0
+  2350  NOP                                                      
+  2360  NOP                                                      
+  2370  CS2R.32 R95, SR_CLOCKLO                                  
+
+== jit _Z1kILi0ELi4ELi0ELi4ELi1EEv6Params (acc ld, rel 4, pos 0, QN 4, W 1)
+  2190  LDTM R95, tmem[UR39]                                     set-wr SB0
+  21a0  NOP                                                      
+  21b0  @!PT LDS RZ, [RZ]                                        
+  21c0  @!PT LDS RZ, [RZ]                                        
+  21d0  @!PT LDS RZ, [RZ]                                        
+  21e0  @!PT LDS RZ, [RZ]                                        
+  21f0  MEMBAR.ALL.CTA                                           set-rd SB1
+  2200  MEMBAR.ALL.GPU                                           wait SB1
+  2210  ERRBAR                                                   
+  2220  CGAERRBAR                                                
+  2230  STG.E.STRONG.GPU desc[UR36][R68.64], R97                 set-rd SB0 wait SB0
+  2240  NOP                                                      
+  2250  S2UR UR7, SR_CLOCKLO                                     set-wr SB1
+  2260  NOP                                                      
+  2270  CS2R.32 R94, SR_CLOCKLO                                  
+
+== jit _Z1kILi1ELi4ELi0ELi4ELi1EEv6Params (acc st, rel 4, pos 0, QN 4, W 1)
+  2720  STTM tmem[UR38], R21                                     set-rd SB0
+  2730  FENCE.VIEW.ASYNC.T                                       set-wr SB0
+  2740  @!PT LDS RZ, [RZ]                                        
+  2750  @!PT LDS RZ, [RZ]                                        
+  2760  @!PT LDS RZ, [RZ]                                        
+  2770  @!PT LDS RZ, [RZ]                                        
+  2780  MEMBAR.ALL.CTA                                           set-rd SB0
+  2790  MEMBAR.ALL.GPU                                           wait SB0
+  27a0  ERRBAR                                                   
+  27b0  CGAERRBAR                                                
+  27c0  STG.E.STRONG.GPU desc[UR36][R2.64], R30                  set-rd SB0
+  27d0  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                    
+  27e0  S2UR UR4, SR_CLOCKLO                                     set-wr SB1
+  27f0  NOP                                                      
+  2800  NOP                                                      
+  2810  CS2R.32 R8, SR_CLOCKLO                                   
+

@@ -1,0 +1,547 @@
+// HWTEST4 init-publication: is an mbarrier.init ordered before another thread's later operation on its barrier?
+// Each trial has a fresh 8-byte word holding a sentinel barrier encoding (count 3, phase 1). The initializer
+// (warp 0, one lane; rank 0's in cluster rows) initializes it with count 1, the user (warp 1 lane 0; rank 0's warp
+// 1 or rank 1's in cluster rows) then operates on it once and waits for phase 0. At the end every word is
+// invalidated and read back: its bytes then encode the barrier's last state (T833), so an operation applied to the
+// sentinel leaves count 3, an arrival lost to the init leaves count 1 with phase 0 open. Parameters (run.sh):
+//   SITE   0 one CTA, 1 two-CTA cluster
+//   FORM   0 uniform address, 1 the same word through a per-lane runtime zero (a per-lane address)
+//   KIND   0 init, 1 ordinary store of the init's encoding, 2 arrive on a barrier initialized at setup,
+//          3 init then the op in the same thread, 4 nothing (the op meets the sentinel: detector control),
+//          5 init by lane 0, bar.warp.sync, the op by lane 1 of the same warp
+//   GUARD  0 @lane0 init, unpredicated fence; 1 elect.sync's lane for both; 2 @lane0 for both (tma-scale)
+//   MULTI  0 one init; 1 the measured init, then seven more (another barrier each) before the fence
+//   FENCE  0 none, 1 fence.mbarrier_init.release.cluster, 2 fence.proxy.async.shared::cta
+//   PUB    (cluster) 0 barrier.cluster.arrive.relaxed.aligned, 1 barrier.cluster.arrive.aligned
+//   HAND   (one CTA) 0 bar.sync, 1 a per-trial shared flag stored .release.cta (.relaxed.cta after FENCE 1) and
+//          polled .acquire.cta, 2 the flag stored .relaxed.cta before the init, then a spin of 16 * ((37 t) mod 64)
+//          cycles, then the init (the race: window calibration)
+//   OP     one CTA: 0 query then arrive (query only after KIND 2's arrive), 1 arrive, 2 after-fence and empty
+//          commit, 3 empty commit, 4 expect then bulk copy, 5 bulk copy then expect; cluster: 6 rank 1's remote
+//          arrive, 7 rank 1's remote expect and DSMEM copy, 8 rank 0 warp 1's after-fence and commit, 9 rank 0
+//          warp 1's expect and bulk copy, 10 rank 1's remote expect and global-to-rank-0 bulk copy, 11 rank 1's
+//          after-fence and commit multicast to rank 0
+//   FLOOD  0 none, 1 SYNCS queries by warps 2-7 (every sub-partition), 2 64 queued st.volatile.shared.v4 per
+//          lane of the initializing warp before each init
+.version 8.8
+.target TARGET
+.address_size 64
+
+// init with count 1 as ptxas's STS.64 writes it (T795), and the sentinel: count 3, pending 3, phase 1 (T833's fields)
+#define INIT64 0x7ffff800001ffffe
+#define OLD64 0xffffe800001ffffa
+#define BOUND 1048576
+
+#if SITE
+#if OP < 6 || FLOOD == 1 || HAND || !(KIND == 0 || KIND == 1 || KIND == 4)
+#error cluster rows take a cluster op, no SYNCS flood, no flag, and an init, an ordinary store or nothing
+#endif
+#define WAIT_Q mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64
+#else
+#if OP >= 6
+#error a cluster op needs SITE 1
+#endif
+#define WAIT_Q mbarrier.try_wait.parity.acquire.cta.shared::cta.b64
+#endif
+#if (KIND == 3 || KIND == 5) && (FENCE || FLOOD == 1 || HAND)
+#error same-warp rows take no fence, no SYNCS flood and no flag
+#endif
+#if (KIND == 2 || KIND == 4) && FORM
+#error the arrive and detector controls have one form
+#endif
+#if (GUARD || MULTI) && KIND
+#error guards and batches apply to the init
+#endif
+#if HAND == 2 && (KIND || FENCE)
+#error the race takes an init and no fence
+#endif
+#if (KIND == 1 || HAND == 2) && !(OP == 0 || OP == 1 || OP == 6)
+#error undefined calibrations leave no copy or commit pending when the word is overwritten (T844)
+#endif
+
+#if GUARD == 1
+#define G @g
+#define FG @g
+#elif GUARD == 2
+#define G @lane0
+#define FG @lane0
+#else
+#define G @lane0
+#define FG
+#endif
+#if KIND == 0 && MULTI
+#define INIT_STEP G mbarrier.init.shared::cta.b64 [wi], 1; G mbarrier.init.shared::cta.b64 [pi], 1; G mbarrier.init.shared::cta.b64 [pi+8], 1; G mbarrier.init.shared::cta.b64 [pi+16], 1; G mbarrier.init.shared::cta.b64 [pi+24], 1; G mbarrier.init.shared::cta.b64 [pi+32], 1; G mbarrier.init.shared::cta.b64 [pi+40], 1; G mbarrier.init.shared::cta.b64 [pi+48], 1;
+#elif KIND == 0
+#define INIT_STEP G mbarrier.init.shared::cta.b64 [wi], 1;
+#elif KIND == 1
+#define INIT_STEP G st.shared.b64 [wi], init64;
+#elif KIND == 2
+#define INIT_STEP G mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [wi];
+#else
+#define INIT_STEP
+#endif
+#if FENCE == 1
+#define FENCE_STEP FG fence.mbarrier_init.release.cluster;
+#elif FENCE == 2
+#define FENCE_STEP FG fence.proxy.async.shared::cta;
+#else
+#define FENCE_STEP
+#endif
+
+.visible .entry probe(.param .u64 out, .param .u64 in)
+.reqntid 256
+{
+    .reg .pred p, q, g, leader, lane0, ul, w0, w1, flooder, rank0, initw, remote, waiter, retry, done;
+    .reg .b32 tid, warp, lane, cta, rank, smid, wb, db, sb, zb, fb, fl, z, a, i, t, wt, wi, pi, dt, rw, rd, v, flags, cyc, lo, hi, acc, fa, qa, k, polls;
+    .reg .b64 records, src, sx, off, rec, t0, now, el, init64, old64;
+    .reg .b16 mask;
+    .shared .align 8 .b64 words[TRIALS];
+#if MULTI
+    .shared .align 8 .b64 pad[PAD_WORDS];
+#endif
+    .shared .align 16 .b8 dst[DST_BYTES];
+    .shared .align 16 .b8 srcbuf[16];
+    .shared .align 8 .b64 fbar[192];
+    .shared .align 4 .b32 flagw[TRIALS];
+    .shared .align 4 .b32 zeros[32];
+    .shared .align 4 .b32 stop;
+    .shared .align 4 .b32 sink[192];
+#if FLOOD == 2
+    .shared .align 16 .b8 queue[32768];
+#endif
+    mov.u32 tid, %tid.x;
+    shr.u32 warp, tid, 5;
+    and.b32 lane, tid, 31;
+    mov.u32 cta, %ctaid.x;
+    mov.u32 rank, %cluster_ctarank;
+    mov.u32 smid, %smid;
+    setp.eq.u32 leader, tid, 0;
+    setp.eq.u32 lane0, lane, 0;
+#if KIND == 5
+    setp.eq.u32 ul, lane, 1;
+#else
+    mov.pred ul, lane0;
+#endif
+    setp.eq.u32 w0, warp, 0;
+    setp.eq.u32 w1, warp, 1;
+    setp.ge.u32 flooder, warp, 2;
+    setp.eq.u32 rank0, rank, 0;
+    and.pred initw, rank0, w0;
+    setp.ne.u32 remote, rank, 0;
+    and.pred remote, remote, w1;
+    and.pred remote, remote, lane0;
+    and.pred waiter, rank0, w1;
+    and.pred waiter, waiter, lane0;
+    ld.param.u64 records, [out];
+    cvta.to.global.u64 records, records;
+    ld.param.u64 src, [in];
+    cvta.to.global.u64 src, src;
+    mov.u32 wb, words;
+    mov.u32 db, dst;
+    mov.u32 sb, srcbuf;
+    mov.u32 zb, zeros;
+    mov.u32 fb, flagw;
+    mov.b64 init64, INIT64;
+    mov.b64 old64, OLD64;
+    mov.u16 mask, 1;
+
+// Setup: sentinel words, flags, per-lane zeros, the flood's own barriers, the DSMEM copy's source.
+    mov.u32 i, tid;
+fill:
+    setp.lt.u32 p, i, TRIALS;
+    @!p bra fill_done;
+#if KIND != 2
+    mad.lo.u32 a, i, 8, wb;
+    st.shared.b64 [a], old64;
+#endif
+    mad.lo.u32 a, i, 4, fb;
+    mov.u32 v, 0;
+    st.shared.u32 [a], v;
+    add.u32 i, i, 256;
+    bra fill;
+fill_done:
+    @!w0 bra zeros_done;
+    mad.lo.u32 a, lane, 4, zb;
+    mov.u32 v, 0;
+    st.shared.u32 [a], v;
+zeros_done:
+#if FLOOD == 1
+    @!flooder bra fbar_done;
+    mov.u32 fa, fbar;
+    sub.u32 a, tid, 64;
+    mad.lo.u32 fa, a, 8, fa;
+    mbarrier.init.shared::cta.b64 [fa], 1;
+fbar_done:
+#endif
+    @!leader bra leader_done;
+    mov.u32 v, 0;
+    st.volatile.shared.u32 [stop], v;
+    mov.u32 v, 0x5a5a5a5a;
+    st.shared.v4.u32 [sb], {v, v, v, v};
+#if KIND == 2
+    mov.u32 t, 0;
+setup_init:
+    mad.lo.u32 wt, t, 8, wb;
+    mbarrier.init.shared::cta.b64 [wt], 1;
+    add.u32 t, t, 1;
+    setp.lt.u32 retry, t, TRIALS;
+    @retry bra setup_init;
+#endif
+leader_done:
+    fence.proxy.async.shared::cta;
+    bar.sync 0;
+#if SITE
+    bar.warp.sync -1;
+    barrier.cluster.arrive.aligned;
+    barrier.cluster.wait.aligned;
+#endif
+    mad.lo.u32 a, lane, 4, zb;
+    ld.shared.u32 z, [a];
+#if FORM == 0
+    mov.u32 z, 0;
+#endif
+#if FLOOD == 2
+    mov.u32 qa, queue;
+    mad.lo.u32 qa, lane, 16, qa;
+#endif
+
+#if SITE == 0
+// One CTA: roles by warp.
+#if KIND == 3 || KIND == 5
+    @w0 bra user_role;
+#else
+    @w0 bra init_role;
+    @w1 bra user_role;
+#endif
+#if FLOOD == 1
+    @flooder bra flood_role;
+#endif
+    bra readback;
+
+init_role:
+    mov.u32 t, 0;
+init_trial:
+    mad.lo.u32 wt, t, 8, wb;
+    add.u32 wi, wt, z;
+#if MULTI
+    mov.u32 pi, pad;
+    mad.lo.u32 pi, t, 56, pi;
+    add.u32 pi, pi, z;
+#endif
+    bar.sync 2, 64;
+#if FLOOD == 2
+    mov.u32 k, 0;
+    mov.u32 a, qa;
+init_queue:
+    st.volatile.shared.v4.u32 [a], {t, k, t, k};
+    add.u32 a, a, 512;
+    add.u32 k, k, 1;
+    setp.lt.u32 retry, k, 64;
+    @retry bra init_queue;
+#endif
+#if GUARD == 1
+    elect.sync _|g, -1;
+#endif
+#if HAND == 2
+    mad.lo.u32 fl, t, 4, fb;
+    mov.u32 v, 1;
+    @lane0 st.relaxed.cta.shared.u32 [fl], v;
+    mul.lo.u32 v, t, 37;
+    and.b32 v, v, 63;
+    shl.b32 v, v, 4;
+    cvt.u64.u32 el, v;
+    mov.u64 t0, %clock64;
+    add.u64 t0, t0, el;
+race_spin:
+    mov.u64 now, %clock64;
+    setp.lt.u64 retry, now, t0;
+    @retry bra race_spin;
+#endif
+    INIT_STEP
+    FENCE_STEP
+#if HAND == 1
+    mad.lo.u32 fl, t, 4, fb;
+    mov.u32 v, 1;
+#if FENCE == 1
+    @lane0 st.relaxed.cta.shared.u32 [fl], v;
+#else
+    @lane0 st.release.cta.shared.u32 [fl], v;
+#endif
+#elif HAND == 0
+    bar.sync 1, 64;
+#endif
+    add.u32 t, t, 1;
+    setp.lt.u32 retry, t, TRIALS;
+    @retry bra.uni init_trial;
+    bra readback;
+
+user_role:
+    mov.u32 t, 0;
+user_trial:
+    mad.lo.u32 wt, t, 8, wb;
+    mad.lo.u32 dt, t, 16, db;
+    mul.wide.u32 off, t, 16;
+    add.u64 sx, src, off;
+    mad.lo.u32 a, cta, TRIALS, t;
+    mul.wide.u32 off, a, 16;
+    add.u64 rec, records, off;
+    mov.u32 flags, 4;
+#if HAND == 2
+    mul.lo.u32 v, t, 37;
+    and.b32 v, v, 63;
+    shl.b32 v, v, 8;
+    or.b32 flags, flags, v;
+#endif
+#if KIND == 3 || KIND == 5
+#if FLOOD == 2
+    mov.u32 k, 0;
+    mov.u32 a, qa;
+own_queue:
+    st.volatile.shared.v4.u32 [a], {t, k, t, k};
+    add.u32 a, a, 512;
+    add.u32 k, k, 1;
+    setp.lt.u32 retry, k, 64;
+    @retry bra own_queue;
+#endif
+    add.u32 wi, wt, z;
+    @lane0 mbarrier.init.shared::cta.b64 [wi], 1;
+#if KIND == 5
+    bar.warp.sync -1;
+#endif
+#else
+    bar.sync 2, 64;
+#if HAND
+    @!lane0 bra user_next;
+    mad.lo.u32 fl, t, 4, fb;
+    mov.u64 t0, %clock64;
+user_flag:
+    ld.acquire.cta.shared.u32 v, [fl];
+    setp.ne.u32 done, v, 0;
+    @done bra user_go;
+    mov.u64 now, %clock64;
+    sub.u64 el, now, t0;
+    setp.lt.u64 retry, el, BOUND;
+    @retry bra user_flag;
+    mov.u32 flags, 8;
+    st.global.u32 [rec], flags;
+    bra user_next;
+user_go:
+#else
+    bar.sync 1, 64;
+#endif
+#endif
+    @!ul bra user_next;
+    mov.u64 t0, %clock64;
+#if OP == 0
+    mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 q, [wt], 0;
+    selp.u32 v, 1, 0, q;
+    or.b32 flags, flags, v;
+#if KIND != 2
+    mbarrier.arrive.release.cta.shared::cta.b64 _, [wt];
+#endif
+#elif OP == 1
+    mbarrier.arrive.release.cta.shared::cta.b64 _, [wt];
+#elif OP == 2
+    tcgen05.fence::after_thread_sync;
+    tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [wt];
+#elif OP == 3
+    tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [wt];
+#elif OP == 4
+    mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [wt], 16;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dt], [sx], 16, [wt];
+#elif OP == 5
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dt], [sx], 16, [wt];
+    mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [wt], 16;
+#endif
+    mov.u32 polls, 0;
+user_wait:
+    add.u32 polls, polls, 1;
+    WAIT_Q done, [wt], 0;
+    @done bra user_waited;
+    mov.u64 now, %clock64;
+    sub.u64 el, now, t0;
+    setp.lt.u64 retry, el, BOUND;
+    @retry bra user_wait;
+user_waited:
+    mov.u64 now, %clock64;
+    sub.u64 el, now, t0;
+    cvt.u32.u64 cyc, el;
+    selp.u32 v, 2, 0, done;
+    or.b32 flags, flags, v;
+    setp.eq.u32 p, polls, 1;
+    and.pred p, p, done;
+    selp.u32 v, 16, 0, p;
+    or.b32 flags, flags, v;
+    shl.b32 v, smid, 16;
+    or.b32 flags, flags, v;
+    st.global.v2.u32 [rec], {flags, cyc};
+user_next:
+    bar.warp.sync -1;
+    add.u32 t, t, 1;
+    setp.lt.u32 retry, t, TRIALS;
+    @retry bra.uni user_trial;
+    mov.u32 v, 1;
+    @lane0 st.volatile.shared.u32 [stop], v;
+    bra readback;
+
+#if FLOOD == 1
+flood_role:
+    mov.u32 acc, 0;
+flood_loop:
+    mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 q, [fa], 0;
+    selp.u32 v, 1, 0, q;
+    or.b32 acc, acc, v;
+    mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 q, [fa], 0;
+    selp.u32 v, 1, 0, q;
+    or.b32 acc, acc, v;
+    mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 q, [fa], 0;
+    selp.u32 v, 1, 0, q;
+    or.b32 acc, acc, v;
+    mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 q, [fa], 0;
+    selp.u32 v, 1, 0, q;
+    or.b32 acc, acc, v;
+    ld.volatile.shared.u32 v, [stop];
+    setp.eq.u32 retry, v, 0;
+    @retry bra flood_loop;
+    mov.u32 a, sink;
+    sub.u32 v, tid, 64;
+    mad.lo.u32 a, v, 4, a;
+    st.volatile.shared.u32 [a], acc;
+    bra readback;
+#endif
+
+#else
+// Two-CTA cluster: every thread meets two cluster rounds per trial; rank 0's warp 0 initializes after the first,
+// then after the second rank 1's warp 1 lane 0 (remote ops) or rank 0's warp 1 lane 0 (local ops) operates on rank
+// 0's word, and rank 0's warp 1 lane 0 waits.
+    mov.u32 t, 0;
+c_trial:
+    mad.lo.u32 wt, t, 8, wb;
+    mad.lo.u32 dt, t, 16, db;
+    add.u32 wi, wt, z;
+#if MULTI
+    mov.u32 pi, pad;
+    mad.lo.u32 pi, t, 56, pi;
+    add.u32 pi, pi, z;
+#endif
+    mul.wide.u32 off, t, 16;
+    add.u64 sx, src, off;
+    barrier.cluster.arrive.aligned;
+    barrier.cluster.wait.aligned;
+    @!initw bra c_publish;
+#if FLOOD == 2
+    mov.u32 k, 0;
+    mov.u32 a, qa;
+c_queue:
+    st.volatile.shared.v4.u32 [a], {t, k, t, k};
+    add.u32 a, a, 512;
+    add.u32 k, k, 1;
+    setp.lt.u32 retry, k, 64;
+    @retry bra c_queue;
+#endif
+#if GUARD == 1
+    elect.sync _|g, -1;
+#endif
+    INIT_STEP
+    FENCE_STEP
+c_publish:
+#if PUB
+    barrier.cluster.arrive.aligned;
+#else
+    barrier.cluster.arrive.relaxed.aligned;
+#endif
+    barrier.cluster.wait.aligned;
+    @remote bra c_remote;
+    @waiter bra c_wait;
+    bra c_next;
+c_remote:
+#if OP == 6 || OP == 7 || OP == 10 || OP == 11
+    mapa.shared::cluster.u32 rw, wt, 0;
+    mapa.shared::cluster.u32 rd, dt, 0;
+#endif
+#if OP == 6
+    mbarrier.arrive.release.cluster.shared::cluster.b64 _, [rw];
+#elif OP == 7
+    mbarrier.arrive.expect_tx.release.cluster.shared::cluster.b64 _, [rw], 16;
+    cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [rd], [sb], 16, [rw];
+#elif OP == 10
+    mbarrier.arrive.expect_tx.release.cluster.shared::cluster.b64 _, [rw], 16;
+    cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [rd], [sx], 16, [rw];
+#elif OP == 11
+    tcgen05.fence::after_thread_sync;
+    tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [wt], mask;
+#endif
+    bra c_next;
+c_wait:
+    mad.lo.u32 a, cta, TRIALS, t;
+    mul.wide.u32 off, a, 16;
+    add.u64 rec, records, off;
+    mov.u64 t0, %clock64;
+    mov.u32 flags, 4;
+#if OP == 8
+    tcgen05.fence::after_thread_sync;
+    tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [wt];
+#elif OP == 9
+    mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [wt], 16;
+    cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dt], [sx], 16, [wt];
+#endif
+    mov.u32 polls, 0;
+c_wait_loop:
+    add.u32 polls, polls, 1;
+    WAIT_Q done, [wt], 0;
+    @done bra c_waited;
+    mov.u64 now, %clock64;
+    sub.u64 el, now, t0;
+    setp.lt.u64 retry, el, BOUND;
+    @retry bra c_wait_loop;
+c_waited:
+    mov.u64 now, %clock64;
+    sub.u64 el, now, t0;
+    cvt.u32.u64 cyc, el;
+    selp.u32 v, 2, 0, done;
+    or.b32 flags, flags, v;
+    setp.eq.u32 p, polls, 1;
+    and.pred p, p, done;
+    selp.u32 v, 16, 0, p;
+    or.b32 flags, flags, v;
+    shl.b32 v, smid, 16;
+    or.b32 flags, flags, v;
+    st.global.v2.u32 [rec], {flags, cyc};
+c_next:
+    bar.warp.sync -1;
+    add.u32 t, t, 1;
+    setp.lt.u32 retry, t, TRIALS;
+    @retry bra.uni c_trial;
+    barrier.cluster.arrive.aligned;
+    barrier.cluster.wait.aligned;
+    @!rank0 bra leave;
+#endif
+
+// Invalidate every measured word, then read back the state each one's last barrier left in its bytes.
+readback:
+    bar.sync 0;
+    @!leader bra inval_done;
+    mov.u32 t, 0;
+inval:
+    mad.lo.u32 wt, t, 8, wb;
+    mbarrier.inval.shared::cta.b64 [wt];
+    add.u32 t, t, 1;
+    setp.lt.u32 retry, t, TRIALS;
+    @retry bra inval;
+inval_done:
+    bar.sync 0;
+    mov.u32 i, tid;
+read:
+    setp.lt.u32 p, i, TRIALS;
+    @!p bra leave;
+    mad.lo.u32 a, i, 8, wb;
+    ld.volatile.shared.v2.u32 {lo, hi}, [a];
+    mad.lo.u32 a, cta, TRIALS, i;
+    mul.wide.u32 off, a, 16;
+    add.u64 rec, records, off;
+    st.global.v2.u32 [rec+8], {lo, hi};
+    add.u32 i, i, 256;
+    bra read;
+leave:
+    ret;
+}

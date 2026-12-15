@@ -1,0 +1,82 @@
+sass_check=PASS
+  ok   every path commit -> MMA passes a wait (READY)
+  ok   every path the publishing cluster barrier or a remote arrive -> refill passes a wait (EMPTY)
+  ok   every path commit -> remote arrive passes a wait (no issue-time signal)
+instructions (ordering and the ops checked):
+  0170 FENCE.VIEW.ASYNC.S
+  02e0 FENCE.VIEW.ASYNC.S
+  0650 MEMBAR.ALL.CTA
+  0660 FENCE.VIEW.ASYNC.S
+  0d50 MEMBAR.ALL.CTA
+  0d60 MEMBAR.ALL.GPU
+  0de0 CCTL.IVALL
+  0fb0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x4018], R4
+  0fc0 @P0 CCTL.IVALL   [guarded]
+  1020 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR12], idesc[UR13], !UPT
+  1050 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR16], idesc[UR17], UPT
+  1080 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR18], idesc[UR19], UPT
+  10b0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR20], idesc[UR21], UPT
+  10e0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR22], idesc[UR23], UPT
+  1110 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR24], idesc[UR25], UPT
+  1140 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR26], idesc[UR27], UPT
+  1170 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR28], idesc[UR29], UPT
+  11a0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR30], idesc[UR31], UPT
+  11d0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR32], idesc[UR33], UPT
+  1200 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR34], idesc[UR35], UPT
+  1230 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR36], idesc[UR37], UPT
+  1260 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR38], idesc[UR39], UPT
+  1290 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR40], idesc[UR41], UPT
+  12c0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR42], idesc[UR43], UPT
+  12f0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR44], idesc[UR45], UPT
+  1330 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR46], idesc[UR47], UPT
+  1360 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR48], idesc[UR49], UPT
+  1390 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR50], idesc[UR51], UPT
+  13c0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR52], idesc[UR53], UPT
+  13f0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR54], idesc[UR55], UPT
+  1430 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR56], idesc[UR57], UPT
+  1460 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR58], idesc[UR59], UPT
+  1490 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR60], idesc[UR61], UPT
+  14c0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR62], idesc[UR63], UPT
+  14f0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR64], idesc[UR65], UPT
+  1520 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR66], idesc[UR67], UPT
+  1550 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR68], idesc[UR69], UPT
+  1580 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR70], idesc[UR71], UPT
+  15b0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR72], idesc[UR73], UPT
+  15d0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR74], idesc[UR75], UPT
+  15e0 UTCHMMA.2CTA gdesc[UR8], gdesc[UR10], tmem[UR5], tmem[UR76], idesc[UR77], UPT
+  15f0 UTCBAR.2CTA.MULTICAST [UR7], URZ, UR12
+  1660 @P0 MEMBAR.ALL.CTA   [guarded]
+  1670 @P0 MEMBAR.ALL.GPU   [guarded]
+  16a0 @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR10], R0   [guarded]
+  16d0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x4000], R4
+  16e0 @P0 CCTL.IVALL   [guarded]
+  1720 LDTM.x32 R4, tmem[UR8]
+  2450 LDTM.x32 R4, tmem[UR8+0x20]
+  3590 LDTM.x32 R4, tmem[UR8+0x40]
+  42f0 LDTM.x32 R4, tmem[UR8+0x60]
+  5080 @P0 MEMBAR.ALL.CTA   [guarded]
+  5090 @P0 MEMBAR.ALL.GPU   [guarded]
+  50c0 @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR10], R0   [guarded]
+  51f0 @P0 MEMBAR.ALL.CTA   [guarded]
+  5200 @P0 MEMBAR.ALL.GPU   [guarded]
+  5230 @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR10], R0   [guarded]
+  5270 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x4000], R6
+  5300 @P0 SYNCS.ARRIVE.TRANS64 RZ, [UR6+0x4008], R0   [guarded]
+  5310 UBLKCP.S.G [UR6], [UR8], UR17
+  5320 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR6+0x4008], R6
+  5380 @P0 MEMBAR.ALL.CTA   [guarded]
+  5390 @P0 MEMBAR.ALL.GPU   [guarded]
+  53c0 @P0 SYNCS.ARRIVE.TRANS64.RED.ART0 RZ, [UR10], R0   [guarded]
+  5420 MEMBAR.ALL.CTA
+  5430 MEMBAR.ALL.GPU
+  54b0 CCTL.IVALL
+  5920 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ+0x4018], R5
+  5940 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R3+URZ+0x4018], R5   [guarded]
+  5950 @P0 CCTL.IVALL   [guarded]
+  59a0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R7+URZ+0x4000], R5
+  59c0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R7+URZ+0x4000], R5   [guarded]
+  59d0 @P0 CCTL.IVALL   [guarded]
+  5a30 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ+0x4000], R5
+  5a50 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R3+URZ+0x4000], R5   [guarded]
+  5ab0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ+0x4008], R5
+  5ad0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R3+URZ+0x4008], R5   [guarded]

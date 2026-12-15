@@ -1,0 +1,15 @@
+name A shared::cluster address is (rank << 24) | offset: mapa of a shared variable to rank 1 carries the rank in bits 24-31
+records T038 T321 T346 T941 (R42 R189); hardware/index/async-transfers.md:19
+status HW+ · B H (a compiler convention these ptxas share; PTX leaves the layout unstated, S:47207-47218)
+note T941: CTA 0 of a two-CTA cluster maps its shared variable's address to rank 1 with mapa.shared::cluster.u32 and stores the mapped address XOR the original to global, so the outcome does not depend on where the variable lies (the record printed the mapped addresses; the runner's layout puts it at 1024, mapped 0x01000400). Outcome: 0x01000000, the rank alone in bits 24-31.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  xor.b32 %r9, %r8, %r7;
+  st.global.u32 [out], %r9;
+final out = 0x01000000

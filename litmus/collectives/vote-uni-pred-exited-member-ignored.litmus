@@ -1,0 +1,25 @@
+name After lane 2 exits, lanes 0 and 1 run vote.sync.uni.pred with mask 0x7: mixed live predicates give 0 and all-false live predicates give 1
+records PTX S:28390-28392, S:28405-28408; hardware/index/collectives-warp.md:7
+status PTX (S:28390-28392, S:28405-28408: the mode form reduces the predicate over the non-exited threads of membermask). No hardware record ran this mode with an exited member: T1170 ran only vote.sync.ballot after an exit (mode 3), and T679 used vote.sync.all incidentally in a query test
+note Block 3 (lane 2 exits at once). Encounter 1: lane 0 passes true and lane 1 passes false, so .uni returns 0. Encounter 2: both live lanes pass false, so .uni returns 1 (exited lane 2 does not break unanimity).
+expect allowed
+block 3
+decl .global .u32 uni_mix;
+decl .global .u32 uni_false;
+thread 0 0
+  setp.eq.u32 %p1, 1, 1;
+  setp.eq.u32 %p0, 0, 1;
+  vote.sync.uni.pred %p2, %p1, 0x7;
+  vote.sync.uni.pred %p3, %p0, 0x7;
+  selp.u32 %r2, 1, 0, %p2;
+  selp.u32 %r3, 1, 0, %p3;
+  st.global.u32 [uni_mix], %r2;
+  st.global.u32 [uni_false], %r3;
+thread 0 1
+  setp.eq.u32 %p0, 0, 1;
+  vote.sync.uni.pred %p2, %p0, 0x7;
+  vote.sync.uni.pred %p3, %p0, 0x7;
+thread 0 2
+  exit;
+final uni_mix = 0
+final uni_false = 1

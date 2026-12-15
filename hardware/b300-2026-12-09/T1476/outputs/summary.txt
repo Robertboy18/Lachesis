@@ -1,0 +1,815 @@
+# question rows: unit wait reader | rows builds | tiles | stale tiles | other tiles
+g acq bst | 90 6 | 133200000 | 0 | 0
+g acq ld | 90 6 | 133200000 | 0 | 0
+g acq mma | 90 6 | 133200000 | 0 | 0
+g def bst | 90 6 | 133200000 | 0 | 0
+g def ld | 90 6 | 133200000 | 0 | 0
+g def mma | 90 6 | 133200000 | 0 | 0
+g rlx bst | 90 6 | 133200000 | 0 | 0
+g rlx ld | 90 6 | 133200000 | 0 | 0
+g rlx mma | 90 6 | 133200000 | 0 | 0
+m acq bst | 90 6 | 133200000 | 0 | 0
+m acq ld | 90 6 | 133200000 | 0 | 0
+m acq mma | 90 6 | 133200000 | 0 | 0
+m def bst | 90 6 | 133200000 | 0 | 0
+m def ld | 90 6 | 133200000 | 0 | 0
+m def mma | 90 6 | 133200000 | 0 | 0
+m rlx bst | 90 6 | 133200000 | 0 | 0
+m rlx ld | 90 6 | 133200000 | 0 | 0
+m rlx mma | 90 6 | 133200000 | 0 | 0
+r acq bst | 90 6 | 133200000 | 0 | 0
+r acq ld | 90 6 | 133200000 | 0 | 0
+r acq mma | 90 6 | 133200000 | 0 | 0
+r def bst | 90 6 | 133200000 | 0 | 0
+r def ld | 90 6 | 133200000 | 0 | 0
+r def mma | 90 6 | 133200000 | 0 | 0
+r rlx bst | 90 6 | 133200000 | 0 | 0
+r rlx ld | 90 6 | 133200000 | 0 | 0
+r rlx mma | 90 6 | 133200000 | 0 | 0
+s acq bst | 90 6 | 133200000 | 0 | 0
+s acq ld | 90 6 | 133200000 | 0 | 0
+s acq mma | 90 6 | 133200000 | 0 | 0
+s def bst | 90 6 | 133200000 | 0 | 0
+s def ld | 90 6 | 133200000 | 0 | 0
+s def mma | 90 6 | 133200000 | 0 | 0
+s rlx bst | 90 6 | 133200000 | 0 | 0
+s rlx ld | 90 6 | 133200000 | 0 | 0
+s rlx mma | 90 6 | 133200000 | 0 | 0
+t acq bst | 90 6 | 133200000 | 0 | 0
+t acq ld | 90 6 | 133200000 | 0 | 0
+t acq mma | 90 6 | 133200000 | 0 | 0
+t def bst | 90 6 | 133200000 | 0 | 0
+t def ld | 90 6 | 133200000 | 0 | 0
+t def mma | 90 6 | 133200000 | 0 | 0
+t rlx bst | 90 6 | 133200000 | 0 | 0
+t rlx ld | 90 6 | 133200000 | 0 | 0
+t rlx mma | 90 6 | 133200000 | 0 | 0
+# poll rows: unit wait reader | rows | tiles | stale | other
+g def bst | 90 | 13320000 | 0 | 0
+g def mma | 90 | 13320000 | 0 | 0
+m def bst | 90 | 13320000 | 0 | 0
+m def mma | 90 | 13320000 | 0 | 0
+r def bst | 90 | 13320000 | 0 | 0
+r def mma | 90 | 13320000 | 0 | 0
+s def bst | 90 | 13320000 | 0 | 0
+s def mma | 90 | 13320000 | 0 | 0
+t def bst | 90 | 13320000 | 0 | 0
+t def mma | 90 | 13320000 | 0 | 0
+# calibration: unit wait reader flood | rows fired | rows fired at dly>=0 | stale tiles | mixed | min stale gap | stale gap<64
+g acq bst 0 | 52/60 | 22/30 | 5515979 | 3273832 | 265 | 0
+g acq bst 1 | 60/60 | 30/30 | 5897660 | 3735110 | 289 | 0
+g acq bst 2 | 60/60 | 30/30 | 7749242 | 3484414 | 289 | 0
+g acq ld 0 | 51/60 | 21/30 | 5677968 | 4533356 | 282 | 0
+g acq ld 1 | 60/60 | 30/30 | 6635784 | 5194384 | 282 | 0
+g acq ld 2 | 60/60 | 30/30 | 8350842 | 5646952 | 282 | 0
+g acq mma 0 | 55/60 | 25/30 | 6233657 | 3376365 | 277 | 0
+g acq mma 1 | 60/60 | 30/30 | 7400381 | 2990522 | 277 | 0
+g acq mma 2 | 60/60 | 30/30 | 8864237 | 1954798 | 277 | 0
+g def bst 0 | 226/420 | 111/300 | 17638381 | 12418577 | 265 | 0
+g def bst 1 | 314/420 | 194/300 | 23582287 | 15890060 | 289 | 0
+g def bst 2 | 325/420 | 205/300 | 33818182 | 19142009 | 289 | 0
+g def ld 0 | 204/420 | 97/300 | 18959411 | 15844138 | 282 | 0
+g def ld 1 | 313/420 | 193/300 | 24818698 | 19987707 | 282 | 0
+g def ld 2 | 325/420 | 205/300 | 36594564 | 27566016 | 282 | 0
+g def mma 0 | 237/420 | 117/300 | 24131298 | 13195940 | 277 | 0
+g def mma 1 | 312/420 | 192/300 | 30215010 | 15364776 | 277 | 0
+g def mma 2 | 326/420 | 206/300 | 39658173 | 15283190 | 277 | 0
+g rlx bst 0 | 50/60 | 20/30 | 5471035 | 3292190 | 265 | 0
+g rlx bst 1 | 60/60 | 30/30 | 5876506 | 3731247 | 287 | 0
+g rlx bst 2 | 60/60 | 30/30 | 7746195 | 3484488 | 287 | 0
+g rlx ld 0 | 48/60 | 18/30 | 5645215 | 4524681 | 282 | 0
+g rlx ld 1 | 60/60 | 30/30 | 6648380 | 5212023 | 282 | 0
+g rlx ld 2 | 60/60 | 30/30 | 8350051 | 5654296 | 282 | 0
+g rlx mma 0 | 55/60 | 25/30 | 6225171 | 3366783 | 277 | 0
+g rlx mma 1 | 60/60 | 30/30 | 7354116 | 2981643 | 277 | 0
+g rlx mma 2 | 60/60 | 30/30 | 8863727 | 1980193 | 277 | 0
+m acq bst 0 | 52/60 | 22/30 | 5549456 | 3236352 | 265 | 0
+m acq bst 1 | 60/60 | 30/30 | 5990282 | 3728732 | 289 | 0
+m acq bst 2 | 60/60 | 30/30 | 7817254 | 3451505 | 289 | 0
+m acq ld 0 | 51/60 | 21/30 | 5781286 | 4557863 | 283 | 0
+m acq ld 1 | 60/60 | 30/30 | 6793765 | 5185594 | 285 | 0
+m acq ld 2 | 60/60 | 30/30 | 8466459 | 5646833 | 285 | 0
+m acq mma 0 | 58/60 | 28/30 | 6582587 | 3614140 | 277 | 0
+m acq mma 1 | 60/60 | 30/30 | 7427045 | 3012366 | 277 | 0
+m acq mma 2 | 60/60 | 30/30 | 8870295 | 1950446 | 277 | 0
+m def bst 0 | 241/420 | 126/300 | 18305730 | 12666821 | 265 | 0
+m def bst 1 | 319/420 | 199/300 | 23902998 | 15906521 | 289 | 0
+m def bst 2 | 330/420 | 210/300 | 34183396 | 19062027 | 289 | 0
+m def ld 0 | 212/420 | 102/300 | 19721122 | 16421633 | 283 | 0
+m def ld 1 | 319/420 | 199/300 | 25396180 | 20278825 | 283 | 0
+m def ld 2 | 332/420 | 212/300 | 37153855 | 27613735 | 283 | 0
+m def mma 0 | 256/420 | 136/300 | 24978065 | 13135773 | 277 | 0
+m def mma 1 | 316/420 | 196/300 | 30738654 | 15399681 | 277 | 0
+m def mma 2 | 328/420 | 208/300 | 39907791 | 15098175 | 277 | 0
+m rlx bst 0 | 52/60 | 22/30 | 5542266 | 3225956 | 265 | 0
+m rlx bst 1 | 60/60 | 30/30 | 5973387 | 3714835 | 289 | 0
+m rlx bst 2 | 60/60 | 30/30 | 7822796 | 3456151 | 289 | 0
+m rlx ld 0 | 48/60 | 18/30 | 5766479 | 4565221 | 282 | 0
+m rlx ld 1 | 60/60 | 30/30 | 6805216 | 5205392 | 287 | 0
+m rlx ld 2 | 60/60 | 30/30 | 8476773 | 5639362 | 286 | 0
+m rlx mma 0 | 58/60 | 28/30 | 6577094 | 3604766 | 277 | 0
+m rlx mma 1 | 60/60 | 30/30 | 7426869 | 3001129 | 278 | 0
+m rlx mma 2 | 60/60 | 30/30 | 8870701 | 1942429 | 277 | 0
+r acq bst 0 | 48/60 | 18/30 | 6068626 | 3552552 | 291 | 0
+r acq bst 1 | 48/60 | 18/30 | 5929443 | 3688537 | 291 | 0
+r acq bst 2 | 60/60 | 30/30 | 8361173 | 3735919 | 290 | 0
+r acq ld 0 | 48/60 | 18/30 | 7104000 | 5328000 | 381 | 0
+r acq ld 1 | 48/60 | 18/30 | 7103952 | 5327960 | 377 | 0
+r acq ld 2 | 60/60 | 30/30 | 8826325 | 5063313 | 285 | 0
+r acq mma 0 | 50/60 | 20/30 | 7100895 | 3550227 | 277 | 0
+r acq mma 1 | 52/60 | 22/30 | 7100950 | 3827351 | 277 | 0
+r acq mma 2 | 60/60 | 30/30 | 8873702 | 2374122 | 286 | 0
+r def bst 0 | 198/420 | 78/300 | 27816733 | 16988891 | 291 | 0
+r def bst 1 | 211/420 | 91/300 | 25070299 | 17802154 | 291 | 0
+r def bst 2 | 321/420 | 201/300 | 38408141 | 22155055 | 290 | 0
+r def ld 0 | 205/420 | 86/300 | 29496258 | 23589177 | 283 | 0
+r def ld 1 | 222/420 | 103/300 | 29386553 | 24088804 | 285 | 0
+r def ld 2 | 323/420 | 203/300 | 42201927 | 28363226 | 284 | 0
+r def mma 0 | 211/420 | 91/300 | 30180469 | 17752903 | 277 | 0
+r def mma 1 | 234/420 | 114/300 | 30451241 | 18299560 | 277 | 0
+r def mma 2 | 324/420 | 204/300 | 42642004 | 18508418 | 277 | 0
+r rlx bst 0 | 48/60 | 18/30 | 6068553 | 3552479 | 289 | 0
+r rlx bst 1 | 48/60 | 18/30 | 5927483 | 3690265 | 289 | 0
+r rlx bst 2 | 60/60 | 30/30 | 8368569 | 3732212 | 287 | 0
+r rlx ld 0 | 48/60 | 18/30 | 7104000 | 5328000 | 381 | 0
+r rlx ld 1 | 48/60 | 18/30 | 7103927 | 5327932 | 377 | 0
+r rlx ld 2 | 60/60 | 30/30 | 8830973 | 5059727 | 282 | 0
+r rlx mma 0 | 49/60 | 19/30 | 7100895 | 3550227 | 277 | 0
+r rlx mma 1 | 52/60 | 22/30 | 7100979 | 3836538 | 277 | 0
+r rlx mma 2 | 60/60 | 30/30 | 8873545 | 2378556 | 277 | 0
+s acq bst 0 | 42/60 | 12/30 | 6181294 | 3551743 | 267 | 0
+s acq bst 1 | 48/60 | 18/30 | 5531580 | 3721363 | 289 | 0
+s acq bst 2 | 60/60 | 30/30 | 8349132 | 3856352 | 287 | 0
+s acq ld 0 | 48/60 | 18/30 | 6814183 | 5186653 | 282 | 0
+s acq ld 1 | 48/60 | 18/30 | 6840370 | 5653705 | 298 | 0
+s acq ld 2 | 60/60 | 30/30 | 8809773 | 5000527 | 282 | 0
+s acq mma 0 | 48/60 | 18/30 | 7100078 | 3549724 | 277 | 0
+s acq mma 1 | 48/60 | 18/30 | 7088825 | 3881299 | 277 | 0
+s acq mma 2 | 60/60 | 30/30 | 8870586 | 2565802 | 277 | 0
+s def bst 0 | 191/420 | 72/300 | 26158341 | 16203318 | 267 | 0
+s def bst 1 | 203/420 | 85/300 | 22982863 | 17188244 | 289 | 0
+s def bst 2 | 311/420 | 191/300 | 38026598 | 22024561 | 287 | 0
+s def ld 0 | 195/420 | 81/300 | 27897078 | 23345509 | 282 | 0
+s def ld 1 | 208/420 | 93/300 | 26890265 | 23497013 | 282 | 0
+s def ld 2 | 319/420 | 199/300 | 41691378 | 27867119 | 282 | 0
+s def mma 0 | 204/420 | 84/300 | 29285119 | 16859506 | 277 | 0
+s def mma 1 | 213/420 | 93/300 | 29185620 | 17113784 | 277 | 0
+s def mma 2 | 320/420 | 200/300 | 41690350 | 18070145 | 277 | 0
+s rlx bst 0 | 42/60 | 12/30 | 6180922 | 3551600 | 289 | 0
+s rlx bst 1 | 48/60 | 18/30 | 5554972 | 3723783 | 289 | 0
+s rlx bst 2 | 60/60 | 30/30 | 8344555 | 3855681 | 287 | 0
+s rlx ld 0 | 48/60 | 18/30 | 6825633 | 5198153 | 282 | 0
+s rlx ld 1 | 48/60 | 18/30 | 6840333 | 5651085 | 311 | 0
+s rlx ld 2 | 60/60 | 30/30 | 8814041 | 5000132 | 282 | 0
+s rlx mma 0 | 48/60 | 18/30 | 7099817 | 3549539 | 278 | 0
+s rlx mma 1 | 48/60 | 18/30 | 7089024 | 3887688 | 278 | 0
+s rlx mma 2 | 60/60 | 30/30 | 8870261 | 2565441 | 278 | 0
+t acq bst 0 | 54/60 | 24/30 | 5581806 | 3387215 | 265 | 0
+t acq bst 1 | 60/60 | 30/30 | 5874845 | 3736877 | 289 | 0
+t acq bst 2 | 60/60 | 30/30 | 7729173 | 3489660 | 289 | 0
+t acq ld 0 | 51/60 | 21/30 | 5658689 | 4528167 | 282 | 0
+t acq ld 1 | 60/60 | 30/30 | 6691874 | 5225607 | 283 | 0
+t acq ld 2 | 60/60 | 30/30 | 8353995 | 5637978 | 286 | 0
+t acq mma 0 | 59/60 | 29/30 | 6217866 | 3329269 | 277 | 0
+t acq mma 1 | 60/60 | 30/30 | 7407900 | 3018045 | 277 | 0
+t acq mma 2 | 60/60 | 30/30 | 8855428 | 1973165 | 277 | 0
+t def bst 0 | 261/420 | 141/300 | 18006661 | 12508450 | 265 | 0
+t def bst 1 | 323/420 | 203/300 | 23528218 | 15859586 | 289 | 0
+t def bst 2 | 333/420 | 213/300 | 33715194 | 19147417 | 289 | 0
+t def ld 0 | 227/420 | 114/300 | 19009123 | 15828670 | 282 | 0
+t def ld 1 | 319/420 | 199/300 | 24804117 | 19882373 | 282 | 0
+t def ld 2 | 331/420 | 211/300 | 36623950 | 27530502 | 282 | 0
+t def mma 0 | 269/420 | 149/300 | 24279782 | 13227615 | 277 | 0
+t def mma 1 | 319/420 | 199/300 | 30201881 | 15321893 | 277 | 0
+t def mma 2 | 333/420 | 213/300 | 39619215 | 15344205 | 277 | 0
+t rlx bst 0 | 52/60 | 22/30 | 5520148 | 3404952 | 287 | 0
+t rlx bst 1 | 60/60 | 30/30 | 5849067 | 3746206 | 287 | 0
+t rlx bst 2 | 60/60 | 30/30 | 7715382 | 3517655 | 287 | 0
+t rlx ld 0 | 48/60 | 18/30 | 5632238 | 4524790 | 283 | 0
+t rlx ld 1 | 60/60 | 30/30 | 6666664 | 5234600 | 283 | 0
+t rlx ld 2 | 60/60 | 30/30 | 8377999 | 5644717 | 294 | 0
+t rlx mma 0 | 59/60 | 29/30 | 6184140 | 3349455 | 277 | 0
+t rlx mma 1 | 60/60 | 30/30 | 7356840 | 2982697 | 277 | 0
+t rlx mma 2 | 60/60 | 30/30 | 8857105 | 1977092 | 277 | 0
+# calibration: largest dly >= 0 with a stale tile: unit wait reader flood size dly
+g acq bst 0 1024 0
+g acq bst 0 16 0
+g acq bst 0 16384 0
+g acq bst 0 4096 0
+g acq bst 0 65536 0
+g acq bst 1 1024 0
+g acq bst 1 16 0
+g acq bst 1 16384 0
+g acq bst 1 4096 0
+g acq bst 1 65536 0
+g acq bst 2 1024 0
+g acq bst 2 16 0
+g acq bst 2 16384 0
+g acq bst 2 4096 0
+g acq bst 2 65536 0
+g acq ld 0 1024 0
+g acq ld 0 16 0
+g acq ld 0 16384 0
+g acq ld 0 4096 0
+g acq ld 0 65536 0
+g acq ld 1 1024 0
+g acq ld 1 16 0
+g acq ld 1 16384 0
+g acq ld 1 4096 0
+g acq ld 1 65536 0
+g acq ld 2 1024 0
+g acq ld 2 16 0
+g acq ld 2 16384 0
+g acq ld 2 4096 0
+g acq ld 2 65536 0
+g acq mma 0 1024 0
+g acq mma 0 16 0
+g acq mma 0 16384 0
+g acq mma 0 4096 0
+g acq mma 0 65536 0
+g acq mma 1 1024 0
+g acq mma 1 16 0
+g acq mma 1 16384 0
+g acq mma 1 4096 0
+g acq mma 1 65536 0
+g acq mma 2 1024 0
+g acq mma 2 16 0
+g acq mma 2 16384 0
+g acq mma 2 4096 0
+g acq mma 2 65536 0
+g def bst 0 1024 1024
+g def bst 0 16 1024
+g def bst 0 16384 1024
+g def bst 0 4096 1024
+g def bst 0 65536 2048
+g def bst 1 1024 4096
+g def bst 1 16 4096
+g def bst 1 16384 4096
+g def bst 1 4096 4096
+g def bst 1 65536 2048
+g def bst 2 1024 2048
+g def bst 2 16 2048
+g def bst 2 16384 2048
+g def bst 2 4096 2048
+g def bst 2 65536 8192
+g def ld 0 1024 1024
+g def ld 0 16 1024
+g def ld 0 16384 1024
+g def ld 0 4096 1024
+g def ld 0 65536 4096
+g def ld 1 1024 2048
+g def ld 1 16 2048
+g def ld 1 16384 4096
+g def ld 1 4096 1024
+g def ld 1 65536 4096
+g def ld 2 1024 2048
+g def ld 2 16 2048
+g def ld 2 16384 4096
+g def ld 2 4096 2048
+g def ld 2 65536 4096
+g def mma 0 1024 1024
+g def mma 0 16 1024
+g def mma 0 16384 1024
+g def mma 0 4096 1024
+g def mma 0 65536 2048
+g def mma 1 1024 2048
+g def mma 1 16 2048
+g def mma 1 16384 2048
+g def mma 1 4096 2048
+g def mma 1 65536 2048
+g def mma 2 1024 2048
+g def mma 2 16 2048
+g def mma 2 16384 4096
+g def mma 2 4096 2048
+g def mma 2 65536 4096
+g rlx bst 0 1024 0
+g rlx bst 0 16 0
+g rlx bst 0 16384 0
+g rlx bst 0 4096 0
+g rlx bst 0 65536 0
+g rlx bst 1 1024 0
+g rlx bst 1 16 0
+g rlx bst 1 16384 0
+g rlx bst 1 4096 0
+g rlx bst 1 65536 0
+g rlx bst 2 1024 0
+g rlx bst 2 16 0
+g rlx bst 2 16384 0
+g rlx bst 2 4096 0
+g rlx bst 2 65536 0
+g rlx ld 0 1024 0
+g rlx ld 0 16 0
+g rlx ld 0 16384 0
+g rlx ld 0 4096 0
+g rlx ld 0 65536 0
+g rlx ld 1 1024 0
+g rlx ld 1 16 0
+g rlx ld 1 16384 0
+g rlx ld 1 4096 0
+g rlx ld 1 65536 0
+g rlx ld 2 1024 0
+g rlx ld 2 16 0
+g rlx ld 2 16384 0
+g rlx ld 2 4096 0
+g rlx ld 2 65536 0
+g rlx mma 0 1024 0
+g rlx mma 0 16 0
+g rlx mma 0 16384 0
+g rlx mma 0 4096 0
+g rlx mma 0 65536 0
+g rlx mma 1 1024 0
+g rlx mma 1 16 0
+g rlx mma 1 16384 0
+g rlx mma 1 4096 0
+g rlx mma 1 65536 0
+g rlx mma 2 1024 0
+g rlx mma 2 16 0
+g rlx mma 2 16384 0
+g rlx mma 2 4096 0
+g rlx mma 2 65536 0
+m acq bst 0 1024 0
+m acq bst 0 16 0
+m acq bst 0 16384 0
+m acq bst 0 4096 0
+m acq bst 0 65536 0
+m acq bst 1 1024 0
+m acq bst 1 16 0
+m acq bst 1 16384 0
+m acq bst 1 4096 0
+m acq bst 1 65536 0
+m acq bst 2 1024 0
+m acq bst 2 16 0
+m acq bst 2 16384 0
+m acq bst 2 4096 0
+m acq bst 2 65536 0
+m acq ld 0 1024 0
+m acq ld 0 16 0
+m acq ld 0 16384 0
+m acq ld 0 4096 0
+m acq ld 0 65536 0
+m acq ld 1 1024 0
+m acq ld 1 16 0
+m acq ld 1 16384 0
+m acq ld 1 4096 0
+m acq ld 1 65536 0
+m acq ld 2 1024 0
+m acq ld 2 16 0
+m acq ld 2 16384 0
+m acq ld 2 4096 0
+m acq ld 2 65536 0
+m acq mma 0 1024 0
+m acq mma 0 16 0
+m acq mma 0 16384 0
+m acq mma 0 4096 0
+m acq mma 0 65536 0
+m acq mma 1 1024 0
+m acq mma 1 16 0
+m acq mma 1 16384 0
+m acq mma 1 4096 0
+m acq mma 1 65536 0
+m acq mma 2 1024 0
+m acq mma 2 16 0
+m acq mma 2 16384 0
+m acq mma 2 4096 0
+m acq mma 2 65536 0
+m def bst 0 1024 1024
+m def bst 0 16 1024
+m def bst 0 16384 1024
+m def bst 0 4096 1024
+m def bst 0 65536 2048
+m def bst 1 1024 2048
+m def bst 1 16 2048
+m def bst 1 16384 4096
+m def bst 1 4096 4096
+m def bst 1 65536 8192
+m def bst 2 1024 2048
+m def bst 2 16 2048
+m def bst 2 16384 4096
+m def bst 2 4096 4096
+m def bst 2 65536 4096
+m def ld 0 1024 1024
+m def ld 0 16384 1024
+m def ld 0 4096 1024
+m def ld 0 65536 2048
+m def ld 1 1024 2048
+m def ld 1 16 2048
+m def ld 1 16384 4096
+m def ld 1 4096 4096
+m def ld 1 65536 4096
+m def ld 2 1024 4096
+m def ld 2 16 4096
+m def ld 2 16384 4096
+m def ld 2 4096 4096
+m def ld 2 65536 4096
+m def mma 0 1024 1024
+m def mma 0 16 1024
+m def mma 0 16384 1024
+m def mma 0 4096 1024
+m def mma 0 65536 2048
+m def mma 1 1024 2048
+m def mma 1 16 2048
+m def mma 1 16384 2048
+m def mma 1 4096 2048
+m def mma 1 65536 2048
+m def mma 2 1024 2048
+m def mma 2 16 2048
+m def mma 2 16384 4096
+m def mma 2 4096 2048
+m def mma 2 65536 4096
+m rlx bst 0 1024 0
+m rlx bst 0 16 0
+m rlx bst 0 16384 0
+m rlx bst 0 4096 0
+m rlx bst 0 65536 0
+m rlx bst 1 1024 0
+m rlx bst 1 16 0
+m rlx bst 1 16384 0
+m rlx bst 1 4096 0
+m rlx bst 1 65536 0
+m rlx bst 2 1024 0
+m rlx bst 2 16 0
+m rlx bst 2 16384 0
+m rlx bst 2 4096 0
+m rlx bst 2 65536 0
+m rlx ld 0 1024 0
+m rlx ld 0 16 0
+m rlx ld 0 16384 0
+m rlx ld 0 4096 0
+m rlx ld 0 65536 0
+m rlx ld 1 1024 0
+m rlx ld 1 16 0
+m rlx ld 1 16384 0
+m rlx ld 1 4096 0
+m rlx ld 1 65536 0
+m rlx ld 2 1024 0
+m rlx ld 2 16 0
+m rlx ld 2 16384 0
+m rlx ld 2 4096 0
+m rlx ld 2 65536 0
+m rlx mma 0 1024 0
+m rlx mma 0 16 0
+m rlx mma 0 16384 0
+m rlx mma 0 4096 0
+m rlx mma 0 65536 0
+m rlx mma 1 1024 0
+m rlx mma 1 16 0
+m rlx mma 1 16384 0
+m rlx mma 1 4096 0
+m rlx mma 1 65536 0
+m rlx mma 2 1024 0
+m rlx mma 2 16 0
+m rlx mma 2 16384 0
+m rlx mma 2 4096 0
+m rlx mma 2 65536 0
+r acq bst 0 16384 0
+r acq bst 0 4096 0
+r acq bst 0 65536 0
+r acq bst 1 16384 0
+r acq bst 1 4096 0
+r acq bst 1 65536 0
+r acq bst 2 1024 0
+r acq bst 2 16 0
+r acq bst 2 16384 0
+r acq bst 2 4096 0
+r acq bst 2 65536 0
+r acq ld 0 16384 0
+r acq ld 0 4096 0
+r acq ld 0 65536 0
+r acq ld 1 16384 0
+r acq ld 1 4096 0
+r acq ld 1 65536 0
+r acq ld 2 1024 0
+r acq ld 2 16 0
+r acq ld 2 16384 0
+r acq ld 2 4096 0
+r acq ld 2 65536 0
+r acq mma 0 1024 0
+r acq mma 0 16384 0
+r acq mma 0 4096 0
+r acq mma 0 65536 0
+r acq mma 1 1024 0
+r acq mma 1 16384 0
+r acq mma 1 4096 0
+r acq mma 1 65536 0
+r acq mma 2 1024 0
+r acq mma 2 16 0
+r acq mma 2 16384 0
+r acq mma 2 4096 0
+r acq mma 2 65536 0
+r def bst 0 16384 512
+r def bst 0 4096 0
+r def bst 0 65536 2048
+r def bst 1 16384 512
+r def bst 1 4096 128
+r def bst 1 65536 4096
+r def bst 2 1024 1024
+r def bst 2 16 1024
+r def bst 2 16384 2048
+r def bst 2 4096 1024
+r def bst 2 65536 8192
+r def ld 0 16384 512
+r def ld 0 4096 128
+r def ld 0 65536 2048
+r def ld 1 16384 1024
+r def ld 1 4096 256
+r def ld 1 65536 4096
+r def ld 2 1024 1024
+r def ld 2 16 1024
+r def ld 2 16384 2048
+r def ld 2 4096 1024
+r def ld 2 65536 8192
+r def mma 0 1024 0
+r def mma 0 16384 512
+r def mma 0 4096 128
+r def mma 0 65536 2048
+r def mma 1 1024 0
+r def mma 1 16384 1024
+r def mma 1 4096 256
+r def mma 1 65536 4096
+r def mma 2 1024 1024
+r def mma 2 16 1024
+r def mma 2 16384 2048
+r def mma 2 4096 1024
+r def mma 2 65536 8192
+r rlx bst 0 16384 0
+r rlx bst 0 4096 0
+r rlx bst 0 65536 0
+r rlx bst 1 16384 0
+r rlx bst 1 4096 0
+r rlx bst 1 65536 0
+r rlx bst 2 1024 0
+r rlx bst 2 16 0
+r rlx bst 2 16384 0
+r rlx bst 2 4096 0
+r rlx bst 2 65536 0
+r rlx ld 0 16384 0
+r rlx ld 0 4096 0
+r rlx ld 0 65536 0
+r rlx ld 1 16384 0
+r rlx ld 1 4096 0
+r rlx ld 1 65536 0
+r rlx ld 2 1024 0
+r rlx ld 2 16 0
+r rlx ld 2 16384 0
+r rlx ld 2 4096 0
+r rlx ld 2 65536 0
+r rlx mma 0 1024 0
+r rlx mma 0 16384 0
+r rlx mma 0 4096 0
+r rlx mma 0 65536 0
+r rlx mma 1 1024 0
+r rlx mma 1 16384 0
+r rlx mma 1 4096 0
+r rlx mma 1 65536 0
+r rlx mma 2 1024 0
+r rlx mma 2 16 0
+r rlx mma 2 16384 0
+r rlx mma 2 4096 0
+r rlx mma 2 65536 0
+s acq bst 0 16384 0
+s acq bst 0 65536 0
+s acq bst 1 16384 0
+s acq bst 1 4096 0
+s acq bst 1 65536 0
+s acq bst 2 1024 0
+s acq bst 2 16 0
+s acq bst 2 16384 0
+s acq bst 2 4096 0
+s acq bst 2 65536 0
+s acq ld 0 16384 0
+s acq ld 0 4096 0
+s acq ld 0 65536 0
+s acq ld 1 16384 0
+s acq ld 1 4096 0
+s acq ld 1 65536 0
+s acq ld 2 1024 0
+s acq ld 2 16 0
+s acq ld 2 16384 0
+s acq ld 2 4096 0
+s acq ld 2 65536 0
+s acq mma 0 16384 0
+s acq mma 0 4096 0
+s acq mma 0 65536 0
+s acq mma 1 16384 0
+s acq mma 1 4096 0
+s acq mma 1 65536 0
+s acq mma 2 1024 0
+s acq mma 2 16 0
+s acq mma 2 16384 0
+s acq mma 2 4096 0
+s acq mma 2 65536 0
+s def bst 0 16384 512
+s def bst 0 65536 2048
+s def bst 1 16384 1024
+s def bst 1 4096 64
+s def bst 1 65536 2048
+s def bst 2 1024 1024
+s def bst 2 16 1024
+s def bst 2 16384 2048
+s def bst 2 4096 1024
+s def bst 2 65536 4096
+s def ld 0 16384 512
+s def ld 0 4096 64
+s def ld 0 65536 2048
+s def ld 1 16384 1024
+s def ld 1 4096 128
+s def ld 1 65536 2048
+s def ld 2 1024 1024
+s def ld 2 16 1024
+s def ld 2 16384 2048
+s def ld 2 4096 1024
+s def ld 2 65536 8192
+s def mma 0 16384 512
+s def mma 0 4096 64
+s def mma 0 65536 2048
+s def mma 1 16384 1024
+s def mma 1 4096 128
+s def mma 1 65536 2048
+s def mma 2 1024 1024
+s def mma 2 16 1024
+s def mma 2 16384 2048
+s def mma 2 4096 1024
+s def mma 2 65536 8192
+s rlx bst 0 16384 0
+s rlx bst 0 65536 0
+s rlx bst 1 16384 0
+s rlx bst 1 4096 0
+s rlx bst 1 65536 0
+s rlx bst 2 1024 0
+s rlx bst 2 16 0
+s rlx bst 2 16384 0
+s rlx bst 2 4096 0
+s rlx bst 2 65536 0
+s rlx ld 0 16384 0
+s rlx ld 0 4096 0
+s rlx ld 0 65536 0
+s rlx ld 1 16384 0
+s rlx ld 1 4096 0
+s rlx ld 1 65536 0
+s rlx ld 2 1024 0
+s rlx ld 2 16 0
+s rlx ld 2 16384 0
+s rlx ld 2 4096 0
+s rlx ld 2 65536 0
+s rlx mma 0 16384 0
+s rlx mma 0 4096 0
+s rlx mma 0 65536 0
+s rlx mma 1 16384 0
+s rlx mma 1 4096 0
+s rlx mma 1 65536 0
+s rlx mma 2 1024 0
+s rlx mma 2 16 0
+s rlx mma 2 16384 0
+s rlx mma 2 4096 0
+s rlx mma 2 65536 0
+t acq bst 0 1024 0
+t acq bst 0 16 0
+t acq bst 0 16384 0
+t acq bst 0 4096 0
+t acq bst 0 65536 0
+t acq bst 1 1024 0
+t acq bst 1 16 0
+t acq bst 1 16384 0
+t acq bst 1 4096 0
+t acq bst 1 65536 0
+t acq bst 2 1024 0
+t acq bst 2 16 0
+t acq bst 2 16384 0
+t acq bst 2 4096 0
+t acq bst 2 65536 0
+t acq ld 0 1024 0
+t acq ld 0 16 0
+t acq ld 0 16384 0
+t acq ld 0 4096 0
+t acq ld 0 65536 0
+t acq ld 1 1024 0
+t acq ld 1 16 0
+t acq ld 1 16384 0
+t acq ld 1 4096 0
+t acq ld 1 65536 0
+t acq ld 2 1024 0
+t acq ld 2 16 0
+t acq ld 2 16384 0
+t acq ld 2 4096 0
+t acq ld 2 65536 0
+t acq mma 0 1024 0
+t acq mma 0 16 0
+t acq mma 0 16384 0
+t acq mma 0 4096 0
+t acq mma 0 65536 0
+t acq mma 1 1024 0
+t acq mma 1 16 0
+t acq mma 1 16384 0
+t acq mma 1 4096 0
+t acq mma 1 65536 0
+t acq mma 2 1024 0
+t acq mma 2 16 0
+t acq mma 2 16384 0
+t acq mma 2 4096 0
+t acq mma 2 65536 0
+t def bst 0 1024 1024
+t def bst 0 16 1024
+t def bst 0 16384 1024
+t def bst 0 4096 1024
+t def bst 0 65536 2048
+t def bst 1 1024 2048
+t def bst 1 16 2048
+t def bst 1 16384 4096
+t def bst 1 4096 4096
+t def bst 1 65536 4096
+t def bst 2 1024 4096
+t def bst 2 16 2048
+t def bst 2 16384 4096
+t def bst 2 4096 4096
+t def bst 2 65536 8192
+t def ld 0 1024 1024
+t def ld 0 16 1024
+t def ld 0 16384 1024
+t def ld 0 4096 1024
+t def ld 0 65536 2048
+t def ld 1 1024 2048
+t def ld 1 16 2048
+t def ld 1 16384 4096
+t def ld 1 4096 4096
+t def ld 1 65536 4096
+t def ld 2 1024 4096
+t def ld 2 16 2048
+t def ld 2 16384 4096
+t def ld 2 4096 4096
+t def ld 2 65536 4096
+t def mma 0 1024 1024
+t def mma 0 16 1024
+t def mma 0 16384 1024
+t def mma 0 4096 1024
+t def mma 0 65536 2048
+t def mma 1 1024 2048
+t def mma 1 16 2048
+t def mma 1 16384 4096
+t def mma 1 4096 2048
+t def mma 1 65536 2048
+t def mma 2 1024 2048
+t def mma 2 16 2048
+t def mma 2 16384 4096
+t def mma 2 4096 2048
+t def mma 2 65536 4096
+t rlx bst 0 1024 0
+t rlx bst 0 16 0
+t rlx bst 0 16384 0
+t rlx bst 0 4096 0
+t rlx bst 0 65536 0
+t rlx bst 1 1024 0
+t rlx bst 1 16 0
+t rlx bst 1 16384 0
+t rlx bst 1 4096 0
+t rlx bst 1 65536 0
+t rlx bst 2 1024 0
+t rlx bst 2 16 0
+t rlx bst 2 16384 0
+t rlx bst 2 4096 0
+t rlx bst 2 65536 0
+t rlx ld 0 1024 0
+t rlx ld 0 16 0
+t rlx ld 0 16384 0
+t rlx ld 0 4096 0
+t rlx ld 0 65536 0
+t rlx ld 1 1024 0
+t rlx ld 1 16 0
+t rlx ld 1 16384 0
+t rlx ld 1 4096 0
+t rlx ld 1 65536 0
+t rlx ld 2 1024 0
+t rlx ld 2 16 0
+t rlx ld 2 16384 0
+t rlx ld 2 4096 0
+t rlx ld 2 65536 0
+t rlx mma 0 1024 0
+t rlx mma 0 16 0
+t rlx mma 0 16384 0
+t rlx mma 0 4096 0
+t rlx mma 0 65536 0
+t rlx mma 1 1024 0
+t rlx mma 1 16 0
+t rlx mma 1 16384 0
+t rlx mma 1 4096 0
+t rlx mma 1 65536 0
+t rlx mma 2 1024 0
+t rlx mma 2 16 0
+t rlx mma 2 16384 0
+t rlx mma 2 4096 0
+t rlx mma 2 65536 0
+# negative: flood size | rows | shared stale / reads | global stale / reads
+0 16 | 90 | 0/13320000 | 13315509/13320000
+0 1024 | 90 | 0/13320000 | 13315416/13320000
+0 4096 | 90 | 0/13320000 | 13314083/13320000
+0 16384 | 90 | 0/13320000 | 13313493/13320000
+0 65536 | 90 | 0/13320000 | 13304745/13320000
+1 16 | 90 | 0/13320000 | 13314159/13320000
+1 1024 | 90 | 0/13320000 | 13313983/13320000
+1 4096 | 90 | 0/13320000 | 13314043/13320000
+1 16384 | 90 | 0/13320000 | 13312260/13320000
+1 65536 | 90 | 0/13320000 | 13303350/13320000
+2 16 | 90 | 2470274/13320000 | 13314794/13320000
+2 1024 | 90 | 1931643/13320000 | 13314840/13320000
+2 4096 | 90 | 121680/13320000 | 13313860/13320000
+2 16384 | 90 | 1/13320000 | 13312995/13320000
+2 65536 | 90 | 0/13320000 | 13307844/13320000

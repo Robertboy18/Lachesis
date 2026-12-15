@@ -1,0 +1,145 @@
+build	row	checked	stale_sample_after_store_stamp	stale_start_minus_stamp_ns_p50	p99	max	fresh_done_minus_pre_stamp_ns_p50	p99	max	fresh_before_store	bad_clock	missing	setup_errors
+12.9	global_scalar_narrow_first_plain	151552	2511	32	128	160	2368	4896	6048	0	0	0	0
+12.9	global_scalar_narrow_first_volatile	151552	2687	32	128	160	2368	4928	6240	0	0	0	0
+12.9	global_scalar_narrow_first_relaxed	151552	2673	32	160	192	2368	4800	6496	0	0	0	0
+12.9	global_scalar_wide_first_plain	151552	1472	32	128	160	2336	4672	5536	0	0	0	0
+12.9	global_scalar_wide_first_volatile	151552	1563	32	160	160	2336	4736	6528	0	0	0	0
+12.9	global_scalar_wide_first_relaxed	151552	1755	32	160	320	2304	4704	6080	0	0	0	0
+12.9	global_vector_narrow_first_plain	151552	2150	32	64	128	2368	4832	5792	0	0	0	0
+12.9	global_vector_narrow_first_volatile	151552	1962	32	64	160	2368	4832	6560	0	0	0	0
+12.9	global_vector_narrow_first_relaxed	151552	2055	32	160	160	2368	4864	5952	0	0	0	0
+12.9	global_vector_wide_first_plain	151552	1312	32	96	160	2304	4640	5760	0	0	0	0
+12.9	global_vector_wide_first_volatile	151552	1340	32	128	160	2304	4608	6112	0	0	0	0
+12.9	global_vector_wide_first_relaxed	151552	1380	32	160	160	2336	4736	5856	0	0	0	0
+12.9	shared_scalar_narrow_first_plain	303104	0				288	320	320	0	0	0	0
+12.9	shared_scalar_narrow_first_volatile	303104	0				288	320	320	0	0	0	0
+12.9	shared_scalar_narrow_first_relaxed	303104	0				288	320	320	0	0	0	0
+12.9	shared_scalar_wide_first_plain	303104	0				288	288	320	0	0	0	0
+12.9	shared_scalar_wide_first_volatile	303104	0				288	288	320	0	0	0	0
+12.9	shared_scalar_wide_first_relaxed	303104	0				288	288	320	0	0	0	0
+12.9	shared_vector_narrow_first_plain	303104	0				288	320	320	0	0	0	0
+12.9	shared_vector_narrow_first_volatile	303104	0				288	320	320	0	0	0	0
+12.9	shared_vector_narrow_first_relaxed	303104	0				288	320	320	0	0	0	0
+12.9	shared_vector_wide_first_plain	303104	384	32	32	32	288	288	320	0	0	0	0
+12.9	shared_vector_wide_first_volatile	303104	480	32	32	32	288	288	352	0	0	0	0
+12.9	shared_vector_wide_first_relaxed	303104	608	32	32	32	288	288	352	0	0	0	0
+13.0	global_scalar_narrow_first_plain	151552	2779	32	96	192	2368	4896	5984	0	0	0	0
+13.0	global_scalar_narrow_first_volatile	151552	2910	32	64	128	2336	4864	6496	0	0	0	0
+13.0	global_scalar_narrow_first_relaxed	151552	2454	32	128	160	2336	4864	6336	0	0	0	0
+13.0	global_scalar_wide_first_plain	151552	1746	32	160	192	2336	4672	6336	0	0	0	0
+13.0	global_scalar_wide_first_volatile	151552	1637	32	160	192	2336	4640	6080	0	0	0	0
+13.0	global_scalar_wide_first_relaxed	151552	1542	32	128	192	2336	4736	5888	0	0	0	0
+13.0	global_vector_narrow_first_plain	151552	2743	32	96	192	2368	4800	6304	0	0	0	0
+13.0	global_vector_narrow_first_volatile	151552	2050	32	160	576	2368	4864	6016	0	0	0	0
+13.0	global_vector_narrow_first_relaxed	151552	1768	32	96	160	2336	4832	6592	0	0	0	0
+13.0	global_vector_wide_first_plain	151552	1344	32	128	192	2336	4704	5856	0	0	0	0
+13.0	global_vector_wide_first_volatile	151552	1218	32	96	160	2368	4704	6400	0	0	0	0
+13.0	global_vector_wide_first_relaxed	151552	1537	32	160	160	2336	4672	6720	0	0	0	0
+13.0	shared_scalar_narrow_first_plain	303104	0				288	320	320	0	0	0	0
+13.0	shared_scalar_narrow_first_volatile	303104	0				288	320	320	0	0	0	0
+13.0	shared_scalar_narrow_first_relaxed	303104	0				288	320	320	0	0	0	0
+13.0	shared_scalar_wide_first_plain	303104	0				288	288	320	0	0	0	0
+13.0	shared_scalar_wide_first_volatile	303104	0				288	288	320	0	0	0	0
+13.0	shared_scalar_wide_first_relaxed	303104	0				288	288	320	0	0	0	0
+13.0	shared_vector_narrow_first_plain	303104	0				288	320	320	0	0	0	0
+13.0	shared_vector_narrow_first_volatile	303104	0				288	320	320	0	0	0	0
+13.0	shared_vector_narrow_first_relaxed	303104	0				288	320	320	0	0	0	0
+13.0	shared_vector_wide_first_plain	303104	224	32	32	32	288	288	352	0	0	0	0
+13.0	shared_vector_wide_first_volatile	303104	320	32	32	32	288	288	320	0	0	0	0
+13.0	shared_vector_wide_first_relaxed	303104	448	32	32	32	288	288	320	0	0	0	0
+13.1	global_scalar_narrow_first_plain	151552	2368	32	64	96	2304	4832	6080	0	0	0	0
+13.1	global_scalar_narrow_first_volatile	151552	2556	32	64	64	2368	4864	6400	0	0	0	0
+13.1	global_scalar_narrow_first_relaxed	151552	2389	32	128	160	2336	4832	6048	0	0	0	0
+13.1	global_scalar_wide_first_plain	151552	1743	32	128	192	2336	4736	6144	0	0	0	0
+13.1	global_scalar_wide_first_volatile	151552	1369	32	160	576	2336	4736	6048	0	0	0	0
+13.1	global_scalar_wide_first_relaxed	151552	1425	32	160	192	2336	4640	6144	0	0	0	0
+13.1	global_vector_narrow_first_plain	151552	1806	32	32	64	2336	4768	6496	0	0	0	0
+13.1	global_vector_narrow_first_volatile	151552	1805	32	128	160	2368	4800	6272	0	0	0	0
+13.1	global_vector_narrow_first_relaxed	151552	1752	32	128	160	2368	4736	6144	0	0	0	0
+13.1	global_vector_wide_first_plain	151552	1225	32	160	512	2336	4576	6048	0	0	0	0
+13.1	global_vector_wide_first_volatile	151552	1184	32	160	160	2304	4672	6048	0	0	0	0
+13.1	global_vector_wide_first_relaxed	151552	1286	32	128	160	2336	4640	5664	0	0	0	0
+13.1	shared_scalar_narrow_first_plain	303104	0				288	320	320	0	0	0	0
+13.1	shared_scalar_narrow_first_volatile	303104	0				288	320	320	0	0	0	0
+13.1	shared_scalar_narrow_first_relaxed	303104	0				288	320	320	0	0	0	0
+13.1	shared_scalar_wide_first_plain	303104	0				288	288	320	0	0	0	0
+13.1	shared_scalar_wide_first_volatile	303104	0				288	288	320	0	0	0	0
+13.1	shared_scalar_wide_first_relaxed	303104	0				288	288	320	0	0	0	0
+13.1	shared_vector_narrow_first_plain	303104	0				288	320	320	0	0	0	0
+13.1	shared_vector_narrow_first_volatile	303104	0				288	320	320	0	0	0	0
+13.1	shared_vector_narrow_first_relaxed	303104	0				288	320	320	0	0	0	0
+13.1	shared_vector_wide_first_plain	303104	192	32	32	32	288	288	320	0	0	0	0
+13.1	shared_vector_wide_first_volatile	303104	384	32	32	32	288	288	352	0	0	0	0
+13.1	shared_vector_wide_first_relaxed	303104	544	32	32	32	288	288	352	0	0	0	0
+13.2	global_scalar_narrow_first_plain	151552	2278	32	64	160	2368	4768	6720	0	0	0	0
+13.2	global_scalar_narrow_first_volatile	151552	2474	32	64	160	2368	4736	6368	0	0	0	0
+13.2	global_scalar_narrow_first_relaxed	151552	2534	32	96	160	2368	4896	6656	0	0	0	0
+13.2	global_scalar_wide_first_plain	151552	1903	32	160	160	2336	4736	6112	0	0	0	0
+13.2	global_scalar_wide_first_volatile	151552	1543	32	160	160	2304	4736	6080	0	0	0	0
+13.2	global_scalar_wide_first_relaxed	151552	1346	32	160	384	2336	4768	6016	0	0	0	0
+13.2	global_vector_narrow_first_plain	151552	1826	32	32	64	2368	4832	6240	0	0	0	0
+13.2	global_vector_narrow_first_volatile	151552	2104	32	32	160	2368	4896	6592	0	0	0	0
+13.2	global_vector_narrow_first_relaxed	151552	2123	32	128	224	2368	4832	6400	0	0	0	0
+13.2	global_vector_wide_first_plain	151552	1364	32	192	192	2336	4704	5792	0	0	0	0
+13.2	global_vector_wide_first_volatile	151552	1448	32	160	160	2336	4672	5696	0	0	0	0
+13.2	global_vector_wide_first_relaxed	151552	1261	32	160	320	2304	4608	6560	0	0	0	0
+13.2	shared_scalar_narrow_first_plain	303104	0				288	320	320	0	0	0	0
+13.2	shared_scalar_narrow_first_volatile	303104	0				288	320	320	0	0	0	0
+13.2	shared_scalar_narrow_first_relaxed	303104	0				288	320	320	0	0	0	0
+13.2	shared_scalar_wide_first_plain	303104	0				288	288	320	0	0	0	0
+13.2	shared_scalar_wide_first_volatile	303104	0				288	288	320	0	0	0	0
+13.2	shared_scalar_wide_first_relaxed	303104	0				288	288	320	0	0	0	0
+13.2	shared_vector_narrow_first_plain	303104	0				288	320	320	0	0	0	0
+13.2	shared_vector_narrow_first_volatile	303104	0				288	320	320	0	0	0	0
+13.2	shared_vector_narrow_first_relaxed	303104	0				288	320	320	0	0	0	0
+13.2	shared_vector_wide_first_plain	303104	192	32	32	32	288	288	320	0	0	0	0
+13.2	shared_vector_wide_first_volatile	303104	352	32	32	32	288	288	352	0	0	0	0
+13.2	shared_vector_wide_first_relaxed	303104	384	32	32	32	288	288	352	0	0	0	0
+13.3	global_scalar_narrow_first_plain	151552	2011	32	128	160	2336	4800	5792	0	0	0	0
+13.3	global_scalar_narrow_first_volatile	151552	2660	32	64	192	2368	4864	5760	0	0	0	0
+13.3	global_scalar_narrow_first_relaxed	151552	2770	32	64	160	2368	4832	6688	0	0	0	0
+13.3	global_scalar_wide_first_plain	151552	1778	32	160	160	2336	4640	6304	0	0	0	0
+13.3	global_scalar_wide_first_volatile	151552	1428	32	160	384	2336	4672	6176	0	0	0	0
+13.3	global_scalar_wide_first_relaxed	151552	1509	32	128	160	2336	4704	6176	0	0	0	0
+13.3	global_vector_narrow_first_plain	151552	1894	32	64	192	2368	4928	6368	0	0	0	0
+13.3	global_vector_narrow_first_volatile	151552	1775	32	64	160	2368	4832	6528	0	0	0	0
+13.3	global_vector_narrow_first_relaxed	151552	1706	32	64	320	2368	4640	6112	0	0	0	0
+13.3	global_vector_wide_first_plain	151552	1217	32	160	160	2336	4704	6304	0	0	0	0
+13.3	global_vector_wide_first_volatile	151552	1557	32	128	544	2304	4608	5760	0	0	0	0
+13.3	global_vector_wide_first_relaxed	151552	1151	32	160	160	2304	4736	5600	0	0	0	0
+13.3	shared_scalar_narrow_first_plain	303104	0				288	320	320	0	0	0	0
+13.3	shared_scalar_narrow_first_volatile	303104	0				288	320	320	0	0	0	0
+13.3	shared_scalar_narrow_first_relaxed	303104	0				288	320	320	0	0	0	0
+13.3	shared_scalar_wide_first_plain	303104	0				288	288	320	0	0	0	0
+13.3	shared_scalar_wide_first_volatile	303104	0				288	288	320	0	0	0	0
+13.3	shared_scalar_wide_first_relaxed	303104	0				288	288	320	0	0	0	0
+13.3	shared_vector_narrow_first_plain	303104	0				288	320	320	0	0	0	0
+13.3	shared_vector_narrow_first_volatile	303104	0				288	320	320	0	0	0	0
+13.3	shared_vector_narrow_first_relaxed	303104	0				288	320	320	0	0	0	0
+13.3	shared_vector_wide_first_plain	303104	224	32	32	32	288	288	352	0	0	0	0
+13.3	shared_vector_wide_first_volatile	303104	384	32	32	32	288	288	320	0	0	0	0
+13.3	shared_vector_wide_first_relaxed	303104	608	32	32	32	288	288	352	0	0	0	0
+jit	global_scalar_narrow_first_plain	151552	67	32	32	32	1984	5184	6912	0	0	0	0
+jit	global_scalar_narrow_first_volatile	151552	36	32	32	32	1984	4992	6176	0	0	0	0
+jit	global_scalar_narrow_first_relaxed	151552	32	32	32	32	2016	4896	6624	0	0	0	0
+jit	global_scalar_wide_first_plain	151552	17	32	32	32	2080	4672	5920	0	0	0	0
+jit	global_scalar_wide_first_volatile	151552	38	32	32	32	2048	4640	5888	0	0	0	0
+jit	global_scalar_wide_first_relaxed	151552	32	32	32	32	2080	4576	5472	0	0	0	0
+jit	global_vector_narrow_first_plain	151552	5	32	32	32	1984	4480	6176	0	0	0	0
+jit	global_vector_narrow_first_volatile	151552	7	32	32	32	1984	4512	5728	0	0	0	0
+jit	global_vector_narrow_first_relaxed	151552	22	32	32	32	1984	4576	5664	0	0	0	0
+jit	global_vector_wide_first_plain	151552	42	32	32	64	2112	4736	5856	0	0	0	0
+jit	global_vector_wide_first_volatile	151552	4	32	32	32	2080	4800	5824	0	0	0	0
+jit	global_vector_wide_first_relaxed	151552	33	32	32	32	2080	4736	6336	0	0	0	0
+jit	shared_scalar_narrow_first_plain	303104	0				64	128	192	0	0	0	0
+jit	shared_scalar_narrow_first_volatile	303104	0				64	128	192	0	0	0	0
+jit	shared_scalar_narrow_first_relaxed	303104	0				64	128	192	0	0	0	0
+jit	shared_scalar_wide_first_plain	303104	0				160	192	192	0	0	0	0
+jit	shared_scalar_wide_first_volatile	303104	0				160	192	192	0	0	0	0
+jit	shared_scalar_wide_first_relaxed	303104	0				160	192	224	0	0	0	0
+jit	shared_vector_narrow_first_plain	303104	0				160	192	192	0	0	0	0
+jit	shared_vector_narrow_first_volatile	303104	0				160	192	192	0	0	0	0
+jit	shared_vector_narrow_first_relaxed	303104	0				160	192	192	0	0	0	0
+jit	shared_vector_wide_first_plain	303104	0				160	192	224	0	0	0	0
+jit	shared_vector_wide_first_volatile	303104	0				160	192	192	0	0	0	0
+jit	shared_vector_wide_first_relaxed	303104	128	32	32	32	160	192	192	0	0	0	0

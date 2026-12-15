@@ -1,0 +1,30 @@
+name An elect.sync loop of K:triton-descriptor-sm100:935-972's shape, its trip count read from memory: each iteration bar.warp.sync, elect.sync, the elected lane stores the iteration's value to a shared word, bar.warp.sync, the other lane loads it: the second iteration's load does not return the first iteration's value
+records T1474 (hardware/b300-2026-12-09/T1474/README.md: rows warp_q, warp_nosync, warp_early with the full mask and 32 lanes: compiler-ordered, ptxas emitting one NOP for each bar.warp.sync -1 and the row without the second reading the same; the same pattern across warps, rows cta_* and arr_*); PTX S:26861-26863 (bar.warp.sync guarantees memory ordering among the participating threads: a thread can store, execute bar.warp.sync, and then other threads safely read the value), S:28680-28692 (elect.sync elects one leader of membermask, deterministically, waiting for every thread of the mask), S:26855-26859 (membermask); kernel K:triton-descriptor-sm100:935-972 (:940 bar.warp.sync -1, :941 elect.sync -1, :943 the elected lane's tcgen05.commit to the stage's barrier, :947-950 the ring index wrapping at 2 and the parity flipping, :959 the try_wait.parity loop), K:c70-blackwell-gemm:1455-1646 (:1503 elect.sync per K iteration, :1638 tcgen05.commit)
+status PTX (S:26861-26863: bar.warp.sync guarantees memory ordering among the threads participating in it; S:28680-28692: elect.sync elects one leader of the mask deterministically). Context: T1474 (B300) ran the loop with the full mask (-1) and 32 lanes, not this file's mask 3: 0 stale and 0 newer of 2,405,433,344 loads per toolchain (ptxas 13.3, 12.9, the driver JIT), but CO, the row without the second bar.warp.sync -1 (one NOP in the SASS) reading the same; across warps, the same elect.sync loop's publication by bar.sync 0 or an mbarrier ring is HW0 cal. (rows cta_*, arr_*), the next store's hold CO by bar.sync 0 and HW0 cal., delay? by the ring
+note Lanes 0 and 1 of one warp run the loop with membermask 3; elect.sync elects lane 0 each iteration (deterministic, S:28688-28689; the lowest non-exited lane on B and H, collectives/elect-sync-after-lane-0-exits-elects-lane-1). Iteration i (value i + 1): the elected lane's store precedes its bar.warp.sync, which orders it before the other lane's load after the same execution of the barrier (S:26861-26863); the other lane's load of iteration 0 precedes its bar.warp.sync at the head of iteration 1, which orders it before lane 0's store of 2. So the second load reads 2, never 1. Forbidden. The wrong reading this file separates: each bar.warp.sync site met once rather than once per execution (iteration 1's meetings matched with iteration 0's). A leader changing between iterations would change which lane loads, not admit this outcome.
+note Simplifications against the kernel and the record: membermask 3 with two lanes for the kernel's and the record's full warp (-1), so the record's compiled-order evidence, which concerns how ptxas lowers the converged -1, does not carry over and the status is PTX's text; a store by the elected lane and a load by the other lane stand for the kernel's elected tcgen05.commit and the stage's other users; the trip count read from memory (n = 2) stands for the kernel's runtime tile count (:965-967); no ring of mbarriers (mbarrier/ring-one-stage-loop-parity-flips-each-wrap-load-not-previous-use has the ring).
+note Needed, not only allowed: the trip count is a loaded value, so no fixed unrolling is this program without a value analysis; the front end decodes it (each pass meets a new instance, TState.meets) and the search stops at its program bound: at merge and at reset, FAIL, "UNDECIDED no fault found, outcome not found (program bound)". The two-iteration copy is collectives/elect-sync-two-iterations-unrolled-bar-warp-sync-second-read-not-first-value.
+expect forbidden
+program clean
+note Program clean (PTX): lane 0's stores and lane 1's loads of d, the only conflicting accesses, are ordered both ways by the bar.warp.sync executions of each iteration (S:26861-26863); n is only read (S:7116-7119).
+block 2
+decl .global .u32 n[1] = {2};
+local .shared .align 4 .u32 d;
+thread 0 1
+  W:
+  ld.global.u32 %r5, [n];
+  mov.u32 %r3, 0;
+  L:
+  add.u32 %r4, %r3, 1;
+  bar.warp.sync 3;
+  elect.sync %r6|%p5, 3;
+  @%p5 st.shared.u32 [d], %r4;
+  bar.warp.sync 3;
+  @!%p5 ld.shared.u32 %r1, [d];
+  add.u32 %r3, %r3, 1;
+  setp.lt.u32 %p2, %r3, %r5;
+  @%p2 bra L;
+thread 0 0
+  bra W;
+reads 0 2 1 1
+values 1 2

@@ -1,0 +1,4 @@
+13.3 bar-loop exit=0 seconds=32
+12.9 bar-loop exit=0 seconds=29
+jit bar-loop exit=0 seconds=28
+done

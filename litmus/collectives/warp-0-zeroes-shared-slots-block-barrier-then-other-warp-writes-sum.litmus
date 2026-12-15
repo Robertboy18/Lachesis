@@ -1,0 +1,31 @@
+name Warp 0's lanes zero their shared slots, the block's barrier, then lane 0 of warp 1 writes its partial sum into slot 1, the block's barrier and warp 0's read of slot 1: the sum is never lost
+records NVIDIA/TensorRT-LLM#19955 (its suggested fix for bug 1; A100: a __syncthreads after the initialisation removed the wrong outputs); PTX S:26702-26706 (bar.sync orders the CTA's prior memory accesses), S:7116-7119
+status PTX clean; HW0 A100 (the report's fixed build)
+note Twin of collectives/warp-0-zeroes-shared-slots-while-other-warp-writes-sum-no-barrier: the same program with bar.sync 0 after the zeroing, which both warps reach. The zeroing precedes the sum's store in causality order, so coherence leaves the sum, and the read after the second barrier returns it: out = 0 is forbidden.
+expect forbidden
+program clean
+block 64
+decl .global .u32 out;
+local .shared .align 4 .b32 sums[2];
+thread 0 1
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.lt.u32 %p15, %r31, 32;
+  @!%p15 bra INITDONE;
+  mov.b32 %r1, 0;
+  st.shared.b32 [sums+4], %r1;
+  INITDONE:
+  bar.sync 0;
+  @%p15 bra SUMDONE;
+  mov.b32 %r2, 0x40000000;
+  st.shared.b32 [sums+4], %r2;
+  SUMDONE:
+  bar.sync 0;
+  @!%p15 exit;
+  ld.shared.b32 %r3, [sums+4];
+  st.global.b32 [out], %r3;
+  exit;
+thread 0 32
+  bra START;
+final out = 0
+values 0 0x40000000

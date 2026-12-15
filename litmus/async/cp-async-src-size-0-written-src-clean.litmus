@@ -1,0 +1,20 @@
+name A zero-filling cp.async (src-size 0) with a written source address %rd1 outside every variable fills its destination with zeros and reads no global byte
+records T970 (hardware/index/accesses.md:8); PTX S:20881-20884
+status HW0 cal. · B A H (T970: an empty source at never-mapped addresses from 0x10000 never faulted); PTX (src-size 0: no source byte read, the 16 destination bytes zero)
+note Clean twin of cp-async-src-size-0-never-written-src-bad: %rd1 is 0x10000, an address no variable holds, which a zero-byte read never reaches.
+note Simplified from T970's form: T970 ran `cp.async.cg` with its src-size 0 in a register (`<hw-outputs>/b4/T970`, the .cu at lines 32 and 36); this test runs `cp.async.ca` with an immediate 0, its bad twin's form, which reads no source byte by the same text (S:20881-20884).
+expect allowed
+program clean
+block 1
+decl .global .u32 out;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  mov.u64 %rd1, 0x10000;
+  cp.async.ca.shared.global [tile], [%rd1], 16, 0;
+  cp.async.commit_group;
+  cp.async.wait_group 0;
+  ld.shared.u32 %r9, [tile];
+  st.global.u32 [out], %r9;
+final out = 0

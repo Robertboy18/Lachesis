@@ -1,0 +1,60 @@
+Thu Dec 10 03:48:27 AM EST 2026
+0, NVIDIA B300 SXM6 AC, 620.70.10, 195579 MiB, 100 %
+1, NVIDIA B300 SXM6 AC, 620.70.10, 97349 MiB, 100 %
+2, NVIDIA B300 SXM6 AC, 620.70.10, 222389 MiB, 100 %
+3, NVIDIA B300 SXM6 AC, 620.70.10, 96370 MiB, 59 %
+4, NVIDIA B300 SXM6 AC, 620.70.10, 33796 MiB, 97 %
+5, NVIDIA B300 SXM6 AC, 620.70.10, 215283 MiB, 0 %
+6, NVIDIA B300 SXM6 AC, 620.70.10, 136451 MiB, 100 %
+7, NVIDIA B300 SXM6 AC, 620.70.10, 177597 MiB, 100 %
+device=NVIDIA B300 SXM6 AC sm_count=148 cc=10.3 driver=13050 iters=100000 launches=2 cluster=2 a_rank=1
+ROW fr_cta_g_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.release.cluster, arrive .relaxed.cta
+ROW fa_cta_g_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.acq_rel.cluster, arrive .relaxed.cta
+ROW fn_cta_g_f1  clusters 74 trials 14800000 stale 14798053 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cta
+ROW fr_clu_g_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): fence.release.cluster, arrive .relaxed.cluster
+ROW fn_clu_g_f1  clusters 74 trials 14800000 stale 14798121 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cluster
+ROW ar_clu_g_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): arrive .release.cluster
+ROW fr_cta_s_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.release.cluster, arrive .relaxed.cta
+ROW fa_cta_s_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.acq_rel.cluster, arrive .relaxed.cta
+ROW fn_cta_s_f1  clusters 74 trials 14800000 stale 14798760 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cta
+ROW fr_clu_s_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): fence.release.cluster, arrive .relaxed.cluster
+ROW fn_clu_s_f1  clusters 74 trials 14800000 stale 14798782 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cluster
+ROW ar_clu_s_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): arrive .release.cluster
+ROW fr_cta_a_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.release.cluster, arrive .relaxed.cta
+ROW fa_cta_a_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.acq_rel.cluster, arrive .relaxed.cta
+ROW fn_cta_a_f1  clusters 74 trials 14800000 stale 1629310 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cta
+ROW fr_clu_a_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): fence.release.cluster, arrive .relaxed.cluster
+ROW fn_clu_a_f1  clusters 74 trials 14800000 stale 1629085 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cluster
+ROW ar_clu_a_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): arrive .release.cluster
+ROW fr_cta_g_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.release.cluster, arrive .relaxed.cta
+ROW fa_cta_g_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.acq_rel.cluster, arrive .relaxed.cta
+ROW fn_cta_g_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cta
+ROW fr_clu_g_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): fence.release.cluster, arrive .relaxed.cluster
+ROW fn_clu_g_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cluster
+ROW ar_clu_g_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): arrive .release.cluster
+ROW fr_cta_s_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.release.cluster, arrive .relaxed.cta
+ROW fa_cta_s_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.acq_rel.cluster, arrive .relaxed.cta
+ROW fn_cta_s_f0  clusters 74 trials 14800000 stale 1518200 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cta
+ROW fr_clu_s_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): fence.release.cluster, arrive .relaxed.cluster
+ROW fn_clu_s_f0  clusters 74 trials 14800000 stale 1522299 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cluster
+ROW ar_clu_s_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): arrive .release.cluster
+ROW fr_cta_a_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.release.cluster, arrive .relaxed.cta
+ROW fa_cta_a_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.acq_rel.cluster, arrive .relaxed.cta
+ROW fn_cta_a_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cta
+ROW fr_clu_a_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): fence.release.cluster, arrive .relaxed.cluster
+ROW fn_clu_a_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # calibration: no fence, arrive .relaxed.cluster
+ROW ar_clu_a_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): arrive .release.cluster
+ROW fx_cta_a_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.release.sync_restrict::shared::cta.cluster, arrive .relaxed.cta
+ROW fx_clu_a_f1  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): the restricted fence, arrive .relaxed.cluster
+ROW fx_cta_a_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # question: fence.release.sync_restrict::shared::cta.cluster, arrive .relaxed.cta
+ROW fx_clu_a_f0  clusters 74 trials 14800000 stale 0 other 0 aborts 0 same_sm 0 same_tpc 148  # control (PTX grants): the restricted fence, arrive .relaxed.cluster
+exit=0
+Thu Dec 10 03:48:42 AM EST 2026
+0, 192653 MiB, 100 %
+1, 97349 MiB, 100 %
+2, 222389 MiB, 100 %
+3, 96370 MiB, 100 %
+4, 34066 MiB, 100 %
+5, 215283 MiB, 0 %
+6, 136451 MiB, 0 %
+7, 177597 MiB, 100 %

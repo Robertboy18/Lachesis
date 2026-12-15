@@ -1,0 +1,21 @@
+# W: 6 edited lines of the captured kernel's 7463
+K:39	544 threads
+-	.reqntid 512, 1, 1
++	.reqntid 544, 1, 1
+K:40	.maxnreg 96
+-	.minnctapersm 1 .maxnreg 128
++	.minnctapersm 1 .maxnreg 96
+K:44	warp 16 registers
+-	.reg .b32 	%r<4740>;
++	.reg .b32 %hw<4>; .reg .pred %hwp<2>; .reg .b32 	%r<4740>;
+K:255	warp 16 dispatch
+-	setp.eq.b32 	%p41, %r2, 14;
++	setp.eq.b32 %hwp1, %r2, 16; @%hwp1 bra HW_WARP16; setp.eq.b32 	%p41, %r2, 14;
+K:1807	softmax setmaxnreg 128
+-	setmaxnreg.inc.sync.aligned.u32 	192;
++	setmaxnreg.inc.sync.aligned.u32 	128;
+K:7463	warp 16 body
+-	}
++	HW_WARP16:
+	ret;
+}

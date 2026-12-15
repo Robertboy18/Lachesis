@@ -1,0 +1,163 @@
+name One pair's teardown: a paired allocation of all 512 columns, relinquished, released by tcgen05.dealloc.cta_group::2 before exit, is granted at base 0 in both CTAs with no fault (the record's recycling to the next pair is not expressible here)
+records T1016; hardware/index/tcgen05-dealloc.md:9 (Lachesis)
+status HW+ (recycling), HW0 cal. (no overlap) · B (ptxas 12.9, 13.0-13.3)
+note .cta_group::2 is refused by name (D131); the test keeps the record's spelling: both CTAs of a two-CTA cluster allocate 512 columns paired, relinquish, deallocate paired and exit. The next pair's waves (a second launch's or queued clusters on the same SMs) are not expressible.
+note Outcome: both bases are 0.
+note Block 32: the tcgen05 forms need the warp wholly launched. Each thread ends with the record's closing cluster_sync (barrier.cluster.arrive; barrier.cluster.wait;, non-aligned) after the paired dealloc, so neither CTA exits before its peer is done (PTX S:1666-1669, S:41464-41465).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
+expect allowed
+grid 2
+cluster 2
+block 32
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [taddr], 512;
+  tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 512;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+thread 1 0
+  WARP1_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [taddr], 512;
+  tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 512;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 1
+  bra WARP1_0;
+thread 1 2
+  bra WARP1_0;
+thread 1 3
+  bra WARP1_0;
+thread 1 4
+  bra WARP1_0;
+thread 1 5
+  bra WARP1_0;
+thread 1 6
+  bra WARP1_0;
+thread 1 7
+  bra WARP1_0;
+thread 1 8
+  bra WARP1_0;
+thread 1 9
+  bra WARP1_0;
+thread 1 10
+  bra WARP1_0;
+thread 1 11
+  bra WARP1_0;
+thread 1 12
+  bra WARP1_0;
+thread 1 13
+  bra WARP1_0;
+thread 1 14
+  bra WARP1_0;
+thread 1 15
+  bra WARP1_0;
+thread 1 16
+  bra WARP1_0;
+thread 1 17
+  bra WARP1_0;
+thread 1 18
+  bra WARP1_0;
+thread 1 19
+  bra WARP1_0;
+thread 1 20
+  bra WARP1_0;
+thread 1 21
+  bra WARP1_0;
+thread 1 22
+  bra WARP1_0;
+thread 1 23
+  bra WARP1_0;
+thread 1 24
+  bra WARP1_0;
+thread 1 25
+  bra WARP1_0;
+thread 1 26
+  bra WARP1_0;
+thread 1 27
+  bra WARP1_0;
+thread 1 28
+  bra WARP1_0;
+thread 1 29
+  bra WARP1_0;
+thread 1 30
+  bra WARP1_0;
+thread 1 31
+  bra WARP1_0;
+reads 0 0
+reads 32 0
+values 0 512

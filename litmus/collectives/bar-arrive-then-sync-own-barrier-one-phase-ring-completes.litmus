@@ -1,0 +1,26 @@
+name Two-warpgroup scheduler ring on named barriers, primed by the first warpgroup itself: warp 0 arrives on its own barrier and then syncs on it in the same phase, completing it with its own two arrivals; then each signals the other's barrier and syncs on its own; the hand-offs publish
+records Dao-AILab/flash-attention#3010 (CollectiveMainloopFwdSm90::mma_init with UseSchedulerBarrier: warpgroup 1 primes the ring with NamedBarrier::arrive(2 * 128, WarpSchedulerWG1), i.e. bar.arrive id, 256, and its next instruction on that barrier is its first warp_scheduler_barrier_sync(), bar.sync id, 256, in the same phase); PTX S:26746-26749 ("Care must be taken to keep a warp from executing more barrier{.cta} instructions than intended (barrier{.cta}.arrive followed by any other barrier{.cta} instruction to the same barrier) prior to the reset of the barrier"), S:26700-26716, S:7273-7274; T895 T095 (hardware/index/collectives.md:5: each repeated bar.arrive by one warp counts, and tma-scale's arrivals then a second sync by an arriving warp released the waiter, B300, H200, A100); twin of collectives/bar-arrive-primed-by-other-warp-ring-completes
+status PTX open (a caution, no fault named) · T895 (HW+ for the class, B H A): a warp's repeated arrivals before the reset each count, an arriving warp's later sync included; the report: found by reading the PTX, no failure seen
+note Placement: FA3's two MMA warpgroups (NumMmaWarpGroups = 2) cut to one warp each, warp 0 for warpgroup 1 and warp 1 for warpgroup 2, each warp cut to its lane 0 (lanes 0 and 32), its other lanes unlisted, so not launched (Tools/Runner.lean's format doc): the lane counts its warp's 32 at each barrier (`weight`, as collectives/bar-sync-omitted-count-twin-publishes); with full warps the search stopped undecided at 300 s; the barrier count 64 (two warps) stands for 2 x 128; barriers 1 and 2 stand for WarpSchedulerWG1 and WarpSchedulerWG2. Each warpgroup's turn: warp_scheduler_barrier_sync() (bar.sync on its own barrier), its GEMM (here lane 0 stores x, lane 32 stores y), warp_scheduler_barrier_arrive() (bar.arrive on the next warpgroup's barrier, wrapping to WG1). One round each, then warp 0's next sync and a load of y; lane 32 loads x after its sync. AppendKV's extra syncs are not modelled.
+note Warp 0's bar.arrive 1, 64 and bar.sync 1, 64 are two barrier instructions of one warp on one barrier before its reset, the case S:26746-26749 cautions against; PTX names no fault for it, and the machines count each (T895), so phase 0 of barrier 1 completes on warp 0's two arrivals (64 = its 32 lanes twice), and warp 0 goes first, as FA3 intends (its count 2 x 128 counts WG1's arrive and WG1's own sync). The outcome (warp 1 reads x = 1, warp 0 reads y = 1) is the ring's completed run; a reading where a warp's second instruction in a phase is not counted would hang here instead (warp 0 waits on barrier 1 for warp 1, which waits on barrier 2 for warp 0).
+expect allowed
+block 64
+local .shared .align 4 .u32 x;
+local .shared .align 4 .u32 y;
+thread 0 0
+  mov.u32 %r1, 1;
+  bar.arrive 1, 64;
+  bar.sync 1, 64;
+  st.shared.u32 [x], %r1;
+  bar.arrive 2, 64;
+  bar.sync 1, 64;
+  ld.shared.u32 %r2, [y];
+thread 0 32
+  mov.u32 %r1, 1;
+  bar.sync 2, 64;
+  ld.shared.u32 %r2, [x];
+  st.shared.u32 [y], %r1;
+  bar.arrive 1, 64;
+reads 0 1
+reads 1 1
+values 0 1

@@ -1,0 +1,25 @@
+name mad.hi.{u32,s32,u64,s64} adds c to the upper half of a*b after slicing, not before
+records T1140 (<hw-outputs>/b300-2026-11-03/T1140/test.cu:24-25, :32-33, :44-55; out-test.txt:14-15 "ROW mad.hi.u32 cases=68911 mismatch=0 ... add_before_slice_diff=68230" and "ROW mad.hi.s32 cases=68911 mismatch=0 ... add_before_slice_diff=68230", :22-23 "ROW mad.hi.u64" and "ROW mad.hi.s64" mismatch=0); hardware/index/numerics-integers.md:9; PTX S:9623-9660
+status HW+ · B A H (ptxas 12.9 and 13.0-13.3 on B300, CUDA 12.6 on H200 and A100; 0 mismatches across 68,911 triples)
+note On a = b = c = all-ones (-1 signed, 2^w - 1 unsigned): unsigned ((a*b) >> w) + c = ((2^w - 2) + (2^w - 1)) mod 2^w = 2^w - 3 (0xfffffffd / 0xfffffffffffffffd), whereas adding c to the 2w-bit product before shifting gives 2^w - 1; signed ((-1*-1) >> w) + (-1) = 0 + (-1) = -1 (0xffffffff / 0xffffffffffffffff), whereas adding -1 mod 2^w before shifting gives 1. The front end refuses mad.hi by name (Compute.lean:71).
+note Simplification: the record evaluated all 16 product/MAD rows on 68,911 global-memory triples; here one thread runs the four mad.hi rows on the all-ones edge triple (companion to mul-mad-lo-wide-magic3-exact.litmus).
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 out32[2];
+decl .global .u64 out64[2];
+thread 0 0
+  mov.b32 %r1, 0xffffffff;
+  mad.hi.u32 %r2, %r1, %r1, %r1;
+  mad.hi.s32 %r3, %r1, %r1, %r1;
+  st.global.u32 [out32], %r2;
+  st.global.u32 [out32+4], %r3;
+  mov.b64 %rd1, 0xffffffffffffffff;
+  mad.hi.u64 %rd2, %rd1, %rd1, %rd1;
+  mad.hi.s64 %rd3, %rd1, %rd1, %rd1;
+  st.global.u64 [out64], %rd2;
+  st.global.u64 [out64+8], %rd3;
+final out32 = 0xfffffffd
+final out32+4 = 0xffffffff
+final out64:8 = 0xfffffffffffffffd
+final out64+8:8 = 0xffffffffffffffff

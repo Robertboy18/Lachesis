@@ -1,0 +1,31 @@
+Sun Dec  6 10:09:56 PM EST 2026
+TRIEDIT1 edited harness T553/test-d (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 25462 MiB, 6 %, 615.71.10
+== T553/test-d
+SANITY OK
+arm  0 no fence, commit (calibration)                       stale 4847557 of 4849664 words, trials with any 605948 of 606208, timeouts 0, writer 9624 cycles/trial, same-SM clusters 0, no error
+arm  3 fence.release.cluster, commit (question)             stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 64064 cycles/trial, same-SM clusters 0, no error
+arm 11 spin 16384, commit (delay)                           stale 152 of 4849664 words, trials with any 56 of 606208, timeouts 0, writer 31665 cycles/trial, same-SM clusters 0, no error
+arm 13 spin 32768, commit (delay)                           stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 52595 cycles/trial, same-SM clusters 0, no error
+arm 14 spin 65536, commit (delay)                           stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 90670 cycles/trial, same-SM clusters 0, no error
+arm  4 fence.acq_rel.cluster, commit (question)             stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 61195 cycles/trial, same-SM clusters 0, no error
+arm 15 spin 98304, commit (delay)                           stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 112957 cycles/trial, same-SM clusters 0, no error
+arm 16 spin 131072, commit (delay)                          stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 155313 cycles/trial, same-SM clusters 0, no error
+arm  3 fence.release.cluster, commit (question)             stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 60247 cycles/trial, same-SM clusters 0, no error
+arm  7 no fence, arrive.release.cluster (PTX control)       stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 61321 cycles/trial, same-SM clusters 0, no error
+arm  0 no fence, commit (calibration)                       stale 4842933 of 4849664 words, trials with any 605400 of 606208, timeouts 0, writer 12076 cycles/trial, same-SM clusters 0, no error
+arm  0 no fence, commit (calibration)                       stale 4848457 of 4849664 words, trials with any 606061 of 606208, timeouts 0, writer 9606 cycles/trial, same-SM clusters 0, no error
+arm  3 fence.release.cluster, commit (question)             stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 59579 cycles/trial, same-SM clusters 0, no error
+arm 11 spin 16384, commit (delay)                           stale 64 of 4849664 words, trials with any 32 of 606208, timeouts 0, writer 37548 cycles/trial, same-SM clusters 0, no error
+arm 13 spin 32768, commit (delay)                           stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 46624 cycles/trial, same-SM clusters 0, no error
+arm 14 spin 65536, commit (delay)                           stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 84673 cycles/trial, same-SM clusters 0, no error
+arm  4 fence.acq_rel.cluster, commit (question)             stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 65780 cycles/trial, same-SM clusters 0, no error
+arm 15 spin 98304, commit (delay)                           stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 128412 cycles/trial, same-SM clusters 0, no error
+arm 16 spin 131072, commit (delay)                          stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 150912 cycles/trial, same-SM clusters 0, no error
+arm  3 fence.release.cluster, commit (question)             stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 57436 cycles/trial, same-SM clusters 0, no error
+arm  7 no fence, arrive.release.cluster (PTX control)       stale 0 of 4849664 words, trials with any 0 of 606208, timeouts 0, writer 58598 cycles/trial, same-SM clusters 0, no error
+arm  0 no fence, commit (calibration)                       stale 4848025 of 4849664 words, trials with any 606005 of 606208, timeouts 0, writer 9642 cycles/trial, same-SM clusters 0, no error
+rc=0
+SANITY OK
+Sun Dec  6 10:10:14 PM EST 2026
+6, 26186 MiB, 4 %

@@ -1,0 +1,50 @@
+Thu Dec 10 03:57:02 AM EST 2026
+0, NVIDIA B300 SXM6 AC, 620.70.10, 137493 MiB, 100 %
+1, NVIDIA B300 SXM6 AC, 620.70.10, 97389 MiB, 100 %
+2, NVIDIA B300 SXM6 AC, 620.70.10, 207521 MiB, 100 %
+3, NVIDIA B300 SXM6 AC, 620.70.10, 96420 MiB, 100 %
+4, NVIDIA B300 SXM6 AC, 620.70.10, 35666 MiB, 100 %
+5, NVIDIA B300 SXM6 AC, 620.70.10, 215283 MiB, 0 %
+6, NVIDIA B300 SXM6 AC, 620.70.10, 68065 MiB, 100 %
+7, NVIDIA B300 SXM6 AC, 620.70.10, 147597 MiB, 100 %
+device=NVIDIA B300 SXM6 AC sm_count=148 cc=10.3 driver=13050 trials=4096 launches=20
+ROW cas_p3_wgdg_q    clusters 45 eligible 1254185 stale 0 other 0 timeouts 1183 relay_timeouts 577 xq_same_tpc 0 of 900
+ROW cas_p3_wgdg_cal  clusters 45 eligible 916242 stale 0 other 0 timeouts 424 relay_timeouts 153 xq_same_tpc 0 of 900
+ROW cas_p3_wgdg_qf   clusters 45 eligible 1390803 stale 0 other 0 timeouts 1343 relay_timeouts 599 xq_same_tpc 0 of 900
+ROW cas_p3_wgdg_calf clusters 45 eligible 943445 stale 0 other 0 timeouts 385 relay_timeouts 122 xq_same_tpc 0 of 900
+ROW cas_p3_wgdg_qs   clusters 45 eligible 3020886 stale 0 other 0 timeouts 3876 relay_timeouts 2809 xq_same_tpc 0 of 900
+ROW cas_p3_wgdg_cals clusters 45 eligible 3019156 stale 0 other 0 timeouts 3020 relay_timeouts 2155 xq_same_tpc 0 of 900
+ROW cas_pw_wgdg_q    clusters 45 eligible 1206337 stale 0 other 0 timeouts 1283 relay_timeouts 776 xq_same_tpc 0 of 900
+ROW cas_pw_wgdg_cal  clusters 45 eligible 926878 stale 0 other 0 timeouts 334 relay_timeouts 67 xq_same_tpc 0 of 900
+ROW cas_pw_wgdg_qf   clusters 45 eligible 1154822 stale 0 other 0 timeouts 1256 relay_timeouts 237 xq_same_tpc 0 of 900
+ROW cas_pw_wgdg_calf clusters 45 eligible 628481 stale 0 other 0 timeouts 349 relay_timeouts 25 xq_same_tpc 0 of 900
+ROW cas_pw_wgdg_qs   clusters 45 eligible 2776135 stale 0 other 0 timeouts 3917 relay_timeouts 3514 xq_same_tpc 0 of 900
+ROW cas_pw_wgdg_cals clusters 45 eligible 2809257 stale 0 other 0 timeouts 3001 relay_timeouts 2665 xq_same_tpc 0 of 900
+ROW cas_pr_wgdg_q    clusters 45 eligible 1274030 stale 0 other 0 timeouts 1130 relay_timeouts 537 xq_same_tpc 0 of 900
+ROW cas_pr_wgdg_cal  clusters 45 eligible 916916 stale 0 other 0 timeouts 370 relay_timeouts 140 xq_same_tpc 0 of 900
+ROW cas_pr_wgdg_qf   clusters 45 eligible 1424653 stale 0 other 0 timeouts 1277 relay_timeouts 573 xq_same_tpc 0 of 900
+ROW cas_pr_wgdg_calf clusters 45 eligible 941896 stale 0 other 0 timeouts 390 relay_timeouts 101 xq_same_tpc 0 of 900
+ROW cas_pr_wgdg_qs   clusters 45 eligible 3084619 stale 0 other 0 timeouts 3811 relay_timeouts 2530 xq_same_tpc 0 of 900
+ROW cas_pr_wgdg_cals clusters 45 eligible 3080313 stale 0 other 0 timeouts 3018 relay_timeouts 1937 xq_same_tpc 0 of 900
+ROW add_p3_wgdg_q    clusters 45 eligible 830776 stale 0 other 0 timeouts 1313 relay_timeouts 773 xq_same_tpc 0 of 900
+ROW add_p3_wgdg_cal  clusters 45 eligible 410096 stale 0 other 0 timeouts 449 relay_timeouts 148 xq_same_tpc 0 of 900
+ROW add_p3_wgdg_qf   clusters 45 eligible 1014789 stale 0 other 0 timeouts 1469 relay_timeouts 998 xq_same_tpc 0 of 900
+ROW add_p3_wgdg_calf clusters 45 eligible 438093 stale 0 other 0 timeouts 470 relay_timeouts 195 xq_same_tpc 0 of 900
+ROW add_p3_wgdg_qs   clusters 45 eligible 2998882 stale 0 other 0 timeouts 3652 relay_timeouts 3217 xq_same_tpc 0 of 900
+ROW add_p3_wgdg_cals clusters 45 eligible 2842393 stale 0 other 0 timeouts 3093 relay_timeouts 2680 xq_same_tpc 0 of 900
+ROW add_pw_wgdg_q    clusters 45 eligible 847119 stale 0 other 0 timeouts 1287 relay_timeouts 808 xq_same_tpc 0 of 900
+ROW add_pw_wgdg_cal  clusters 45 eligible 412058 stale 0 other 0 timeouts 454 relay_timeouts 162 xq_same_tpc 0 of 900
+ROW add_pw_wgdg_qf   clusters 45 eligible 427791 stale 0 other 0 timeouts 1395 relay_timeouts 629 xq_same_tpc 0 of 900
+ROW add_pw_wgdg_calf clusters 45 eligible 1079 stale 0 other 0 timeouts 484 relay_timeouts 0 xq_same_tpc 0 of 900
+ROW add_pw_wgdg_qs   clusters 45 eligible 2893900 stale 0 other 0 timeouts 3954 relay_timeouts 3605 xq_same_tpc 0 of 900
+ROW add_pw_wgdg_cals clusters 45 eligible 2846448 stale 0 other 0 timeouts 3143 relay_timeouts 2747 xq_same_tpc 0 of 900
+exit=143
+Thu Dec 10 04:00:08 AM EST 2026
+0, 74892 MiB, 100 %
+1, 97531 MiB, 100 %
+2, 207520 MiB, 0 %
+3, 81694 MiB, 100 %
+4, 35670 MiB, 100 %
+5, 215283 MiB, 0 %
+6, 68065 MiB, 100 %
+7, 147597 MiB, 100 %

@@ -1,0 +1,31 @@
+name Two 2-warp CTAs join a grid-wide red.release.gpu.global.add.u32 / ld.acquire.gpu.global.u32 counter barrier on thread 0 followed by bar.sync 0 across warps
+records T870; hardware/index/admission.md:11
+status HW+ · B (T870 out-idle-test.txt: fit-idle, a grid of exactly the occupancy API's capacity K alone on the GPU, 20 reps with timeouts 0 at each shape, K = 148, 296, 592 and 1,184 for 32-thread CTAs at 1, 2, 4 and 8 per SM by shared memory and K = 296 for 1,024-thread CTAs; over-idle, K + 1 CTAs, timed out in 3 of 3 reps at every shape, the calibration; out-test.txt beside another job and the out*-test-129..132 builds the same (fit-idle reps_with_timeout 0 in every row); the index gives the H200 and A100 runs, whose outputs are not filed here)
+note T870 (test.cu:28-39, bar): thread 0 of each CTA records its start time, increments cnt with red.release.gpu.global.add.u32 [cnt], 1 and polls ld.acquire.gpu.global.u32 [cnt] until it reaches gridDim.x (a %globaltimer limit counts a timeout and gives up), then records its wait with atomicMax; every thread of the CTA then joins __syncthreads (bar.sync 0).
+note Simplifications: 2 CTAs with 2 warps each (tid 0 and tid 32 of block 64) stand for the record's K CTAs of 32 threads (one warp) or 1,024 threads (32 warps); the start-time store, the wait's atomicMax, the time limit and the timeout counter are dropped. PTX promises no co-residency: a grid's CTAs execute independently (S:1720-1722), so no program line is stated.
+note Source branch, commit 3e7f4dc698c494aa27371ca540609e8809d585da; status, note and index line corrected to the record (the branch's file quoted 5 launches at one grid size, 256-thread CTAs and a hang at K + 1, none of which the outputs show).
+expect allowed
+grid 2
+block 64
+decl .global .u32 cnt;
+thread 0 0
+  red.release.gpu.global.add.u32 [cnt], 1;
+  L_c0_wait:
+  ld.acquire.gpu.global.u32 %r0, [cnt];
+  setp.lt.u32 %p0, %r0, 2;
+  @%p0 bra L_c0_wait;
+  bar.sync 0;
+thread 0 32
+  bar.sync 0;
+thread 1 0
+  red.release.gpu.global.add.u32 [cnt], 1;
+  L_c1_wait:
+  ld.acquire.gpu.global.u32 %r0, [cnt];
+  setp.lt.u32 %p0, %r0, 2;
+  @%p0 bra L_c1_wait;
+  bar.sync 0;
+thread 1 32
+  bar.sync 0;
+reads 0 _ 2
+reads 2 _ 2
+final cnt = 2

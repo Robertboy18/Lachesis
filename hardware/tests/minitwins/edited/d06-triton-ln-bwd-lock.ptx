@@ -1,0 +1,258 @@
+.version 9.4
+.target sm_90a
+.address_size 64
+
+.extern .shared .align 16 .b8 global_smem[];
+
+.visible .entry _layer_norm_bwd_dx_fused(
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_0,
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_1,
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_2,
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_3,
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_4,
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_5,
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_6,
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_7,
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_8,
+	.param .u32 _layer_norm_bwd_dx_fused_param_9,
+	.param .u32 _layer_norm_bwd_dx_fused_param_10,
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_11,
+	.param .u64 .ptr .global .align 1 _layer_norm_bwd_dx_fused_param_12
+)
+.reqntid 64
+{
+	.reg .pred 	%p<7>;
+	.reg .b16 	%rs<9>;
+	.reg .b32 	%r<71>;
+	.reg .b64 	%rd<31>;
+$L__func_begin0:
+
+// %bb.0:
+	ld.param.b32 	%r5, [_layer_norm_bwd_dx_fused_param_10];
+	ld.param.b64 	%rd3, [_layer_norm_bwd_dx_fused_param_3];
+	ld.param.b64 	%rd2, [_layer_norm_bwd_dx_fused_param_2];
+	ld.param.b64 	%rd10, [_layer_norm_bwd_dx_fused_param_0];
+	ld.param.b64 	%rd11, [_layer_norm_bwd_dx_fused_param_1];
+$L__tmp0:
+	mov.u32 	%r8, %ctaid.x;
+	mov.u32 	%r1, %tid.x;
+	and.b32 	%r9, %r1, 63;
+	setp.lt.s32 	%p1, %r9, %r5;
+	ld.param.b64 	%rd12, [_layer_norm_bwd_dx_fused_param_4];
+	ld.param.b32 	%r10, [_layer_norm_bwd_dx_fused_param_9];
+	mul.lo.s32 	%r11, %r10, %r8;
+	ld.param.b64 	%rd13, [_layer_norm_bwd_dx_fused_param_5];
+	ld.param.b64 	%rd14, [_layer_norm_bwd_dx_fused_param_6];
+	mul.wide.s32 	%rd15, %r11, 2;
+	add.s64 	%rd16, %rd12, %rd15;
+	ld.param.b64 	%rd17, [_layer_norm_bwd_dx_fused_param_7];
+	add.s64 	%rd18, %rd11, %rd15;
+	ld.param.b64 	%rd19, [_layer_norm_bwd_dx_fused_param_8];
+	add.s64 	%rd20, %rd10, %rd15;
+	and.b32 	%r2, %r8, 63;
+	mad.wide.u32 	%rd30, %r2, 4, %rd19;
+	cvt.u64.u32 	%rd1, %r9;
+	mul.wide.u32 	%rd21, %r9, 2;
+	add.s64 	%rd4, %rd16, %rd21;
+	mov.b16 	%rs2, 0;
+	// begin inline asm
+	mov.u16 %rs1, %rs2;
+	@%p1 ld.global.b16 { %rs1 }, [ %rd4 + 0 ];
+
+	// end inline asm
+	cvt.f32.f16 	%r12, %rs1;
+	add.s64 	%rd5, %rd18, %rd21;
+	// begin inline asm
+	mov.u16 %rs8, %rs2;
+	@%p1 ld.global.b16 { %rs8 }, [ %rd5 + 0 ];
+
+	// end inline asm
+	cvt.f32.f16 	%r3, %rs8;
+	add.s64 	%rd6, %rd13, %rd21;
+	// begin inline asm
+	mov.u16 %rs3, 0x0;
+	@%p1 ld.global.b16 { %rs3 }, [ %rd6 + 0 ];
+
+	// end inline asm
+	cvt.f32.f16 	%r13, %rs3;
+	mul.wide.u32 	%rd22, %r8, 4;
+	add.s64 	%rd7, %rd14, %rd22;
+	// begin inline asm
+	mov.u32 %r6, 0x0;
+	ld.global.b32 { %r6 }, [ %rd7 + 0 ];
+
+	// end inline asm
+	add.s64 	%rd8, %rd17, %rd22;
+	// begin inline asm
+	mov.u32 %r7, 0x0;
+	ld.global.b32 { %r7 }, [ %rd8 + 0 ];
+
+	// end inline asm
+	sub.rn.f32 	%r14, %r12, %r6;
+	mul.rn.f32 	%r15, %r14, %r7;
+	mul.rn.f32 	%r16, %r3, %r13;
+	selp.f32 	%r4, %r15, 0f00000000, %p1;
+	selp.f32 	%r17, %r16, 0f00000000, %p1;
+	mul.rn.f32 	%r18, %r17, %r4;
+$L__tmp1:
+	shfl.sync.bfly.b32 	%r19, %r18, 16, 31, -1;
+$L__tmp2:
+	fma.rn.f32 	%r20, %r17, %r4, %r19;
+$L__tmp3:
+	shfl.sync.bfly.b32 	%r21, %r20, 8, 31, -1;
+$L__tmp4:
+	add.rn.f32 	%r22, %r20, %r21;
+$L__tmp5:
+	shfl.sync.bfly.b32 	%r23, %r22, 4, 31, -1;
+$L__tmp6:
+	add.rn.f32 	%r24, %r22, %r23;
+$L__tmp7:
+	shfl.sync.bfly.b32 	%r25, %r24, 2, 31, -1;
+$L__tmp8:
+	add.rn.f32 	%r26, %r24, %r25;
+$L__tmp9:
+	shfl.sync.bfly.b32 	%r27, %r26, 1, 31, -1;
+$L__tmp10:
+	add.rn.f32 	%r28, %r26, %r27;
+$L__tmp11:
+	shr.u32 	%r29, %r1, 3;
+	and.b32 	%r30, %r29, 4;
+	mov.b32 	%r31, global_smem;
+	add.s32 	%r32, %r31, %r30;
+	{ .reg .pred ki_p; elect.sync _|ki_p, -1; @ki_p st.shared.b32 	[%r32], %r28; }
+	bar.sync 	0;
+	shl.b32 	%r33, %r1, 2;
+	and.b32 	%r34, %r33, 4;
+	add.s32 	%r35, %r31, %r34;
+	ld.shared.b32 	%r36, [%r35];
+	shfl.sync.bfly.b32 	%r37, %r36, 1, 31, -1;
+$L__tmp12:
+	add.rn.f32 	%r38, %r36, %r37;
+$L__tmp13:
+	cvt.rn.f32.s32 	%r39, %r5;
+	div.full.f32 	%r40, %r38, %r39;
+$L__tmp14:
+	bar.sync 	0;
+	shfl.sync.bfly.b32 	%r41, %r17, 16, 31, -1;
+$L__tmp15:
+	add.rn.f32 	%r42, %r17, %r41;
+$L__tmp16:
+	shfl.sync.bfly.b32 	%r43, %r42, 8, 31, -1;
+$L__tmp17:
+	add.rn.f32 	%r44, %r42, %r43;
+$L__tmp18:
+	shfl.sync.bfly.b32 	%r45, %r44, 4, 31, -1;
+$L__tmp19:
+	add.rn.f32 	%r46, %r44, %r45;
+$L__tmp20:
+	shfl.sync.bfly.b32 	%r47, %r46, 2, 31, -1;
+$L__tmp21:
+	add.rn.f32 	%r48, %r46, %r47;
+$L__tmp22:
+	shfl.sync.bfly.b32 	%r49, %r48, 1, 31, -1;
+$L__tmp23:
+	add.rn.f32 	%r50, %r48, %r49;
+$L__tmp24:
+	{ .reg .pred ki_p; elect.sync _|ki_p, -1; @ki_p st.shared.b32 	[%r32], %r50; }
+	bar.sync 	0;
+	ld.shared.b32 	%r51, [%r35];
+	shfl.sync.bfly.b32 	%r52, %r51, 1, 31, -1;
+$L__tmp25:
+	add.rn.f32 	%r53, %r51, %r52;
+$L__tmp26:
+	div.full.f32 	%r54, %r53, %r39;
+	fma.rn.f32 	%r55, %r4, %r40, %r54;
+	sub.rn.f32 	%r56, %r17, %r55;
+	mul.rn.f32 	%r57, %r56, %r7;
+	add.s64 	%rd9, %rd20, %rd21;
+	cvt.rn.f16.f32 	%rs4, %r57;
+	// begin inline asm
+	@%p1 st.global.b16 [ %rd9 + 0 ], { %rs4 };
+
+	// end inline asm
+$L__BB0_1:                              // =>This Inner Loop Header: Depth=1
+	setp.eq.b32 	%p2, %r1, 0;
+	bar.sync 	0;
+	mov.b32 	%r59, 0;
+	mov.b32 	%r60, 1;
+	// begin inline asm
+	mov.u32 %r58, 0x0;
+	@%p2 atom.acq_rel.gpu.global.cas.b32 %r58, [ %rd30 + 0 ], %r59, %r60;
+
+	// end inline asm
+	// begin inline asm
+	@%p2 st.shared::cta.b32 [ %r31 + 0 ], %r58;
+
+	// end inline asm
+	bar.sync 	0;
+	ld.shared.b32 	%r61, [global_smem];
+	setp.eq.b32 	%p3, %r61, 1;
+	@%p3 bra 	$L__BB0_1;
+// %bb.2:
+	add.s64 	%rd27, %rd30, 256;
+	mul.lo.s32 	%r63, %r5, %r2;
+	mul.wide.s32 	%rd23, %r63, 2;
+	add.s64 	%rd24, %rd2, %rd23;
+	shl.b64 	%rd25, %rd1, 1;
+	add.s64 	%rd28, %rd24, %rd25;
+	add.s64 	%rd26, %rd3, %rd23;
+	add.s64 	%rd29, %rd26, %rd25;
+	mul.rn.f32 	%r70, %r4, %r3;
+	// begin inline asm
+	mov.u32 %r62, 0x0;
+	ld.global.b32 { %r62 }, [ %rd27 + 0 ];
+
+	// end inline asm
+	setp.ne.b32 	%p4, %r62, 0;
+	cvt.u32.u64 	%r69, %rd1;
+	@!%p4 bra 	$L__BB0_3;
+// %bb.4:
+	setp.lt.s32 	%p5, %r69, %r5;
+	// begin inline asm
+	mov.u16 %rs5, 0x0;
+	@%p5 ld.global.b16 { %rs5 }, [ %rd28 + 0 ];
+
+	// end inline asm
+	cvt.f32.f16 	%r64, %rs5;
+	add.rn.f32 	%r70, %r70, %r64;
+	// begin inline asm
+	mov.u16 %rs6, 0x0;
+	@%p5 ld.global.b16 { %rs6 }, [ %rd29 + 0 ];
+
+	// end inline asm
+	add.rn.f16 	%rs8, %rs8, %rs6;
+	bra 	$L__BB0_5;
+$L__BB0_3:
+	bar.sync 	0;
+	mov.b32 	%r66, 1;
+	// begin inline asm
+	mov.u32 %r65, 0x0;
+	@%p2 atom.acq_rel.gpu.global.exch.b32 %r65, [ %rd27 + 0 ], %r66;
+
+	// end inline asm
+	bar.sync 	0;
+$L__BB0_5:
+	setp.lt.s32 	%p6, %r69, %r5;
+	cvt.rn.f16.f32 	%rs7, %r70;
+	// begin inline asm
+	@%p6 st.global.b16 [ %rd28 + 0 ], { %rs7 };
+
+	// end inline asm
+	// begin inline asm
+	@%p6 st.global.b16 [ %rd29 + 0 ], { %rs8 };
+
+	// end inline asm
+	bar.sync 	0;
+	bar.sync 	0;
+	mov.b32 	%r68, 0;
+	// begin inline asm
+	mov.u32 %r67, 0x0;
+	@%p2 atom.acq_rel.gpu.global.exch.b32 %r67, [ %rd30 + 0 ], %r68;
+
+	// end inline asm
+	bar.sync 	0;
+	ret;
+$L__tmp27:
+$L__func_end0:
+                                        // -- End function
+}

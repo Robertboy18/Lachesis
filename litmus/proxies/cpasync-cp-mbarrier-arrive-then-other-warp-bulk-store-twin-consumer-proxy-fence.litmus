@@ -1,0 +1,35 @@
+name CP: cp.async.ca, cp.async.mbarrier.arrive and an arrive; another warp's acquiring loop, its fence.proxy.async.shared::cta, then a bulk store of the stage: the observer's fence orders the copy's writes before the bulk read
+records T852 (CP) T850 R156 (the consumer-side fence: executed by a thread that only observed the cp.async writes); hardware/index/proxies-cpasync.md:6 (either side's proxy fence gave 0 stale); S:29955-29966, S:27092-27096
+status PTX clean (S:27092-27096); HW0 cal. · B H (T852: the reader's proxy fence gave 0 stale, as did none)
+note Placement kept: a writer lane (warp 0) fills a 16-byte stage by cp.async.ca from src (1s) and hands it over by cp.async.mbarrier.arrive and an arrive; the issuer lane (warp 1) waits with an acquiring loop, then bulk-stores the stage to global. One trial; the writer's 32 queued stores and the floods dropped.
+note The stage is primed with 2s made async-visible before the start barrier (st.shared, fence.proxy.async.shared::cta, as the record fills and fences its stage before __syncthreads), and dst starts at the canary 7, so dst word 0 = 2 needs a completed bulk store that read the stage's old bytes.
+note Prologue (suite convention): the record's fence.mbarrier_init.release.cluster and __syncthreads after mbarrier.init is barrier.sync 0, 64 here, ordering the init before every other thread's use in the CTA (S:26712-26716, S:28869).
+note The count 64 names the CTA's threads, one lane of each warp arriving (unlisted lanes are not launched, Prog.Launch; in PTX a warp's exited threads are not waited for, S:26693-26706); written under the removed D53 (unlisted places are not launched, Prog.Launch); a barrier with no count now waits for the launch's listed threads (`Env.ctaSize`, `weight`), so the count is kept, not needed.
+note Twin of proxies/cpasync-cp-mbarrier-arrive-then-other-warp-bulk-store, differing only in one fence.proxy.async.shared::cta by the issuer lane right after its wait: the placement NVIDIA/cutlass#3799 and #3721's consumer-side option put before tcgen05.mma or wgmma, here before a bulk store, an async-proxy reader neither report uses (they fill with cp.async.cg, this record with cp.async.ca), so the composition those reports question is decided on a small program; it is no twin of either report (their MMA twins, proxies/cpasync-mma-consumer-proxy-fence-cp-mbarrier-arrive-fills and proxies/wgmma-consumer-proxy-fence-cp-mbarrier-arrive-fills, are out of the checker's reach or refused).
+note Program clean (PTX): the cp.async writes are performed and made visible to the waiting thread when its acquiring wait returns (S:29955-29966); its fence.proxy.async.shared::cta orders them before its later async-proxy accesses, composing with that synchronization (S:27092-27096), which covers the bulk store's read of the stage (S:20834-20839). The outcome, the bulk store reading the stage's old 2s, is forbidden.
+expect forbidden
+program clean
+block 64
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};
+local .shared .align 16 .b8 stage[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mov.u32 %r1, 2;
+  st.shared.v4.u32 [stage], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.shared::cta;
+  barrier.sync 0, 64;
+  cp.async.ca.shared.global [stage], [src], 16;
+  cp.async.mbarrier.arrive.shared::cta.b64 [full];
+  mbarrier.arrive.shared::cta.b64 %rd0, [full];
+thread 0 32
+  barrier.sync 0, 64;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final dst = 2

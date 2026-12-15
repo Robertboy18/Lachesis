@@ -1,0 +1,16 @@
+name SB relaxed .gpu, no fence
+records T290 (mode 0, no fence); hardware/index/fences.md:11 (store buffering across SMs)
+status HW+ · B A: both loads 0 in 19,963 of 786,432 pairs on the B300 (T290 out.txt:5, all on different SMs)
+note T290 mode 0 (test.cu:25-27): one thread per CTA, st.relaxed.gpu of its own word then ld.relaxed.gpu of the other's, pairs on different SMs; the record's many pairs per launch are dropped.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  st.relaxed.gpu.global.u32 [x], 1;
+  ld.relaxed.gpu.global.u32 %r0, [y];
+thread 1 0
+  st.relaxed.gpu.global.u32 [y], 1;
+  ld.relaxed.gpu.global.u32 %r0, [x];
+reads 0 0
+reads 1 0

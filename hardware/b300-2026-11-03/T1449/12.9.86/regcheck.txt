@@ -1,0 +1,9 @@
+inc=192     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+inc=192 ptxas info    : Used 128 registers, used 16 barriers
+inc=192 ptxas_exit=0
+inc=184     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+inc=184 ptxas info    : Used 96 registers, used 16 barriers
+inc=184 ptxas_exit=0
+inc=176     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+inc=176 ptxas info    : Used 96 registers, used 16 barriers
+inc=176 ptxas_exit=0

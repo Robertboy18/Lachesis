@@ -1,0 +1,59 @@
+name Coordinator CTA 0 sees every CTA of two 2-CTA clusters publish its started flag by release-acquire, records the started count, then releases cluster 1 and cluster 0
+records T001; hardware/index/admission.md:5
+status HW+ · B (T001 out.txt, row "1D clusters of 2": units 296 (cap 74), first wave in [74,74], non-prefix 0, rounds 1125 match 1125 mismatch 0, partial 0, timeouts 0; every row of the run timeouts 0)
+note T001 (test.cu:19-68, stage, launched with a runtime cluster dimension, no cluster directive, 64 threads of which only thread 0 acts): each CTA L publishes st.release.gpu.global.u32 [started+4*L], 1 (:24); a CTA L != 0 spins on ld.acquire.gpu.global.u32 [go+4*u] for its cluster u = L / 2 (:27); the controller CTA 0 waits 3 ms, reads every started flag once with ld.acquire.gpu.global.u32, stores the started-unit count C with a plain store (:30-36), releases resident clusters other than its own with st.release.gpu.global.u32 [go+4*u], 1 (:45), and finally releases every go flag in index order (:65).
+note Simplifications: 2 clusters of 2 CTAs with 1 thread each stand for the row's 296 clusters of 64 threads; with 2 clusters at capacity 74 no cluster is pending, so the staged-release rounds reduce to releasing cluster 1, then cluster 0; the controller's 3 ms wait and one-shot reads become spins until each other CTA's flag reads 1 (the record's first waves saw every flag of the first C units set), its read of its own flag and the final repeated release of go[1] are dropped, and the %globaltimer deadlines are dropped. out stands for the record's C. PTX promises no co-residency: a grid's CTAs execute independently (S:1720-1722), so no program line is stated.
+note Source branch, commit 3e7f4dc698c494aa27371ca540609e8809d585da; status, note and launch corrected to the record (the branch's file quoted numbers absent from out.txt and added a .reqnctapercluster directive the record did not have).
+expect allowed
+grid 4
+cluster 2
+decl .global .u32 started[4];
+decl .global .u32 go[2];
+decl .global .u32 out;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started], %r1;
+  L_c0_s1:
+  ld.acquire.gpu.global.u32 %r2, [started+4];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra L_c0_s1;
+  L_c0_s2:
+  ld.acquire.gpu.global.u32 %r3, [started+8];
+  setp.eq.u32 %p2, %r3, 0;
+  @%p2 bra L_c0_s2;
+  L_c0_s3:
+  ld.acquire.gpu.global.u32 %r4, [started+12];
+  setp.eq.u32 %p3, %r4, 0;
+  @%p3 bra L_c0_s3;
+  mov.u32 %r5, 2;
+  st.global.u32 [out], %r5;
+  st.release.gpu.global.u32 [go+4], %r1;
+  st.release.gpu.global.u32 [go], %r1;
+thread 1 0
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started+4], %r1;
+  L_c1_go:
+  ld.acquire.gpu.global.u32 %r2, [go];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra L_c1_go;
+thread 2 0
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started+8], %r1;
+  L_c2_go:
+  ld.acquire.gpu.global.u32 %r2, [go+4];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra L_c2_go;
+thread 3 0
+  mov.u32 %r1, 1;
+  st.release.gpu.global.u32 [started+12], %r1;
+  L_c3_go:
+  ld.acquire.gpu.global.u32 %r2, [go+4];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra L_c3_go;
+reads 0 1 1 1
+reads 1 1
+reads 2 1
+reads 3 1
+final go = 1
+final go+4 = 1
+final out = 2

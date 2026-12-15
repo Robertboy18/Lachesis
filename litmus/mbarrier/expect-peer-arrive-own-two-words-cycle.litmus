@@ -1,0 +1,40 @@
+name Two words: each CTA's relaxed .cluster expect_tx 16 on the peer's word, then its relaxed local arrive on its own: both readouts see phase 0 complete (each arrive applied before the peer's expect_tx)
+records T796 (Mode 7, the cross-word calibration); hardware/index/mbarrier.md:6; ledger mb2 (refuted), mb7 (one word only)
+status HW+ · B H (7,671–18,868 of 606,208 cluster pairs on B; 22.6–37.5% on H)
+note PTX leaves relaxed updates of different words unordered. The readouts are default (.acquire.cta) test_waits after a cluster barrier where the record's are relaxed; the per-trial ready-flag handshake and skew spin are dropped. An expect_tx landing after its word's phase 0 completed lands in phase 1, which no wait observed (the model's D58).
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mbarrier.expect_tx.relaxed.cluster.shared::cluster.b64 [%r2], 16;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out0], %r4;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mbarrier.expect_tx.relaxed.cluster.shared::cluster.b64 [%r2], 16;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out1], %r4;
+final out0 = 1
+final out1 = 1

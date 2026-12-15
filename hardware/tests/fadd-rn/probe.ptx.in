@@ -1,0 +1,47 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+// HWADD1: one add.rn.f32 per operand pair (README.md). Each thread strides over the pairs: both operands come from
+// global memory at run time (nothing for ptxas to fold), and nothing else touches them (nothing to contract with).
+
+.visible .entry probe(
+	.param .u64 probe_pairs,
+	.param .u64 probe_out,
+	.param .u32 probe_n
+)
+{
+	.reg .pred 	%p<2>;
+	.reg .b32 	%r<8>;
+	.reg .f32 	%f<4>;
+	.reg .b64 	%rd<8>;
+
+	ld.param.u64 	%rd1, [probe_pairs];
+	ld.param.u64 	%rd2, [probe_out];
+	ld.param.u32 	%r1, [probe_n];
+	cvta.to.global.u64 	%rd1, %rd1;
+	cvta.to.global.u64 	%rd2, %rd2;
+	mov.u32 	%r2, %ctaid.x;
+	mov.u32 	%r3, %ntid.x;
+	mov.u32 	%r4, %tid.x;
+	mad.lo.u32 	%r5, %r2, %r3, %r4;
+	mov.u32 	%r6, %nctaid.x;
+	mul.lo.u32 	%r6, %r6, %r3;
+	setp.ge.u32 	%p1, %r5, %r1;
+	@%p1 bra 	$DONE;
+
+$LOOP:
+	mul.wide.u32 	%rd3, %r5, 8;
+	add.s64 	%rd4, %rd1, %rd3;
+	ld.global.v2.f32 	{%f1, %f2}, [%rd4];
+	add.rn.f32 	%f3, %f1, %f2;
+	mul.wide.u32 	%rd5, %r5, 4;
+	add.s64 	%rd6, %rd2, %rd5;
+	st.global.f32 	[%rd6], %f3;
+	add.u32 	%r5, %r5, %r6;
+	setp.lt.u32 	%p1, %r5, %r1;
+	@%p1 bra 	$LOOP;
+
+$DONE:
+	ret;
+}

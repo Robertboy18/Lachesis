@@ -1,0 +1,45 @@
+name Two warps in one CTA never observed cp.async.mbarrier.arrive.noinc completions of two mbarriers in opposite orders
+records T849 (kind 4, cp.async noinc); hardware/index/mbarrier-query-pairs.md:12
+status HW0 cal. · B H A (0 JOINT of 98,304 trials per row and build on B, 196,608 on H, and A100 test-b; same-order controls 30.5-46%)
+note Four warps in CTA 0: warp 0 completes count-1 barrier X via 16-byte cp.async.cg and cp.async.mbarrier.arrive.noinc; warp 1 completes count-1 barrier Y via 16-byte cp.async.cg and cp.async.mbarrier.arrive.noinc; warp 2 queries X then Y with relaxed test_wait.parity; warp 3 queries Y then X with relaxed test_wait.parity (1 true, 2 false). Outcome: IRIW — warp 2 sees X=1, Y=2 while warp 3 sees Y=1, X=2.
+expect unseen
+block 128
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 w2_x;
+decl .global .u32 w2_y;
+decl .global .u32 w3_y;
+decl .global .u32 w3_x;
+local .shared .align 8 .b64 X;
+local .shared .align 8 .b64 Y;
+local .shared .align 16 .b8 dx[16];
+local .shared .align 16 .b8 dy[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [X], 1;
+  mbarrier.init.shared::cta.b64 [Y], 1;
+  barrier.sync 0, 128;
+  cp.async.cg.shared.global [dx], [src], 16;
+  cp.async.mbarrier.arrive.noinc.shared::cta.b64 [X];
+thread 0 32
+  barrier.sync 0, 128;
+  cp.async.cg.shared.global [dy], [src], 16;
+  cp.async.mbarrier.arrive.noinc.shared::cta.b64 [Y];
+thread 0 64
+  barrier.sync 0, 128;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [X], 0;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [Y], 0;
+  selp.u32 %r1, 1, 2, %p1;
+  selp.u32 %r2, 1, 2, %p2;
+  st.global.u32 [w2_x], %r1;
+  st.global.u32 [w2_y], %r2;
+thread 0 96
+  barrier.sync 0, 128;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [Y], 0;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [X], 0;
+  selp.u32 %r1, 1, 2, %p1;
+  selp.u32 %r2, 1, 2, %p2;
+  st.global.u32 [w3_y], %r1;
+  st.global.u32 [w3_x], %r2;
+final w2_x = 1
+final w2_y = 2
+final w3_y = 1
+final w3_x = 2

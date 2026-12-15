@@ -1,0 +1,28 @@
+name A one-shot default (.acquire.cta) try_wait of the phase another warp completes with a .release.cta arrive after storing x, then a load of x whose address depends on the predicate only through an equal-arm selp (both arms x), which ptxas folds away: the query true and the load old (T292 variant 1)
+records T292 variant 1 (<hw-outputs>/b4/T292/test.cu, out.txt); hardware/index/query-gates.md:6 (where ptxas folds the chain the load issues before the query and can be stale); hardware/index/compiler.md:25 (equal-arm selp and canceled chains fold)
+status HW+ · B only, ptxas 13.3 (T292 variant 1: stale 114 of 1,553,907 true probes; the calibration, variant 0 with the predicate unused, stale 813 of 1,557,703 in the same run)
+note A dependency is no order the model grants (Sound: no rule relies on static analysis of values or dependencies) and since December 7 a single query outside a retry loop orders nothing; the hardware agrees as compiled: allowed. The wrong reading this file separates: an address computed from the predicate holds the load behind the query.
+note Simplifications of T292 (test.cu, T270's harness): one round (parity 0), x's old value 0 and new 1; the consumer's go-flag handshake, its nanosleep skew and the six flood warps are dropped; the barrier is initialized before a barrier.sync both threads join. The asm block is copied, its address operand x's shared address taken by mov.
+expect allowed
+block 64
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [x], 0;
+  mov.u32 %r4, x;
+  barrier.sync 1, 64;
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  selp.b32 %r5, %r4, %r4, %p1;
+  ld.shared::cta.u32 %r1, [%r5];
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+thread 0 32
+  barrier.sync 1, 64;
+  st.shared::cta.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+final out = 1
+final val = 0

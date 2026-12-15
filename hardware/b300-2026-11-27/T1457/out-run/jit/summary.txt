@@ -1,0 +1,1 @@
+result=INVALID process or SASS audit failed

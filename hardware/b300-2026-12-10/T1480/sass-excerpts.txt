@@ -1,0 +1,170 @@
+sm_103a, ptxas V13.3.73. nvdisasm -g -hex, selected decoded windows.
+
+global_scalar_narrow_first_plain_st_ld_immediate	open	pair present with no completion wait
+  0260 line=101 STG.E desc[UR10][R2.64+0x4], R7 [rb=7 wb=7 wait=0x00]
+  0270 line=102 LDG.E.64 R10, desc[UR10][R2.64] [rb=7 wb=2 wait=0x00]
+
+global_scalar_narrow_first_plain_vis	timing	timestamp sites bracket the accesses in layout; inspect fresh-value branch
+  0420 line=300 CS2R R8, SR_GLOBALTIMERLO [rb=7 wb=7 wait=0x00]
+  0430 line=300 LOP3.LUT R7, R8, 0x1, RZ, 0xfc, !PT [rb=7 wb=7 wait=0x00]
+  0440 line=301 STG.E desc[UR4][R4.64], R7 [rb=1 wb=7 wait=0x00]
+  0450 line=302 CS2R R10, SR_GLOBALTIMERLO [rb=7 wb=7 wait=0x00]
+  04e0 line=310 CS2R R6, SR_GLOBALTIMERLO [rb=7 wb=7 wait=0x00]
+  04f0 line=311 LDG.E.STRONG.SYS R10, desc[UR4][R4.64] [rb=7 wb=2 wait=0x00]
+  0500 line=312 ISETP.NE.U32.AND P0, PT, R10, RZ, PT [rb=7 wb=7 wait=0x04]
+  0510 line=312 @P0 BRA `(.L_x_2386) [rb=7 wb=7 wait=0x00]
+  0520 line=312 VIADD R0, R0, 0x1 [rb=7 wb=7 wait=0x00]
+  0530 line=312 IMAD.MOV.U32 R8, RZ, RZ, R6 [rb=7 wb=7 wait=0x00]
+  0540 line=312 IMAD.MOV.U32 R9, RZ, RZ, R7 [rb=7 wb=7 wait=0x00]
+  0550 line=312 ISETP.GE.U32.AND P0, PT, R0, 0x800, PT [rb=7 wb=7 wait=0x00]
+  0560 line=312 @!P0 BRA `(.L_x_2387) [rb=7 wb=7 wait=0x00]
+  0570 line=312 EXIT [rb=7 wb=7 wait=0x00]
+  0580 line=313 CS2R R10, SR_GLOBALTIMERLO [rb=7 wb=7 wait=0x00]
+  0590 line=313 S2R R5, SR_VIRTUALSMID [rb=7 wb=0 wait=0x00]
+  05a0 line=313 IMAD.MOV.U32 R7, RZ, RZ, 0x1 [rb=7 wb=7 wait=0x00]
+  05b0 line=313 STG.E.128 desc[UR4][R2.64+0x20], R8 [rb=7 wb=7 wait=0x00]
+  05c0 line=313 STG.E desc[UR4][R2.64+0x30], R7 [rb=7 wb=7 wait=0x00]
+  05d0 line=313 STG.E desc[UR4][R2.64+0x34], R5 [rb=7 wb=7 wait=0x01]
+  05e0 line=313 EXIT [rb=7 wb=7 wait=0x00]
+
+global_scalar_wide_first_plain_ld_st_register	open	pair present with no completion wait
+  0280 line=101 LDG.E.64 R2, desc[UR10][R2.64] [rb=7 wb=2 wait=0x00]
+  0290 line=102 IMAD.MOV.U32 R9, RZ, RZ, -0x2e3d4c5c [rb=7 wb=7 wait=0x00]
+  02a0 line=103 CS2R R14, SRZ [rb=7 wb=7 wait=0x00]
+  02b0 line=103 IMAD.MOV.U32 R11, RZ, RZ, 0x1 [rb=7 wb=7 wait=0x00]
+  02c0 line=102 STG.E desc[UR10][R6.64], R9 [rb=7 wb=7 wait=0x00]
+
+global_vector_narrow_first_relaxed_st_st_register	open	pair present with no completion wait
+  02d0 line=101 STG.E.64.STRONG.GPU desc[UR10][R4.64], R8 [rb=7 wb=7 wait=0x00]
+  02e0 line=102 IMAD.MOV.U32 R15, RZ, RZ, -0x3f213f22 [rb=7 wb=7 wait=0x00]
+  02f0 line=103 IMAD.MOV.U32 R11, RZ, RZ, 0x1 [rb=7 wb=7 wait=0x00]
+  0300 line=102 STG.E.128.STRONG.GPU desc[UR10][R2.64], R12 [rb=7 wb=7 wait=0x00]
+
+shared_vector_wide_first_plain_st_ld_immediate	changed	paired source sites elided, split or redistributed
+  0310 line=101 STS.128 [R0], R4 [rb=7 wb=7 wait=0x00]
+
+shared_vector_wide_first_plain_st_ld_register	open	pair present with no completion wait
+  0320 line=101 STS.128 [R8], R12 [rb=7 wb=7 wait=0x00]
+  0330 line=102 LDS.64 R4, [R0] [rb=7 wb=0 wait=0x00]
+
+mp_shared_cta_narrow_first_relaxed_flag	control	flag/data sites preserved with no explicit fence or cache control in their windows
+  0330 line=201 STS [R8+0x4], R5 [rb=7 wb=7 wait=0x00]
+  0340 line=202 STS [R8+0x1000], R7 [rb=7 wb=7 wait=0x00]
+  0380 line=211 LDS R4, [R8+0x1000] [rb=7 wb=0 wait=0x00]
+  0390 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  03a0 line=211 ISETP.NE.U32.AND P0, PT, R4, RZ, PT [rb=7 wb=7 wait=0x01]
+  03b0 line=211 @P0 BRA `(.L_x_136) [rb=7 wb=7 wait=0x00]
+  03c0 line=211 VIADD R0, R0, 0x1 [rb=7 wb=7 wait=0x00]
+  03d0 line=211 ISETP.GE.U32.AND P0, PT, R0, 0x800, PT [rb=7 wb=7 wait=0x00]
+  03e0 line=211 @!P0 BRA `(.L_x_137) [rb=7 wb=7 wait=0x00]
+  03f0 line=211 EXIT [rb=7 wb=7 wait=0x00]
+  0400 line=211 BSYNC B0 [rb=7 wb=7 wait=0x00]
+  0410 line=212 LDS.64 R8, [R8] [rb=7 wb=0 wait=0x00]
+
+mp_shared_cta_narrow_first_release_acquire	flag-lowering	flag/data window contains MEMBAR.ALL.CTA
+  0320 line=201 STS [R8+0x4], R5 [rb=7 wb=7 wait=0x00]
+  0330 line=202 MEMBAR.ALL.CTA [rb=0 wb=7 wait=0x00]
+  0340 line=202 STS [R8+0x1000], R7 [rb=7 wb=7 wait=0x01]
+  0390 line=211 LDS R4, [R8+0x1000] [rb=7 wb=0 wait=0x00]
+  03a0 line=211 NOP [rb=7 wb=7 wait=0x01]
+  03b0 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  03c0 line=211 ISETP.NE.U32.AND P0, PT, R4, RZ, PT [rb=7 wb=7 wait=0x00]
+  03d0 line=211 @P0 BRA `(.L_x_125) [rb=7 wb=7 wait=0x00]
+  03e0 line=211 VIADD R0, R0, 0x1 [rb=7 wb=7 wait=0x00]
+  03f0 line=211 ISETP.GE.U32.AND P0, PT, R0, 0x800, PT [rb=7 wb=7 wait=0x00]
+  0400 line=211 @!P0 BRA `(.L_x_126) [rb=7 wb=7 wait=0x00]
+  0410 line=211 EXIT [rb=7 wb=7 wait=0x00]
+  0420 line=211 BSYNC B0 [rb=7 wb=7 wait=0x00]
+  0430 line=212 LDS.64 R8, [R8] [rb=7 wb=0 wait=0x00]
+
+mp_global_cta_wide_first_release_acquire	flag-lowering	flag/data window contains MEMBAR.ALL.CTA
+  0310 line=201 STG.E.64 desc[UR4][R2.64], R6 [rb=7 wb=7 wait=0x00]
+  0320 line=202 MEMBAR.ALL.CTA [rb=0 wb=7 wait=0x00]
+  0330 line=202 STG.E.STRONG.SM desc[UR4][R2.64+0x1000], R9 [rb=7 wb=7 wait=0x01]
+  0380 line=211 LDG.E.STRONG.SM R6, desc[UR4][R2.64+0x1000] [rb=7 wb=2 wait=0x00]
+  0390 line=211 NOP [rb=7 wb=7 wait=0x04]
+  03a0 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  03b0 line=211 ISETP.NE.U32.AND P0, PT, R6, RZ, PT [rb=7 wb=7 wait=0x00]
+  03c0 line=211 @P0 BRA `(.L_x_59) [rb=7 wb=7 wait=0x00]
+  03d0 line=211 VIADD R0, R0, 0x1 [rb=7 wb=7 wait=0x00]
+  03e0 line=211 ISETP.GE.U32.AND P0, PT, R0, 0x800, PT [rb=7 wb=7 wait=0x00]
+  03f0 line=211 @!P0 BRA `(.L_x_60) [rb=7 wb=7 wait=0x00]
+  0400 line=211 EXIT [rb=7 wb=7 wait=0x00]
+  0410 line=211 BSYNC B0 [rb=7 wb=7 wait=0x00]
+  0420 line=212 LDG.E R8, desc[UR4][R2.64+0x4] [rb=7 wb=2 wait=0x00]
+
+mp_global_xcta_wide_first_relaxed_flag	control	flag/data sites preserved with no explicit fence or cache control in their windows
+  04c0 line=201 STG.E.64 desc[UR4][R4.64], R6 [rb=7 wb=7 wait=0x00]
+  04d0 line=202 STG.E.STRONG.GPU desc[UR4][R4.64+0x1000], R11 [rb=7 wb=7 wait=0x00]
+  0530 line=211 LDG.E.STRONG.GPU R6, desc[UR4][R4.64+0x1000] [rb=7 wb=2 wait=0x00]
+  0540 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0550 line=211 ISETP.NE.U32.AND P0, PT, R6, RZ, PT [rb=7 wb=7 wait=0x04]
+  0560 line=211 @P0 BRA `(.L_x_22) [rb=7 wb=7 wait=0x00]
+  0570 line=211 VIADD R0, R0, 0x1 [rb=7 wb=7 wait=0x00]
+  0580 line=211 ISETP.GE.U32.AND P0, PT, R0, 0x800, PT [rb=7 wb=7 wait=0x00]
+  0590 line=211 @!P0 BRA `(.L_x_23) [rb=7 wb=7 wait=0x00]
+  05a0 line=211 EXIT [rb=7 wb=7 wait=0x00]
+  05b0 line=211 BSYNC B0 [rb=7 wb=7 wait=0x00]
+  05c0 line=212 LDG.E R8, desc[UR4][R4.64+0x4] [rb=7 wb=2 wait=0x00]
+
+mp_global_xcta_wide_first_release_acquire	flag-lowering	flag/data window contains CCTL.IVALL, CGAERRBAR, ERRBAR, MEMBAR.ALL.GPU
+  04c0 line=201 STG.E.64 desc[UR4][R4.64], R6 [rb=7 wb=7 wait=0x00]
+  04d0 line=202 MEMBAR.ALL.GPU [rb=7 wb=7 wait=0x00]
+  04e0 line=202 ERRBAR [rb=7 wb=7 wait=0x00]
+  04f0 line=202 CGAERRBAR [rb=7 wb=7 wait=0x00]
+  0500 line=202 STG.E.STRONG.GPU desc[UR4][R4.64+0x1000], R11 [rb=7 wb=7 wait=0x00]
+  0560 line=211 LDG.E.STRONG.GPU R6, desc[UR4][R4.64+0x1000] [rb=7 wb=2 wait=0x00]
+  0570 line=211 CCTL.IVALL [rb=7 wb=7 wait=0x04]
+  0580 line=203 YIELD [rb=7 wb=7 wait=0x00]
+  0590 line=211 ISETP.NE.U32.AND P0, PT, R6, RZ, PT [rb=7 wb=7 wait=0x00]
+  05a0 line=211 @P0 BRA `(.L_x_9) [rb=7 wb=7 wait=0x00]
+  05b0 line=211 VIADD R0, R0, 0x1 [rb=7 wb=7 wait=0x00]
+  05c0 line=211 ISETP.GE.U32.AND P0, PT, R0, 0x800, PT [rb=7 wb=7 wait=0x00]
+  05d0 line=211 @!P0 BRA `(.L_x_10) [rb=7 wb=7 wait=0x00]
+  05e0 line=211 EXIT [rb=7 wb=7 wait=0x00]
+  05f0 line=211 BSYNC B0 [rb=7 wb=7 wait=0x00]
+  0600 line=212 LDG.E R8, desc[UR4][R4.64+0x4] [rb=7 wb=2 wait=0x00]
+
+Plain shared immediate-address vector store/load, full payload path on sm_103a / ptxas 13.3.73:
+  //## File "overlap-order.ptx", line 101
+        /*0270*/                   IMAD.MOV.U32 R4, RZ, RZ, 0x11223344 ;                        /* 0x11223344ff047424 */
+                                                                                                /* 0x000fe200078e00ff */
+	//## File "overlap-order.ptx", line 103
+        /*0280*/                   R2UR UR5, R11.reuse ;                                        /* 0x000000000b0572ca */
+                                                                                                /* 0x040fe200000e0000 */
+	//## File "overlap-order.ptx", line 101
+        /*0290*/                   IMAD.MOV.U32 R5, RZ, RZ, 0x55667788 ;                        /* 0x55667788ff057424 */
+                                                                                                /* 0x000fe200078e00ff */
+	//## File "overlap-order.ptx", line 103
+        /*02a0*/                   R2UR UR6, R10 ;                                              /* 0x000000000a0672ca */
+                                                                                                /* 0x000fe200000e0000 */
+	//## File "overlap-order.ptx", line 101
+        /*02b0*/                   IMAD.MOV.U32 R6, RZ, RZ, 0x192a3b4c ;                        /* 0x192a3b4cff067424 */
+                                                                                                /* 0x000fe200078e00ff */
+	//## File "overlap-order.ptx", line 103
+        /*02c0*/                   R2UR UR7, R11 ;                                              /* 0x000000000b0772ca */
+                                                                                                /* 0x000fe200000e0000 */
+	//## File "overlap-order.ptx", line 101
+        /*02d0*/                   IMAD.MOV.U32 R7, RZ, RZ, 0x5d6e7f80 ;                        /* 0x5d6e7f80ff077424 */
+                                                                                                /* 0x000fe200078e00ff */
+	//## File "overlap-order.ptx", line 103
+        /*02e0*/                   CS2R R14, SRZ ;                                              /* 0x00000000000e7805 */
+                                                                                                /* 0x000fe2000001ff00 */
+	//## File "overlap-order.ptx", line 101
+        /*02f0*/                   IMAD.MOV.U32 R12, RZ, RZ, 0x192a3b4c ;                       /* 0x192a3b4cff0c7424 */
+                                                                                                /* 0x000fe400078e00ff */
+        /*0300*/                   IMAD.MOV.U32 R13, RZ, RZ, 0x5d6e7f80 ;                       /* 0x5d6e7f80ff0d7424 */
+                                                                                                /* 0x000fe200078e00ff */
+        /*0310*/                   STS.128 [R0], R4 ;                                           /* 0x0000000400007388 */
+                                                                                                /* 0x000fe20000000c00 */
+	//## File "overlap-order.ptx", line 103
+        /*0320*/                   IMAD.MOV.U32 R9, RZ, RZ, 0x1 ;                               /* 0x00000001ff097424 */
+                                                                                                /* 0x000fc600078e00ff */
+        /*0330*/                   STG.E.128 desc[UR4][R2.64], R12 ;                            /* 0x0000000c02007986 */
+                                                                                                /* 0x000fe8000c101d04 */
+        /*0340*/                   STG.E desc[UR6][R2.64+0x10], R9 ;                            /* 0x0000100902007986 */
+                                                                                                /* 0x000fe2000c101906 */
+        /*0350*/                   EXIT ;                                                       /* 0x000000000000794d */
+                                                                                                /* 0x000fea0003800000 */
+.L_x_465:
+	//## File "overlap-order.ptx",

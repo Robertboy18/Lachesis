@@ -1,0 +1,11 @@
+name Two stores guarded by a never-written predicate and by its negation: both run
+records T1000 T1001; hardware/index/registers.md:5; DSS3259
+status HW+ (as compiled) · B A H: both ran in 909,312 threads (a quarter; about 51% on the A100)
+note The record's first guard read the physical P0 and the second ran unconditionally. The record's guarded stores are st.volatile with a pressure store between them (T1000 test.cu:63-68, k_pred); here plain st.global and no pressure store. PTX gives no value to a register before its first write; D82 faults a read of what nothing wrote (lifetime).
+expect allowed
+decl .global .align 8 .u32 x[2];
+thread 0 0
+  @%p9 st.global.u32 [x], 1;
+  @!%p9 st.global.u32 [x+4], 1;
+final x = 1
+final x+4 = 1

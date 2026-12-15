@@ -1,0 +1,43 @@
+name Two-CTA cluster, a count-two mbarrier in rank 0: rank 1 arrives remotely, runs fence.acq_rel.cta, then stores a flag into rank 0; rank 0 reads the flag, arrives itself and queries phase 0: the query returns false; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T151; hardware/index/fences.md:14; L1031; T1466 (T151 test.cu V1 P1 (fence.acq_rel.cta, peer flood barriers))
+status HW+ · B: V1 P1 fence.acq_rel.cta                                          miss 69 of 1894400000 owner queries, hangs 0, same-SM clusters 0 (T1466: T151 test.cu V1 P1 (fence.acq_rel.cta, peer flood barriers), rerun with the edit, ptxas 13.3, sm_103a); calibration T151 test.cu V0 P1 (none: calibration): V0 P1 none (calibration)                                         miss 3867 of 1894400000 owner queries, hangs 0, same-SM clusters 0
+note Original status (remote-arrive-then-fence-acq-rel-cta-flag-owner-query-unapplied.litmus): HW+ · B H (V1): the sender's arrive was unapplied when the owner, having read the flag and arrived itself, queried. PTX: a .cta fence's scope does not include the owner's thread, so nothing orders the sender's arrive before the owner's query
+note The record's two sender warps run K in every lane; here one thread per CTA. The record's query is mbarrier.test_wait.parity.relaxed.cluster and its accesses relaxed.cluster, kept. Rank 0 stores the query's answer (1 true, 2 false; q starts 0, so a run that never stores cannot pass as false), then waits for phase 0 to complete as the record's owner does; the record's ACK to the sender is dropped and its closing cluster round kept, so neither CTA exits while the other may still address its shared memory (S:1667-1669).
+note Twin of fences/remote-arrive-then-fence-acq-rel-cta-flag-owner-query-unapplied.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T151 test.cu V1 P1 (fence.acq_rel.cta, peer flood barriers): V1 P1 fence.acq_rel.cta                                          miss 69 of 1894400000 owner queries, hangs 0, same-SM clusters 0). The full fence also orders the fencing thread's earlier accesses (st.shared.u32 [flag], 0) before its later operations.
+expect allowed
+grid 2
+cluster 2
+local .shared .b64 bar;
+local .shared .u32 flag;
+decl .global .u32 q;
+thread 0 0
+  st.shared.u32 [flag], 0;
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.relaxed.cluster.shared::cta.u32 %r1, [flag];
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd0, [bar];
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [q], %r2;
+  LW:
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r4, bar;
+  mapa.shared::cluster.u32 %r5, %r4, 0;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r5];
+  fence.acq_rel.cta;
+  mov.u32 %r6, flag;
+  mapa.shared::cluster.u32 %r7, %r6, 0;
+  st.relaxed.cluster.shared::cluster.u32 [%r7], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 1
+final q = 2

@@ -1,0 +1,62 @@
+Sun Dec  6 10:25:36 PM EST 2026
+TRIEDIT1 edited harness T149/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=5, ptxas 13.3 sm_103a
+5, 2 MiB, 0 %, 615.71.10
+== T149/test
+SANITY OK
+relay-cumulativity (from T112c) on NVIDIA B300 SXM6 AC (sm_103), 148 SMs, 74 two-CTA clusters, dynamic smem 120832 B, rounds/launch 30000, 32 words per round, 2 launches per row
+flood warps 6 when flooded, launch time limit 1.0 s, globaltimer step 32 ns, SM clock 2029 MHz
+
+== store flood on (6 warps of A write B's shared memory) ==
+[V0 REL_CTA, overwrite] V0 release.cta LOCAL / acquire.cta wait, relaxed NOTIFY relay   (c70's form; the question)
+      rounds 4440000  words 142080000  late words 52759738 (rounds with late 4440000, 100.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 151552)  burst unacknowledged at B's notification 151552 (late among them 151552), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2368/2592/3008, to B's notification p50/p90/min 1248/1440/416
+      late words per word index (stores are issued in index order): 4 6 12 13 25 38 57 90 174 282 465 984 2844 7996 22273 56423 161244 410909 812271 1381344 2398333 3474407 4135667 4377372 4436552 4439954 4439999 4440000 4440000 4440000 4440000 4440000
+[V2 DIRECT, overwrite] V2 A0 itself arrives relaxed on NOTIFY, no relay                (unordered control; T114b's shape)
+      rounds 4440000  words 142080000  late words 58852364 (rounds with late 4440000, 100.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 151552)  burst unacknowledged at B's notification 151552 (late among them 151552), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2528/2752/3200, to B's notification p50/p90/min 1216/1376/416
+      late words per word index (stores are issued in index order): 5 7 16 24 54 90 139 219 455 868 1813 4594 15481 38399 93965 223702 525130 1035085 1798985 2699146 3753644 4281331 4419764 4439458 4439997 4439998 4439998 4439998 4439999 4440000 4440000 4440000
+[V4 REL_CLUSTER, overwrite] V4 release.cluster LOCAL / acquire.cluster wait                 (drain check: A0 drains its own stores; PTX orders nothing to B)
+      rounds 4440000  words 142080000  late words 0 (rounds with late 0, 0.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 0)  burst unacknowledged at B's notification 151552 (late among them 0), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 3648/3936/4480, to B's notification p50/p90/min 2688/2912/1248
+[V6 CTA_RLX_BACQ, overwrite] V6 release.cta LOCAL / acquire.cta, relaxed NOTIFY, B acquire.cluster   (control: open window with B acquiring)
+      rounds 4440000  words 142080000  late words 52614666 (rounds with late 4439999, 100.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 151552)  burst unacknowledged at B's notification 151552 (late among them 151552), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2368/2592/2976, to B's notification p50/p90/min 1248/1440/384
+      late words per word index (stores are issued in index order): 4 8 14 18 33 44 63 91 163 301 505 954 2707 7815 21512 54572 156050 399088 793592 1355825 2366726 3444970 4121314 4372262 4436090 4439955 4439997 4439998 4439998 4439999 4439999 4439999
+[V7 CTA_CLU_ARR, overwrite] V7 release.cta LOCAL / acquire.cta, release.cluster NOTIFY, B acquire.cluster   (the question; PTX forbids late)
+      rounds 4440000  words 142080000  late words 0 (rounds with late 0, 0.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 0)  burst unacknowledged at B's notification 5081 (late among them 0), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2400/2624/3712, to B's notification p50/p90/min 2560/3232/1472
+[V8 CTA_CLU_FENCE, overwrite] V8 release.cta LOCAL / acquire.cta, fence.acq_rel.cluster + relaxed NOTIFY, B acquire.cluster   (the question, fence form)
+      rounds 4440000  words 142080000  late words 0 (rounds with late 0, 0.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 0)  burst unacknowledged at B's notification 5024 (late among them 0), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2400/2624/3648, to B's notification p50/p90/min 2560/3232/1120
+[V6 CTA_RLX_BACQ, probe] V6 release.cta LOCAL / acquire.cta, relaxed NOTIFY, B acquire.cluster   (control: open window with B acquiring)
+      rounds 4440000  words 142080000  late words 0 (rounds with late 0, 0.0000%)  other bad 0  probe: unlanded words 59215694 in 4439670 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 0)  burst unacknowledged at B's notification 151552 (late among them 0), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2048/2272/2720, to B's notification p50/p90/min 1024/1280/224
+[V7 CTA_CLU_ARR, probe] V7 release.cta LOCAL / acquire.cta, release.cluster NOTIFY, B acquire.cluster   (the question; PTX forbids late)
+      rounds 4440000  words 142080000  late words 0 (rounds with late 0, 0.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 0)  burst unacknowledged at B's notification 13144 (late among them 0), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2048/2368/3296, to B's notification p50/p90/min 2240/2880/992
+[V8 CTA_CLU_FENCE, probe] V8 release.cta LOCAL / acquire.cta, fence.acq_rel.cluster + relaxed NOTIFY, B acquire.cluster   (the question, fence form)
+      rounds 4440000  words 142080000  late words 0 (rounds with late 0, 0.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 0)  burst unacknowledged at B's notification 12943 (late among them 0), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2048/2368/3264, to B's notification p50/p90/min 2240/2880/928
+[V5 HEAD, overwrite, head 32000 cycles] V5 HEAD: handoff first, stores after `head` cycles              (detector: late by construction)
+      rounds 4440000  words 142080000  late words 142080000 (rounds with late 4440000, 100.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 151552)  burst unacknowledged at B's notification 151552 (late among them 151552), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 18272/18464/18912, to B's notification p50/p90/min 384/416/288
+      late words per word index (stores are issued in index order): 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000 4440000
+[V9 CTA_SPIN_RLX, overwrite, head 2000 cycles] V9 as V6, A1 spins `head` cycles before its relaxed NOTIFY       (delay control for V7/V8's fence latency)
+      rounds 4440000  words 142080000  late words 0 (rounds with late 0, 0.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 0)  burst unacknowledged at B's notification 112620 (late among them 0), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2400/2592/3008, to B's notification p50/p90/min 2272/2464/1408
+[V9 CTA_SPIN_RLX, overwrite, head 8000 cycles] V9 as V6, A1 spins `head` cycles before its relaxed NOTIFY       (delay control for V7/V8's fence latency)
+      rounds 4440000  words 142080000  late words 0 (rounds with late 0, 0.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 0)  burst unacknowledged at B's notification 0 (late among them 0), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2400/2592/3104, to B's notification p50/p90/min 5248/5440/4320
+[V9 CTA_SPIN_RLX, overwrite, head 32000 cycles] V9 as V6, A1 spins `head` cycles before its relaxed NOTIFY       (delay control for V7/V8's fence latency)
+      rounds 4440000  words 142080000  late words 0 (rounds with late 0, 0.0000%)  other bad 0  probe: unlanded words 0 in 0 rounds  aborted clusters 0  time-cut clusters 0  same-SM clusters 0
+      meter: logged rounds 151552 (late among them 0)  burst unacknowledged at B's notification 0 (late among them 0), late with burst acknowledged 0  |  ns from A's first store to burst acknowledged p50/p90/max 2400/2592/3040, to B's notification p50/p90/min 17056/17248/16320
+
+SUMMARY (flooded rows)
+late words:  V0 REL_CTA 52759738 (relay p50 1248 ns)  V2 DIRECT 58852364 (relay p50 1216 ns)  V4 REL_CLUSTER 0 (relay p50 2688 ns)  V6 CTA_RLX_BACQ 52614666 (relay p50 1248 ns)  V7 CTA_CLU_ARR 0 (relay p50 2560 ns)  V8 CTA_CLU_FENCE 0 (relay p50 2560 ns)  V9 spin 2000: 0 (relay p50 2272 ns)  V9 spin 8000: 0 (relay p50 5248 ns)  V9 spin 32000: 0 (relay p50 17056 ns)
+probe unlanded words:  V6 CTA_RLX_BACQ 59215694 in 4439670 of 4440000 rounds  V7 CTA_CLU_ARR 0 in 0 of 4440000 rounds  V8 CTA_CLU_FENCE 0 in 0 of 4440000 rounds
+   -> CUMULATIVITY HELD: control V6 late 52614666 words (probe control V6 unlanded 59215694); V7 and V8 late 0 and unlanded 0.
+      delay check: V7/V8's zero excludes mere delay only if a V9 row whose relay p50 is at least V7's (2560 ns) is still late:  spin 2000 -> 0 late, relay p50 2272 ns  spin 8000 -> 0 late, relay p50 5248 ns  spin 32000 -> 0 late, relay p50 17056 ns
+rc=0
+SANITY OK
+Sun Dec  6 10:25:49 PM EST 2026
+5, 2 MiB, 0 %

@@ -1,0 +1,13 @@
+name bar.warp.sync 0x3 by lane 0 after lane 1, a named member, exited: it completes and lane 0's store lands
+records T1409; hardware/index/collectives-exit.md:10
+status HW+ · B only: masks ffffffff, 00000003, 80000003 and 80000001 completed in 8 of 8 launches each. PTX: the wait is for all threads of the mask (S:26851-26853); barriers waiting only on arrivals from exited threads are always released (S:26588)
+note Lane 1 exits at once (the record's peer exits under a predicate after a bar.sync 0), listed with its exit: a launched lane (Tools/Runner.lean's format doc). The model judges a hang (D-EX: an exit arrives nowhere, so bar.warp.sync 0x3 waits for lane 1 for good), where the machine completed; the allowed expectation is kept by the hang. The record's lane 0 also reloads a stamp and releases a flag (not kept).
+expect allowed
+block 2
+decl .global .u32 y;
+thread 0 0
+  bar.warp.sync 0x3;
+  st.global.u32 [y], 1;
+thread 0 1
+  exit;
+final y = 1

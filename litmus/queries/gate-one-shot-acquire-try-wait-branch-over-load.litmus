@@ -1,0 +1,30 @@
+name A one-shot default (.acquire.cta) try_wait of the phase another warp completes with a .release.cta arrive after storing x, the load of x reached only through a branch on its predicate (@!P1 bra.uni over the load): the query true and the load old (T270 variant 1)
+records T270 variant 1 (<hw-outputs>/b4/T270/test.cu, out.txt; the H200 output hardware/h200-2026-11-04/out9/T270.txt at git 076870b6a^); hardware/index/query-gates.md:5 (an effect reached only through a branch on the predicate or a data chain stays behind the query, CO)
+status CO · B H (B300 ptxas 13.3, T270 variant 1: 0 stale of 10,361,240 true probes vs variant 0 control 11,035 of 10,407,145 in the same run; H200 sm_90a, nvcc 13.2, Delta batch 9: variant 1 0 stale of 9,047,207 true probes vs variant 0 control 15,319 of 9,010,590 in the same run)
+note PTX forbids val = 0 with out = 1: a true default (.acquire.cta) try_wait forms an acquire pattern synchronizing with the completed phase's .release.cta arrive, performing x = 1 before the later ld.shared (S:29940-29961, S:7278-7280). Under D-Q1 (December 7 rule; SURFACE.md), a single query outside a retry loop orders nothing (expect unseen: order not granted); the hardware zero is CO (the branch waits on the query in SASS).
+note Simplifications of T270 (test.cu): one round (parity 0), x's old value 0 and new 1; the consumer's go-flag handshake, its nanosleep skew and the six flood warps are dropped; the barrier is initialized before a barrier.sync both threads join. The asm block is copied with guarded bra.uni spelled bra under single-lane dispatch (bra-uni cut, S:26346-26347, decided.md:11); the answer is stored 1 when the load ran, 2 when skipped.
+expect unseen
+block 64
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [x], 0;
+  barrier.sync 1, 64;
+  mov.u32 %r2, 2;
+  mov.u32 %r1, 7;
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra SKIP;
+  ld.shared::cta.u32 %r1, [x];
+  mov.u32 %r2, 1;
+  SKIP:
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+thread 0 32
+  barrier.sync 1, 64;
+  st.shared::cta.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+final out = 1
+final val = 0

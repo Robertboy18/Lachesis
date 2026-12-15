@@ -1,0 +1,291 @@
+### 
+Addendum: PTX ISA 9.5
+
+This addendum is not part of the PTX ISA 9.4 text above. It gives text of PTX ISA 9.5, "PTX ISA 9.5 documentation", "Last updated on Nov 02, 2026" (CUDA 13.5 in its release history), https://docs.nvidia.com/cuda/parallel-thread-execution/index.html, fetched December 6, 2026. It holds each passage whose 9.4 text this repository cites (S: lines in litmus/, hardware/, Lachesis/, docs/ and AGENTS.md) and 9.5 changes in meaning, together with the passages that change meaning in the innermost numbered section such a citation falls in. Each entry names the 9.4 lines it amends and gives the 9.5 text verbatim, rendered as the 9.4 text above is (the page with its markup removed, its line breaks kept). The last entry lists the cited 9.4 lines that 9.5 changes only in spelling, an example or a section number. Every other cited 9.4 line reads the same in 9.5. Changes to text nothing here cites (among them new instructions, directives and special registers, and the release notes) are left out. A citation of a line of this addendum cites PTX ISA 9.5.
+
+### 
+9.5 amendment 1: 5.5.3.3. Out of Boundary Access
+
+9.5 adds after S:4536:
+
+@@ 9.5 4474 8
+9.5 amendment 2: 8.2. Memory operations
+
+9.5 replaces S:6819–6824 with:
+
+@@ 9.5 6762 8
+
+### 
+9.5 amendment 3: 9.7.1.22. Integer Arithmetic Instructions: szext
+
+9.5 replaces S:10644 with:
+
+@@ 9.5 10592 1
+
+### 
+9.5 amendment 4: 9.7.3.18. Floating Point Instructions: sin
+
+9.5 replaces S:13149 with:
+
+@@ 9.5 13097 1
+
+9.5 replaces S:13153 with:
+
+@@ 9.5 13101 4
+
+9.5 replaces S:13187–13202 with:
+
+@@ 9.5 13138 32
+
+9.5 replaces S:13218–13223 with:
+
+@@ 9.5 13185 9
+
+9.5 adds after S:13231:
+
+@@ 9.5 13202 3
+9.5 amendment 5: 9.7.3.19. Floating Point Instructions: cos
+
+9.5 replaces S:13242 with:
+
+@@ 9.5 13213 1
+
+9.5 replaces S:13246 with:
+
+@@ 9.5 13217 4
+
+9.5 replaces S:13280–13295 with:
+
+@@ 9.5 13254 32
+
+9.5 replaces S:13311–13316 with:
+
+@@ 9.5 13301 9
+
+9.5 adds after S:13324:
+
+@@ 9.5 13318 3
+9.5 amendment 6: 9.7.10.11. Data Movement and Conversion Instructions: st
+
+9.5 replaces S:18398 with:
+
+@@ 9.5 18394 1
+
+9.5 replaces S:18402 with:
+
+@@ 9.5 18398 1
+
+9.5 replaces S:18427–18428 with:
+
+@@ 9.5 18423 2
+
+### 
+9.5 amendment 7: 9.7.10.16. Data Movement and Conversion Instructions: prefetch, prefetchu
+
+9.5 replaces S:19085–19086 with:
+
+@@ 9.5 19081 2
+
+### 
+9.5 amendment 8: 9.7.10.24. Data Movement and Conversion Instructions: cvt
+
+9.5 replaces S:19637–19638 with:
+
+@@ 9.5 19633 2
+
+### 
+9.5 amendment 9: 9.7.10.28.3.1. Data Movement and Conversion Instructions: cp.async
+
+9.5 replaces S:20881–20884 with:
+
+@@ 9.5 20877 4
+
+### 
+9.5 amendment 10: 9.7.10.28.5.2. Overriding tensor property value
+
+9.5 replaces S:22101–22107 with:
+
+@@ 9.5 22097 8
+
+### 
+9.5 amendment 11: 9.7.10.28.6.2. Data Movement and Conversion Instructions: cp.async.bulk.wait_group
+
+9.5 replaces S:23074–23113 with:
+
+@@ 9.5 23071 51
+9.5 amendment 12: 9.7.10.29. Data Movement and Conversion Instructions: tensormap.replace
+
+9.5 replaces S:23124–23133 with:
+
+@@ 9.5 23130 14
+
+9.5 adds after S:23372:
+
+@@ 9.5 23384 18
+
+9.5 adds after S:23390:
+
+@@ 9.5 23421 1
+
+9.5 adds after S:23459:
+
+@@ 9.5 23492 8
+
+### 
+9.5 amendment 13: 9.7.11.5.1. Fabric Instructions: fabric.try_get
+
+9.5 replaces S:23999–24001 with:
+
+@@ 9.5 24087 4
+
+### 
+9.5 amendment 14: 9.7.15.4. Parallel Synchronization and Communication Instructions: membar / fence
+
+9.5 adds after S:27000:
+
+@@ 9.5 27149 2
+
+9.5 replaces S:27006–27015 with:
+
+@@ 9.5 27156 8
+
+9.5 adds after S:27106:
+
+@@ 9.5 27256 2
+
+9.5 adds after S:27141:
+
+@@ 9.5 27294 1
+
+9.5 adds after S:27171:
+
+@@ 9.5 27326 1
+
+9.5 adds after S:27224:
+
+@@ 9.5 27381 4
+9.5 amendment 15: 9.7.16.5.14. Multiply-and-Accumulate Instruction: mma
+
+9.5 replaces S:34163 with:
+
+@@ 9.5 34321 1
+
+### 
+9.5 amendment 16: 9.7.16.5.15. Warp-level matrix load instruction: ldmatrix
+
+9.5 replaces S:34865–34867 with:
+
+@@ 9.5 35023 10
+
+9.5 replaces S:34937–34939 with:
+
+@@ 9.5 35102 4
+
+9.5 replaces S:34947–34949 with:
+
+@@ 9.5 35113 3
+
+### 
+9.5 amendment 17: 9.7.18.3.3. Canonical Layouts
+
+9.5 replaces S:39620 with:
+
+@@ 9.5 37388 1
+
+9.5 replaces S:39626 with:
+
+@@ 9.5 37394 1
+
+9.5 replaces S:39632 with:
+
+@@ 9.5 37400 1
+
+9.5 replaces S:39638 with:
+
+@@ 9.5 37406 1
+
+### 
+9.5 amendment 18: 9.7.18.7.1. Tensorcore 5th Generation Instructions: tcgen05.alloc, tcgen05.dealloc, tcgen05.relinquish_alloc_permit
+
+9.5 replaces S:41467–41470 with:
+
+@@ 9.5 41633 5
+
+9.5 replaces S:41477 with:
+
+@@ 9.5 41644 2
+
+### 
+9.5 amendment 19: 10. Special Registers
+
+9.5 adds after S:46585:
+
+@@ 9.5 46859 5
+9.5 amendment 20: spelling, examples and section numbers
+
+In these cited 9.4 lines 9.5 changes only the words shown; the rest of each line is unchanged.
+
+“towards” reads “toward”: S:9947, 11653, 11657, 11661, 11767, 11771, 11775, 11883, 11887, 11891, 12008, 12012, 12016, 12122, 12126, 12130, 12231, 12235, 12239, 12718, 12722, 12726, 12923, 12927, 12931, 16643, 16649, 28938, 34286, 34288, 34290.
+“modelled” reads “modeled”: S:6859, 6867.
+“modelling” reads “modeling”: S:7562.
+“behaviour” reads “behavior”: S:29209, 46471, 46475.
+“Behaviour” reads “Behavior”: S:26392.
+“are relatively slow” reads “is relatively slow”: S:13043.
+“Biwise” reads “Bitwise”: S:16206.
+“ones less” reads “one less”: S:23154.
+“higher..” reads “higher.”: S:27163.
+“preceeding” reads “preceding”: S:28640.
+“signalling” reads “signaling”: S:29035.
+“cancelling” reads “canceling”: S:30336.
+“matrix matrix C/D” reads “matrix C/D”: S:33449.
+“a 8-bit” reads “an 8-bit”: S:42829.
+“Tensor Memory. with” reads “Tensor Memory with”: S:44538.
+
+In these cited 9.4 examples 9.5 fixes a typo; the 9.5 lines follow the 9.4 lines they replace:
+
+S:10062:
+@@ 9.5 10010 1
+
+S:14294:
+@@ 9.5 14288 1
+
+S:16238:
+@@ 9.5 16232 1
+
+S:17162–17164:
+@@ 9.5 17158 3
+
+S:30308:
+@@ 9.5 30466 1
+
+S:44861:
+@@ 9.5 45029 1
+
+9.5 inserts the section "11.2. Metadata Directives", so 9.4's sections 11.2 to 11.8 are 9.5's 11.3 to 11.9; the cited headings read in 9.5 (without the page's link glyph):
+
+S:48558: 11.3.2. Kernel and Function Directives: .func
+S:48696: 11.3.3. Kernel and Function Directives: .alias
+S:48994: 11.5.1. Performance-Tuning Directives: .maxnreg
+S:49027: 11.5.2. Performance-Tuning Directives: .maxntid
+S:49069: 11.5.3. Performance-Tuning Directives: .reqntid
+S:49111: 11.5.4. Performance-Tuning Directives: .minnctapersm
+S:49151: 11.5.5. Performance-Tuning Directives: .maxnctapersm (deprecated)
+S:49188: 11.5.6. Performance-Tuning Directives: .noreturn
+S:49226: 11.5.7. Performance-Tuning Directives: .pragma
+S:49264: 11.5.8. Performance-Tuning Directives: .abi_preserve
+S:49310: 11.5.9. Performance-Tuning Directives: .abi_preserve_control
+S:49356: 11.5.10. Performance-Tuning Directives: .minperctamemory
+S:49455: 11.6.2. Debugging Directives: .section
+S:49736: 11.6.6. Debugging Directives: .nv_intermediate_source_section
+S:49825: 11.7.1. Linking Directives: .extern
+S:49855: 11.7.2. Linking Directives: .visible
+S:49884: 11.7.3. Linking Directives: .weak
+S:49915: 11.7.4. Linking Directives: .common
+S:49952: 11.8. Cluster Dimension Directives
+S:49969: 11.8.1. Cluster Dimension Directives: .reqnctapercluster
+S:50009: 11.8.2. Cluster Dimension Directives: .explicitcluster
+S:50042: 11.8.3. Cluster Dimension Directives: .maxclusterrank
+S:50077: 11.9. Miscellaneous Directives
+S:50086: 11.9.1. Miscellaneous Directives: .blocksareclusters
+S:50125: 11.9.2. Miscellaneous Directives: .language
+

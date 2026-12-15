@@ -1,0 +1,53 @@
+name A younger affordable setmaxnreg.inc 192 is granted from warpgroup 2's early setmaxnreg.dec 64 while an older unaffordable setmaxnreg.inc 216 in the same credit class waits for the rescue setmaxnreg.dec 40 (T907)
+records T907 (test.cu ROW(216,64,40,15,...): older 216, early 64, rescue 40, OLD_MASK 15); hardware/index/registers.md:13; PTX S:46443-46449
+status HW+ · B H (T907, OLD_MASK 15, every class, lead and window: younger early in 1,184 of 1,184 trials and older early in 0 per build, ptxas 12.9 and 13.0-13.3; the H200 likewise, 132 of 132 per class, R175, registers.md:13)
+note Four warpgroups (block 512, .maxnreg 128), bank 0 representative per warpgroup (threads 0, 128, 256, 384). Thread 0 (WG0) advertises submitted = 1, requests setmaxnreg.inc 216 (+88 per thread) and then sets old_done = 1; thread 256 (WG2) waits for submitted == 1, lowers setmaxnreg.dec 64 (64 per thread: enough for +64, not +88) and sets released = 1; thread 128 (WG1) waits for released == 1, requests setmaxnreg.inc 192 (+64) and sets young_done = 1; thread 384 (WG3) waits for released == 1, reads young_done and old_done into young_early and old_early, then lowers setmaxnreg.dec 40 (88 per thread), the rescue that serves the older request. PTX says only that setmaxnreg.inc blocks until enough registers are in the CTA's pool (S:46448-46449), not in what order waiting requests are served; the machine served the younger first: allowed.
+note Simplifications of T907 (test.cu:30-65): bank 0 representative per warpgroup (4 threads instead of 512); the lead and window timers and the rescue's barriers among the four classes dropped.
+note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a (its file setmaxnreg-older-blocked-inc-224-blocks-younger-fitting-inc-192, rewritten to the record's rows and outcome).
+expect allowed
+block 512
+directive .maxnreg 128
+decl .global .u32 young_early;
+decl .global .u32 old_early;
+local .shared .align 4 .u32 submitted;
+local .shared .align 4 .u32 released;
+local .shared .align 4 .u32 young_done;
+local .shared .align 4 .u32 old_done;
+thread 0 0
+  st.shared.u32 [submitted], 0;
+  st.shared.u32 [released], 0;
+  st.shared.u32 [young_done], 0;
+  st.shared.u32 [old_done], 0;
+  bar.sync 0;
+  st.release.cta.shared.u32 [submitted], 1;
+  setmaxnreg.inc.sync.aligned.u32 216;
+  st.relaxed.cta.shared.u32 [old_done], 1;
+thread 0 128
+  bar.sync 0;
+  WAIT_REL1:
+  ld.acquire.cta.shared.u32 %r1, [released];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra WAIT_REL1;
+  setmaxnreg.inc.sync.aligned.u32 192;
+  st.relaxed.cta.shared.u32 [young_done], 1;
+thread 0 256
+  bar.sync 0;
+  WAIT_SUB:
+  ld.acquire.cta.shared.u32 %r1, [submitted];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra WAIT_SUB;
+  setmaxnreg.dec.sync.aligned.u32 64;
+  st.release.cta.shared.u32 [released], 1;
+thread 0 384
+  bar.sync 0;
+  WAIT_REL3:
+  ld.acquire.cta.shared.u32 %r1, [released];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra WAIT_REL3;
+  ld.relaxed.cta.shared.u32 %r2, [young_done];
+  st.global.u32 [young_early], %r2;
+  ld.relaxed.cta.shared.u32 %r3, [old_done];
+  st.global.u32 [old_early], %r3;
+  setmaxnreg.dec.sync.aligned.u32 40;
+final young_early = 1
+final old_early = 0

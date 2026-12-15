@@ -1,0 +1,37 @@
+# T1544 artifact hashes (sha256).
+# Committed with the record (paths relative to the Lachesis repo root):
+c35474aed623abb843fbbb8c4dc23f7b6a23c0532724f42baa805ac59e76b34f  hardware/tests/cta2-mma/pair_mma_layout.cu
+8450893dc511e7546d18889d8d696b4bb99717f836dba49121515af9ae13f1fd  hardware/tests/cta2-mma/verify.py
+9093dc292a3e4335f03332093b2cc57531d891a225271fed843ee792c55e4bdd  hardware/tests/cta2-mma/run.sh
+6d5619ee97c7080d0df117ea6d413852564779d7a762550bb0abbe1b5844d935  hardware/tests/cta2-mma/README.md
+f91801a4abb066dd73764cc8fbe4b97b4e17256a83c905d55eeac0e2b0039c2d  hardware/b300-2026-10-17/T1544/outputs/out_m0.txt
+6de7518336cf84b1fd44df5419afedd36b35ed6431dbcb068f99296a4cccb65f  hardware/b300-2026-10-17/T1544/outputs/out_m10.txt
+9ee9aefbf4b92cfc239fc72fe630b14346f5290afddf2674a07ce962d2604f6c  hardware/b300-2026-10-17/T1544/outputs/out_m11.txt
+ec8cddadaebedf57033a485cc29d9012b88dca578f796476084941ef6e841ce6  hardware/b300-2026-10-17/T1544/outputs/out_m1.txt
+1db479ae29143ab524dbb4672ee54e288abdf3669e3697452b658bc396852a2f  hardware/b300-2026-10-17/T1544/outputs/out_m2.txt
+6ad34645cc01e6d7cffd07871a088b8a0307144107ce298deecbd2ed0096e1cc  hardware/b300-2026-10-17/T1544/outputs/out_m3.txt
+9b41eddd8807bac6d2c10fa5a6be89205cb599c86d4bf5fd6fc1d6ff4b7bc063  hardware/b300-2026-10-17/T1544/outputs/out_m4.txt
+b2d1bf542c11d3007d81ae42ead7abfe27f0917871953a893475000b8d031bcc  hardware/b300-2026-10-17/T1544/outputs/out_m5.txt
+82f5427131a636822a924e718b5f505eb410f26e76ea8a3120686a64975c6da9  hardware/b300-2026-10-17/T1544/outputs/out_m6.txt
+785463719309dc963156fc0baf6c5e41fb6b433368b22d81f6c40553d88b4b6f  hardware/b300-2026-10-17/T1544/outputs/out_m7.txt
+a6ec12dcad65457b4705a876f82efed28b1e9b843bf224ea9f489c9384b7192b  hardware/b300-2026-10-17/T1544/outputs/out_m8.txt
+775adf1e1d2280f84c73d736367890d51f8b6fb1af6e57c6dcc97f0bf8721f78  hardware/b300-2026-10-17/T1544/outputs/out_m9.txt
+afd8c78dbe6d0385095b14bf4fc92a3ad536187b448e7fe9bd4add4852d7d3da  hardware/b300-2026-10-17/T1544/outputs/raw_m0.txt
+d56eebcca01d5b76f0ce57410ea1fd0614c8cb03ba4284fa21e3065599fed7d1  hardware/b300-2026-10-17/T1544/outputs/raw_m10.txt
+7d9b3e20f9ee0a857b26ee55a2b3c3ba1a9cb831c105e0dcafc2ecfeddb6502e  hardware/b300-2026-10-17/T1544/outputs/raw_m11.txt
+7e050d1ef762647ada62a9bda0ee0955c7e3e3bb3fce981cef5626e336037cb5  hardware/b300-2026-10-17/T1544/outputs/raw_m1.txt
+24e72ac248918167b9f2410a9d65111c66d3a51505616badfdbb3544bb298684  hardware/b300-2026-10-17/T1544/outputs/raw_m2.txt
+7c07f263e936877e661e4f4043a3b0ae000bbf6d7fdfdb53234f10c20d54dbbc  hardware/b300-2026-10-17/T1544/outputs/raw_m3.txt
+567beff8815d3f56ed1ec4593faaa5a8b1b6fb47d1391ba7b4ca32fc89dd3a2d  hardware/b300-2026-10-17/T1544/outputs/raw_m4.txt
+b2bcd4647e9efa8a882bdbfff4d33eec71dcac0c379c3a909c8cf33e97b02648  hardware/b300-2026-10-17/T1544/outputs/raw_m5.txt
+40f9526c833a36bb6f2b89afdae4e6478e2bc6cdb342c7d46b2944bd8790403e  hardware/b300-2026-10-17/T1544/outputs/raw_m6.txt
+bd469a358a07ceaa41f775fd02cf77bd13e8c962c874f1d74f5221f4864c0295  hardware/b300-2026-10-17/T1544/outputs/raw_m7.txt
+b100cabe5575240fa621195d7ada8291798b8c9dd0b4a228c4736a17e1e11b2c  hardware/b300-2026-10-17/T1544/outputs/raw_m8.txt
+550d495ecba476e2d2355bb7f406618a8484f38423cb7c6c75be77ed6554882d  hardware/b300-2026-10-17/T1544/outputs/raw_m9.txt
+69ec18ee401078f87fd660b2e86c4bfccc8d3099ee82c35892dfa16b7c1298bb  hardware/b300-2026-10-17/T1544/sass-excerpts.txt
+# Kept with the job's raw outputs on our B300 node (jobs/TRIHW2C1/raw/T1544/), not committed:
+b0252919ca0b811abe999773edc22d53407ade672af20e075f01c168266dca2e  pair_mma_layout.orig.bin
+87893b7fedf7ad2cf2f64e61f9f76b3ebe6fff4d50831875f9c33b381b0b6a03  pair_mma_layout.13.3.bin
+34dc0f5f0929045e5d3d82029544d10414079ff5f1e40ba46d2522a21325e1ab  sass_orig_13.0.txt
+07d9ffa3b094c865cab8632f81f2c7a8f53461ef27dbaa2642a74c9125d85aef  sass_new_13.3.txt
+# pair_mma_layout.orig.bin is byte-identical to the shipped October binary.

@@ -1,0 +1,20 @@
+name Load buffering across SMs where each side's load feeds a store to b that the next store, of the constant 1, overwrites (ld a; st b, r; st b, 1): ptxas drops the overwritten store, and both loads return 1
+records T192 T192b (shape S1); hardware/index/compiler.md:25
+status HW+ · B (S1: 731 of 9,699,328; control S0 739 before it and 690 after it in the same run, T192b out.txt:4,7,10) · T192b. PTX: the outcome's values come from the constant stores, not out of thin air (S:7472-7477), and nothing orders a relaxed load before a later relaxed store to another location
+note Role 0 (CTA 0) has a = x, b = y, role 1 (CTA 1) a = y, b = x, every access ld/st.relaxed.gpu.global.u32 on fresh zeroed 128-byte lines; the record's e = i + 1 is 1 here, ~0 is 0xffffffff. The outcome is both loads returning the other side's final e (1). The C++ shape S4 (cuda::atomic_ref relaxed) compiles to this PTX and is not repeated. One thread per CTA; the record's 74 cross-SM pairs, skew delays and store stress are dropped.
+expect allowed
+grid 2
+decl .global .align 128 .u32 x[32];
+decl .global .align 128 .u32 y[32];
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  st.relaxed.gpu.global.u32 [y], %r1;
+  mov.u32 %r2, 1;
+  st.relaxed.gpu.global.u32 [y], %r2;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [y];
+  st.relaxed.gpu.global.u32 [x], %r1;
+  mov.u32 %r2, 1;
+  st.relaxed.gpu.global.u32 [x], %r2;
+reads 0 1
+reads 1 1

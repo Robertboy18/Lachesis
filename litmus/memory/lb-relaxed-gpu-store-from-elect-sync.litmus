@@ -1,0 +1,19 @@
+name Cross-CTA relaxed.gpu load buffering when the later store is predicated on elect.sync: both loads can read 1
+records T132; hardware/index/dependencies.md:7; F-collectives-3; PTX S:7506-7533, S:28672-28692
+status HW+ · B H (dependencies.md:7; the elect arm needs sm_90 or later, so no A100 run has it, T132 README:46) (T132 elect arm: ld.relaxed.gpu, elect.sync el|eq, 0x1, @eq st.relaxed.gpu observed load buffering (1, 1) across SMs)
+note Missing elect.sync sibling of memory/lb-relaxed-gpu-store-from-shfl and memory/lb-relaxed-gpu-store-from-ld-shared from T132: the store is control/predicate-dependent on elect.sync obtained after the load, not on the load itself, and elect.sync orders no memory.
+expect allowed
+grid 2
+block 1
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  elect.sync %r2|%p1, 0x1;
+  @%p1 st.relaxed.gpu.global.u32 [y], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [y];
+  elect.sync %r2|%p1, 0x1;
+  @%p1 st.relaxed.gpu.global.u32 [x], 1;
+reads 0 1
+reads 1 1

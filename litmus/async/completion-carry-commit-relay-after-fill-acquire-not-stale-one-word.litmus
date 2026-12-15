@@ -1,0 +1,34 @@
+name One word of the commit relay: an empty tcgen05.commit issued after the fill's acquire; a reader acquiring only the commit's arrival never read the stage's word stale
+records T1461 (hardware/tests/completion-carry/test.cu, rows l_q_commit_f0-f2); hardware/b300-2026-12-05/T1461/README.md; hardware/index/async-chains.md:9; hardware/ledger/orders-async.md RS-a-32
+status HW0 cal. · B (0 of 177.6M trials, three floods, ptxas 13.3 and 12.9; calibration l_k_commit 99.97-100% per flood and build)
+note W (warp 0) fills the stage (0 before, 1 after) by a bulk copy on FULL and waits on FULL acquiring; after its FULL wait it signals EMPTY only by an empty tcgen05.commit on EMPTY (the record's rank 0 allocates 32 Tensor Memory columns first, none used; omitted); R (warp 1) acquires EMPTY and reads the stage's last word. Outcome: R reads the old 0.
+note The one-word form of completion-carry-commit-relay-after-fill-acquire-not-stale (so the runner decides it within its budget once every word of a vector access is an event): the copy's source holds its 1s from the start (a `decl` initializer) where completion-carry-commit-relay-after-fill-acquire-not-stale stores them by `st.global.v4` and `fence.proxy.async.global` (the record's source is a cold buffer written before the launch); the stage's old value is the one word R reads, written by W's scalar store and proxy fence (the other three words stay leftover and are never read). As in completion-carry-commit-relay-after-fill-acquire-not-stale: 16 bytes stand for 64 KiB (one copy for the record's four 16 KiB copies); one reading thread for 32 lanes; one trial for the record's loop, whose per-trial ACK hand-off is omitted; the old bytes come here from W's store, in the record from the previous trial's fill; R's 4096 128-bit loads per trial, tail first, are one 32-bit load of the stage's last word; the floods are dropped.
+note Races: under PTX's text nothing orders the fill's write of the stage before R's weak load (S:7240-7244: a copy's complete-tx orders only its own writes), and the fill's async-proxy write and R's generic load are not morally strong (S:7118-7119). The expectation is unseen: never observed, with calibrations firing in the same processes; a model may admit R = 0, or forbid it by an order from hardware for the class the records cannot refute (an observed fill is final, T1461).
+note The CTA barrier is spelled barrier.sync 0, 64: the CTA's 64 threads, the two warps with a body (PTX S:26693-26706: with no count every thread of the CTA participates and a warp's exited threads are not waited for, so the count is the same barrier); written under the removed D53 (unlisted places are not launched, Prog.Launch), which would have emptied the question (a check audit; spelling); a barrier with no count now waits for the launch's listed threads (`Env.ctaSize`, `weight`), so the count is kept, not needed.
+note Prologue (suite convention): the record's fence.mbarrier_init.release.cluster, __syncthreads and aligned cluster round (hardware/tests/completion-carry/test.cu:140-151) after mbarrier.init is barrier.sync 0, 64 here, ordering the init before every other thread's use in the CTA (S:26712-26716, S:28869).
+expect unseen
+block 64
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+local .shared .align 16 .b8 stage[16];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+thread 0 0
+  mov.u32 %r0, 0;
+  st.shared.u32 [stage+12], %r0;
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  barrier.sync 0, 64;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [full], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage], [src], 16, [full];
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [empty];
+thread 0 32
+  barrier.sync 0, 64;
+  LE:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [empty], 0;
+  @!%p2 bra LE;
+  ld.shared.u32 %r1, [stage+12];
+reads 1 0

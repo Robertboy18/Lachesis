@@ -1,0 +1,21 @@
+name A 2D u16 128-byte-swizzled tensor map with 64-byte swizzle atomicity faults on cp.async.bulk.tensor.2d load (the map declared by the launch)
+records T172 (T172b variant 3); hardware/index/tensor-maps.md:8
+status HW+ (fault) · B: variant 3 (swizzle_mode 3 = 128B, swizzle_atomicity 3 = 64B, S:23218-23222) built on-device via tensormap.replace faulted with an illegal instruction on B300 across ptxas 12.9 and 13.3
+note Twin of async/tensormap-swizzle-128b-atomicity-64b-faults with a launch-declared map (`swizzle 128 atom 64`), testing D-TF (Model/Syntax.lean: Tmap.Ok rejects 64-byte atomicity so the copy has no step): thread 0 initializes bar, credits 256 bytes, and issues cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes through the 2D u16 map (`dims {64, 2}`, `strides {128}`, `box {64, 2}`, `swizzle 128 atom 64`).
+note Simplifications: T172b built its map in shared memory via tensormap.replace and published it with tensormap.cp_fenceproxy (a host-encoded cuTensorMapEncodeTiled 64B-atomicity map was not run in T172); here the map is declared by a `tensormap` line and taken by cvta.param, one thread runs, and ROWS is 2 instead of 16.
+note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
+expect bad
+decl .param .align 64 .b8 gmap[128];
+decl .global .align 128 .u16 gsrc[128];
+tensormap gmap = gsrc .u16 dims {64, 2} strides {128} box {64, 2} steps {1, 1} swizzle 128 atom 64
+local .shared .align 1024 .b8 tile[256];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mov.u64 %rd2, gmap;
+  cvta.param.u64 %rd3, %rd2;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 256;
+  cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [%rd3, {0, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;

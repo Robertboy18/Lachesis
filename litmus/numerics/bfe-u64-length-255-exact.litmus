@@ -1,0 +1,11 @@
+name A 64-bit extraction of length 255 gives 1 from input 1 at position zero
+records PTX S:10504–10505, S:10518–10538
+status PTX
+note 255 is inside the operand range. The extract covers all source bits and fills the unsigned result with zeros beyond the source. A rule opening fields as soon as their length reaches 64 would admit the forbidden zero.
+expect forbidden
+decl .global .u64 out;
+thread 0 0
+  mov.u64 %rd0, 1;
+  bfe.u64 %rd1, %rd0, 0, 255;
+  st.global.u64 [out], %rd1;
+final out:8 = 0

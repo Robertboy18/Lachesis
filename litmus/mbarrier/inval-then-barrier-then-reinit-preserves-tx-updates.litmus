@@ -1,0 +1,30 @@
+name PTX's re-initialization pattern by one thread (inval, bar.sync 0, init) gives a fresh barrier whose transaction-count updates complete its phase
+records T729 (row 1, same thread, mode 0); hardware/index/compiler.md:39; PTX S:29206, S:29244-29262
+status HW+ for the completion (CO for the zero lost updates: every ptxas makes the bar.sync wait on the inval) · B H (no re-initialized barrier lost an update in any row or build; the row-0 calibration, inval then init with nothing between, lost updates under 12.9, 13.2 and 13.3)
+note One thread runs two trials of T729's mode 0 on one word: init (count 1) and fence.mbarrier_init, expect_tx 16, arrive, complete_tx 16, a wait for phase 0, then inval; bar.sync 0 separates the first trial's inval from the second trial's init, PTX's Example 2 without the data store (S:29244-29262; S:29206: a barrier is invalidated before its location is used for any other purpose). Outcome: the second trial's phase 0 completes (out = 1).
+note Simplifications of T729 (test.cu row 1): two trials instead of 128 per thread and launch; the record's up-to-64 relaxed queries and bounded poll are one unbounded wait loop; the record's second warp and other CTAs are dropped (row 1 is a same-thread row).
+expect allowed
+decl .global .u32 out;
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [mbar], 16;
+  mbarrier.arrive.shared::cta.b64 _, [mbar];
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [mbar], 16;
+  LW0:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW0;
+  mbarrier.inval.shared::cta.b64 [mbar];
+  bar.sync 0;
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [mbar], 16;
+  mbarrier.arrive.shared::cta.b64 _, [mbar];
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [mbar], 16;
+  LW1:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [mbar], 0;
+  @!%p2 bra LW1;
+  mov.u32 %r2, 1;
+  st.global.u32 [out], %r2;
+final out = 1

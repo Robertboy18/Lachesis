@@ -1,0 +1,25 @@
+name prefetch.tensormap on a launch-declared .param map followed by cp.async.bulk.tensor.1d load completes cleanly
+records T976; PTX S:19065-19092; hardware/index/tensor-maps.md:21
+status HW+ · B H (T976 P1/P2: 8,192 of 8,192 trials completed prefetch.tensormap followed by cp.async.bulk.tensor.1d load of the current map on B300 and H200)
+note Companion to proxies/tensormap-prefetch-before-acquire-reads-updated-map for a launch-declared .param map (S:19088-19092, K:fa4-clc-causal, Tests/Tmap.lean `prefetch`): thread 0 converts .param map m via cvta.param.u64, executes prefetch.tensormap [%rd2], and loads src (42s) into 128-byte-aligned shared buf via cp.async.bulk.tensor.1d.shared::cluster.global.mbarrier::complete_tx::bytes.tile. Simplification: a single-CTA .param map without T976's cross-CTA global map rewrite.
+note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
+expect allowed
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 src[4] = {42, 42, 42, 42};
+decl .global .u32 out;
+tensormap m = src .u32 dims {4} strides {} box {4} steps {1} swizzle none
+local .shared .align 128 .u32 buf[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  prefetch.tensormap [%rd2];
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.tensor.1d.shared::cluster.global.mbarrier::complete_tx::bytes.tile [buf], [%rd2, {0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [buf];
+  st.global.u32 [out], %r1;
+final out = 42

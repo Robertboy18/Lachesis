@@ -1,0 +1,91 @@
+name mma.sync .f16.f16 anchors its truncation window at format floor -14 for subnormal C = 0x01fe (dropping 2^-40 to tie to 0x01fe) while C = 0 keeps 2^-40 and rounds 2^-25 + 2^-40 to 0x0001
+records T298 (<hw-outputs>/b300-2026-11-03/T298/test.cu:12-45; out.txt:5-8 "V1 C=0x01fe +2^-40 D=0x01fe", "V2 C=0x01fe -2^-40 D=0x01fe", "V3 C=0x01ff +2^-40 D=0x0200", "V4 C=0x0000 +2^-40 D=0x0001"); hardware/index/numerics-mma.md:6; PTX S:33301-33460
+status HW+ · B A H (ptxas 13.3 on B300, CUDA 12.6 on H200 and A100; identical across all three architectures)
+note Products k0 = 0x0c00 * 0x0800 = 2^-25 (half a subnormal f16 ulp), k1 = 0x0c01 * 0x1c01 = (1 + 2^-10)^2 * 2^-20 and k2 = 0x0c00 * 0x9c02 = -(1 + 2^-9) * 2^-20 sum at k1 + k2 to +2^-40. With subnormal C = 0x01fe (510 * 2^-24), C's raw exponent is -14 (not its normalized -16), so unit = 2^(-14 - 25) = 2^-39 drops 2^-40 and 510.5 * 2^-24 ties to even 0x01fe (V1); with C = 0, emax = -20 keeps 2^-40 and 2^-25 + 2^-40 rounds above the tie to 0x0001 (V4).
+note Simplification: the record ran four variants in separate kernel launches; here one warp runs V1 and V4 in sequence.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+arch 103
+block 32
+decl .global .u32 out[2];
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.eq.u32 %p0, %r30, 0;
+  setp.eq.u32 %p1, %r30, 1;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 0;
+  @%p0 mov.u32 %r1, 0x0c010c00;
+  @%p1 mov.u32 %r1, 0x00000c00;
+  mov.u32 %r5, 0;
+  @%p0 mov.u32 %r5, 0x1c010800;
+  @%p1 mov.u32 %r5, 0x00009c02;
+  selp.u32 %r7, 0x000001fe, 0, %p0;
+  mma.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%r9, %r10}, {%r1, %r0, %r0, %r0}, {%r5, %r0}, {%r7, %r0};
+  @%p0 st.global.u32 [out], %r9;
+  mma.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%r11, %r12}, {%r1, %r0, %r0, %r0}, {%r5, %r0}, {%r0, %r0};
+  @%p0 st.global.u32 [out+4], %r11;
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+thread 0 8
+  bra W;
+thread 0 9
+  bra W;
+thread 0 10
+  bra W;
+thread 0 11
+  bra W;
+thread 0 12
+  bra W;
+thread 0 13
+  bra W;
+thread 0 14
+  bra W;
+thread 0 15
+  bra W;
+thread 0 16
+  bra W;
+thread 0 17
+  bra W;
+thread 0 18
+  bra W;
+thread 0 19
+  bra W;
+thread 0 20
+  bra W;
+thread 0 21
+  bra W;
+thread 0 22
+  bra W;
+thread 0 23
+  bra W;
+thread 0 24
+  bra W;
+thread 0 25
+  bra W;
+thread 0 26
+  bra W;
+thread 0 27
+  bra W;
+thread 0 28
+  bra W;
+thread 0 29
+  bra W;
+thread 0 30
+  bra W;
+thread 0 31
+  bra W;
+final out = 0x000001fe
+final out+4 = 0x00000001

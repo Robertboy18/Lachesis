@@ -1,0 +1,101 @@
+
+== tmem-lane/cal_free_quiet target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+per_sm=1 blocks=148 threads=256 launches=512 trials=256 hold_ns=0 dynamic_shared=117760 static_shared=0 reserved_shared=1024 cta_footprint=118784 shared_per_sm=233472 regs=128 cta_regs=32768 regs_per_sm=65536 carveout=100
+total ctas=75776 ctas_wrong=0 ctas_final_wrong=0 warp0_off=56704 warp4_off=56704 predecessors=0 trials=19398656 wrong=0 sentinel=0 xonly=0 final_wrong=0 final_sentinel=0 final_xonly=0 base_bad=0 s_lane0=0 s_lane5=0 s_observer=0 s_any=0 s_other=0 long_trials=0 busy_iters=0 s_mask=00000000 longest_ns=3904 elected_lanes=00000001 words_checked=317827579904
+row_exit=0
+sass_window mode=6 issuer=5 elected_branches=2 insns=4824
+branch0 alloc: ELECT@205 (P3, URZ, PT) BRA@206 reconverge@240=WARPSYNC.ALL inside: ATOMS.OR@233[unpred] STS@234[unpred] STS@237[unpred] | after: WARPSYNC.ALL@240[all] BRA@242[@P1] first_use=UTCHMMA@251[all]
+branch1 alloc: ELECT@2461 (P3, URZ, PT) BRA@2462 reconverge@2496=WARPSYNC.ALL inside: ATOMS.OR@2489[unpred] STS@2490[unpred] STS@2493[unpred] | after: WARPSYNC.ALL@2496[all] first_use=BAR.SYNC.DEFER_BLOCKING@2499[all]
+
+== tmem-lane/p3_lane5_load target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+per_sm=2 blocks=1184 threads=256 launches=2048 trials=1 hold_ns=20000 dynamic_shared=78848 static_shared=0 reserved_shared=1024 cta_footprint=79872 shared_per_sm=233472 regs=128 cta_regs=32768 regs_per_sm=65536 carveout=100
+total ctas=2424832 ctas_wrong=0 ctas_final_wrong=0 warp0_off=1818624 warp4_off=1818624 predecessors=2121728 trials=2424832 wrong=0 sentinel=0 xonly=0 final_wrong=0 final_sentinel=0 final_xonly=0 base_bad=0 s_lane0=0 s_lane5=0 s_observer=0 s_any=0 s_other=0 long_trials=2121728 busy_iters=305210192480 s_mask=00000000 longest_ns=26336 elected_lanes=00000001 words_checked=39728447488
+row_exit=0
+sass_window mode=1 issuer=5 elected_branches=2 insns=4848
+branch0 alloc: ELECT@221 (P3, URZ, PT) BRA@222 reconverge@256=WARPSYNC.ALL inside: ATOMS.OR@249[unpred] STS@250[unpred] STS@253[unpred] | after: WARPSYNC.ALL@256[all] BRA@258[@P0] first_use=UTCHMMA@267[all]
+branch1 alloc: ELECT@2468 (P3, URZ, PT) BRA@2469 reconverge@2503=WARPSYNC.ALL inside: ATOMS.OR@2496[unpred] STS@2497[unpred] STS@2500[unpred] | after: WARPSYNC.ALL@2503[all] first_use=BAR.SYNC.DEFER_BLOCKING@2506[all]
+
+== tmem-lane/cal_free_load target=sm_103a backend=/usr/local/cuda-12.9/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+per_sm=2 blocks=1184 threads=256 launches=2048 trials=1 hold_ns=20000 dynamic_shared=78848 static_shared=0 reserved_shared=1024 cta_footprint=79872 shared_per_sm=233472 regs=128 cta_regs=32768 regs_per_sm=65536 carveout=100
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00002c00 ex_value=00000000 ex_pos=00000000 smid_warpids=0602008e tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000e40 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00002c00 ex_value=00000000 ex_pos=00000000 smid_warpids=0602008f tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000e40 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=000025a0 ex_value=00000000 ex_pos=00000000 smid_warpids=05010090 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000c20 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00002640 ex_value=00000000 ex_pos=00000000 smid_warpids=05010091 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000c00 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00002640 ex_value=00000000 ex_pos=00000000 smid_warpids=05010092 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000c20 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00002680 ex_value=00000000 ex_pos=00000000 smid_warpids=05010093 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000c00 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00001d20 ex_value=00000000 ex_pos=00000000 smid_warpids=05010000 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=000008c0 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00001ce0 ex_value=00000000 ex_pos=00000000 smid_warpids=05010001 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=000008e0 elected=00000000
+total ctas=2424832 ctas_wrong=111343 ctas_final_wrong=2424831 warp0_off=1818624 warp4_off=1818624 predecessors=2121728 trials=2424832 wrong=391567360 sentinel=391567360 xonly=0 final_wrong=39500810852 final_sentinel=5813551552 final_xonly=302321138 base_bad=0 s_lane0=0 s_lane5=0 s_observer=0 s_any=0 s_other=0 long_trials=0 busy_iters=22558423360 s_mask=00000000 longest_ns=5312 elected_lanes=00000001 words_checked=39728447488
+row_exit=0
+sass_window mode=6 issuer=5 elected_branches=2 insns=4840
+branch0 alloc: ELECT@223 (P3, URZ, PT) BRA@224 reconverge@258=WARPSYNC.ALL inside: ATOMS.OR@251[unpred] STS@252[unpred] STS@255[unpred] | after: WARPSYNC.ALL@258[all] BRA@260[@P1] first_use=UTCHMMA@269[all]
+branch1 alloc: ELECT@2479 (P3, URZ, PT) BRA@2480 reconverge@2514=WARPSYNC.ALL inside: ATOMS.OR@2507[unpred] STS@2508[unpred] STS@2511[unpred] | after: WARPSYNC.ALL@2514[all] first_use=BAR.SYNC.DEFER_BLOCKING@2517[all]
+
+== tmem-lane/cal_free_quiet target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+per_sm=1 blocks=148 threads=256 launches=512 trials=256 hold_ns=0 dynamic_shared=117760 static_shared=0 reserved_shared=1024 cta_footprint=118784 shared_per_sm=233472 regs=128 cta_regs=32768 regs_per_sm=65536 carveout=100
+total ctas=75776 ctas_wrong=0 ctas_final_wrong=0 warp0_off=56704 warp4_off=56704 predecessors=0 trials=19398656 wrong=0 sentinel=0 xonly=0 final_wrong=0 final_sentinel=0 final_xonly=0 base_bad=0 s_lane0=0 s_lane5=0 s_observer=0 s_any=0 s_other=0 long_trials=0 busy_iters=0 s_mask=00000000 longest_ns=3872 elected_lanes=00000001 words_checked=317827579904
+row_exit=0
+sass_window mode=6 issuer=5 elected_branches=2 insns=4800
+branch0 alloc: ELECT@203 (P3, URZ, PT) BRA@207 reconverge@227=WARPSYNC.ALL inside: ATOMS.OR@224[unpred] ATOMS.OR@225[unpred] STS@226[unpred] | after: WARPSYNC.ALL@227[all] BRA@228[@P1] first_use=UTCHMMA@237[all]
+branch1 alloc: ELECT@2443 (P3, URZ, PT) BRA@2445 reconverge@2468=WARPSYNC.ALL inside: ATOMS.OR@2465[unpred] ATOMS.OR@2466[unpred] STS@2467[unpred] | after: WARPSYNC.ALL@2468[all] first_use=BAR.SYNC.DEFER_BLOCKING@2470[all]
+
+== tmem-lane/p3_lane5_load target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+per_sm=2 blocks=1184 threads=256 launches=2048 trials=1 hold_ns=20000 dynamic_shared=78848 static_shared=0 reserved_shared=1024 cta_footprint=79872 shared_per_sm=233472 regs=128 cta_regs=32768 regs_per_sm=65536 carveout=100
+total ctas=2424832 ctas_wrong=0 ctas_final_wrong=0 warp0_off=1818624 warp4_off=1818624 predecessors=2121728 trials=2424832 wrong=0 sentinel=0 xonly=0 final_wrong=0 final_sentinel=0 final_xonly=0 base_bad=0 s_lane0=0 s_lane5=0 s_observer=0 s_any=0 s_other=0 long_trials=2121728 busy_iters=304309254816 s_mask=00000000 longest_ns=26176 elected_lanes=00000001 words_checked=39728447488
+row_exit=0
+sass_window mode=1 issuer=5 elected_branches=2 insns=4832
+branch0 alloc: ELECT@220 (P3, URZ, PT) BRA@224 reconverge@244=WARPSYNC.ALL inside: ATOMS.OR@241[unpred] ATOMS.OR@242[unpred] STS@243[unpred] | after: WARPSYNC.ALL@244[all] BRA@245[@P0] first_use=UTCHMMA@254[all]
+branch1 alloc: ELECT@2448 (P3, URZ, PT) BRA@2450 reconverge@2473=WARPSYNC.ALL inside: ATOMS.OR@2470[unpred] ATOMS.OR@2471[unpred] STS@2472[unpred] | after: WARPSYNC.ALL@2473[all] first_use=BAR.SYNC.DEFER_BLOCKING@2475[all]
+
+== tmem-lane/cal_free_load target=sm_103a backend=/usr/local/cuda-13.3/bin/ptxas ==
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13040
+per_sm=2 blocks=1184 threads=256 launches=2048 trials=1 hold_ns=20000 dynamic_shared=78848 static_shared=0 reserved_shared=1024 cta_footprint=79872 shared_per_sm=233472 regs=128 cta_regs=32768 regs_per_sm=65536 carveout=100
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00002c40 ex_value=00000000 ex_pos=00000000 smid_warpids=0602008e tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000e60 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00002c20 ex_value=00000000 ex_pos=00000000 smid_warpids=0602008f tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000e60 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00002600 ex_value=00000000 ex_pos=00000000 smid_warpids=05010090 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000c00 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=000025e0 ex_value=00000000 ex_pos=00000000 smid_warpids=05010091 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000c00 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00002500 ex_value=00000000 ex_pos=00000000 smid_warpids=05010092 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000bc0 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=000024c0 ex_value=00000000 ex_pos=00000000 smid_warpids=05010093 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=00000bc0 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00001c80 ex_value=00000000 ex_pos=00000000 smid_warpids=05010000 tag=00000000 final_ex_value=47880000 final_ex_pos=0001307f longest_ns=000008a0 elected=00000000
+example launch=0 trials=00000001 wrong=00000000 sentinel=00000000 xonly=00000000 final_wrong=00003f80 final_sentinel=00000000 final_xonly=00000080 base_bad=00000000 s_lane0=00000000 s_lane5=00000000 s_mask=00000000 s_observer=00000000 s_any=00000000 s_other=00000000 long_trials=00000000 busy_iters=00001c80 ex_value=00000000 ex_pos=00000000 smid_warpids=05010001 tag=00000000 final_ex_value=48e20000 final_ex_pos=0001107f longest_ns=000008c0 elected=00000000
+total ctas=2424832 ctas_wrong=134206 ctas_final_wrong=2424831 warp0_off=1818624 warp4_off=1818624 predecessors=2121728 trials=2424832 wrong=491066368 sentinel=491066368 xonly=0 final_wrong=39500593530 final_sentinel=5817341248 final_xonly=302165362 base_bad=0 s_lane0=0 s_lane5=0 s_observer=0 s_any=0 s_other=0 long_trials=0 busy_iters=22074484192 s_mask=00000000 longest_ns=5248 elected_lanes=00000001 words_checked=39728447488
+row_exit=0
+sass_window mode=6 issuer=5 elected_branches=2 insns=4824
+branch0 alloc: ELECT@221 (P3, URZ, PT) BRA@225 reconverge@245=WARPSYNC.ALL inside: ATOMS.OR@242[unpred] ATOMS.OR@243[unpred] STS@244[unpred] | after: WARPSYNC.ALL@245[all] BRA@246[@P1] first_use=UTCHMMA@255[all]
+branch1 alloc: ELECT@2461 (P3, URZ, PT) BRA@2463 reconverge@2486=WARPSYNC.ALL inside: ATOMS.OR@2483[unpred] ATOMS.OR@2484[unpred] STS@2485[unpred] | after: WARPSYNC.ALL@2486[all] first_use=BAR.SYNC.DEFER_BLOCKING@2488[all]
+DONE rc=0

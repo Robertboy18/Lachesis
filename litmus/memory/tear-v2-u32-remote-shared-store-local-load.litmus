@@ -1,0 +1,29 @@
+name Peer st.relaxed.cluster.shared::cluster.v2.u32 into rank 0's shared memory against rank 0's ld.relaxed.cluster.shared::cta.v2.u32: element 1 new and element 0 old (torn read, never seen)
+records T100 (mode 2); hardware/index/atomicity.md:6; C-memory-5 DSD784
+status HW0 cal. · B: 0 torn in 5.34e10 reads observing 4.75e10 value changes (peer two-scalar-store control tore 4.90e10 of 5.19e10; ST.E.64.STRONG.GPU against LDS.64). PTX defines vector accesses per element (S:6855-6860)
+note Placement kept: two-CTA cluster, owner reader in rank 0, remote writer in rank 1. Cluster barriers guard shared-memory lifetime before and after the access.
+expect unseen
+program clean
+note Program clean (PTX): the prologue and epilogue cluster barriers synchronize both CTAs (S:26815-26825), and each 32-bit element access of .relaxed.cluster v2.u32 on rank 0's slot is morally strong across the cluster (S:6855-6860, S:7093-7108, S:7118-7129).
+grid 2
+cluster 2
+directive .explicitcluster
+local .shared .align 16 .u32 s[4];
+thread 0 0
+  st.shared.v2.u32 [s], {0, 0};
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  ld.relaxed.cluster.shared::cta.v2.u32 {%r2, %r3}, [s];
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+thread 1 0
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+  mov.u32 %r0, s;
+  mapa.shared::cluster.u32 %r1, %r0, 0;
+  mov.u32 %r2, 1;
+  st.relaxed.cluster.shared::cluster.v2.u32 [%r1], {%r2, %r2};
+  barrier.cluster.arrive.release.aligned;
+  barrier.cluster.wait.acquire.aligned;
+reads 0 0x100000000
+values 0 1 0x100000000 0x100000001

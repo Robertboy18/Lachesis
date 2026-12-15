@@ -1,0 +1,32 @@
+name A 16-byte bulk copy's complete_tx landing before the arrive and the expectation: after the arrive phase 0 is incomplete, a later expect_tx 16 completes exactly phase 0
+records T897 (Mode 0); hardware/index/mbarrier.md:12; D397
+status HW+ · B H
+note The record's 4,096-cycle delay between the copy and the arrive is three stores to a private global word here (the format has no delay; nanosleep is refused by name): they give the runner's round-robin run room to complete the copy before the arrive (without them the run gave `program bad(Lachesis.FaultKind.synchronization,Lachesis.FaultKind.lifetime); outcome forbids`). The record's probes are relaxed test_waits; here default, since the fact is the counts. The payload check is dropped (the global source is zero here).
+note Outcome: the probe after the arrive false, the parity-1 query after the wait loop false; answers are stored 1 true, 2 false (the words start 0). The probe follows the arrive in the thread's program order, so it is false only if the copy's complete_tx landed before the arrive (landing after it, the arrive alone completes phase 0).
+expect allowed
+decl .global .align 16 .u32 src[4];
+decl .global .u32 out0;
+decl .global .u32 out1;
+decl .global .u32 pad;
+local .shared .align 16 .u32 dst[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src], 16, [bar];
+  st.global.u32 [pad], 1;
+  st.global.u32 [pad], 2;
+  st.global.u32 [pad], 3;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  LW:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  mbarrier.test_wait.parity.shared::cta.b64 %p3, [bar], 1;
+  selp.u32 %r1, 1, 2, %p1;
+  selp.u32 %r3, 1, 2, %p3;
+  st.global.u32 [out0], %r1;
+  st.global.u32 [out1], %r3;
+final out0 = 2
+final out1 = 2

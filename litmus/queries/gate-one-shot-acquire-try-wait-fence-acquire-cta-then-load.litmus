@@ -1,0 +1,27 @@
+name A one-shot default (.acquire.cta) try_wait of the phase another warp completes with a .release.cta arrive after storing x, then fence.acquire.cta and an independent ld.shared of x: the query true and the load old (T310 variant 1)
+records T310 variant 1 (<hw-outputs>/b4/T310/test.cu, out.txt); hardware/index/query-gates.md:5 (an acquire fence after the query, CO)
+status CO · B only, ptxas 13.3 (T310 variant 1: 0 stale of 4,686,357 true probes; the calibration, variant 0 with the predicate unused and no fence, stale 6,343 of 4,683,481 in the same run; variant 4's 24 independent adds were folded after the load by ptxas, stale 12,236 of 4,733,451, so it is not a delay control; query-gates.md:5: the order holds only through ptxas's all-scoreboard wait between query and load)
+note PTX forbids val = 0 with out = 1: a true default (.acquire.cta) try_wait (and its observation followed by fence.acquire.cta, S:7184-7186) forms an acquire pattern synchronizing with the completed phase's .release.cta arrive, performing x = 1 before ld.shared (S:29940-29961, S:7278-7280). Under D-Q1 (December 7 rule; SURFACE.md), a single query outside a retry loop orders nothing (expect unseen: order not granted); the hardware zero is CO.
+note Simplifications of T310 (test.cu): one round (parity 0), x's old value 0 and new 1; the consumer's go-flag handshake (st.release.cta / ld.acquire.cta poll), its nanosleep skew and the six flood warps are dropped; the barrier is initialized before a barrier.sync both threads join. Producer: lane 0 of warp 1; consumer: lane 0 of warp 0, whose asm block is copied.
+expect unseen
+block 64
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [x], 0;
+  barrier.sync 1, 64;
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  fence.acquire.cta;
+  ld.shared::cta.u32 %r1, [x];
+  selp.u32 %r2, 1, 2, %p1;
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+thread 0 32
+  barrier.sync 1, 64;
+  st.shared::cta.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+final out = 1
+final val = 0

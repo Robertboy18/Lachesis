@@ -1,0 +1,17 @@
+name Lanes 0 and 1 run shfl.sync.idx.b32 with mask 0x2 (lane 0 outside its own mask): the program is bad
+records T433; hardware/index/collectives-warp.md:6
+status HW+ · B A H: completed (row D: lane 0 received lane 1's value). PTX: the behavior of shfl.sync is undefined if the executing thread is not in the membermask (S:17351)
+note T433 row D (test.cu:53-66): lanes 0 and 1 run one shfl.sync.idx site, both sourcing lane 1; lanes 2-31, which return first in the record, are not launched (block 2).
+note Only PTX's program verdict is scored: the record's completion (lane 0 received lane 1's value, row D) is not scored, a bad expectation scoring the program alone.
+expect bad
+block 2
+decl .global .u32 y;
+thread 0 0
+  SH:
+  mov.u32 %r31, %tid.x;
+  add.u32 %r1, %r31, 1;
+  shfl.sync.idx.b32 %r2|%p1, %r1, 1, 0x1f, 0x2;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 st.global.u32 [y], %r2;
+thread 0 1
+  bra SH;

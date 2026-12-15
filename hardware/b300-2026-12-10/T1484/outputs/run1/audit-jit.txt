@@ -1,0 +1,48 @@
+test-jit.sass cal_spin_ds_fs_q64: warp0 AF64X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_cal_ds_fs_q64: warp0 AF64X xwait=n/a(arrive first) fwait=none store_after_sync=CHECK
+test-jit.sass part_ds_fs_q64: warp0 F64XA xwait=none fwait=none store_after_sync=CHECK
+test-jit.sass cal_mid_ds_fs_q64: warp0 F64AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass cal_pre_ds_fs_q64: warp0 AF64X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass q_ds_fs_q64: warp0 F64XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_spin_ds_fs_q32: warp0 AF32X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_cal_ds_fs_q32: warp0 AF32X xwait=n/a(arrive first) fwait=none store_after_sync=CHECK
+test-jit.sass part_ds_fs_q32: warp0 F32XA xwait=none fwait=none store_after_sync=CHECK
+test-jit.sass cal_mid_ds_fs_q32: warp0 F32AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass cal_pre_ds_fs_q32: warp0 AF32X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass q_ds_fs_q32: warp0 F32XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_spin_ds_fg_q32: warp0 AF32X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_cal_ds_fg_q32: warp0 AF32X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_ds_fg_q32: warp0 F32XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_mid_ds_fg_q32: warp0 F32AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass cal_pre_ds_fg_q32: warp0 AF32X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass q_ds_fg_q32: warp0 F32XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_spin_dg_fs_q64: warp0 AF64X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_cal_dg_fs_q64: warp0 AF64X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_dg_fs_q64: warp0 F64XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_mid_dg_fs_q64: warp0 F64AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass cal_pre_dg_fs_q64: warp0 AF64X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass q_dg_fs_q64: warp0 F64XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_spin_dg_fs_q32: warp0 AF32X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_cal_dg_fs_q32: warp0 AF32X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_dg_fs_q32: warp0 F32XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_mid_dg_fs_q32: warp0 F32AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass cal_pre_dg_fs_q32: warp0 AF32X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass q_dg_fs_q32: warp0 F32XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_spin_dg_fg_q8: warp0 AF8X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_cal_dg_fg_q8: warp0 AF8X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_dg_fg_q8: warp0 F8XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_mid_dg_fg_q8: warp0 F8AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass cal_pre_dg_fg_q8: warp0 AF8X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass q_dg_fg_q8: warp0 F8XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_spin_dg_fs_q0: warp0 AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_cal_dg_fs_q0: warp0 AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_dg_fs_q0: warp0 XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_mid_dg_fs_q0: warp0 AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass cal_pre_dg_fs_q0: warp0 AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass q_dg_fs_q0: warp0 XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_spin_dg_fs_q8: warp0 AF8X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_cal_dg_fs_q8: warp0 AF8X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass part_dg_fs_q8: warp0 F8XA xwait=none fwait=none store_after_sync=ok
+test-jit.sass cal_mid_dg_fs_q8: warp0 F8AX xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass cal_pre_dg_fs_q8: warp0 AF8X xwait=n/a(arrive first) fwait=none store_after_sync=ok
+test-jit.sass q_dg_fs_q8: warp0 F8XA xwait=none fwait=none store_after_sync=ok

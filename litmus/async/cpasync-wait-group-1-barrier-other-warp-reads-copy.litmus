@@ -1,0 +1,29 @@
+name cp.async groups read by another warp: warp 0's lane copies tile a (group 0) and tile b (group 1), waits wait_group 1 and joins the CTA barrier; warp 1's lane, after the barrier, reads tile a: never the word from before its copy
+records PTX S:21031-21034 (wait_group N: all but the N most recent committed groups are complete), S:20980-20983 (commit_group batches the thread's prior cp.async), S:7230-7231 (a cp.async follows its issuer's earlier instructions), S:26712-26716 (a barrier makes the thread's prior requested accesses performed relative to all participants); hardware/index/async-transfers.md:13-14 (wait_group 1 leaves only the newest group pending, empty groups counting: HW+ and HW0, B A H, one thread)
+status PTX; the one-thread prefix rule HW B A H (async-transfers.md:13-14)
+note Coverage map: the multistage cp.async pipeline of the pre-TMA kernels, a group wait with N > 0 then a CTA barrier then other warps' reads (K:c59-ampere-conv:94, :167, :294; K:fa3-fwd-combine:348, :359, :462; K:d13-marlin-ticket:187, :215, :315; K:c47-ampere-streamk:629, :720, :866). The suite's cp.async group files had one thread and one group (async/cpasync-wait-group-0-sole-group-complete, async/cpasync-wait-group-1-sole-group-pending). Pair: async/cpasync-wait-group-1-barrier-other-warp-reads-pending-group-races reads tile b, the pending group's, instead.
+note Warp 0's lane primes both tiles with 0, copies srca (1) into tile a and commits, copies srcb (2) into tile b and commits, waits wait_group 1 and joins the barrier; warp 1's lane joins the barrier and loads tile a. Outcome: the load returns 0.
+note Lone lanes: no instruction here is .aligned or warp-wide (cp.async, its group instructions, ld/st and the non-aligned barrier.sync), so each warp keeps only its lane 0; barrier.sync 0 (no count) stands for the kernels' bar.sync 0 after the group wait, the other lanes unlisted and not launched (Prog.Launch; in PTX, non-participating once exited, S:26702-26704, S:26588).
+note Copies: one 4-byte cp.async.ca per group, the spelling of K:fa3-fwd-combine:348; c59's copies are 16-byte cp.async.ca (K:c59-ampere-conv:94) and d13's cp.async.cg. The 16-byte form of this file timed out at 1800 s in runner; the size does not touch the ordering asked, and cp.async's cache operators are performance hints only (S:20905-20908).
+expect forbidden
+block 64
+decl .global .u32 srca[1] = {1};
+decl .global .u32 srcb[1] = {2};
+local .shared .align 4 .u32 tilea;
+local .shared .align 4 .u32 tileb;
+values 0 1 2
+thread 0 0
+  mov.u32 %r0, 0;
+  st.shared.u32 [tilea], %r0;
+  st.shared.u32 [tileb], %r0;
+  cp.async.ca.shared.global [tilea], [srca], 4;
+  cp.async.commit_group;
+  cp.async.ca.shared.global [tileb], [srcb], 4;
+  cp.async.commit_group;
+  cp.async.wait_group 1;
+  barrier.sync 0;
+  cp.async.wait_group 0;
+thread 0 32
+  barrier.sync 0;
+  ld.shared.u32 %r1, [tilea];
+reads 1 0

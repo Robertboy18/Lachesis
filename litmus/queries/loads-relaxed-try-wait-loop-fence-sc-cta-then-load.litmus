@@ -1,0 +1,29 @@
+name A relaxed.cta try_wait retry loop, then fence.sc.cta, then an ld.shared of the word another warp stored before the .release.cta arrive that completes the phase: the query true and the load old (T720 row 2)
+records T720 row 2 (<hw-outputs>/b4/T720/test.cu, out-test.txt, out-test-129.txt to -132.txt); hardware/index/query-loads.md:8; ledger orders.md:66 (ra5)
+status CO · B (T720 row 2: 0 stale of 1,184,000,000 lane-trials, every one true at the exit, under ptxas 13.3, 12.9 and 13.0-13.2; the calibration, row 0 with no fence, stale 2,304 of 617,594,432 true answers under 13.3 and 219,200 of 601,388,192 under 13.2 (66,816, 25,760, 105,120 under 12.9, 13.0, 13.1) in the same runs; a relaxed loop is compiled, the LDS waiting on the query)
+note A relaxed wait loop exits on a true answer that observed the release arrive; with fence.sc.cta after it, ra5 for a relaxed query is open (ledger orders.md:66: granted under the strong reading, refused otherwise); the zero is the compiler's: unseen.
+note Simplifications of T720 (test.cu): one lane of the record's 32-lane consumer warp 1, one trial (parity 0), data's old value 0 and new 1; warps 2-7's SYNCS and shared-memory floods and the 0-1,023-cycle per-trial delays are dropped; the barrier is initialized before a barrier.sync both threads join. Producer: lane 0 of warp 0; consumer: lane 0 of warp 1, whose asm block is copied.
+expect unseen
+block 64
+decl .global .u32 out;
+decl .global .u32 val;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 data;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [data], 0;
+  barrier.sync 1, 64;
+  st.shared.u32 [data], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+thread 0 32
+  barrier.sync 1, 64;
+  W:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra W;
+  fence.sc.cta;
+  ld.shared.u32 %r1, [data];
+  mov.u32 %r2, 1;
+  st.global.u32 [out], %r2;
+  st.global.u32 [val], %r1;
+final out = 1
+final val = 0

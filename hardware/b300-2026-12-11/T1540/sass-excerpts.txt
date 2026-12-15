@@ -1,0 +1,218 @@
+== st_q (ptxas 13.3, sm_103a)
+    4700 STTM.x32 tmem[UR7+0x20], R28
+    4890 STTM.x32 tmem[UR7+0x40], R4
+    4940 STTM.x32 tmem[UR7+0x60], R40
+    4950 STTM.x32 tmem[UR7+0x80], R28
+    4960 STTM.x32 tmem[UR7+0xa0], R16
+    4970 STTM.x32 tmem[UR7+0xc0], R4
+    4980 STTM.x32 tmem[UR7+0xe0], R36
+    4990 STTM.x32 tmem[UR7], R4
+    49a0 FENCE.VIEW.ASYNC.T
+    4b00 CS2R R6, SR_CLOCKLO
+    4c60 UTCATOMSWS.AND URZ, UR5
+    4d50 CS2R R8, SR_CLOCKLO
+== st_nw (ptxas 13.3, sm_103a)
+    4780 STTM.x32 tmem[UR7+0x20], R28
+    4910 STTM.x32 tmem[UR7+0x40], R4
+    49c0 STTM.x32 tmem[UR7+0x60], R40
+    49d0 STTM.x32 tmem[UR7+0x80], R28
+    49e0 STTM.x32 tmem[UR7+0xa0], R16
+    49f0 STTM.x32 tmem[UR7+0xc0], R4
+    4a00 STTM.x32 tmem[UR7+0xe0], R36
+    4a10 STTM.x32 tmem[UR7], R4
+    4b40 CS2R R6, SR_CLOCKLO
+    4ca0 UTCATOMSWS.AND URZ, UR5
+    4d80 FENCE.VIEW.ASYNC.T
+    4da0 CS2R R8, SR_CLOCKLO
+== mma_q (ptxas 13.3, sm_103a)
+    48d0 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR13], tmem[UR16], idesc[UR17], UP0
+    49c0 UTCBAR [UR4], URZ
+    4a40 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], R3
+    4a80 CS2R R6, SR_CLOCKLO
+    4be0 UTCATOMSWS.AND URZ, UR5
+    4cd0 CS2R R8, SR_CLOCKLO
+    4e30 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], R3
+== mma_nw (ptxas 13.3, sm_103a)
+    48d0 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR13], tmem[UR16], idesc[UR17], UP0
+    49c0 UTCBAR [UR4], URZ
+    4a40 CS2R R6, SR_CLOCKLO
+    4ba0 UTCATOMSWS.AND URZ, UR5
+    4c90 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], R3
+    4cd0 CS2R R8, SR_CLOCKLO
+    4e30 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], R3
+== gl_q (ptxas 13.3, sm_103a)
+    3700 STTM.x32 tmem[UR7+0x20], R28
+    3720 STTM.x32 tmem[UR7+0x40], R4
+    3bb0 STTM.x32 tmem[UR7+0x60], R40
+    3bc0 STTM.x32 tmem[UR7+0x80], R28
+    3bd0 STTM.x32 tmem[UR7+0xa0], R16
+    3be0 STTM.x32 tmem[UR7+0xc0], R4
+    3bf0 STTM.x32 tmem[UR7+0xe0], R36
+    3c00 STTM.x32 tmem[UR7], R4
+    3c10 FENCE.VIEW.ASYNC.T
+    3ee0 @!P0 LDG.E.STRONG.GPU R36, desc[UR8][R36.64]
+    4550 @!P0 LDG.E.STRONG.GPU R68, desc[UR8][R68.64]
+    4b40 @!P0 STG.E.STRONG.GPU desc[UR8][R106.64], R3
+    4b90 CS2R R6, SR_CLOCKLO
+    4cf0 UTCATOMSWS.AND URZ, UR5
+    4de0 CS2R R8, SR_CLOCKLO
+== gl_late0 (ptxas 13.3, sm_103a)
+    47d0 STTM.x32 tmem[UR7+0x20], R28
+    4960 STTM.x32 tmem[UR7+0x40], R4
+    4a10 STTM.x32 tmem[UR7+0x60], R40
+    4a20 STTM.x32 tmem[UR7+0x80], R28
+    4a30 STTM.x32 tmem[UR7+0xa0], R16
+    4a40 STTM.x32 tmem[UR7+0xc0], R4
+    4a50 STTM.x32 tmem[UR7+0xe0], R36
+    4a60 STTM.x32 tmem[UR7], R4
+    4a70 FENCE.VIEW.ASYNC.T
+    4b50 CS2R R6, SR_CLOCKLO
+    4cb0 UTCATOMSWS.AND URZ, UR5
+    4db0 @!P0 STG.E.STRONG.GPU desc[UR8][R86.64], R5
+    4de0 CS2R R8, SR_CLOCKLO
+== rq_q (ptxas 13.3, sm_103a)
+    4670 STTM.x32 tmem[UR10+0x20], R28
+    4800 STTM.x32 tmem[UR10+0x40], R4
+    48b0 STTM.x32 tmem[UR10+0x60], R40
+    48c0 STTM.x32 tmem[UR10+0x80], R28
+    48d0 STTM.x32 tmem[UR10+0xa0], R16
+    48e0 STTM.x32 tmem[UR10+0xc0], R4
+    48f0 STTM.x32 tmem[UR10+0xe0], R36
+    4900 STTM.x32 tmem[UR10], R4
+    4910 FENCE.VIEW.ASYNC.T
+    4a80 CS2R R4, SR_CLOCKLO
+    4c10 UTCATOMSWS.AND URZ, UR5
+    4d80 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    4de0 LDG.E.STRONG.GPU R8, desc[UR8][R8.64]
+    4e40 LDG.E.STRONG.GPU R10, desc[UR8][R10.64]
+    4ea0 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    4ec0 STG.E.STRONG.GPU desc[UR8][R88.64], R3
+    4f00 CS2R R8, SR_CLOCKLO
+    4f50 UVIRTCOUNT.DEALLOC.SMPOOL 0x80
+== rq_early (ptxas 13.3, sm_103a)
+    47d0 STTM.x32 tmem[UR7+0x20], R28
+    4960 STTM.x32 tmem[UR7+0x40], R4
+    4a10 STTM.x32 tmem[UR7+0x60], R40
+    4a20 STTM.x32 tmem[UR7+0x80], R28
+    4a30 STTM.x32 tmem[UR7+0xa0], R16
+    4a40 STTM.x32 tmem[UR7+0xc0], R4
+    4a50 STTM.x32 tmem[UR7+0xe0], R36
+    4a60 STTM.x32 tmem[UR7], R4
+    4a70 FENCE.VIEW.ASYNC.T
+    4b50 CS2R R4, SR_CLOCKLO
+    4cb0 UTCATOMSWS.AND URZ, UR5
+    4e20 LDG.E.STRONG.GPU R7, desc[UR8][R6.64]
+    4e80 LDG.E.STRONG.GPU R9, desc[UR8][R8.64]
+    4ee0 LDG.E.STRONG.GPU R11, desc[UR8][R10.64]
+    4f40 LDG.E.STRONG.GPU R7, desc[UR8][R6.64]
+    4f60 STG.E.STRONG.GPU desc[UR8][R86.64], R3
+    4fa0 CS2R R8, SR_CLOCKLO
+== st_q (ptxas 12.9, sm_103a)
+    4a80 STTM.x32 tmem[UR7+0x20], R28
+    4c10 STTM.x32 tmem[UR7+0x40], R4
+    4cc0 STTM.x32 tmem[UR7+0x60], R40
+    4cd0 STTM.x32 tmem[UR7+0x80], R28
+    4ce0 STTM.x32 tmem[UR7+0xa0], R16
+    4cf0 STTM.x32 tmem[UR7+0xc0], R4
+    4d00 STTM.x32 tmem[UR7+0xe0], R36
+    4d90 STTM.x32 tmem[UR7], R4
+    4db0 FENCE.VIEW.ASYNC.T
+    4f20 CS2R R6, SR_CLOCKLO
+    5100 UTCATOMSWS.AND URZ, UR5
+    51c0 CS2R R8, SR_CLOCKLO
+== st_nw (ptxas 12.9, sm_103a)
+    4a80 STTM.x32 tmem[UR7+0x20], R28
+    4c10 STTM.x32 tmem[UR7+0x40], R4
+    4cc0 STTM.x32 tmem[UR7+0x60], R40
+    4cd0 STTM.x32 tmem[UR7+0x80], R28
+    4ce0 STTM.x32 tmem[UR7+0xa0], R16
+    4cf0 STTM.x32 tmem[UR7+0xc0], R4
+    4d00 STTM.x32 tmem[UR7+0xe0], R36
+    4d90 STTM.x32 tmem[UR7], R4
+    4f10 CS2R R6, SR_CLOCKLO
+    50f0 UTCATOMSWS.AND URZ, UR5
+    51a0 FENCE.VIEW.ASYNC.T
+    51c0 CS2R R8, SR_CLOCKLO
+== mma_q (ptxas 12.9, sm_103a)
+    4d40 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR11], tmem[UR14], idesc[UR15], UP0
+    4e30 UTCBAR [UR4], URZ
+    4e90 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], RZ
+    4ed0 CS2R R6, SR_CLOCKLO
+    50b0 UTCATOMSWS.AND URZ, UR5
+    5170 CS2R R8, SR_CLOCKLO
+    52a0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], RZ
+== mma_nw (ptxas 12.9, sm_103a)
+    4d40 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR11], tmem[UR14], idesc[UR15], UP0
+    4e30 UTCBAR [UR4], URZ
+    4ea0 CS2R R6, SR_CLOCKLO
+    5080 UTCATOMSWS.AND URZ, UR5
+    5130 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], RZ
+    5170 CS2R R8, SR_CLOCKLO
+    52a0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR10+0x80], RZ
+== gl_q (ptxas 12.9, sm_103a)
+    3d30 STTM.x32 tmem[UR7+0x20], R28
+    4200 STTM.x32 tmem[UR7+0x40], R4
+    4210 STTM.x32 tmem[UR7+0x60], R40
+    4220 STTM.x32 tmem[UR7+0x80], R28
+    4230 STTM.x32 tmem[UR7+0xa0], R16
+    4240 STTM.x32 tmem[UR7+0xc0], R4
+    4250 STTM.x32 tmem[UR7+0xe0], R36
+    4260 STTM.x32 tmem[UR7], R4
+    4270 FENCE.VIEW.ASYNC.T
+    4310 @!P0 LDG.E.STRONG.GPU R119, desc[UR8][R118.64]
+    4a50 @!P0 LDG.E.STRONG.GPU R3, desc[UR8][R2.64]
+    5060 @!P0 STG.E.STRONG.GPU desc[UR8][R104.64], R9
+    50a0 CS2R R6, SR_CLOCKLO
+    5280 UTCATOMSWS.AND URZ, UR5
+    5340 CS2R R8, SR_CLOCKLO
+== gl_late0 (ptxas 12.9, sm_103a)
+    48b0 STTM.x32 tmem[UR7+0x20], R28
+    4a40 STTM.x32 tmem[UR7+0x40], R4
+    4af0 STTM.x32 tmem[UR7+0x60], R40
+    4b00 STTM.x32 tmem[UR7+0x80], R28
+    4b10 STTM.x32 tmem[UR7+0xa0], R16
+    4b20 STTM.x32 tmem[UR7+0xc0], R4
+    4b30 STTM.x32 tmem[UR7+0xe0], R36
+    4b40 STTM.x32 tmem[UR7], R4
+    4b50 FENCE.VIEW.ASYNC.T
+    4df0 CS2R R6, SR_CLOCKLO
+    4fd0 UTCATOMSWS.AND URZ, UR5
+    5090 @!P2 STG.E.STRONG.GPU desc[UR8][R88.64], R3
+    50c0 CS2R R8, SR_CLOCKLO
+== rq_q (ptxas 12.9, sm_103a)
+    4840 STTM.x32 tmem[UR7+0x20], R28
+    49d0 STTM.x32 tmem[UR7+0x40], R4
+    4a80 STTM.x32 tmem[UR7+0x60], R40
+    4a90 STTM.x32 tmem[UR7+0x80], R28
+    4aa0 STTM.x32 tmem[UR7+0xa0], R16
+    4ab0 STTM.x32 tmem[UR7+0xc0], R4
+    4ac0 STTM.x32 tmem[UR7+0xe0], R36
+    4ad0 STTM.x32 tmem[UR7], R4
+    4ae0 FENCE.VIEW.ASYNC.T
+    4d80 CS2R R4, SR_CLOCKLO
+    4f60 UTCATOMSWS.AND URZ, UR5
+    5090 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    5110 LDG.E.STRONG.GPU R8, desc[UR8][R8.64]
+    5170 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    51d0 LDG.E.STRONG.GPU R10, desc[UR8][R10.64]
+    51f0 STG.E.STRONG.GPU desc[UR8][R88.64], R3
+    5220 CS2R R8, SR_CLOCKLO
+    5270 UVIRTCOUNT.DEALLOC.SMPOOL 0x80
+== rq_early (ptxas 12.9, sm_103a)
+    48b0 STTM.x32 tmem[UR7+0x20], R28
+    4a40 STTM.x32 tmem[UR7+0x40], R4
+    4af0 STTM.x32 tmem[UR7+0x60], R40
+    4b00 STTM.x32 tmem[UR7+0x80], R28
+    4b10 STTM.x32 tmem[UR7+0xa0], R16
+    4b20 STTM.x32 tmem[UR7+0xc0], R4
+    4b30 STTM.x32 tmem[UR7+0xe0], R36
+    4b40 STTM.x32 tmem[UR7], R4
+    4b50 FENCE.VIEW.ASYNC.T
+    4df0 CS2R R4, SR_CLOCKLO
+    4fd0 UTCATOMSWS.AND URZ, UR5
+    5100 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    5180 LDG.E.STRONG.GPU R8, desc[UR8][R8.64]
+    51e0 LDG.E.STRONG.GPU R6, desc[UR8][R6.64]
+    5240 LDG.E.STRONG.GPU R10, desc[UR8][R10.64]
+    5260 STG.E.STRONG.GPU desc[UR8][R88.64], R3
+    5290 CS2R R8, SR_CLOCKLO

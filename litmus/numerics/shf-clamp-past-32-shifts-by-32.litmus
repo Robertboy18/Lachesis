@@ -1,0 +1,17 @@
+name shf.l.clamp.b32 and shf.r.clamp.b32 by 40 shift b:a by 32, so shf.l gives a and shf.r gives b: 1 and 0x76543210 for a = 1, b = 0x76543210 (not the wrapped amount 8: 0x54321000 and 0x10000000, nor the full 40: 0x100 and 0x765432)
+records T1478 (<hw-outputs>/t1478/run-r5.tar.zst: r5/<toolchain>/res/shf.l.clamp.b32.imm40.out and shf.r.clamp.b32.imm40.out row 44; hardware/b300-2026-12-09/T1478/README.md, run r5)
+status HW+ · B (ptxas 12.9.86, 13.0.88, 13.1.115, 13.2.78, 13.3.73 and the driver JIT 620.70.10, all six giving these values; the register-amount forms agree on every row)
+note PTX: n = (.mode == .clamp) ? min(c, 32) : c & 0x1f, then shf.l writes the 32 msbs of [b, a] shifted left by n and shf.r its 32 lsbs shifted right (S:16619-16632). ptxas folds each of these to a move of one source (T1478, SASS audit), and the JIT the same.
+note Model: not covered at reset 9e138e952 (no shf arm); PASS 08efb0ccc, whose decode takes shf.{l,r}.{clamp,wrap}.b32.
+note Simplification: the record loaded a and b from global memory and stored d to a global word, one thread per row; here one thread moves them into registers.
+expect allowed
+decl .global .u32 f[2];
+thread 0 0
+  mov.u32 %r1, 1;
+  mov.u32 %r2, 0x76543210;
+  shf.l.clamp.b32 %r5, %r1, %r2, 40;
+  st.global.u32 [f], %r5;
+  shf.r.clamp.b32 %r6, %r1, %r2, 40;
+  st.global.u32 [f+4], %r6;
+final f = 1
+final f+4 = 0x76543210

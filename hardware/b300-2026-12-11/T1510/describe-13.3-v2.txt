@@ -1,0 +1,20 @@
+## Calibrated programs (at least one edge), by
+placement:	5 cta; 2 cluster
+cycle:	3 rf+rf; 1 co+rf+fr; 1 fr+fr; 1 fr+rf; 1 rf+fr
+ordering edges:	3 acq+fence; 2 acq+rel; 1 coll+fence; 1 fence+rel
+weakenings calibrated:	3 acquire-relaxed; 2 release-relaxed; 1 cluster-arrive-relaxed; 1 fence-drop
+
+## Rate with and without the programs overlapping litmus/ (loose counts include the strict ones)
+all	clean	strict: seen 0 of 0	calibrated: seen 0 of 7	upper95 0.3482
+without overlap	clean	strict: seen 0 of 0	calibrated: seen 0 of 7	upper95 0.3482
+
+## Admitted files run: outcome seen at least once / at least K times, by placement and by weakening
+acquire-relaxed	64 run	seen 3	seen >= 3: 3
+bar-sync-arrive	16 run	seen 0	seen >= 3: 0
+cluster	171 run	seen 5	seen >= 3: 2
+cluster-arrive-relaxed	14 run	seen 2	seen >= 3: 1
+cta	233 run	seen 6	seen >= 3: 5
+fence-drop	191 run	seen 3	seen >= 3: 1
+fence-scope	61 run	seen 0	seen >= 3: 0
+proxy-fence-drop	1 run	seen 0	seen >= 3: 0
+release-relaxed	57 run	seen 3	seen >= 3: 2

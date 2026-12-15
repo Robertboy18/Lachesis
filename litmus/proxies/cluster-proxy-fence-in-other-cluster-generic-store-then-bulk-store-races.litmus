@@ -1,0 +1,36 @@
+name fence.proxy.async.shared::cluster run in another cluster does not cover a CTA's shared bytes: a generic shared store, relayed by gpu-scope flags through a thread of another cluster that runs the fence, races with the storing CTA's own later bulk store reading those bytes
+records PTX S:27098-27102 (fence.proxy.async orders only operations on objects in the state space it names), S:3279-3288 (.shared::cluster is the window of the CTAs in the executing CTA's cluster), S:20837-20839 (the same location across proxies needs fence.proxy.async), S:7343-7354 (proxy-preserved base causality: different proxies need an alias proxy fence along the path), S:7116-7119 (data race)
+status PTX
+note a check, claim 4. Grid 4, cluster 2: CTA 0 is in cluster 0, CTA 2 in cluster 1. CTA 0 initializes its stage with a generic store and its own fence.proxy.async.shared::cta (so the copy never reads leftover contents), then stores 1 generically to the stage (x) and releases f1 at .gpu. CTA 2 acquires f1, runs fence.proxy.async.shared::cluster, which names cluster 1's shared window, and releases f2. CTA 0 acquires f2 and bulk-stores the stage to global out (its async read y), then waits for the group.
+note Program bad (PTX): x (generic write) and y (async-proxy read) overlap, are not morally strong (different proxies, S:7097-7108), and are not in proxy-preserved base causality order: the only proxy fence after x on the path, CTA 2's, orders only objects in its own cluster's .shared::cluster window, which holds no byte of CTA 0's stage (S:27101-27102, S:3283-3288). The model of time (its CoversCross, Model.lean:830-834 at e6b0dfc8a) let a .cluster proxy fence cover every .shared byte, so it found x before y and certified the program clean.
+note The relchk layer of that time decoded no cp.async (NOTCOV); that model's reading was by inspection of Fenced, CoversCross and ProxyPreserved.
+note Decided in Lean on the hand-built program c4 2 1 (run/lean/Witness.lean, Check.lean's checker at e6b0dfc8a): "clean, outcome admitted"; its same-cluster control c4 1 0 is clean too. Twin: proxy-fence-all-spaces-in-other-cluster-generic-store-then-bulk-store-races (fence.proxy.async, no state space).
+note EVT: `Exec.ProxyCovers` (Model.lean) gives a fence a shared byte only in the byte's home cluster (S:3279-3288, S:27100-27102). The front end decodes this program and evtchk judges it bad [race]; the hand-built program Rows.pfenceRelay 2 .cluster is judged bad [race] too, its same-cluster control pfenceRelay 1 .cluster clean (Pat.cluster_window_decided).
+expect bad
+grid 4
+cluster 2
+decl .global .u32 f1;
+decl .global .u32 f2;
+decl .global .align 16 .u32 out[4];
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mov.u32 %r1, 1;
+  st.shared.v4.u32 [stage], {%r1, %r1, %r1, %r1};
+  st.release.gpu.global.u32 [f1], 1;
+  L0:
+  ld.acquire.gpu.global.u32 %r2, [f2];
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 bra L0;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+thread 2 0
+  L2:
+  ld.acquire.gpu.global.u32 %r3, [f1];
+  setp.eq.u32 %p2, %r3, 0;
+  @%p2 bra L2;
+  fence.proxy.async.shared::cluster;
+  st.release.gpu.global.u32 [f2], 1;

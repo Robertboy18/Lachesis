@@ -1,0 +1,55 @@
+name A single-CTA tcgen05.cp covering the first half of a bulk-filled buffer committed to empty leaves no old fill word in the unread tail after refill
+records T318; hardware/index/async.md:22
+status inc · B (T318 out.txt: calibration_old=9472 unread_tail_words=9699328 wrong_tail=0 timeout=0)
+note T318 (test.cu:7-38, probe, block 64, no cluster): warp 0 allocates 32 Tensor Memory columns and relinquishes the permit before __syncthreads (bar.sync 0); thread 0 arms full and bulk-copies src0 (0x11111111) into shared buf completing on full, waits on empty (mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 loop + fence.acquire.cta), and arms full and bulk-copies src1 (0x22222222) into buf completing on full. Thread 32 waits on full phase 0 (.acquire.cta try_wait loop + fence.acquire.cta), loads a word from the second half of buf, issues tcgen05.cp.cta_group::1.128x256b on the first half of buf (with no tcgen05.fence::after_thread_sync, as in test.cu:27-29) and tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [empty], waits on full phase 1 (.acquire.cta try_wait loop + fence.acquire.cta), and loads the unread second half of buf via ld.shared.u32 before closing bar.sync 0, tcgen05.dealloc.cta_group::1 and mbarrier.inval.
+note Simplifications: 1 CTA, 256-byte shared buf (first 128 bytes read by tcgen05.cp via a zero-stride descriptor 0x400000000000, second 128 bytes [buf+128..255] the unread tail) in place of 8192 bytes (4096 + 4096), one lane in warp 0 (thread 0 0), failed timeout flag dropped. Outcome: thread 32 reads the old fill word 0x11111111 in the unread tail [buf+128]; ptr and the phase-0 calibration load [buf+192] are unpinned.
+expect unseen
+block 64
+decl .global .align 16 .u32 src0[64] = {0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111, 0x11111111};
+decl .global .align 16 .u32 src1[64] = {0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x22222222};
+local .shared .align 128 .b8 buf[256];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 4 .b32 ptr;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [ptr], 32;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  bar.sync 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [buf], [src0], 256, [full];
+  LE0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [empty], 0;
+  @!%p0 bra LE0;
+  fence.acquire.cta;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 256;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [buf], [src1], 256, [full];
+  bar.sync 0;
+  ld.shared.u32 %r0, [ptr];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+  mbarrier.inval.shared::cta.b64 [full];
+  mbarrier.inval.shared::cta.b64 [empty];
+thread 0 32
+  bar.sync 0;
+  LF0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [full], 0;
+  @!%p0 bra LF0;
+  fence.acquire.cta;
+  ld.shared.u32 %r1, [buf+192];
+  ld.shared.u32 %r2, [ptr];
+  mov.u32 %r3, buf;
+  and.b32 %r3, %r3, 0x3ffff;
+  shr.u32 %r3, %r3, 4;
+  cvt.u64.u32 %rd0, %r3;
+  or.b64 %rd0, %rd0, 0x400000000000;
+  tcgen05.cp.cta_group::1.128x256b [%r2], %rd0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [empty];
+  LF1:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 1;
+  @!%p1 bra LF1;
+  fence.acquire.cta;
+  ld.shared.u32 %r4, [buf+128];
+  bar.sync 0;
+reads 1 _ _ 0x11111111

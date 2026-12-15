@@ -1,0 +1,40 @@
+name Proxy fences on both sides (writer before its bare .release.cta remote arrive, reader after its acquire) still leave the peer's bulk copy stale; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records R38; hardware/index/proxies-global.md:16; T1466 (R38 test.cu arm 11)
+status HW+ · B: arm 11 (both proxy fences) stale 224954 and 219536 (repeat) of 1480000 copies (T1466: R38 test.cu rerun with the edit, flood 1, ptxas 13.3, sm_103a); calibration arm 0 stale 1479926 of 1480000 in the same process
+note Original status (global-both-proxy-fences-release-cta-peer-bulk-stale.litmus): HW+ (11.5-12%) · B
+note Placement kept: two-CTA clusters (74 in the record; floods in the writer CTA dropped), one lane each: rank 0 stores 1 to a global word, optionally fences, and remote-arrives on rank 1's FULL; rank 1 waits, runs its fences, then bulk-copies the word's 16-byte line to its shared memory, waits for the copy and reads it. Outcome: the copy is stale (0).
+note Twin of proxies/global-both-proxy-fences-release-cta-peer-bulk-stale.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: R38's harness rerun with the same edit (T1466) showed the outcome in arm 11, fences on both sides, the row the original cites (224,954 and 219,536 of 1,480,000; originally 180,473 and 169,338). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
+expect allowed
+grid 2
+cluster 2
+decl .global .align 16 .u32 x[4];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 bfull;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r7, full;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  st.global.u32 [x], 1;
+  fence.proxy.async.global;
+  mbarrier.arrive.release.cta.shared::cluster.b64 _, [%r8];
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.init.shared::cta.b64 [bfull], 1;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+  fence.acquire.cluster;
+  fence.proxy.async.global;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bfull], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [x], 16, [bfull];
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bfull], 0;
+  @!%p2 bra LB;
+  ld.shared.u32 %r1, [tile];
+reads 1 0

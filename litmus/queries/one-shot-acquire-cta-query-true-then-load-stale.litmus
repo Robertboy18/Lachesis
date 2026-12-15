@@ -1,0 +1,27 @@
+name A true one-shot .acquire.cta test_wait outside a retry loop, then an independent ld.relaxed.cta of the word another warp stored before its .release.cta arrive, reads the old value (T179)
+records T179 (shared word, test_wait.acquire.cta row); hardware/index/queries.md:6
+status HW+ · B (T179: with the SYNCS flood, 95% of true answers' shared loads stale, 2,227,756 of 2,337,113; the polled try_wait loop control 0 of 4,849,664). The December 7 rule: a single query outside a retry loop orders nothing
+expect allowed
+block 64
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 data;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [data], 0;
+  SYNC0:
+  bar.sync 0;
+  mov.u32 %r31, %tid.x;
+  setp.ge.u32 %p15, %r31, 32;
+  @%p15 bra AFTER1;
+  st.relaxed.cta.shared::cta.u32 [data], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+thread 0 32
+  bra SYNC0;
+  AFTER1:
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p1, [bar], 0;
+  ld.relaxed.cta.shared::cta.u32 %r1, [data];
+  selp.u32 %r2, 1, 0, %p1;
+  st.global.u32 [out], %r2;
+reads 1 0
+final out = 1

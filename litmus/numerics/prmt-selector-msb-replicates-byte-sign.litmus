@@ -1,0 +1,18 @@
+name prmt.b32 with selector 0x8888 fills every byte of d with the sign of a's byte 0: 0xffffffff for a = 0x80 and 0 for a = 0x7f, b = 0x76543210 (not a copy of byte 0: 0x80808080 and 0x7f7f7f7f)
+records T1478 (<hw-outputs>/t1478/run-r5.tar.zst: r5/<toolchain>/res/prmt.b32.imm8888.out rows 152 and 125; hardware/b300-2026-12-09/T1478/README.md, run r5)
+status HW+ · B (ptxas 12.9.86, 13.0.88, 13.1.115, 13.2.78, 13.3.73 and the driver JIT 620.70.10, all six giving these values; the register-selector form agrees on every row)
+note PTX: in the generic form each target byte has a 4-bit selector whose 3 lsbs pick one of the 8 bytes of {b, a} and whose msb, when 1, replicates that byte's sign over the 8 bits (S:17419-17430).
+note Model: not covered at reset 9e138e952 (no prmt arm); PASS 08efb0ccc, whose decode takes prmt.b32 without a mode.
+note Simplification: the record loaded a and b from global memory and stored d to a global word, one thread per row; here one thread moves them into registers.
+expect allowed
+decl .global .u32 f[2];
+thread 0 0
+  mov.u32 %r1, 0x80;
+  mov.u32 %r2, 0x76543210;
+  prmt.b32 %r5, %r1, %r2, 0x8888;
+  st.global.u32 [f], %r5;
+  mov.u32 %r1, 0x7f;
+  prmt.b32 %r6, %r1, %r2, 0x8888;
+  st.global.u32 [f+4], %r6;
+final f = 0xffffffff
+final f+4 = 0

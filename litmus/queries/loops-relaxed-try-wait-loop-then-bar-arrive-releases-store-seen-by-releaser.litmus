@@ -1,0 +1,30 @@
+name A named-barrier arrival (bar.arrive 1, 64) after a relaxed try_wait loop never took effect before the loop's exiting query was answered: the warp it releases stores a flag that the barrier's releaser read before arriving (T607 ARM 1)
+records T607 ARM 1 (<hw-outputs>/b4/T607/test.cu, out-test.txt, out-test-129.txt to -132.txt); hardware/index/query-loops.md:16; ledger qy10 (orders.md:85)
+status CO · B H (T607 ARM 1: 0 hits of 4,849,664 at each of P's two delay settings (0-512 and 0-4,096 cycles) per build under ptxas 12.9 and 13.0-13.3; the calibration, ARM 0 with no barrier, 100% hits; the delay rows, F spinning instead of joining the barrier: 256 cycles 83.2% (0-512) and 97.9% (0-4,096) in every build, 2,048 cycles 0-0.013% at 0-512 and 54.1% at 0-4,096; the H200 0 of 4.3M, calibration 100%, R54; the BAR.ARV follows the loop's exit branch on the TRYWAIT in every build)
+note T607's protocol, one CTA, three warps, per trial: P (warp 0, lane 0) after a random delay reads G (ld.relaxed.gpu) and arrives on the count-one barrier B with count 1 + (r >> 31), a data dependence from the load into the arrive (mbarrier.arrive.shared::cta.b64, default .release.cta); W (warp 1, every lane) waits on B's phase in a .relaxed.cta try_wait loop, then bar.arrive 1, 64; F (warp 2, every lane) bar.sync 1, 64, then lane 0 stores G = k+1 (st.relaxed.gpu). Outcome: P reads the flag (out = 1), which needs W's barrier arrival before its true answer.
+note Simplifications: one trial (k+1 = 1); P's delay dropped; one lane each for W and F (the record runs whole warps; the barrier counts warps, spelled non-aligned barrier.arrive 1, 64 and barrier.sync 1, 64 since lanes 1..31 are unlisted, so not launched, S:26735-26737, S:26755-26756); P's read value stored to a global word after its arrive.
+note Expectation unseen: the arrival follows the loop's exit branch as compiled; PTX gives no order from a relaxed wait (ledger qy10 grants the loop-exit gate as a reading, its evidence compiled).
+expect unseen
+block 96
+decl .global .u32 G;
+decl .global .u32 out;
+local .shared .align 8 .b64 B;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [B], 1;
+  barrier.sync 0;
+  ld.relaxed.gpu.global.u32 %r1, [G];
+  shr.u32 %r2, %r1, 31;
+  add.u32 %r3, %r2, 1;
+  mbarrier.arrive.shared::cta.b64 %rd1, [B], %r3;
+  st.global.u32 [out], %r1;
+thread 0 32
+  barrier.sync 0;
+  WLOOP:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [B], 0;
+  @!%p1 bra WLOOP;
+  barrier.arrive 1, 64;
+thread 0 64
+  barrier.sync 0;
+  barrier.sync 1, 64;
+  st.relaxed.gpu.global.u32 [G], 1;
+final out = 1

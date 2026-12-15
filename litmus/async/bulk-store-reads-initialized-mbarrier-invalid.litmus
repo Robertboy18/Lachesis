@@ -1,0 +1,16 @@
+name One thread initializes an mbarrier in a 16-byte shared block, writes the block's other 8 bytes, fence.proxy.async, and bulk-stores the block to global: the copy's read of the initialized mbarrier object is undefined (bad)
+records PTX S:28747-28750
+status PTX: "Performing any non-mbarrier or mbarrier.init operations on an initialized mbarrier object results in undefined behavior" (S:28749-28750); the bulk copy's read of the block is such an operation on the object at bar
+note The other 8 bytes are written and the generic writes are fenced to the async proxy, so that no other fault (a read of leftover contents, a cross-proxy race) decides the program. The wrong reading it separates: only a thread's plain read of an initialized mbarrier is undefined, not an asynchronous copy's.
+expect bad
+grid 1
+decl .global .align 16 .b8 out[16];
+local .shared .align 16 .b64 bar[2];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u64 %rd0, 0;
+  st.shared.u64 [bar+8], %rd0;
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [bar], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;

@@ -1,0 +1,22 @@
+name fence.sc.gpu never let a pending relaxed query see its own thread's later cp.async.mbarrier.arrive.noinc
+records T522 (fence.sc.gpu row; T511 ran the unfenced and spin rows); hardware/index/query-successors.md:8; ledger qy3
+status HW0 cal., delay? (strongest support: 0 early true of 151,552 per build across 5 ptxas versions vs 99.99% unfenced and interval-matched 2,048-cycle spin leaking) · B H
+note Single thread (T522 row fence.sc.gpu, test.cu:21-33, 72, 159) initializes count-1 bar, runs one-shot mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0, executes fence.sc.gpu, and issues the record's 16-byte cp.async.ca.shared.global and cp.async.mbarrier.arrive.noinc completing phase 0, then drains with the record's try_wait.parity.acquire.cta loop (test.cu:86-91). PTX S:7237-7240 does not order cp.async.mbarrier.arrive behind fence.sc.gpu; hardware never showed %p1 true (out = 1).
+note Simplifications: one trial of phase 0 by thread 0 alone; dropped are the seven flood warps (test.cu:14, 56), the 1,024 trials per CTA over 148 CTAs (test.cu:12-13), the clocks, the 512-cycle warm-up and the interval bins (test.cu:27-28, 63-65, 92-99), the token arrive on tokbar keeping the answer live (test.cu:29-31), and fence.mbarrier_init.release.cluster with __syncthreads after the init (test.cu:54, 57), needless with one thread. src holds the record's memset byte 0x5a (test.cu:156).
+expect unseen
+decl .global .align 16 .u32 src[4] = {1515870810, 1515870810, 1515870810, 1515870810};
+decl .global .u32 out;
+local .shared .align 16 .u32 dst[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  fence.sc.gpu;
+  cp.async.ca.shared.global [dst], [src], 16;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  selp.u32 %r1, 1, 2, %p1;
+  st.global.u32 [out], %r1;
+final out = 1

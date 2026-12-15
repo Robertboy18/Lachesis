@@ -1,0 +1,42 @@
+name A 2D swizzle_128B bulk tensor load places row r's 16-byte chunk c at shared chunk c XOR (r mod 8) of the 1024-aligned tile
+records T1187 (128-byte swizzle: each element at linear ^ (((linear >> 7) & 7) << 4) from the 1024-aligned tile base); hardware/index/tensor-maps.md:11
+status HW+ · B H (T1187: bad=0 and guard_bad=0 in all 160 copies per process, ptxas 12.9-13.3 and the H200)
+note Single thread builds a 2D u32 (elemtype 2) tensor map with box_dim = {32, 2} (two 128-byte rows, 256 bytes total), global_dim = {32, 2}, global_stride = 128, and swizzle_mode = 3 (128-byte swizzle), initializes row 1 chunk 0 (src[32]) to 77 and row 1 chunk 1 (src[36]) to 99, and loads via cp.async.bulk.tensor.2d into shared buf. Under 128-byte swizzle, row 1 (r = 1) XORs chunk index c with 1: row 1 chunk 0 lands at shared chunk 1 (offset 128 + 16 = 144) and row 1 chunk 1 lands at shared chunk 0 (offset 128). Outcome: ld.shared at buf+128 reads 99 and at buf+144 reads 77. Simplification: a 2D u32 box of two 128-byte rows through a device-built map stands for T1187's f16 boxes of 64 elements (128-byte rows) at ranks 2, 4 and 5 through driver-encoded maps; only the load is tested.
+expect allowed
+decl .global .align 128 .b8 gmap[128];
+decl .global .align 128 .u32 src[64];
+local .shared .align 1024 .b8 buf[256];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.global.u32 [src+128], 77;
+  st.global.u32 [src+144], 99;
+  fence.proxy.async.global;
+  mov.u64 %rd1, src;
+  cvta.global.u64 %rd2, %rd1;
+  mov.u64 %rd3, 128;
+  tensormap.replace.tile.global_address.global.b1024.b64 [gmap], %rd2;
+  tensormap.replace.tile.rank.global.b1024.b32 [gmap], 1;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [gmap], 0, 32;
+  tensormap.replace.tile.box_dim.global.b1024.b32 [gmap], 1, 2;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [gmap], 0, 32;
+  tensormap.replace.tile.global_dim.global.b1024.b32 [gmap], 1, 2;
+  tensormap.replace.tile.global_stride.global.b1024.b64 [gmap], 0, %rd3;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [gmap], 0, 1;
+  tensormap.replace.tile.element_stride.global.b1024.b32 [gmap], 1, 1;
+  tensormap.replace.tile.elemtype.global.b1024.b32 [gmap], 2;
+  tensormap.replace.tile.interleave_layout.global.b1024.b32 [gmap], 0;
+  tensormap.replace.tile.swizzle_mode.global.b1024.b32 [gmap], 3;
+  tensormap.replace.tile.fill_mode.global.b1024.b32 [gmap], 0;
+  fence.proxy.tensormap::generic.release.gpu;
+  mov.u64 %rd4, gmap;
+  cvta.global.u64 %rd5, %rd4;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd5], 128;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 256;
+  cp.async.bulk.tensor.2d.shared::cta.global.mbarrier::complete_tx::bytes [buf], [%rd5, {0, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [buf+128];
+  ld.shared.u32 %r2, [buf+144];
+reads 0 99 77

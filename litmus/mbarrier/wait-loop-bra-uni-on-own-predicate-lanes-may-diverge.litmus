@@ -1,0 +1,30 @@
+name Two lanes of one warp each wait in a default try_wait.parity retry loop closed by bra.uni on its own predicate, then load the word another warp stored before its arrive: a lane leaving with another lane's predicate would read it stale
+records triton-lang/triton#12170 (Triton lowers ttng.wait_barrier to `waitLoop: mbarrier.try_wait.parity.shared::cta.b64 complete, [$0], $1; @!complete bra.uni waitLoop;`, though each lane's complete is its own try_wait result); PTX S:26346-26347 (bra.uni is guaranteed non-divergent: all active threads have identical guard predicates), S:29940-29961 (try_wait returns each thread's own result; a suspended thread may resume before the phase completes); T1286 (ptxas exploits a divergent bra.uni with a uniform counter and no reconvergence, hardware/ledger/decided.md:11), T126 (hardware/index/compiler.md:32: FA4's polls compile identically without .uni); twin of mbarrier/wait-loop-plain-bra-on-own-predicate-lanes-read-fresh
+status PTX open (bra.uni's promise broken; PTX states no consequence) · the report: no miscompile seen; plain bra gave identical SASS in its 76 compiles (ptxas 12.9, sm_90a); T1286: a divergent bra.uni miscompiled elsewhere
+note Placement: lanes 0 and 1 of warp 0 stand for the waiting warp (Triton's wait loops run in every lane of the warp), lane 32 (warp 1) for the warp completing the phase; the other lanes are unlisted, so not launched (Tools/Runner.lean's format doc). Lane 0 initializes the barrier (count 1) and x = 0, the warps meet at bar.sync 0, lane 32 stores x = 1 and arrives (default .release.cta), lanes 0 and 1 wait in Triton's loop (default try_wait.parity, .acquire.cta) and load x. Triton's suspend-time hint is not in its loop; the sm_80 test_wait form is not written.
+note Lanes 0 and 1 may see different try_wait results in one iteration (each thread's own, S:29940-29961), so the guard of the bra.uni may differ across the warp's active lanes, breaking the promise of S:26346-26347. Where ptxas evaluates one lane's predicate for the warp (T1286's class), lane 1 can leave the loop before its own wait succeeds and load x before the phase completes. Outcome: lane 1 reads the old 0. PTX states no consequence of the broken promise, so the expectation is unseen, not bad.
+expect unseen
+block 33
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 x;
+thread 0 0
+  W0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r1, 0;
+  @%p15 st.shared.u32 [x], %r1;
+  bar.sync 0;
+  waitLoop:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra.uni waitLoop;
+  ld.shared.u32 %r2, [x];
+thread 0 1
+  bra W0;
+thread 0 32
+  mov.u32 %r1, 1;
+  bar.sync 0;
+  st.shared.u32 [x], %r1;
+  mbarrier.arrive.shared::cta.b64 %rd0, [bar];
+reads 1 0
+values 0 1

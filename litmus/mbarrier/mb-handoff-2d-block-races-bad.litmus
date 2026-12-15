@@ -1,0 +1,28 @@
+name Proofs/Small/MbHandoff/Kernel.lean's kernel as a block of (32, 2, 1) runs it: threads 0 and 32 both have %tid.x = 0, so both initialize flag, store 1 to slot and arrive, while thread 1 waits and loads; the two inits and the two stores race
+records none (the text of Proofs/Small/MbHandoff/Kernel.lean; probe mb2d)
+status PTX S:7116-7119 (a data race), S:46588-46610 (%tid in a three-dimensional block)
+note The litmus launch is one-dimensional, so the block (32, 2, 1) is written as a block of 64 whose threads take %tid.x mod 32 (the and.b32 after the mov), the one change to what the kernel's text does. Its other simplifications: only threads 0, 1 and 32 run (a launch's threads are the listed ones; threads 0 and 32 are the two %tid.x = 0 threads whose inits and stores race, thread 1 a reader, and the other 61 add only readers); the registers are renamed (%id, %reader, %ready, %token, %value to %r1, %p1, %p2, %rd1, %r2); and the code starts at the label START, which threads 1 and 32 branch to. MbHandoff's statements take a one-dimensional block (KLaunch.line 1 B); this test shows that premise matters. The checker's verdict is a witness search, not a proof.
+expect bad
+block 64
+local .shared .align 8 .b64 flag;
+local .shared .align 4 .u32 slot;
+thread 0 0
+  START:
+  mov.u32 %r1, %tid.x;
+  and.b32 %r1, %r1, 31;
+  setp.ne.u32 %p1, %r1, 0;
+  @!%p1 mbarrier.init.shared::cta.b64 [flag], 1;
+  bar.sync 0;
+  @%p1 bra READ;
+  st.shared.u32 [slot], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 %rd1, [flag];
+  ret;
+  READ:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [flag], 0;
+  @!%p2 bra READ;
+  ld.shared.u32 %r2, [slot];
+  ret;
+thread 0 1
+  bra START;
+thread 0 32
+  bra START;

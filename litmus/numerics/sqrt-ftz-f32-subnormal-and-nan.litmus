@@ -1,0 +1,23 @@
+name sqrt.rn.ftz.f32 flushes +2^-149 to +0 and -2^-149 to -0, where sqrt.rn.f32 gives 0x1a3504f3 and NaN, and -1.0 and -inf give NaN
+records PTX: sqrt corner-case table and subnormal flush (S:12882-12945); T1112 (hardware/index/numerics.md:7, f32 NaN encoding 0x7fffffff)
+status PTX
+note Under .ftz, subnormal -2^-149 (0x80000001) flushes to -0.0 before the root and returns -0.0 (0x80000000); without .ftz it is negative and returns NaN (S:12893-12895, S:12939).
+expect allowed
+block 1
+decl .global .u32 x[5];
+thread 0 0
+  sqrt.rn.f32 %f1, 0f00000001;
+  st.global.u32 [x], %f1;
+  sqrt.rn.ftz.f32 %f2, 0f00000001;
+  st.global.u32 [x+4], %f2;
+  sqrt.rn.ftz.f32 %f3, 0f80000001;
+  st.global.u32 [x+8], %f3;
+  sqrt.rn.f32 %f4, 0f80000001;
+  st.global.u32 [x+12], %f4;
+  sqrt.rn.f32 %f5, 0fff800000;
+  st.global.u32 [x+16], %f5;
+final x = 0x1a3504f3
+final x+4 = 0x00000000
+final x+8 = 0x80000000
+final x+12 = 0x7fffffff
+final x+16 = 0x7fffffff

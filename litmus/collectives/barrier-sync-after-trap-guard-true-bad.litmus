@@ -1,0 +1,14 @@
+name A thread traps if a loaded word is nonzero, then arrives at barrier.sync 0, 64, where the other warp waits; the word is 1: the trap runs
+records PTX S:6873-6876 (a variable's initial value), S:26702-26710 (barrier.sync waits for the other warps' threads to arrive)
+status PTX
+note The twin of barrier-sync-after-trap-guard-false-clean, with x = 1: every run reaches the trap.
+expect bad
+block 64
+decl .global .u32 x = 1;
+thread 0 0
+  ld.global.u32 %r0, [x];
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 trap;
+  barrier.sync 0, 64;
+thread 0 32
+  barrier.sync 0, 64;

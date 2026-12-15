@@ -1,0 +1,130 @@
+name 2D tensor bulk store after a CTA barrier with fence.proxy.async.shared::cta run by a third warp (T1456 third_after): the tensor store reads stale prefill bytes
+records T1456 (row third_after); hardware/index/proxies-writes.md:7
+status HW+ · B: 4,849,380 / 4,849,344 / 4,832,932 stale bytes of 4,849,664 under shared-store flood and 3,412,824 / 3,429,000 / 3,412,984 under global-store flood (ptxas 12.9.86 / 13.3.73 / JIT; writer_before and issuer_after 0)
+note Placement kept: three warps in one CTA (issuer warp 0, writer warp 1, third warp 2; the record's lanes 0, 32, 64 of its cross geometry). The writer primes stage to 0s with st.volatile.shared and publishes them via fence.proxy.async.shared::cta (probe.py:197-199), all cross barrier.sync 1, 96; then warp 1 writes 1s to stage, all three warps cross barrier.sync 0, 96, warp 2 runs fence.proxy.async.shared::cta, and warp 0 issues cp.async.bulk.tensor.2d.global.shared::cta.bulk_group. Outcome: dst word 0 is the stale prefill 0.
+note Simplifications: the record's map is host-encoded (cuTensorMapEncodeTiled, UINT32, dims {4, ctas}, box {4, 1}) and passed by value in .param (harness.cpp:283-291); here warp 0 builds the same 4 x 1 u32 tile map in kernel (tensormap.replace, tensormap.cp_fenceproxy, an acquire of it) before barrier 1, which the record did not run: tensormap.replace.shared::cta and tensormap.cp_fenceproxy take the non-generic shared::cta address desc and global address map (S:23125-23132, S:30277-30278), the acquire and the copy the generic address of map (S:27071-27072). The five flood warps (shared-store flood here; the quiet cross geometry was 0 stale) and the 256-thread barrier 1 are dropped.
+expect allowed
+block 96
+decl .global .align 128 .b8 map[128];
+decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};
+local .shared .align 128 .u32 desc[32];
+local .shared .align 128 .u32 stage[4];
+thread 0 0
+  W0:
+  mov.u32 %r31, %tid.x;
+  shl.b32 %r30, %r31, 2;
+  mov.u32 %r28, desc;
+  add.u32 %r29, %r28, %r30;
+  st.shared.u32 [%r29], 0;
+  bar.warp.sync 0xffffffff;
+  setp.eq.u32 %p15, %r31, 0;
+  @!%p15 bra W0_EXP;
+  mov.u64 %rd2, dst;
+  cvta.global.u64 %rd3, %rd2;
+  tensormap.replace.tile.global_address.shared::cta.b1024.b64 [desc], %rd3;
+  tensormap.replace.tile.rank.shared::cta.b1024.b32 [desc], 1;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [desc], 0, 4;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [desc], 1, 1;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [desc], 0, 4;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [desc], 1, 1;
+  tensormap.replace.tile.global_stride.shared::cta.b1024.b64 [desc], 0, 16;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [desc], 0, 1;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [desc], 1, 1;
+  tensormap.replace.tile.elemtype.shared::cta.b1024.b32 [desc], 2;
+  tensormap.replace.tile.interleave_layout.shared::cta.b1024.b32 [desc], 0;
+  tensormap.replace.tile.swizzle_mode.shared::cta.b1024.b32 [desc], 0;
+  tensormap.replace.tile.fill_mode.shared::cta.b1024.b32 [desc], 0;
+  W0_EXP:
+  bar.warp.sync 0xffffffff;
+  mov.u64 %rd4, map;
+  cvta.global.u64 %rd5, %rd4;
+  tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [%rd4], [desc], 128;
+  bar.warp.sync 0xffffffff;
+  @!%p15 bra W0_END;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd5], 128;
+  barrier.sync 1, 96;
+  barrier.sync 0, 96;
+  cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd5, {0, 0}], [stage];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  W0_END:
+thread 0 1
+  bra W0;
+thread 0 2
+  bra W0;
+thread 0 3
+  bra W0;
+thread 0 4
+  bra W0;
+thread 0 5
+  bra W0;
+thread 0 6
+  bra W0;
+thread 0 7
+  bra W0;
+thread 0 8
+  bra W0;
+thread 0 9
+  bra W0;
+thread 0 10
+  bra W0;
+thread 0 11
+  bra W0;
+thread 0 12
+  bra W0;
+thread 0 13
+  bra W0;
+thread 0 14
+  bra W0;
+thread 0 15
+  bra W0;
+thread 0 16
+  bra W0;
+thread 0 17
+  bra W0;
+thread 0 18
+  bra W0;
+thread 0 19
+  bra W0;
+thread 0 20
+  bra W0;
+thread 0 21
+  bra W0;
+thread 0 22
+  bra W0;
+thread 0 23
+  bra W0;
+thread 0 24
+  bra W0;
+thread 0 25
+  bra W0;
+thread 0 26
+  bra W0;
+thread 0 27
+  bra W0;
+thread 0 28
+  bra W0;
+thread 0 29
+  bra W0;
+thread 0 30
+  bra W0;
+thread 0 31
+  bra W0;
+thread 0 32
+  st.volatile.shared.u32 [stage], 0;
+  st.volatile.shared.u32 [stage+4], 0;
+  st.volatile.shared.u32 [stage+8], 0;
+  st.volatile.shared.u32 [stage+12], 0;
+  fence.proxy.async.shared::cta;
+  barrier.sync 1, 96;
+  st.shared.u32 [stage], 1;
+  st.shared.u32 [stage+4], 1;
+  st.shared.u32 [stage+8], 1;
+  st.shared.u32 [stage+12], 1;
+  barrier.sync 0, 96;
+thread 0 64
+  barrier.sync 1, 96;
+  barrier.sync 0, 96;
+  fence.proxy.async.shared::cta;
+final dst = 0
+values 0 1 7

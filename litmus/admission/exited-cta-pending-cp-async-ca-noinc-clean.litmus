@@ -1,0 +1,40 @@
+name A CTA stamps its shared buffer and barrier slot, checks them, initializes the mbarrier, issues 4-byte cp.async.ca.shared.global copies with cp.async.mbarrier.arrive.noinc, and every thread exits without waiting
+records T792 (test.cu, mode 0, shape 3 ca4+noinc); hardware/index/admission-exit.md:7
+status HW+ (launch completes and SM holds slot until copies and barrier arrives finish), HW0 cal. (0 foreign words and 0 barrier_changed across B300, H200 and A100 on device and mapped host) · B H A
+note T792 (test.cu:30-39, 64-86, mode 0, shape 3): each CTA stamps its active shared copy words and the two u32 words of its mbarrier slot, synchronizes, checks both via volatile shared loads, synchronizes, has thread 0 initialize the mbarrier to the thread count with mbarrier.init.shared.b64, synchronizes, and has each thread issue 4-byte cp.async.ca.shared.global copies, cp.async.commit_group, and cp.async.mbarrier.arrive.noinc.shared.b64 on the mbarrier, then exit with no cp.async.wait_all and no mbarrier phase wait. Simplifications: 1 CTA of 2 warps (threads 0 and 32, mbarrier count 2), each issuing one 4-byte copy, stands for six waves of 256-thread CTAs issuing 48 KiB of 4-byte copies; clock64 pass delays and smid records become exited = 1 (a litmus file cannot place a same-SM successor wave). Note on PTX and the model: PTX points both ways on whether prior generic shared accesses to bar before mbarrier.init are ordered before cp.async.mbarrier.arrive's arrive-on (S:7228-7230 vs S:7237-7244, as in mbarrier/inval-init-then-bulk-copy-own-signal); Exec.MbarInitSignal (D-INIT) covers IsMbarInit (mbarrier.init) only, so the model admits the outcome while marking st/ld on bar and cpArrive a race.
+note Source branch, commit bf96c0ed611271268eb6da0297dcd12c77de46cc.
+expect allowed
+block 64
+decl .global .align 16 .u32 src[2] = {0x50000000, 0x50000001};
+decl .global .u32 exited;
+local .shared .align 16 .u32 sm[2];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.shared.u32 [sm], 0xA0000000;
+  st.shared.u32 [bar], 0xA0000010;
+  bar.sync 0;
+  ld.volatile.shared.u32 %r1, [sm];
+  ld.volatile.shared.u32 %r2, [bar];
+  bar.sync 0;
+  mbarrier.init.shared.b64 [bar], 2;
+  bar.sync 0;
+  cp.async.ca.shared.global [sm], [src], 4;
+  cp.async.commit_group;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  st.global.u32 [exited], 1;
+  exit;
+thread 0 32
+  st.shared.u32 [sm+4], 0xA0000001;
+  st.shared.u32 [bar+4], 0xA0000011;
+  bar.sync 0;
+  ld.volatile.shared.u32 %r1, [sm+4];
+  ld.volatile.shared.u32 %r2, [bar+4];
+  bar.sync 0;
+  bar.sync 0;
+  cp.async.ca.shared.global [sm+4], [src+4], 4;
+  cp.async.commit_group;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  exit;
+reads 0 0xA0000000 0xA0000010
+reads 1 0xA0000001 0xA0000011
+final exited = 1

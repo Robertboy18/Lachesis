@@ -1,0 +1,21 @@
+name bfe.s32 with an immediate start of 32 and length 8 fills every bit with the field's sign bit, a's bit 31: 0 for a = 0 and a = 0x7fffffff, 0xffffffff for a = 0x80000000 (not all ones whatever a, not zero-filled)
+records T1478 (<hw-outputs>/t1478/run-r2.tar.zst: r2/<toolchain>/res/bfe.s32.i32.8.out rows 0, 19, 20; hardware/b300-2026-12-09/T1478/README.md, finding 2); T1110 (run-time positions and lengths, 0 mismatches); hardware/index/numerics-integers.md
+status HW+ · B (driver JIT 620.70.10); ptxas 12.9.86, 13.0.88, 13.1.115, 13.2.78 and 13.3.73 miscompile it (below)
+note PTX: with pos = 32 and len = 8, sbit = a[min(pos + len - 1, msb)] = a[31], and every bit of d is sbit since pos + i > msb (S:10518-10538): "If the start position is beyond the msb of the input, the destination d is filled with the replicated sign bit of the extracted field". The driver JIT's code gave 0, 0 and 0xffffffff on these rows, as every register-operand form did in T1110 and T1478.
+note Compiler bug (T1478): ptxas 12.9.86 and 13.0-13.3 fold bfe.s32 with an immediate start of 32 or more and a nonzero length to the constant 0xffffffff without loading a (SASS: no load of a), so a = 0 and a = 0x7fffffff gave 0xffffffff, in all 49 such instructions of T1478 (positions 32, 33, 63, 64, 65, 128, 255 at lengths 1, 8, 31, 32, 33, 64, 255); the JIT and every register form agree with PTX. The wrong readings this separates: zero fill past the msb (fails a = 0x80000000), all ones past the msb (fails a = 0 and 0x7fffffff), the sign taken from bit pos + len - 1 of a wider word (fails a = 0x80000000).
+note Simplification: the record loaded a from global memory and stored d to a global word, one thread per row; here one thread moves the three values into registers.
+expect allowed
+decl .global .u32 d[3];
+thread 0 0
+  mov.u32 %r1, 0;
+  bfe.s32 %r5, %r1, 32, 8;
+  st.global.u32 [d], %r5;
+  mov.u32 %r1, 0x7fffffff;
+  bfe.s32 %r5, %r1, 32, 8;
+  st.global.u32 [d+4], %r5;
+  mov.u32 %r1, 0x80000000;
+  bfe.s32 %r5, %r1, 32, 8;
+  st.global.u32 [d+8], %r5;
+final d = 0
+final d+4 = 0
+final d+8 = 0xffffffff

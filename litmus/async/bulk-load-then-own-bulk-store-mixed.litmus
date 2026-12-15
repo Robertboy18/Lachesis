@@ -1,0 +1,28 @@
+name One thread's bulk store of a stage, issued with no wait right after its own bulk load into that stage, copies old words
+records T626 (R57); hardware/index/async-transfers.md:12; hardware/ledger/orders-async.md RS-a-30
+status HW+ · B H (65-66% of trials on B, 50% on H)
+note T626: one thread bulk-loads new words (1s) into its shared stage (old 0s) on a barrier and, with no wait, bulk-stores the stage to global; it then waits both and reads the stored word. 16 bytes. Outcome: the stored word is old (a mix of old and new words in the record; PTX's weak race allows it, S:7227-7230, S:7469).
+note One 16-byte chunk's first word stands for the record's 8 KiB image (test.cu:10), so the outcome is its old-word side, not a mix; out starts at 2s, so the 0 read needs the bulk store's write; the record's fence.mbarrier_init and trial loop are dropped (one thread).
+expect allowed
+decl .global .align 16 .b8 src[16];
+decl .global .align 16 .u32 out[4] = {2, 2, 2, 2};
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.global.v4.u32 [src], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.global;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [stage], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [stage], [src], 16, [bar];
+  cp.async.bulk.global.shared::cta.bulk_group [out], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.global.u32 %r1, [out];
+reads 0 0

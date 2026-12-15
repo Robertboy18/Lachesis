@@ -1,0 +1,89 @@
+# question rows: unit wait reader | rows builds | tiles | stale tiles | other tiles
+red acq atom | 54 6 | 79920000 | 0 | 0
+red acq ld | 54 6 | 79920000 | 0 | 0
+red def atom | 54 6 | 79920000 | 0 | 0
+red def ld | 54 6 | 79920000 | 0 | 0
+red rlx atom | 54 6 | 79920000 | 0 | 0
+red rlx ld | 54 6 | 79920000 | 0 | 0
+st acq atom | 54 6 | 79920000 | 0 | 0
+st acq ld | 54 6 | 79920000 | 0 | 0
+st def atom | 54 6 | 79920000 | 0 | 0
+st def ld | 54 6 | 79920000 | 0 | 0
+st rlx atom | 54 6 | 79920000 | 0 | 0
+st rlx ld | 54 6 | 79920000 | 0 | 0
+# poll rows: unit wait reader | rows | tiles | stale | other
+# calibration: unit wait reader flood | rows fired | rows fired at dly>=0 | stale tiles | mixed | min stale gap | stale gap<64
+red acq atom 0 | 18/36 | 0/18 | 2663494 | 591756 | 228 | 0
+red acq atom 1 | 18/36 | 0/18 | 2663378 | 888079 | 247 | 0
+red acq atom 2 | 36/36 | 18/18 | 5040398 | 609097 | 274 | 0
+red acq ld 0 | 18/36 | 0/18 | 2663498 | 591777 | 228 | 0
+red acq ld 1 | 18/36 | 0/18 | 2663400 | 588404 | 247 | 0
+red acq ld 2 | 36/36 | 18/18 | 5154706 | 671658 | 271 | 0
+red def atom 0 | 71/216 | 0/144 | 10346668 | 2504965 | 211 | 0
+red def atom 1 | 71/216 | 0/144 | 9926996 | 3662948 | 203 | 0
+red def atom 2 | 179/216 | 107/144 | 20069603 | 1524974 | 203 | 0
+red def ld 0 | 71/216 | 0/144 | 10343942 | 2502028 | 213 | 0
+red def ld 1 | 71/216 | 0/144 | 10354727 | 2510089 | 209 | 0
+red def ld 2 | 180/216 | 108/144 | 20725701 | 1918828 | 203 | 0
+red rlx atom 0 | 18/36 | 0/18 | 2663487 | 591573 | 230 | 0
+red rlx atom 1 | 18/36 | 0/18 | 2663347 | 888100 | 244 | 0
+red rlx atom 2 | 36/36 | 18/18 | 5041855 | 609863 | 270 | 0
+red rlx ld 0 | 18/36 | 0/18 | 2663481 | 591621 | 230 | 0
+red rlx ld 1 | 18/36 | 0/18 | 2663435 | 584519 | 244 | 0
+red rlx ld 2 | 36/36 | 18/18 | 5160745 | 676033 | 271 | 0
+st acq atom 0 | 18/36 | 0/18 | 2663664 | 887919 | 225 | 0
+st acq atom 1 | 18/36 | 0/18 | 2663498 | 890344 | 231 | 0
+st acq atom 2 | 36/36 | 18/18 | 5074861 | 650193 | 270 | 0
+st acq ld 0 | 18/36 | 0/18 | 2663666 | 887894 | 225 | 0
+st acq ld 1 | 18/36 | 0/18 | 2663687 | 886738 | 235 | 0
+st acq ld 2 | 36/36 | 18/18 | 5162815 | 691056 | 273 | 0
+st def atom 0 | 70/216 | 0/144 | 10227433 | 2699512 | 202 | 0
+st def atom 1 | 71/216 | 0/144 | 9779511 | 3667791 | 202 | 0
+st def atom 2 | 179/216 | 107/144 | 20157796 | 1666495 | 202 | 0
+st def ld 0 | 70/216 | 0/144 | 10237944 | 2710242 | 202 | 0
+st def ld 1 | 72/216 | 0/144 | 10251777 | 2725696 | 202 | 0
+st def ld 2 | 180/216 | 108/144 | 20705114 | 1967031 | 202 | 0
+st rlx atom 0 | 18/36 | 0/18 | 2663550 | 887808 | 227 | 0
+st rlx atom 1 | 18/36 | 0/18 | 2663426 | 890345 | 232 | 0
+st rlx atom 2 | 36/36 | 18/18 | 5074982 | 650902 | 268 | 0
+st rlx ld 0 | 18/36 | 0/18 | 2663627 | 887784 | 227 | 0
+st rlx ld 1 | 18/36 | 0/18 | 2663608 | 886247 | 236 | 0
+st rlx ld 2 | 36/36 | 18/18 | 5163999 | 691270 | 268 | 0
+# calibration: largest dly >= 0 with a stale tile: unit wait reader flood size dly
+red acq atom 2 1 0
+red acq atom 2 1024 0
+red acq atom 2 32 0
+red acq ld 2 1 0
+red acq ld 2 1024 0
+red acq ld 2 32 0
+red def atom 2 1 1024
+red def atom 2 1024 1024
+red def atom 2 32 1024
+red def ld 2 1 1024
+red def ld 2 1024 1024
+red def ld 2 32 1024
+red rlx atom 2 1 0
+red rlx atom 2 1024 0
+red rlx atom 2 32 0
+red rlx ld 2 1 0
+red rlx ld 2 1024 0
+red rlx ld 2 32 0
+st acq atom 2 1 0
+st acq atom 2 1024 0
+st acq atom 2 32 0
+st acq ld 2 1 0
+st acq ld 2 1024 0
+st acq ld 2 32 0
+st def atom 2 1 1024
+st def atom 2 1024 1024
+st def atom 2 32 1024
+st def ld 2 1 1024
+st def ld 2 1024 1024
+st def ld 2 32 1024
+st rlx atom 2 1 0
+st rlx atom 2 1024 0
+st rlx atom 2 32 0
+st rlx ld 2 1 0
+st rlx ld 2 1024 0
+st rlx ld 2 32 0
+# negative: flood size | rows | shared stale / reads | global stale / reads

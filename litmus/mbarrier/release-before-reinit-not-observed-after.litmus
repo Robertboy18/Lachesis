@@ -1,0 +1,31 @@
+name A releasing arrival on a barrier's first incarnation does not reach a wait on the word initialized again: the waiter's relaxed wait acquires nothing, so its later load races with the releaser's store
+records PTX S:7116-7119, S:29120-29121 (mbarrier.init initializes the object), S:29956-29961 (the completed phase of the object the wait reads)
+status PTX
+note a check (what becomes of a word initialized again). Lane 0 stores x and arrives .release.cta on the count-one barrier (phase 0 of the first incarnation completes). Lane 32 waits relaxed for that phase, invalidates the barrier, initializes it again (count one), arrives relaxed and waits .acquire.cta on the new phase 0, then loads x. The first arrival is coherence-before the new incarnation's steps, but mbarrier.init reads nothing, so no chain of the word's reads joins them; PTX's phase rule names the completed phase of the object the wait reads.
+expect bad
+block 33
+decl .global .u32 x = 0;
+local .shared .align 8 .b64 F;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [F], 1;
+  SYNC0:
+  bar.sync 0;
+  mov.u32 %r31, %tid.x;
+  setp.ge.u32 %p15, %r31, 32;
+  @%p15 bra AFTER1;
+  st.global.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [F];
+thread 0 32
+  bra SYNC0;
+  AFTER1:
+  LW:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;
+  @!%p1 bra LW;
+  mbarrier.inval.shared::cta.b64 [F];
+  mbarrier.init.shared::cta.b64 [F], 1;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd1, [F];
+  LV:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [F], 0;
+  @!%p2 bra LV;
+  ld.global.u32 %r1, [x];
+reads 1 0

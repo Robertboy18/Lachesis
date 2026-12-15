@@ -1,0 +1,12 @@
+name A compare-and-swap loop atom.cas.b32 [x], 0x100000000, 1 on [x] = 0: the comparand is chopped to 32-bit 0 (S:2407-2412; ptxas: R4 = RZ), so the first attempt swaps and the loop leaves x = 1; an unchopped comparand never matches, leaving x = 0
+records PTX S:2407-2412, S:27537-27543
+status PTX; ptxas 13.3 sm_100a exit=0 (IMAD.MOV.U32 R4, RZ, RZ, RZ and IMAD.MOV.U32 R5, RZ, RZ, 0x1; ATOMG.E.CAS.STRONG.GPU PT, R2, [R2], R4, R5)
+note Operand b of atom.cas.b32 has type .b32; the 64-bit constant is converted to 32 bits at its use (S:2410-2412), as ptxas does. Twin of operands/cas-spin-b32-wide-immediate-new-value-chopped, which widens the new value only: together they separate a reading that chops one of the two operands. From scrutiny 2 (should-fix S3).
+expect allowed
+decl .global .u32 x = 0;
+thread 0 0
+  LP:
+  atom.global.cas.b32 %r1, [x], 0x100000000, 1;
+  setp.ne.u32 %p1, %r1, 0;
+  @%p1 bra LP;
+final x = 1

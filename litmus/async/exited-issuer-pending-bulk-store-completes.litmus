@@ -1,0 +1,15 @@
+name A thread's bulk store, committed with no wait before the thread exits, completes: the global copy holds the tile (that its source reads outlive the thread is the record's timing, not the outcome's)
+records T123 T174 [R10][B]; hardware/index/async-transfers.md:17
+status HW+ · B H
+note T123: a thread bulk-stores its shared tile (1s) to global, commits and exits without waiting. 16 bytes. Outcome: the global copy ends holding 1.
+expect allowed
+decl .global .align 16 .b8 out[16];
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [tile], 16;
+  cp.async.bulk.commit_group;
+  exit;
+final out = 1

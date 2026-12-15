@@ -1,0 +1,32 @@
+name Four-lane stmatrix.x2 with supplier lanes 0 and 8 naming one row performs two same-thread weak writes in one stage
+records PTX S:7099-7104 S:7116-7119 S:7219-7222 S:35154-35185 S:35197
+status PTX open both ways on S:7101-7102 ("related in program order (i.e, they are both executed by the same thread)"); not run
+note Four listed lanes {0, 2, 8, 10} in block 32 (closed under l -> {l/4, 8 + l/4} for non-.trans .x2): supplier lanes 0 and 8 both supply tileA + 0, supplier lane 2 supplies tileA + 16, and supplier lane 10 supplies tileA + 32, so distinct threads access disjoint bytes while lane 0 emits two weak 2-byte writes at one stage (unordered by Exec.po) to tileA[0..1] and tileA[2..3].
+note PTX's S:7101-7102 reads "related in program order (i.e, they are both executed by the same thread)": read by "related in program order" (S:7219-7222), two unordered weak element writes in one instruction conflict and race (S:7116-7119); read by the parenthetical gloss ("they are both executed by the same thread"), which Exec.MorallyStrong (Exec.SameThread, Model/Model.lean) takes literally, one thread performs both writes so they do not race, their coherence order is free, and the torn word 0x000d000a is admitted. No machine record decides, so by the December 10 label rule the expectation is unseen, and evtchk gives no fault found with outcome admitted.
+expect unseen
+block 32
+decl .global .u32 out0;
+local .shared .align 16 .b8 tileA[64];
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.eq.u32 %p0, %r30, 0;
+  setp.eq.u32 %p2, %r30, 2;
+  setp.eq.u32 %p10, %r30, 10;
+  mov.u32 %r3, tileA;
+  @%p2 add.u32 %r3, %r3, 16;
+  @%p10 add.u32 %r3, %r3, 32;
+  mov.u32 %r4, 0x000b000a;
+  mov.u32 %r5, 0x000d000c;
+  stmatrix.sync.aligned.m8n8.x2.shared.b16 [%r3], {%r4, %r5};
+  @!%p0 exit;
+  ld.shared.u32 %r8, [tileA+0];
+  st.global.u32 [out0], %r8;
+thread 0 2
+  bra W;
+thread 0 8
+  bra W;
+thread 0 10
+  bra W;
+final out0 = 0x000d000a
+values 0 0x000b000a 0x000d000c 0x000d000a 0x000b000c

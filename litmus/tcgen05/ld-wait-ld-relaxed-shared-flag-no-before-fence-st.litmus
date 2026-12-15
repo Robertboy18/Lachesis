@@ -1,0 +1,46 @@
+name Completed tcgen05.ld (wait::ld) handed back via st.relaxed.cta.shared::cta and ld.relaxed.cta.shared::cta without tcgen05.fence::before_thread_sync before another warp's tcgen05.st
+records T359 (MODE 1); hardware/index/tcgen05-pending.md:10 (PTX S:7099-7109: morally strong CTA-scoped relaxed shared accesses; S:41255-41265, S:41343-41361, S:42140-42141)
+status CO · B (0 hits of 6.06B cells across ptxas 12.9, 13.0-13.3; the flag-first calibration row read 0 of 6.06B too, so the question is uncalibrated)
+note T359 test.cu MODE 1 (lines 499-525): warp 4 fills Tensor Memory with A (0) and hands off across bar.sync + after-fence; warp 0 issues tcgen05.ld, executes tcgen05.wait::ld, and stores st.relaxed.cta.shared::cta.u32 [flag], 1 with NO tcgen05.fence::before_thread_sync; warp 4 polls ld.relaxed.cta.shared::cta.u32 [flag] until 1, runs tcgen05.fence::after_thread_sync, and overwrites the column with B (1) via tcgen05.st + wait::st. Outcome: warp 0's load returns B (1).
+note Unseen: B300 gave 0 hits in 6.06B cells (the flag-first calibration row read 0 of 6.06B too, so the test is uncalibrated); PTX makes CTA-scoped .relaxed shared accesses morally strong (S:7099-7109) while its canonical non-pipelined tcgen05 hand-off names tcgen05.fence::before_thread_sync (S:41255-41265, S:41343-41361).
+note Simplification: one launched lane per participating warp (thread 0 0 and thread 0 128, same Tensor Memory lane quarter 0-31; other lanes unlisted, so not launched), 32 columns at base 0 (record uses 64), values 0 and 1, .x1 in place of four .x16 bursts, and one trial.
+expect unseen
+block 160
+decl .global .u32 out;
+local .shared .align 4 .b32 slot;
+local .shared .align 4 .u32 flag;
+thread 0 0
+  st.shared.u32 [flag], 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 32;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [slot];
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.relaxed.cta.shared::cta.u32 [flag], 1;
+  st.global.u32 [out], %r4;
+  barrier.sync 0;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 128
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [slot];
+  mov.u32 %r3, 0;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  LP:
+  ld.relaxed.cta.shared::cta.u32 %r5, [flag];
+  setp.eq.u32 %p1, %r5, 1;
+  @!%p1 bra LP;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r6, 1;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r6};
+  tcgen05.wait::st.sync.aligned;
+  barrier.sync 0;
+reads 0 0
+reads 1 0 1
+final out = 1

@@ -1,0 +1,15 @@
+name Warp 0 loads x by ld.global.nc before bar.sync 0, 64 and warp 1 stores x after bar.sync 0, 64: faulted bad [nc] and post-barrier value admitted
+records PTX S:6802-6803 S:18106-18107 S:26712-26722
+status PTX: the memory consistency model does not apply to ld.global.nc (S:6802-6803, S:18106-18107); not run
+note Warp 0 loads [x] (initialized to 7) via ld.global.nc before bar.sync 0, 64, and warp 1 stores [x] = 8 after bar.sync 0, 64. PTX puts ld.global.nc outside the memory consistency model (S:6802-6803) and calls no such program faulty (S:18106-18107), and no machine record tests this pair, so by the December 10 label rule the expectation is unseen.
+note The model is stricter than PTX: Exec.NcWritten (Model/Model.lean, SURFACE.md S:6802-6803) faults any program that writes bytes an ld.global.nc loads, while Exec.Causality skips Exec.IsNc and the load and store belong to different threads (not ordered by Exec.ScPerLoc), judging the program bad [nc] with outcome admitted (reads 0 8).
+expect unseen
+block 64
+decl .global .u32 x = 7;
+thread 0 0
+  ld.global.nc.u32 %r0, [x];
+  bar.sync 0, 64;
+thread 0 32
+  bar.sync 0, 64;
+  st.global.u32 [x], 8;
+reads 0 8

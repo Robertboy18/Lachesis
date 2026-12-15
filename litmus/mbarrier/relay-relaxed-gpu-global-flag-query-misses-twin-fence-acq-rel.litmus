@@ -1,0 +1,52 @@
+name Rank 0 arrives remotely (.relaxed.cluster) on rank 3's fresh count-1 barrier, then a st.relaxed.gpu global flag; rank 3 polls the flag with ld.relaxed.gpu.global and then queries its barrier relaxed: the query misses the arrive; twin with fence.acq_rel.cluster in place of fence.mbarrier_init.release.cluster
+records T5005 (row 1, C1_GLB_CAL); hardware/index/mbarrier-relays.md:8; Lachesis; T1466 (T5005 test.cu C1_GLB_CAL (row 1))
+status HW+ · B: C1_GLB_CAL (relaxed .gpu global flag)      stale=   243175 /    270336 (89.95287%) cyc= 3422 to=0 -> CAL PASS (weak outcome observed) (T1466: T5005 test.cu C1_GLB_CAL (row 1), rerun with the edit, ptxas 13.3, sm_103a); calibration T5005 test.cu D1_GLB_DET (flag + 8192-cycle spin detector): D1_GLB_DET (flag+8192c before [B@3])       stale=   270336 /    270336 (100.00000%) cyc= 7623 to=0 -> CAL PASS (weak outcome observed)
+note Original status (relay-relaxed-gpu-global-flag-query-misses.litmus): HW+ (82–90% stale) · B H
+note Relaxed throughout, nothing orders the arrive before the query: PTX permits the miss. The record's 256 dummy arrives ahead of the arrive and its trial loop are dropped; ranks 1 and 2 of the four-CTA cluster are unlisted and not launched.
+note Twin of mbarrier/relay-relaxed-gpu-global-flag-query-misses.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
+note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (T5005 test.cu C1_GLB_CAL (row 1): C1_GLB_CAL (relaxed .gpu global flag)      stale=   243175 /    270336 (89.95287%) cyc= 3422 to=0 -> CAL PASS (weak outcome observed)). The full fence also orders the fencing thread's earlier accesses (st.shared.u32 [dflag], 0) before its later operations.
+expect allowed
+grid 4
+cluster 4
+decl .global .u32 gflag;
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 dflag;
+thread 0 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 3;
+  mov.u32 %r5, dflag;
+  mapa.shared::cluster.u32 %r6, %r5, 3;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  st.relaxed.gpu.global.u32 [gflag], 1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 3 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [dflag], 0;
+  fence.acq_rel.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  LF:
+  ld.relaxed.gpu.global.u32 %r1, [gflag];
+  setp.eq.u32 %p2, %r1, 0;
+  @%p2 bra LF;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out], %r4;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 2 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+reads 1 1
+final out = 0

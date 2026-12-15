@@ -1,0 +1,13 @@
+Sun Dec  6 10:05:18 PM EST 2026
+TRIEDIT1 edited harness T1090/test-b (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 36940 MiB, 0 %, 615.71.10
+== T1090/test-b
+SANITY OK
+SMs 148 clusters 74 trials/launch 2048 words/trial 1024 reps 8
+row 0 (relay at the fill's issue, calibration): lost words 72786640 of 1241513984, trials with a lost word 659071 of 1212416, other 0
+row 1 (relaxed wait on FULL, relaxed .cluster relay, question): lost words 0 of 1241513984, trials with a lost word 0 of 1212416, other 0
+row 2 (acquire wait, .release.cluster relay, .acquire.cluster, PTX control): lost words 0 of 1241513984, trials with a lost word 0 of 1212416, other 0
+rc=0
+SANITY OK
+Sun Dec  6 10:05:31 PM EST 2026
+6, 35615 MiB, 0 %

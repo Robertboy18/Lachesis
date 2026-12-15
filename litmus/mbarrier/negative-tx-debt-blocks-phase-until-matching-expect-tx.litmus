@@ -1,0 +1,26 @@
+name A count-one barrier after complete_tx 16 and its one arrive (pending 0, tx-count -16) never completed phase 0 before the matching expect_tx 16
+records T728 (Mode 2); hardware/index/mbarrier.md:12
+status HW+ (decisive for zero-pending AND zero-tx completion: 0 early true of 38.8M per build on B and 34.6M on H, then 100% true at expect_tx 16) · B H
+note Single thread initializes bar to count 1, executes mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 16 and mbarrier.arrive.shared::cta.b64 _, [bar], queries phase 0 with mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 (storing out0: 1 true, 2 false), then balances the debt with mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16 and queries phase 0 and phase 1 (out1, out2). Outcome: out0 = 2 (false at negative tx-count), out1 = 1 (true after balancing expect_tx), out2 = 2 (phase 1 still incomplete).
+expect allowed
+decl .global .u32 out0;
+decl .global .u32 out1;
+decl .global .u32 out2;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [bar], 0;
+  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p3, [bar], 1;
+  selp.u32 %r1, 1, 2, %p1;
+  selp.u32 %r2, 1, 2, %p2;
+  selp.u32 %r3, 1, 2, %p3;
+  st.global.u32 [out0], %r1;
+  st.global.u32 [out1], %r2;
+  st.global.u32 [out2], %r3;
+final out0 = 2
+final out1 = 1
+final out2 = 2

@@ -1,0 +1,129 @@
+.version 8.8
+.target TARGET
+.address_size 64
+
+#define INIT mbarrier.init.shared::cta.b64
+#define WAIT mbarrier.try_wait.parity.acquire.cta.shared::cta.b64
+#define ARRIVE mbarrier.arrive.release.cta.shared::cta.b64
+#define OLD 0x31313131
+#define NEW 0x5a5a5a5a
+#if EFFECT == 0
+#define WRITE @writer st.relaxed.cta.shared::cta.u32 [stage], value
+#elif EFFECT == 1
+#define WRITE @writer cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [stage], [src], 16, [copy]
+#elif EFFECT == 2
+#define WRITE @writer cp.async.bulk.tensor.1d.shared::cta.global.mbarrier::complete_tx::bytes.tile [stage], [map, {coord}], [copy]
+#else
+#error unknown effect
+#endif
+
+.visible .entry probe(.param .u64 out, .param .u64 payload, .param .u64 descriptor)
+.reqntid 64
+{
+    .reg .pred leader, writer, observer, warp0, early, loop_ok, ready, retry;
+    .reg .b32 tid, rank, full, copy, stage, start, elapsed, pre, post, now, coord, count, loop_flag, drained, value;
+    .reg .b64 result, src, map;
+    .shared .align 8 .b64 full_word, copy_word;
+    .shared .align 128 .b8 tile[16];
+
+    mov.u32 tid, %tid.x;
+    mov.u32 rank, %ctaid.x;
+    setp.eq.u32 leader, tid, 0;
+    setp.eq.u32 writer, tid, 1;
+    setp.eq.u32 observer, tid, 32;
+    setp.lt.u32 warp0, tid, 32;
+    mov.u32 full, full_word;
+    mov.u32 copy, copy_word;
+    mov.u32 stage, tile;
+    ld.param.u64 result, [out];
+    cvta.to.global.u64 result, result;
+    mad.wide.u32 result, rank, 16, result;
+    mov.u32 value, OLD;
+    @leader st.relaxed.cta.shared::cta.u32 [stage], value;
+    @leader INIT [full], 2;
+#if EFFECT != 0
+    @leader INIT [copy], 1;
+    @leader mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [copy], 16;
+    fence.proxy.async.shared::cta;
+#endif
+#if EFFECT == 1
+    ld.param.u64 src, [payload];
+    cvta.to.global.u64 src, src;
+#elif EFFECT == 2
+    ld.param.u64 map, [descriptor];
+    mov.u32 coord, 0;
+#endif
+    mov.u32 value, NEW;
+    bar.sync 0;
+    @!warp0 bra observer_warp;
+
+#if EARLY
+    WRITE;
+#endif
+    @!leader bra before_arrive;
+    mov.u32 start, %clock;
+full_loop:
+    WAIT loop_ok, [full], 0, 0;
+    @loop_ok bra before_arrive;
+    mov.u32 now, %clock;
+    sub.u32 elapsed, now, start;
+    setp.lt.u32 retry, elapsed, 262144;
+    @retry bra full_loop;
+before_arrive:
+    bar.arrive 1, 64;
+#if !EARLY
+    WRITE;
+#endif
+    bra epilogue;
+
+observer_warp:
+    @!observer bra observer_join;
+    mov.u32 start, %clock;
+window:
+#if EFFECT == 0
+    ld.relaxed.cta.shared::cta.u32 pre, [stage];
+    setp.eq.u32 early, pre, NEW;
+#else
+    mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 early, [copy], 0;
+#endif
+    @early bra sample;
+    mov.u32 now, %clock;
+    sub.u32 elapsed, now, start;
+    setp.lt.u32 retry, elapsed, WINDOW;
+    @retry bra window;
+sample:
+    selp.u32 pre, 1, 0, early;
+    selp.u32 count, 1, 2, early;
+    ARRIVE _, [full], count;
+    @early ARRIVE _, [full];
+    st.global.u32 [result], pre;
+observer_join:
+    bar.sync 1, 64;
+
+epilogue:
+    bar.sync 0;
+    @!leader bra leave;
+    selp.u32 loop_flag, 1, 0, loop_ok;
+#if EFFECT == 0
+    mov.u32 drained, 1;
+    ld.relaxed.cta.shared::cta.u32 post, [stage];
+#else
+    mov.u32 post, 0;
+    mov.u32 start, %clock;
+copy_loop:
+    WAIT ready, [copy], 0, 0;
+    @ready bra copy_done;
+    mov.u32 now, %clock;
+    sub.u32 elapsed, now, start;
+    setp.lt.u32 retry, elapsed, 262144;
+    @retry bra copy_loop;
+copy_done:
+    selp.u32 drained, 1, 0, ready;
+    @ready ld.shared.u32 post, [stage];
+#endif
+    st.global.u32 [result+4], loop_flag;
+    st.global.u32 [result+8], drained;
+    st.global.u32 [result+12], post;
+leave:
+    ret;
+}

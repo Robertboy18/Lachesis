@@ -1,0 +1,40 @@
+name 2-thread T468 twin: unfenced ldmatrix.x1 read before default .release.cta EMPTY arrive is overtaken by cp.async.bulk refill
+records T468, T468b, T164; hardware/index/proxies.md:6; ledger px1 (refuted HW B H)
+status HW+ · B H (2-thread evtchk-decidable twin of ring-ldmatrix-default-arrive-refill-overtakes, paired with ldmatrix-proxy-fence-holds-bulk-refill-2thread)
+note Two warps, one listed lane each (thread 0 0 in warp 0 and thread 0 32 in warp 1, %laneid = 0 closed on supplier lane 0 under non-.trans ldmatrix.x1): warp 0 primes the 16-byte stage [tile] with 0s, fences async proxy, and initializes empty and full before bar.sync 0 (as writes-fa4-epilogue-unfenced-bulk-store-stale primes its stage). Warp 1 executes ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r1}, [tile] and without fence.proxy.async.shared::cta arrives .release.cta on empty and stores %r1 to out; warp 0 waits on empty and bulk-refills [tile] with 0x00010001 on full. Allowed: generic-proxy ldmatrix read and async-proxy cp.async.bulk write cross proxies without a proxy fence (S:34959, S:27100-27102), admitting out = 0x00010001.
+expect allowed
+block 64
+decl .global .align 16 .u32 src1[4] = {0x00010001, 0x00010001, 0x00010001, 0x00010001};
+decl .global .u32 out;
+local .shared .align 8 .b64 empty;
+local .shared .align 8 .b64 full;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  START:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [empty], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [full], 1;
+  mov.u32 %r0, 0;
+  @%p15 st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  @%p15 fence.proxy.async.shared::cta;
+  bar.sync 0;
+  @!%p15 bra CONSUMER;
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [src1], 16, [full];
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 0;
+  @!%p2 bra LF;
+  exit;
+  CONSUMER:
+  mov.u32 %r5, tile;
+  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r1}, [%r5];
+  mbarrier.arrive.shared::cta.b64 %rd1, [empty];
+  st.global.u32 [out], %r1;
+thread 0 32
+  bra START;
+final out = 0x00010001
+values 0 0x00010001

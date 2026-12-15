@@ -1,0 +1,27 @@
+name Unmarked mul.f32 stored and reloaded through same-thread shared or global memory before unmarked add.f32 stays unfused (0x00000000)
+records T213 (<hw-outputs>/b300-2026-11-03/T213/test.cu:36-74, :98; out.txt:6-9 "V0 direct mul->add lane0=0xa8800000 fused=160", "V2 same-thread st.shared/ld.shared lane0=0x00000000 separate=160", "V3 same-thread st.global/ld.global lane0=0x00000000 separate=160"); hardware/index/numerics.md:5
+status ptxas · B A H (ptxas 13.3 on B300, CUDA 12.6 on H200 and A100; 160 of 160 lane-launches stayed separate across V2..V5)
+note On a = 1 + 2^-23 (0x3f800001), b = 1 - 2^-23 (0x3f7ffffe) and c = -1.0 (0xbf800000), direct mul.f32 -> add.f32 fuses to 0xa8800000 (V0), while storing the product to shared (V2) or global (V3) memory and reloading it before add.f32 rounds the product separately and gives 0x00000000. The front end refuses unmarked float mul/add/sub by name.
+note Simplification: the record ran 32 lanes across 5 launches reading (a, b, c) from global memory; here one thread runs V2 and V3 on mov operands.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 gcell;
+decl .global .u32 out[2];
+local .shared .u32 sh;
+thread 0 0
+  mov.b32 %f1, 0x3f800001;
+  mov.b32 %f2, 0x3f7ffffe;
+  mov.b32 %f3, 0xbf800000;
+  mul.f32 %f4, %f1, %f2;
+  st.shared.f32 [sh], %f4;
+  ld.shared.f32 %f5, [sh];
+  add.f32 %f6, %f5, %f3;
+  st.global.u32 [out], %f6;
+  mul.f32 %f7, %f1, %f2;
+  st.global.f32 [gcell], %f7;
+  ld.global.f32 %f8, [gcell];
+  add.f32 %f9, %f8, %f3;
+  st.global.u32 [out+4], %f9;
+final out = 0x00000000
+final out+4 = 0x00000000

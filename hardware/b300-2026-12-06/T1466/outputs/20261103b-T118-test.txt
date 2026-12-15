@@ -1,0 +1,30 @@
+Sun Dec  6 10:03:17 PM EST 2026
+TRIEDIT1 edited harness 20261103b-T118/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=3, ptxas 13.3 sm_103a
+3, 2 MiB, 0 %, 615.71.10
+== 20261103b-T118/test
+SANITY OK
+device NVIDIA B300 SXM6 AC, SMs 148, clusters 74, iters 4096, reps 40, regions 8
+v0 stress 1 skew   0 relaxed.cluster arrive / relaxed.cluster wait                  trials 12124160  old 12117097  LB(new) 7063  writer-timeouts 0  load-left-after-signal: mean 117 cyc, >1000 0, >2000 0, max 214
+v0 stress 1 skew 256 relaxed.cluster arrive / relaxed.cluster wait                  trials 12124160  old 12111287  LB(new) 12873  writer-timeouts 0  load-left-after-signal: mean 117 cyc, >1000 0, >2000 0, max 213
+v1 stress 1 skew   0 default arrive (.release.cta) / default wait (.acquire.cta)    trials 12124160  old 12116194  LB(new) 7966  writer-timeouts 0  load-left-after-signal: mean 97 cyc, >1000 0, >2000 0, max 191
+v1 stress 1 skew 256 default arrive (.release.cta) / default wait (.acquire.cta)    trials 12124160  old 12109964  LB(new) 14196  writer-timeouts 0  load-left-after-signal: mean 97 cyc, >1000 0, >2000 0, max 193
+v2 stress 1 skew   0 release.cluster arrive / acquire.cluster wait (negative control) trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 6500 cyc, >1000 12124160, >2000 11359811, max 647357
+v2 stress 1 skew 256 release.cluster arrive / acquire.cluster wait (negative control) trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 6575 cyc, >1000 12124160, >2000 11354281, max 12801
+v3 stress 1 skew   0 plain global LB, both directions (positive control)            trials 12124160  both-old 15685  one-new 12096314  LB(both-new) 12161  timeouts 0
+v3 stress 1 skew 256 plain global LB, both directions (positive control)            trials 12124160  both-old 71387  one-new 12031262  LB(both-new) 21511  timeouts 0
+v4 stress 1 skew   0 relaxed st.shared::cluster flag / relaxed poll                 trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 119 cyc, >1000 0, >2000 0, max 608
+v4 stress 1 skew 256 relaxed st.shared::cluster flag / relaxed poll                 trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 121 cyc, >1000 1, >2000 1, max 3878431
+v0 stress 0 skew   0 relaxed.cluster arrive / relaxed.cluster wait                  trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 116 cyc, >1000 0, >2000 0, max 211
+v0 stress 0 skew 256 relaxed.cluster arrive / relaxed.cluster wait                  trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 116 cyc, >1000 0, >2000 0, max 209
+v1 stress 0 skew   0 default arrive (.release.cta) / default wait (.acquire.cta)    trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 96 cyc, >1000 0, >2000 0, max 191
+v1 stress 0 skew 256 default arrive (.release.cta) / default wait (.acquire.cta)    trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 96 cyc, >1000 0, >2000 0, max 190
+v2 stress 0 skew   0 release.cluster arrive / acquire.cluster wait (negative control) trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 991 cyc, >1000 6379671, >2000 1939, max 2246
+v2 stress 0 skew 256 release.cluster arrive / acquire.cluster wait (negative control) trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 1006 cyc, >1000 6512464, >2000 1509, max 2170
+v3 stress 0 skew   0 plain global LB, both directions (positive control)            trials 12124160  both-old 111217  one-new 12012943  LB(both-new) 0  timeouts 0
+v3 stress 0 skew 256 plain global LB, both directions (positive control)            trials 12124160  both-old 502750  one-new 11621410  LB(both-new) 0  timeouts 0
+v4 stress 0 skew   0 relaxed st.shared::cluster flag / relaxed poll                 trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 118 cyc, >1000 0, >2000 0, max 212
+v4 stress 0 skew 256 relaxed st.shared::cluster flag / relaxed poll                 trials 12124160  old 12124160  LB(new) 0  writer-timeouts 0  load-left-after-signal: mean 118 cyc, >1000 0, >2000 0, max 212
+rc=0
+SANITY OK
+Sun Dec  6 10:03:34 PM EST 2026
+3, 2 MiB, 0 %

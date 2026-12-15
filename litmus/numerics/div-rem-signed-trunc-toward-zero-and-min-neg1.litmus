@@ -1,0 +1,51 @@
+name Signed div.{s32,s64} and rem.{s32,s64} truncate toward zero on negative operands and wrap MIN / -1 to MIN rem 0
+records T360 (<hw-outputs>/b300-2026-11-03/T360/test.cu:12-20, :28-38; out.txt:6 "case=0 a=-7 b=3 q=-2 r=-1 x=-7 y=3 q64=-2 r64=-1", :8 "case=2 a=7 b=-3 q=-2 r=1 x=7 y=-3 q64=-2 r64=1", :13 "case=7 a=-2147483648 b=-1 q=-2147483648 r=0 x=-9223372036854775808 y=-1 q64=-9223372036854775808 r64=0", :17-18 "32=4335,3857,0,0" and "64=4235,3957,0,0"); hardware/index/numerics-integers.md:10
+status HW+ · B A H (ptxas 13.3 on B300, CUDA 12.6 on H200 and A100; 0 floor-division or other outcomes in 8,192 inputs)
+note Cases 0 (-7 / 3) and 2 (7 / -3) separate truncation toward zero (-2 rem -1 and -2 rem 1) from floor division (-3 rem 2 and -3 rem -2); case 7 is the signed two's-complement overflow corner MIN / -1, which wraps to MIN with remainder 0 at both 32 and 64 bits.
+note Simplification: the record loaded its 8,192 (a, b, x, y) tuples from global memory; here one thread evaluates cases 0, 2 and 7 on registers loaded by mov.
+note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
+expect allowed
+block 1
+decl .global .u32 out32[6];
+decl .global .u64 out64[4];
+thread 0 0
+  mov.b32 %r1, 0xfffffff9;
+  mov.b32 %r2, 3;
+  div.s32 %r3, %r1, %r2;
+  rem.s32 %r4, %r1, %r2;
+  st.global.u32 [out32], %r3;
+  st.global.u32 [out32+4], %r4;
+  mov.b32 %r5, 7;
+  mov.b32 %r6, 0xfffffffd;
+  div.s32 %r7, %r5, %r6;
+  rem.s32 %r8, %r5, %r6;
+  st.global.u32 [out32+8], %r7;
+  st.global.u32 [out32+12], %r8;
+  mov.b32 %r9, 0x80000000;
+  mov.b32 %r10, 0xffffffff;
+  div.s32 %r11, %r9, %r10;
+  rem.s32 %r12, %r9, %r10;
+  st.global.u32 [out32+16], %r11;
+  st.global.u32 [out32+20], %r12;
+  mov.b64 %rd1, 0xfffffffffffffff9;
+  mov.b64 %rd2, 3;
+  div.s64 %rd3, %rd1, %rd2;
+  rem.s64 %rd4, %rd1, %rd2;
+  st.global.u64 [out64], %rd3;
+  st.global.u64 [out64+8], %rd4;
+  mov.b64 %rd5, 0x8000000000000000;
+  mov.b64 %rd6, 0xffffffffffffffff;
+  div.s64 %rd7, %rd5, %rd6;
+  rem.s64 %rd8, %rd5, %rd6;
+  st.global.u64 [out64+16], %rd7;
+  st.global.u64 [out64+24], %rd8;
+final out32 = 0xfffffffe
+final out32+4 = 0xffffffff
+final out32+8 = 0xfffffffe
+final out32+12 = 1
+final out32+16 = 0x80000000
+final out32+20 = 0
+final out64:8 = 0xfffffffffffffffe
+final out64+8:8 = 0xffffffffffffffff
+final out64+16:8 = 0x8000000000000000
+final out64+24:8 = 0

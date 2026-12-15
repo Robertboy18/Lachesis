@@ -1,0 +1,40 @@
+name Count-two 2+2W through arrives across a two-CTA cluster: each thread's relaxed remote arrive on the peer's fresh count-2 barrier, its relaxed local arrive on its own, then its relaxed query of its own phase 0: both queries miss the peer's arrive
+records T471b–e, T536 (H only), T152; hardware/index/mbarrier-arrives.md:5, :8; ledger mb2 (refuted HW B H)
+status HW+ H; HW0 cal., delay-matched B · T471 T471b–e T152; T536 HW+ · H only
+note The per-trial ready-flag rendezvous and skew are dropped.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 out0;
+decl .global .u32 out1;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out0], %r4;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r2];
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 0, %p1;
+  st.global.u32 [out1], %r4;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out0 = 0
+final out1 = 0

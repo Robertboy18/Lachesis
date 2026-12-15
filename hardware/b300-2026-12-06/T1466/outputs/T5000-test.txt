@@ -1,0 +1,25 @@
+Sun Dec  6 10:08:53 PM EST 2026
+TRIEDIT1 edited harness T5000/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=6, ptxas 13.3 sm_103a
+6, 29035 MiB, 6 %, 615.71.10
+== T5000/test
+SANITY OK
+WARMUP (1 launch, timing budget check)               stale=    67584 /     67584 (100.0000%)  mean_src_cyc=   355  timeouts=0  [CALIBRATION: PASS]
+T5000 mbar-object-axiom-relay on NVIDIA B300 SXM6 AC (sm_103, 148 SMs): 33 clusters of 4 CTAs, 4 launches x 2048 fresh trials/cluster = 270336 trials/row
+ROW0  detector  (flag + 8192c spin before [B@3])     stale=   270336 /    270336 (100.0000%)  mean_src_cyc=   981  timeouts=0  [DETECTOR: PASS]
+Cluster SM placement (rank 0->2->3): distinct_03=33/33 cross_tpc_03=33/33 distinct_023=33/33 sample: (0->16->17) (2->18->19) (4->20->21) (6->22->23)
+ROW1  cal-flag  (relaxed [B@3] + relaxed .gpu flag)  stale=   270220 /    270336 ( 99.9571%)  mean_src_cyc=   355  timeouts=0  [CALIBRATION: PASS]
+ROW3  Q-cause   (relaxed [B@3] + rel/acq.cluster)    stale=        0 /    270336 (  0.0000%)  mean_src_cyc=  5335  timeouts=0
+ROW2a spin-cal  (ROW1 + matched %clock64 spin)       stale=        0 /    270336 (  0.0000%)  mean_src_cyc=  6572  timeouts=0  [SPIN_CAL: CLOSED_BY_DELAY]
+ROW2b spin-wide (ROW1 + wide %clock64 spin)          stale=        0 /    270336 (  0.0000%)  mean_src_cyc= 17239  timeouts=0  [SPIN_CAL: CLOSED_BY_DELAY]
+ROW4  relay-det (3-SM f02 + 8192c spin before [B@3]) stale=   270336 /    270336 (100.0000%)  mean_src_cyc=   111  timeouts=0  [DETECTOR: PASS]
+ROW5  cal-comp  (3-SM relaxed f02 -> [R@3] + bar)    stale=      503 /    270336 (  0.1861%)  mean_src_cyc=   308  timeouts=0  [CALIBRATION: PASS]
+ROW6a Q-comp    (3-SM arrive [M@2] -> [R@3] + bar)   stale=        0 /    270336 (  0.0000%)  mean_src_cyc=   288  timeouts=0
+ROW6b Q-comp    (3-SM bulk [M@2]   -> [R@3] + bar)   stale=        0 /    270336 (  0.0000%)  mean_src_cyc=   366  timeouts=0
+
+Calibration & Verdict Summary:
+  Flag calibration  (ROW0 det=PASS, ROW1 cal=PASS, spins=4980/10984 cyc): ROW3 = HW0 cal., delay? (0 stale with ROW1 > 0, but spin control closed window)
+  Relay calibration (ROW4 det=PASS, ROW5 cal=PASS): ROW6a/b = HW0 cal. (0 stale in both ROW6a/ROW6b with ROW5 > 0: supports comp <= oo in this shape)
+rc=0
+SANITY OK
+Sun Dec  6 10:09:03 PM EST 2026
+6, 29035 MiB, 0 %

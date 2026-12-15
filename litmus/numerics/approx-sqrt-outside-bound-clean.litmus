@@ -1,0 +1,15 @@
+name sqrt.approx.f32 of 4 cannot trap at the first word above the upper error bound
+records PTX S:12878-12880, S:46405
+status PTX
+note The word 0x40000002 is 2 + 2^-21, at relative error 2^-22, past the 2^-23 bound.
+expect unseen
+program clean
+thread 0 0
+  mov.b32 %f1, 0x40800000;
+  sqrt.approx.f32 %f2, %f1;
+  mov.b32 %f3, 0x40000002;
+  setp.eq.f32 %p1, %f2, %f3;
+  @!%p1 bra DONE;
+  trap;
+  DONE:
+  exit;

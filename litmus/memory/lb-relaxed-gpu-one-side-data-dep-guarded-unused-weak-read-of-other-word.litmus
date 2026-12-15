@@ -1,0 +1,19 @@
+name LB relaxed .gpu, one side data-dependent (stores the value it read), the other storing 1, after a read of another word of the line guarded by its load reading 0 and never used: both read 1, so the guarded read is skipped (as in the record's LB outcome)
+records T240; hardware/index/dependencies.md:24
+status HW+ · B: 21 of 1,332,000 cross-SM pairs (T240 v3, guarded unused weak read of disjoint word; v0's baseline 9 in the same run). PTX: the side storing 1 does not depend on its load, the guarded read being unused, so the cycle has no dependency on that side and nothing forbids it (S:7472-7531)
+note Two CTAs on different SMs, thread 0 of each; the record's rendezvous, per-instance delay and stress warps are not kept, and its words are fresh per instance (here x, y, and y+64 for the disjoint word, inside y's line). ptxas removed the unused read in every build (dependencies.md:24), so the machine ran the program without it; the PTX program here keeps it.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .align 128 .u32 y[32];
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 ld.global.u32 %r9, [y+64];
+  mov.u32 %r2, 1;
+  st.relaxed.gpu.global.u32 [y], %r2;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [y];
+  st.relaxed.gpu.global.u32 [x], %r1;
+reads 0 1
+reads 1 1

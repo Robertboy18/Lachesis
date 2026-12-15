@@ -1,0 +1,132 @@
+name A zero-seeded 2D bf16 64-byte-swizzled tensor map built by tensormap.replace and tensormap.cp_fenceproxy loads an upper-bound-crossing box identically to the host encoder's map
+records T1069 (row R4: bf16-2d-64B-zero, PTX elemtype 10, swizzle_mode 2); hardware/index/tensor-maps.md:7
+status HW+ · B H (0 load bytes differing from the cuTensorMapEncodeTiled map across all five B300 builds ptxas 12.9-13.3 and on H200, despite derived size words 16 and 18 remaining 0 in the device-built map)
+note Placement kept from T1069 test.cu:81-143, 219 (row R4): one warp zeroes 128-byte shared seed, lane 0 sets a 2D .bf16 (elemtype 10, S:23296-23298) 64-byte-swizzled (swizzle_mode 2, S:23200-23206) zero-fill (fill_mode 0) map over gsrc with dims {16, 2}, global_stride 32, box {16, 2}, and element_stride {1, 1}, warp 0 publishes seed to global published by tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned and acquires published with fence.proxy.tensormap::generic.acquire.gpu, and lane 0 loads at upper-bound-crossing coordinate {8, 1} (64 logical bytes: row 0 chunk 0 in-bounds 0x12345678, row 0 chunk 1 X-OOB zero-filled, row 1 Y-OOB zero-filled) into 1024-aligned bufD.
+note Simplifications of T1069 test.cu: R4's {128, 64} tensor, {32, 8} box and {112, 60} origin are scaled to {16, 2}, {16, 2} and {8, 1}, only the zero-seeded device map load is run, and try_wait.parity replaces the clock64-bounded test_wait.parity loop.
+note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
+expect allowed
+block 32
+decl .global .align 128 .u32 gsrc[24] = {0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x12345678, 0x12345678, 0x12345678, 0x12345678, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999, 0x99999999};
+decl .global .align 128 .b8 published[128];
+decl .global .u32 out_in;
+decl .global .u32 out_xoob;
+decl .global .u32 out_yoob;
+local .shared .align 128 .b8 seed[128];
+local .shared .align 1024 .b8 bufD[128];
+local .shared .align 8 .b64 barD;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  shl.b32 %r1, %r31, 2;
+  mov.u32 %r2, seed;
+  add.u32 %r3, %r2, %r1;
+  st.shared.u32 [%r3], 0;
+  bar.warp.sync 0xffffffff;
+  @!%p15 bra PUB;
+  st.shared.u32 [bufD], 0xA5A5A5A5;
+  st.shared.u32 [bufD+16], 0xA5A5A5A5;
+  st.shared.u32 [bufD+64], 0xA5A5A5A5;
+  mov.u64 %rd0, gsrc;
+  cvta.global.u64 %rd1, %rd0;
+  tensormap.replace.tile.global_address.shared::cta.b1024.b64 [seed], %rd1;
+  tensormap.replace.tile.rank.shared::cta.b1024.b32 [seed], 1;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [seed], 0, 16;
+  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [seed], 1, 2;
+  tensormap.replace.tile.global_stride.shared::cta.b1024.b64 [seed], 0, 32;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [seed], 0, 16;
+  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [seed], 1, 2;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [seed], 0, 1;
+  tensormap.replace.tile.element_stride.shared::cta.b1024.b32 [seed], 1, 1;
+  tensormap.replace.tile.elemtype.shared::cta.b1024.b32 [seed], 10;
+  tensormap.replace.tile.interleave_layout.shared::cta.b1024.b32 [seed], 0;
+  tensormap.replace.tile.swizzle_mode.shared::cta.b1024.b32 [seed], 2;
+  tensormap.replace.tile.fill_mode.shared::cta.b1024.b32 [seed], 0;
+  mbarrier.init.shared::cta.b64 [barD], 1;
+  fence.mbarrier_init.release.cluster;
+  PUB:
+  bar.warp.sync 0xffffffff;
+  mov.u64 %rd2, published;
+  cvta.global.u64 %rd3, %rd2;
+  tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [published], [seed], 128;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd3], 128;
+  fence.proxy.async.shared::cta;
+  bar.warp.sync 0xffffffff;
+  @!%p15 bra DONE;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [barD], 64;
+  cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes [bufD], [%rd3, {8, 1}], [barD];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [barD], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r10, [bufD];
+  ld.shared.u32 %r11, [bufD+16];
+  ld.shared.u32 %r12, [bufD+64];
+  st.global.u32 [out_in], %r10;
+  st.global.u32 [out_xoob], %r11;
+  st.global.u32 [out_yoob], %r12;
+  DONE:
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+final out_in = 0x12345678
+final out_xoob = 0
+final out_yoob = 0

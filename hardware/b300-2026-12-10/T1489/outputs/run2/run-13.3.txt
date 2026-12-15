@@ -1,0 +1,23 @@
+Thu Dec 10 02:16:31 PM EST 2026
+read-cross: device NVIDIA B300 SXM6 AC SMs 148 driver 13050 runtime 13030 ctas 148 threads 128 iterations 32 flood 8 x 16 KiB
+cal D=0 launches=256 trials=1212416 words=4966055936 old=2530104504 fresh=2435951432 other=0 trials_fresh=1173883
+cal D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 1:557/132 2:1127815/1090685 3:83517/82716 4:389/347 5:29/3 6:7/0 7:2/0 8:8/0 9:7/0 10:16/0 11:4/0 12:3/0 13:1/0 14:4/0 15:5/0 16:2/0 63:50/0
+cal D=256 launches=256 trials=1212416 words=4966055936 old=3277240784 fresh=1688815152 other=0 trials_fresh=1173908
+cal D=256 wait_bins(bin=64 cycles, trials/trials_fresh): 4:848197/818449 5:364088/355459 6:3/0 8:2/0 9:23/0 10:3/0 11:8/0 12:5/0 13:1/0 15:3/0 16:11/0 17:1/0 18:1/0 63:70/0
+cal D=512 launches=256 trials=1212416 words=4966055936 old=4516744664 fresh=449311272 other=0 trials_fresh=1169929
+cal D=512 wait_bins(bin=64 cycles, trials/trials_fresh): 8:559654/546821 9:652675/623108 10:6/0 11:8/0 13:2/0 14:1/0 15:1/0 16:5/0 17:2/0 63:62/0
+q D=0 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+q D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 0:120/0 2:5/0 3:27/0 4:41/0 5:23/0 6:2/0 7:18/0 8:8/0 9:15/0 10:1/0 11:1/0 12:532484/0 13:387506/0 14:170759/0 15:99564/0 16:19949/0 17:1734/0 18:74/0 19:1/0 20:1/0 63:83/0
+c70 D=0 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+c70 D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 0:1212416/0
+ref D=0 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+ref D=0 wait_bins(bin=64 cycles, trials/trials_fresh): 3:51/0 4:35/0 5:2/0 6:26/0 7:2/0 8:18/0 10:1/0 11:29/0 12:38/0 13:25/0 14:6/0 15:28/0 16:16/0 17:20/0 18:8/0 19:3/0 20:356003/0 21:509653/0 22:130428/0 23:113765/0 24:69628/0 25:24365/0 26:6332/0 27:1358/0 28:207/0 29:14/0 30:1/0 63:354/0
+cal D=768 launches=256 trials=1212416 words=4966055936 old=4953198008 fresh=12857928 other=0 trials_fresh=101613
+cal D=768 wait_bins(bin=64 cycles, trials/trials_fresh): 12:949478/72318 13:262860/29295 14:1/0 16:2/0 63:75/0
+cal D=1024 launches=256 trials=1212416 words=4966055936 old=4966055760 fresh=176 other=0 trials_fresh=4
+cal D=1024 wait_bins(bin=64 cycles, trials/trials_fresh): 16:401697/4 17:810214/0 18:1/0 20:1/0 24:1/0 63:502/0
+cal D=1536 launches=256 trials=1212416 words=4966055936 old=4966055936 fresh=0 other=0 trials_fresh=0
+cal D=1536 wait_bins(bin=64 cycles, trials/trials_fresh): 24:812364/0 25:399682/0 63:370/0
+done
+exit all 0
+Thu Dec 10 02:16:34 PM EST 2026

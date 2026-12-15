@@ -1,0 +1,29 @@
+name A thread's own relaxed arrive through the .shared::cluster window (mapa to its own rank) was always visible to its next relaxed test_wait.parity query
+records T034; hardware/index/mbarrier.md:11
+status HW0 cal. · B only (T034: 0 misses of 7.58e9 own-window queries per mode, R17 0 of 58.2M with relaxed queries, .release.cluster arrives and floods; the peer-window arrive plus flag calibration missed 1,558,301 of 3.79e9)
+note In a two-CTA cluster, CTA 0 initializes count-1 barrier bar, synchronizes the cluster, maps bar to its own rank via mapa.shared::cluster.u32, issues mbarrier.arrive.relaxed.cluster.shared::cluster.b64, and immediately queries bar through its .shared::cta address with mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64, storing 1 for true and 2 for false. Outcome: out = 2 (the query misses its own thread's cluster-window arrive).
+expect unseen
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mov.u32 %r1, bar;
+  mov.u32 %r2, %cluster_ctarank;
+  mapa.shared::cluster.u32 %r3, %r1, %r2;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r3];
+  mbarrier.test_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  selp.u32 %r4, 1, 2, %p1;
+  st.global.u32 [out], %r4;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 2
