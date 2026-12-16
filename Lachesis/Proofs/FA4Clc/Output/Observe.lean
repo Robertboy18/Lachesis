@@ -8,6 +8,8 @@ namespace Lachesis.FA4Clc.Proof
 
 open Front Flow Flow.Barriers Exec.Protocol
 open FA4 (Thread Profile)
+open Lachesis.Float (bf16)
+open FA4.Out (Values)
 
 variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {runs : Thread ℓ → List (StepOut Loc)}
   {f : Profile ℓ runs} {tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t)}
@@ -32,7 +34,7 @@ private theorem Payload.shared_byte {n c : Nat} (lo : 284 ≤ n) (hi : n < 2332 
   intros; omega
 
 theorem observe {i h b : Nat} {p : Out.Point} (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
-    (hs : TileShape ℓ d) (hv : Values ℓ d) (hr : (ℓ.prog d).Runs runs)
+    (hs : TileShape ℓ d) (hv : Values bf16 ℓ d) (hr : (ℓ.prog d).Runs runs)
     (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted) (done : (ℓ.prog d).Complete runs)
     (hi : i < FA4.seqQ ℓ) (hp : Inside ℓ.grid p) (r : Out.query ℓ p = i/256)
     (head : Out.head ℓ p = h) (batch : Out.batch ℓ p = b) :

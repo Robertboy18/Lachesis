@@ -11,7 +11,7 @@ open Front
 open Lachesis.Float (bf16 f32)
 open FA4 (Host arg mapRows seqQ)
 open FA4.Out (val word16)
-open FA4.Out (seqK scale maxOver maxOver_spec charge charge_sum_le)
+open FA4.Out (seqK scale charge input κ Values Precision logError)
 
 variable {ℓ : KLaunch} {d : KDecoded} {i h b : Nat}
 
@@ -69,47 +69,37 @@ theorem usual_scale :
   rw [he]
   exact ⟨rfl,by norm_num,abs_lt.mpr ⟨by linarith only [b],by linarith only [a]⟩⟩
 
-/-- A uniform bound on the entries of this query and the retained keys
-suffices to check the budget. The scale can be rounded up for this test.
-The outer floor covers underflow of the single-precision product sum. -/
-theorem κ_le {q k c : ℝ} (hc : scale ℓ ≤ c) (hc' : 0 ≤ c)
-    (hq : ∀ e < 128, |input ℓ d 5 i e h b| ≤ q)
-    (hk : ∀ j < kept ℓ i, ∀ e < 128, |input ℓ d 6 j e h b| ≤ k) :
-    κ ℓ d i h b ≤ c * max (1/2^126) (128 * max q (1/2^126) * max k (1/2^126)) := by
-  unfold κ
-  rcases Nat.eq_zero_or_pos (kept ℓ i) with hz|hz
-  · simp [hz,maxOver,hc']
-  obtain ⟨j,hj,he⟩ := (maxOver_spec hz (fun j => scale ℓ * size ℓ d i j h b)).1
-  rw [he]
-  exact mul_le_mul hc (max_le_max le_rfl (charge_sum_le (1/2^126) hq (hk j hj)))
-    (le_trans (by norm_num) (le_max_left ..)) hc'
-
+/-- With entries of magnitude at most one and the scale rounded up, FA4's
+uniform bound (`FA4.Out.κ_le`) gives the budget. -/
 private theorem unit_budget (hc : scale ℓ ≤ 0.12757)
-    (hq : ∀ k < 128, |input ℓ d 5 i k h b| ≤ 1)
-    (hk : ∀ j < kept ℓ i, ∀ k < 128, |input ℓ d 6 j k h b| ≤ 1) :
-    κ ℓ d i h b ≤ 16.33 :=
-  (κ_le hc (by norm_num) hq hk).trans (by norm_num)
+    (hq : ∀ k < 128, |input bf16 ℓ d 5 i k h b| ≤ 1)
+    (hk : ∀ j < kept ℓ i, ∀ k < 128, |input bf16 ℓ d 6 j k h b| ≤ 1) :
+    κ bf16 (1/2^126) ℓ d (kept ℓ i) i h b ≤ 16.33 := by
+  have hm : (2:ℝ) ^ (1 - (bf16.exponentBias : ℤ)) = 1/2^126 := by change (2:ℝ)^(-126:ℤ) = _; norm_num
+  refine (FA4.Out.κ_le hc (by norm_num) hq hk).trans ?_
+  rw [hm]
+  norm_num
 
 /-- The decoded parameter for the conventional scale 1/√128 is about
 0.12751743 after the change of base. This calculation uses an upper
 bound on the actual parameter, including its rounding. -/
 theorem common_size (hs : TileShape ℓ d) (hi : i < FA4.seqQ ℓ)
     (hn : seqK ℓ = 8192) (hc : scale ℓ ≤ 0.12757)
-    (hq : ∀ k < 128, |input ℓ d 5 i k h b| ≤ 1)
-    (hk : ∀ j < kept ℓ i, ∀ k < 128, |input ℓ d 6 j k h b| ≤ 1) :
-    visits ℓ i ≤ 64 ∧ κ ℓ d i h b ≤ 16.33 ∧
-    (∀ A M : ℝ, 0 ≤ A → 0 ≤ M →
-      errorO (visits ℓ i) (κ ℓ d i h b) A M ≤ 0.00941*A + 0.000039*M + 1/2^134) ∧
-    1/2^13 + (visits ℓ i:ℝ)/2^19 + κ ℓ d i h b/2^18 ≤ 0.00031 := by
+    (hq : ∀ k < 128, |input bf16 ℓ d 5 i k h b| ≤ 1)
+    (hk : ∀ j < kept ℓ i, ∀ k < 128, |input bf16 ℓ d 6 j k h b| ≤ 1) :
+    visits ℓ i ≤ 64 ∧ κ bf16 (1/2^126) ℓ d (kept ℓ i) i h b ≤ 16.33 ∧
+    (∀ A M : ℝ, 0 ≤ A → 0 ≤ M → Precision.bfloat.error (visits ℓ i) (κ bf16 (1/2^126) ℓ d (kept ℓ i) i h b) A M ≤
+      0.00941*A + 0.000039*M + 1/2^134) ∧
+    logError (visits ℓ i) (κ bf16 (1/2^126) ℓ d (kept ℓ i) i h b) ≤ 0.00031 := by
   have hB : visits ℓ i ≤ 64 := by
     have hq' : 256*(i/256) < seqQ ℓ := by omega
     rw [visits,hs.count hq',hn]
     omega
   have hu := unit_budget hc hq hk
   have hb : (visits ℓ i:ℝ) ≤ 64 := by exact_mod_cast hB
-  refine ⟨hB,hu,?_,by linarith only [hb,hu]⟩
+  refine ⟨hB,hu,?_,by unfold logError; linarith only [hb,hu]⟩
   intro A M ha hm
-  change ((9:ℝ)/2^10 + ((visits ℓ i:ℝ)+κ ℓ d i h b)/2^17)*A +
+  change ((9:ℝ)/2^10 + ((visits ℓ i:ℝ)+κ bf16 (1/2^126) ℓ d (kept ℓ i) i h b)/2^17)*A +
     (5/8)*(visits ℓ i:ℝ)/2^20*M + 1/2^134 ≤ _
   exact add_le_add (add_le_add (mul_le_mul_of_nonneg_right (by linarith only [hu,hb]) ha)
     (mul_le_mul_of_nonneg_right (by linarith only [hb]) hm)) (by norm_num)
@@ -125,10 +115,10 @@ theorem nonzero_inputs (hd : decodeKernelText text = .ok d) {sq sk nh nb : Nat}
     ∃ x : Host, x.Range ∧ sk ≤ x.sk ∧ (∀ A ∈ x.allocs, ∀ j < A.size, A.init j = some 0x3f) ∧
       let ℓ := grouped x 1 sk
       seqQ ℓ = sq ∧ seqK ℓ = sk ∧ heads ℓ = nh ∧ batches ℓ = nb ∧
-      Contract ℓ d ∧ Shape ℓ d ∧ Values ℓ d ∧ scale ℓ = 8557550 / 2^26 ∧
+      Contract ℓ d ∧ Shape ℓ d ∧ Values bf16 ℓ d ∧ scale ℓ = 8557550 / 2^26 ∧
       (∀ a ∈ [5,6,7], ∀ r < mapRows sq sk a, ∀ e < 128, ∀ h < nh, ∀ b < nb,
-        input ℓ d a r e h b = 191 / 256) ∧
-      ∀ i < sq, ∀ h < nh, ∀ b < nb, κ ℓ d i h b ≤ 16.33 := by
+        input bf16 ℓ d a r e h b = 191 / 256) ∧
+      ∀ i < sq, ∀ h < nh, ∀ b < nb, κ bf16 (1/2^126) ℓ d (kept ℓ i) i h b ≤ 16.33 := by
   obtain ⟨x,_,nq,nk,hh,hb,sc,hx,A,alloc,data⟩ :=
     (FA4.Out.host_sizes 1 sq (max sk 1) nh nb 0x3e0293ee (fun _ => 0x3f)).2
       ⟨by decide,rows,by omega,heads'.1,batches'.1,count⟩
@@ -157,7 +147,7 @@ theorem nonzero_inputs (hd : decodeKernelText text = .ok d) {sq sk nh nb : Nat}
     norm_num [val,Float.Ex.toRat,show bf16.ex false 0x3f3f = .num false 191 1 (-8) from rfl]
   have logical (a) (ha : a ∈ [5,6,7]) r (hr : r < mapRows x.sq sk a)
       e (he : e < 128) h (hh : h < x.nh) b (hb : b < x.nb) :
-      input ℓ d a r e h b = 191 / 256 := by
+      input bf16 ℓ d a r e h b = 191 / 256 := by
     have hp : r < mapRows x.sq x.sk a := hr.trans_le (by unfold mapRows; split <;> first | exact hn | exact le_rfl)
     rw [input,bits a ha r hp e he h hh b hb,v]
   have value (a) (ha : a ∈ [5,6,7]) xs :
@@ -180,7 +170,6 @@ theorem nonzero_inputs (hd : decodeKernelText text = .ok d) {sq sk nh nb : Nat}
 #print axioms distance_edge
 #print axioms unscaled_overflow
 #print axioms usual_scale
-#print axioms κ_le
 #print axioms common_size
 #print axioms nonzero_inputs
 

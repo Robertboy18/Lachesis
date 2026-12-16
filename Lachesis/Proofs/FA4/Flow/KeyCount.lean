@@ -32,6 +32,15 @@ private theorem clear_low_seven {n : Nat} (hn : n < 2 ^ 32) :
   simp only [Nat.shiftRight_eq_div_pow] at hhi
   omega
 
+/-- The bias `(x >>s 31) >>u 25` each signed division by 128 adds first: 127 on a negative word, 0 otherwise. -/
+theorem sign_bias (n : Nat) :
+    (AluOp.shr 32 false).apply [(AluOp.shr 32 true).apply [n, 31], 25] = if toInt 32 n < 0 then 127 else 0 := by
+  have hz : -(2^31) ≤ toInt 32 n ∧ toInt 32 n < 2^31 := by
+    unfold toInt; split <;> omega
+  change (ofInt 32 (toInt 32 n / 2^31) % 2^32) >>> 25 = _
+  rw [show toInt 32 n / 2^31 = if toInt 32 n < 0 then -1 else 0 by split <;> omega]
+  split <;> decide
+
 /-- The same signed ceiling occurs on the key length and the causal
 tile's right endpoint, which can be negative. -/
 theorem count_keys (n : Nat) {ρ : Valuation} {x : Term} (h : x.eval ρ = n) (hw : n < 2^32) :
@@ -42,12 +51,8 @@ theorem count_keys (n : Nat) {ρ : Valuation} {x : Term} (h : x.eval ρ = n) (hw
     simp only [toInt, Nat.mod_eq_of_lt ha, show 32 - 1 = 31 by decide]
   have hi : (AluOp.shr 32 false).apply [(AluOp.shr 32 true).apply [n, 31], 25] =
       if n < 2 ^ 31 then 0 else 127 := by
-    change (ofInt 32 (toInt 32 n / 2 ^ 31) % 2 ^ 32) >>> 25 = _
-    have hs : toInt 32 n / 2 ^ 31 = if n < 2 ^ 31 then 0 else -1 := by
-      rw [signed n hw]
-      split <;> omega
-    rw [hs]
-    split <;> decide
+    rw [sign_bias,signed n hw]
+    split_ifs <;> omega
   have hpos : Cmp.gt.on 32 true n 4294967295 = decide (n < 2 ^ 31) := by
     change decide ((-1 : Int) < toInt 32 n) = _
     apply Bool.eq_iff_iff.mpr

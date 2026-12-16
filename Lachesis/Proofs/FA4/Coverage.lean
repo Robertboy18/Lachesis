@@ -109,16 +109,17 @@ open Lachesis.Float (f16 f32)
 /-- Every logical O and LSE element has storage and a unique final word. Only
 finiteness and accuracy need the size bound. No address hypotheses remain. -/
 theorem Proof.final_words (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
-    (hs : Shape ℓ d) (hv : Values ℓ d) {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
+    (hs : Shape ℓ d) (hv : Values f16 ℓ d) {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
     (hx : CompleteExecution ℓ d X) (had : X.Admitted) {i e h b : Nat}
     (hi : i < seqQ ℓ) (he : e < 128) (hh : h < heads ℓ) (hb : b < batches ℓ) :
     ∃ os ls, oBytes ℓ d i e h b = some os ∧ bytesAt ℓ (lseAt ℓ i h b) 4 = some ls ∧
       ∃ o < 2^16, ∃ l < 2^32, (∀ w, Ends X os w ↔ w = o) ∧ (∀ w, Ends X ls w ↔ w = l) ∧
-      ∀ κ M : ℝ, κ ≤ 2^10 → (∀ j < seqK ℓ, scale ℓ * size ℓ d i j h b ≤ κ) →
-        (∀ j < seqK ℓ, |inV ℓ d j e h b| ≤ M) →
+      ∀ κ M : ℝ, κ ≤ 2^10 → (∀ j < seqK ℓ, scale ℓ * size f16 0 ℓ d i j h b ≤ κ) →
+        (∀ j < seqK ℓ, |input f16 ℓ d 7 j e h b| ≤ M) →
         (f16.ex false o).fin ∧ (f32.ex false l).fin ∧
-        |val f16 o - attnO ℓ d i e h b| ≤ errorO (keys ℓ) κ (meanAbsV ℓ d i e h b) M ∧
-        |val f32 l - attnL ℓ d i h b| ≤ epsL ℓ κ + |attnL ℓ d i h b| / 2^22 := by
+        |val f16 o - attnO f16 ℓ d (seqK ℓ) i e h b| ≤
+          Precision.half.error (keys ℓ) κ (meanAbsV f16 ℓ d (seqK ℓ) i e h b) M ∧
+        |val f32 l - attnL f16 ℓ d (seqK ℓ) i h b| ≤ logError (keys ℓ) κ + |attnL f16 ℓ d (seqK ℓ) i h b| / 2^22 := by
   obtain ⟨runs,hrun,hcomp,hex⟩ := hx
   obtain ⟨ho,hl⟩ := Proof.output hd hc ⟨hv,hs.toTileShape⟩ hs.signed runs hrun hcomp E X hex had
   obtain ⟨t,ht,r,hr,hr',hh',hb'⟩ := hs.row hc hi hh hb

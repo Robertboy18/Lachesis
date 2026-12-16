@@ -1,6 +1,7 @@
 import Proofs.FA4.Host
 import Proofs.FA4.Addresses
 import Proofs.FA4.Output.InputLayout
+import Proofs.Kit.Value.Dot
 
 /-!
 # From the launch shape to tensor indices
@@ -17,8 +18,7 @@ open Lachesis.Float (f16 f32)
 
 /-- The two layouts use the same tensor-map coordinates. The way the
 CTA obtains them is irrelevant for address validity. -/
-structure Mapped (ℓ : KLaunch) (d : KDecoded) (nh nb : Nat) : Prop where
-  swizzle : ∀ i ∈ [5,6,7,8], ∀ m ∈ mapAt ℓ d i, m.span = 128 ∧ m.atom = 16
+structure Mapped (ℓ : KLaunch) (d : KDecoded) (nh nb : Nat) : Prop extends Swizzled ℓ d where
   /-- All four maps share the 128 columns, heads and batches. Extra
   physical rows are permitted. A shorter input would silently read zero
   and a shorter output would silently drop stores. -/
@@ -26,7 +26,7 @@ structure Mapped (ℓ : KLaunch) (d : KDecoded) (nh nb : Nat) : Prop where
     mapRows (seqQ ℓ) (seqK ℓ) i ≤ rows ∧ m.axes.map (·.size) = [128,rows,nh,nb]
 
 /-- Structural conditions for a statement about all logical elements. `TileShape`
-supplies the key-count range and the swizzle used by the shared-memory descriptors. -/
+supplies the key-count range, both it and `Mapped` the swizzle used by the shared-memory descriptors. -/
 structure Shape (ℓ : KLaunch) (d : KDecoded) : Prop extends TileShape ℓ d, Mapped ℓ d (heads ℓ) (batches ℓ) where
   /-- K:5444–5461 uses a signed remaining count. A negative count can skip a
   valid LSE row, as witnessed by `Sample.guard_witness`. -/
@@ -43,13 +43,11 @@ theorem Mapped.of_host {x : Host} {nh nb : Nat}
     (maps : ∀ i ∈ [5,6,7,8], mapAt ℓ d i = some (x.view i))
     (hq : seqQ ℓ = x.sq) (hk : seqK ℓ ≤ x.sk) (hh : nh = x.nh) (hb : nb = x.nb) :
     Mapped ℓ d nh nb := by
-  constructor
-  · intro i hi
-    rw [maps i hi]
+  refine ⟨⟨fun i hi => ?_⟩,fun i hi => ?_⟩
+  · rw [maps i hi]
     simp only [Option.mem_def,Option.some.injEq,forall_eq']
     exact ⟨rfl,rfl⟩
-  · intro i hi
-    rw [maps i hi,hh,hb,hq]
+  · rw [maps i hi,hh,hb,hq]
     simp only [Option.mem_def,Option.some.injEq,forall_eq']
     exact ⟨mapRows x.sq x.sk i,by unfold mapRows; split <;> first | exact hk | exact le_rfl,rfl⟩
 
@@ -171,19 +169,21 @@ theorem host_word {x : Host} {i : Nat}
 /-- For the host, checking the scale and just the logical entries of the three
 tensors is equivalent to the data premise used in the tile proof. -/
 theorem _root_.Lachesis.FA4.Host.values_iff (x : Host) (hd : decodeKernelText text = .ok d) :
-    Values (launch x) d ↔
+    Values f16 (launch x) d ↔
       (f32.ex false x.scaleBits).pos = true ∧
       (∀ i ∈ [5,6,7], ∀ r < mapRows x.sq x.sk i, ∀ e < 128, ∀ h < x.nh, ∀ b < x.nb,
         (f16.ex false (word16 (launch x) d i [e,r,h,b])).fin = true) ∧
-      (∀ r < x.sk, ∀ e < 128, ∀ h < x.nh, ∀ b < x.nb, |inV (launch x) d r e h b| ≤ 2^15) := by
+      (∀ r < x.sk, ∀ e < 128, ∀ h < x.nh, ∀ b < x.nb, |input f16 (launch x) d 7 r e h b| ≤ 2^15) := by
   rw [← x.scale_eq]
   constructor
   · intro hv
     exact ⟨hv.scale,fun i hi _ _ _ _ _ _ _ _ => hv.finite i hi _,
       fun _ _ _ _ _ _ _ _ => hv.magnitude _⟩
   · rintro ⟨hc,hf,hm⟩
-    refine ⟨hc,fun i hi => host_word (x := x) (P := fun w => (f16.ex false w).fin = true)
-      (Host.mapAt_launch hd x (List.mem_append_left [8] hi)) rfl (hf i hi),
+    have finite (i) (hi : i ∈ [5,6,7]) (xs) : (f16.ex false (word16 (launch x) d i xs)).fin = true :=
+      host_word (x := x) (P := fun w => (f16.ex false w).fin = true)
+        (Host.mapAt_launch hd x (List.mem_append_left [8] hi)) rfl (hf i hi) xs
+    refine ⟨hc,finite,fun i hi xs => (Numerics.Operand.half (finite i (by simp at hi ⊢; omega) xs)).bound,
       host_word (x := x) (i := 7) (P := fun w => |val f16 w| ≤ 2^15)
         (Host.mapAt_launch hd x (by decide)) ?_ hm⟩
     norm_num [val, show f16.ex false 0 = .num false 0 1 (-24) from rfl, Float.Ex.toRat]

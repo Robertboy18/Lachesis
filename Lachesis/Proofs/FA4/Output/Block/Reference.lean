@@ -37,7 +37,7 @@ theorem Invariant.centered (h : Invariant b f G x s) (H : History d f G) (hv : T
     (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
     (ht : work ℓ c b.tile = tile) (hi : 256*query ℓ tile + 128*b.g + t.2.val%128 = i)
     (hu : κ ≤ 2^10)
-    (hκ : ∀ j < seqK ℓ, scale ℓ*size ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ) :
+    (hκ : ∀ j < seqK ℓ, scale ℓ*size f16 0 ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ) :
     let r := scale ℓ*val f32 s.m
     (f32.ex false s.factor).fin = true ∧
     Online.Move (r - (if b.z = 0 then r else scale ℓ*val f32 s.old)) (val f32 s.factor) ∧
@@ -69,7 +69,7 @@ variable (h : Invariant b f G x s) (H : History d f G) (hv : TileInputs ℓ d)
   (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
   (ht : work ℓ c b.tile = tile) (hi : 256*query ℓ tile + 128*b.g + t.2.val%128 = i)
   (hu : κ ≤ 2^10)
-  (hκ : ∀ j < seqK ℓ, scale ℓ*size ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ)
+  (hκ : ∀ j < seqK ℓ, scale ℓ*size f16 0 ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ)
 
 include h H hv hp ht hi hu hκ
 

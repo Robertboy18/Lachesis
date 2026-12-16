@@ -1,5 +1,6 @@
 import Proofs.FA4.Output.Statement
 import Proofs.FA4.Host
+import Proofs.Kit.Value.Dot
 
 /-!
 # Launches for checking the output statement
@@ -252,13 +253,14 @@ theorem values (hd : decodeKernelText text = .ok d)
     TileInputs (launch sq sk c data) d := by
   have hc' : c % 4294967296 = c := Nat.mod_eq_of_lt hc
   have hk' : sk % 4294967296 = sk := Nat.mod_eq_of_lt (by omega)
-  refine ⟨⟨?_,?_,?_⟩,?_,fun i hi _ h => (maps hd hi h).2.2.1⟩
-  · simpa [arg,launch,List.getD,hc'] using hp
-  · intro i hi xs
+  have finite (i) (hi : i ∈ [5,6,7]) (xs) : (f16.ex false (word16 (launch sq sk c data) d i xs)).fin = true := by
     rcases word (sq := sq) (sk := sk) (c := c) hd (List.mem_append_left [8] hi)
       (fun n => (hw n).1) xs with h | ⟨n,h⟩
     · rw [h]; rfl
     · rw [h]; exact (hw n).2.1
+  refine ⟨⟨?_,finite,fun i hi xs => (Numerics.Operand.half (finite i (by simp at hi ⊢; omega) xs)).bound,?_⟩,
+    ⟨fun i hi _ h => (maps hd hi h).2.2.1⟩,?_⟩
+  · simpa [arg,launch,List.getD,hc'] using hp
   · intro xs
     rcases word (sq := sq) (sk := sk) (c := c) (i := 7) hd (by simp)
       (fun n => (hw n).1) xs with h | ⟨n,h⟩

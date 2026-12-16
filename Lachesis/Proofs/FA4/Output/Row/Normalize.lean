@@ -106,13 +106,14 @@ end Lachesis.FA4.Out.Online
 namespace Lachesis.FA4.Out
 
 open Lachesis.Front
+open Lachesis.Float (f16)
 
 variable {ℓ : KLaunch} {d : KDecoded} {i e h b : Nat} {κ M : ℝ}
 
 /-- The exact weighted magnitude lies below every column bound. -/
-theorem meanAbsV_le (hn : 0 < seqK ℓ) (hv : ∀ j < seqK ℓ, |inV ℓ d j e h b| ≤ M) :
-    meanAbsV ℓ d i e h b ≤ M :=
-  (Online.exact_range hn (w := fun j => weight ℓ d i j h b)
+theorem meanAbsV_le {f : Float.Fmt} {n : Nat} (hn : 0 < n) (hv : ∀ j < n, |input f ℓ d 7 j e h b| ≤ M) :
+    meanAbsV f ℓ d n i e h b ≤ M :=
+  (Online.exact_range hn (w := fun j => weight f ℓ d i j h b)
     (fun j _ => Real.rpow_pos_of_pos (by norm_num) _) hv).2
 
 /-- Passing from the weighted magnitude to a column bound loses only
@@ -126,9 +127,9 @@ theorem Precision.error_column (δ : Precision) (B : Nat) {A : ℝ} (hk : 0 ≤ 
   exact add_le_add (add_le_add (mul_le_mul_of_nonneg_left ha (by positivity)) le_rfl) le_rfl
 
 /-- Recover the original column-maximum error estimate from the weighted one. -/
-theorem errorO_le_epsO (hn : 0 < seqK ℓ) (hk : 0 ≤ κ)
-    (hv : ∀ j < seqK ℓ, |inV ℓ d j e h b| ≤ M) :
-    errorO (keys ℓ) κ (meanAbsV ℓ d i e h b) M ≤ epsO ℓ κ * M + 1/2^25 := by
+theorem error_le_epsO (hn : 0 < seqK ℓ) (hk : 0 ≤ κ)
+    (hv : ∀ j < seqK ℓ, |input f16 ℓ d 7 j e h b| ≤ M) :
+    Precision.half.error (keys ℓ) κ (meanAbsV f16 ℓ d (seqK ℓ) i e h b) M ≤ epsO ℓ κ * M + 1/2^25 := by
   have ha := meanAbsV_le (i := i) hn hv
   have hm := (abs_nonneg _).trans (hv 0 hn)
   apply (Precision.half.error_column (keys ℓ) hk ha).trans
@@ -137,6 +138,6 @@ theorem errorO_le_epsO (hn : 0 < seqK ℓ) (hk : 0 ≤ κ)
   linarith only [mul_nonneg (Nat.cast_nonneg (keys ℓ)) hm]
 
 #print axioms meanAbsV_le
-#print axioms errorO_le_epsO
+#print axioms error_le_epsO
 
 end Lachesis.FA4.Out

@@ -26,27 +26,29 @@ private theorem eighth : val f16 0x3000 = 1/8 := by
 
 set_option maxRecDepth 8192 in
 private theorem inputs_at (hd : decodeKernelText text = .ok d) (sk j : Nat) :
-    score (launch 1 sk 0x3f800000 (fun _ => 0x3000)) d 0 j 0 0 = (if j < 128 then 2 else 0) ∧
-    size (launch 1 sk 0x3f800000 (fun _ => 0x3000)) d 0 j 0 0 = (if j < 128 then 2 else 0) := by
+    score f16 (launch 1 sk 0x3f800000 (fun _ => 0x3000)) d 0 j 0 0 = (if j < 128 then 2 else 0) ∧
+    size f16 0 (launch 1 sk 0x3f800000 (fun _ => 0x3000)) d 0 j 0 0 = (if j < 128 then 2 else 0) := by
   let ℓ := launch 1 sk 0x3f800000 (fun _ => 0x3000)
   have hw (k : Nat) (h : k < 128) :
-      inQ ℓ d 0 k 0 0 = 1/8 ∧ inK ℓ d j k 0 0 = if j < 128 then 1/8 else 0 := by
+      input f16 ℓ d 5 0 k 0 0 = 1/8 ∧ input f16 ℓ d 6 j k 0 0 = if j < 128 then 1/8 else 0 := by
     obtain ⟨hq,hk⟩ := row_zero hd sk 0x3f800000 (data := fun _ => 0x3000)
       (fun _ => by decide) j k h
-    dsimp only [ℓ,inQ,inK]
+    dsimp only [ℓ,input]
     rw [hq,hk,eighth]
     refine ⟨rfl,?_⟩
     split
     · exact eighth
     · norm_num [val,Float.Ex.toRat,show f16.ex false 0 = .num false 0 1 (-24) from rfl]
-  unfold score size
+  rw [size_half]
+  unfold score
   have hq' k hk := (hw k (Finset.mem_range.mp hk)).1
   have hk' k hk := (hw k (Finset.mem_range.mp hk)).2
-  change (∑ k ∈ Finset.range 128, inQ ℓ d 0 k 0 0 * inK ℓ d j k 0 0) = _ ∧
-    (∑ k ∈ Finset.range 128, charge (inQ ℓ d 0 k 0 0)*charge (inK ℓ d j k 0 0)) = _
+  change (∑ k ∈ Finset.range 128, input f16 ℓ d 5 0 k 0 0 * input f16 ℓ d 6 j k 0 0) = _ ∧
+    (∑ k ∈ Finset.range 128, charge (input f16 ℓ d 5 0 k 0 0) (1/2^14) *
+      charge (input f16 ℓ d 6 j k 0 0) (1/2^14)) = _
   rw [Finset.sum_congr rfl (fun k h => congrArg₂ (· * ·) (hq' k h) (hk' k h)),
     Finset.sum_congr rfl (fun k h =>
-      congrArg₂ (· * ·) (congrArg charge (hq' k h)) (congrArg charge (hk' k h)))]
+      congrArg₂ (· * ·) (congrArg (charge · _) (hq' k h)) (congrArg (charge · _) (hk' k h)))]
   split_ifs <;> norm_num [charge,max_def]
 
 private theorem last_block {ℓ : KLaunch} {runs : Thread ℓ → List (StepOut Loc)}
@@ -56,10 +58,10 @@ private theorem last_block {ℓ : KLaunch} {runs : Thread ℓ → List (StepOut 
     (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
     (ht : work ℓ c b.tile = 0) (hi : 256*query ℓ 0 + 128*b.g + t.2.val%128 = 0)
     (hz : b.z+1 = keys ℓ) (hn : 128 < seqK ℓ) (hc : scale ℓ = 1)
-    (hs : score ℓ d 0 0 (head ℓ 0) (batch ℓ 0) = 2)
-    (hk : ∀ j, size ℓ d 0 j (head ℓ 0) (batch ℓ 0) = if j < 128 then 2 else 0) :
+    (hs : score f16 ℓ d 0 0 (head ℓ 0) (batch ℓ 0) = 2)
+    (hk : ∀ j, size f16 0 ℓ d 0 j (head ℓ 0) (batch ℓ 0) = if j < 128 then 2 else 0) :
     val f32 s.m = 0 ∧ 1 < val f32 (s.S 0) := by
-  have hκ j (_ : j < seqK ℓ) : scale ℓ*size ℓ d 0 j (head ℓ 0) (batch ℓ 0) ≤ 2 := by
+  have hκ j (_ : j < seqK ℓ) : scale ℓ*size f16 0 ℓ d 0 j (head ℓ 0) (batch ℓ 0) ≤ 2 := by
     rw [hc,hk]; split <;> norm_num
   have he := hv.scaled_score ht hi hκ (h.scores.dot 0 (by decide)).1 (by omega)
   rw [show 128*(keys ℓ-1-b.z)+0 = 0 by omega,hc,hs,one_mul,one_mul] at he
@@ -80,7 +82,7 @@ set_option maxRecDepth 8192 in
 theorem kept_below_peak (hd : decodeKernelText text = .ok d) (hk : 128 < sk ∧ sk ≤ 2^20) :
     let ℓ := launch 1 sk 0x3f800000 (fun _ => 0x3000)
     Contract ℓ d ∧ TileInputs ℓ d ∧ seqQ ℓ < 2^31 ∧ seqK ℓ = sk ∧
-    (∀ j < seqK ℓ, scale ℓ*size ℓ d 0 j 0 0 ≤ 2) ∧
+    (∀ j < seqK ℓ, scale ℓ*size f16 0 ℓ d 0 j 0 0 ≤ 2) ∧
     ∃ runs, (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Runs runs ∧
       ∃ (E : Type) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (f : Profile ℓ runs)
           (t : Thread ℓ) (x : ThreadTape d runs t) (b : Block ℓ t.1) (s : Row),

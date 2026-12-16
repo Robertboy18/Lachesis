@@ -12,14 +12,15 @@ namespace Lachesis.FA4Clc.Proof
 
 open Front
 open FA4 (Thread lseAt)
-open FA4.Out (CompleteExecution oBytes)
+open FA4.Out (CompleteExecution oBytes Values)
+open Lachesis.Float (bf16)
 
 variable {ℓ : KLaunch} {d : KDecoded} {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E}
 
 /-- Even on a partial grid, the two estimates hold on every valid row
 scheduled by an actual grid position, whoever runs its tile. -/
 theorem tile_output (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
-    (hs : TileShape ℓ d) (hv : Values ℓ d)
+    (hs : TileShape ℓ d) (hv : Values bf16 ℓ d)
     (run : CompleteExecution ℓ d G) (adm : G.Admitted)
     {p : Out.Point} (hp : Inside ℓ.grid p) {i e : Nat} (hi : i < FA4.seqQ ℓ)
     (row : Out.query ℓ p = i/256) (col : e < 128) :
@@ -44,7 +45,7 @@ theorem tile_output (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     both.estimate hv hs hi (A.run e col)⟩
 
 theorem output (hd : decodeKernelText text = .ok d)
-    (hc : Contract ℓ d) (hs : Shape ℓ d) (hv : Values ℓ d)
+    (hc : Contract ℓ d) (hs : Shape ℓ d) (hv : Values bf16 ℓ d)
     (E : Type) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
     (run : CompleteExecution ℓ d G) (adm : G.Admitted) : Within ℓ d G := by
   intro i hi e col h hh a ha

@@ -13,13 +13,7 @@ private theorem signed_adjust (z : Nat) :
     let sign := (AluOp.shr 32 false).apply [(AluOp.shr 32 true).apply [z,31],25]
     toInt 32 ((z+sign)%2^32) = toInt 32 z + if toInt 32 z < 0 then 127 else 0 := by
   intro sign
-  have hz : -(2^31) ≤ toInt 32 z ∧ toInt 32 z < 2^31 := by
-    unfold toInt; split <;> omega
-  have hs : sign = if toInt 32 z < 0 then 127 else 0 := by
-    change (ofInt 32 (toInt 32 z / 2^31) % 2^32) >>> 25 = _
-    rw [show toInt 32 z/2^31 = if toInt 32 z < 0 then -1 else 0 by split <;> omega]
-    split <;> decide
-  rw [hs]
+  rw [show sign = _ from FA4.sign_bias z]
   simp only [toInt]
   split_ifs <;> omega
 

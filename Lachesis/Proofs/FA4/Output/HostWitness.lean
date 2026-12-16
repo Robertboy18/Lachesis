@@ -204,10 +204,11 @@ theorem nonzero_inputs (hd : decodeKernelText text = .ok d) (hx : x.Range) :
     ∃ y : Host, y.g = x.g ∧ y.sq = x.sq ∧ y.sk = x.sk ∧ y.nh = x.nh ∧ y.nb = x.nb ∧
       (∀ p, y.view p = x.view p) ∧
       (∀ i h b, lseAt (launch y) i h b = lseAt (launch x) i h b) ∧
-      y.Range ∧ Values (launch y) d ∧
+      y.Range ∧ Values f16 (launch y) d ∧
       ∀ i < y.sq, ∀ h < y.nh, ∀ b < y.nb,
-        κ (launch y) d i h b = 18225 / 512 ∧ κ (launch y) d i h b ≤ 2^10 ∧
-        ∀ e < 128, maxV (launch y) d e h b = 135 / 256 := by
+        let n := seqK (launch y)
+        κ f16 0 (launch y) d n i h b = 18225 / 512 ∧ κ f16 0 (launch y) d n i h b ≤ 2^10 ∧
+        ∀ e < 128, maxV f16 (launch y) d n e h b = 135 / 256 := by
   let y := filled x
   have hy : y.Range := fill_range hx
   have hs := hy.shape hd
@@ -223,8 +224,8 @@ theorem nonzero_inputs (hd : decodeKernelText text = .ok d) (hx : x.Range) :
   have val38 : val f16 0x3838 = 135 / 256 := by
     norm_num [val,show f16.ex false 0x3838 = .num false 1080 1 (-11) from rfl,Float.Ex.toRat]
   have v (j) (hj : j < y.sk) (e) (he : e < 128) (h) (hh : h < y.nh) (b) (hb : b < y.nb) :
-      inV (launch y) d j e h b = 135 / 256 := by
-    rw [inV,word 7 (by decide) j hj e he h hh b hb,val38]
+      input f16 (launch y) d 7 j e h b = 135 / 256 := by
+    rw [input,word 7 (by decide) j hj e he h hh b hb,val38]
   have hc : (f32.ex false y.scaleBits).pos = true := by
     change (f32.ex false 0x3f800000).pos = true
     decide
@@ -233,23 +234,23 @@ theorem nonzero_inputs (hd : decodeKernelText text = .ok d) (hx : x.Range) :
     rw [word p hp r hr e he h hh b hb]; rfl
   · intro j hj e he h hh b hb
     rw [v j hj e he h hh b hb]; norm_num
-  intro i hi h hh b hb
-  have budget : κ (launch y) d i h b = 18225 / 512 := by
-    obtain ⟨j,hj,eq⟩ := (maxOver_spec hs.keys.1 (fun j => scale (launch y) * size (launch y) d i j h b)).1
+  intro i hi h hh b hb n
+  have budget : κ f16 0 (launch y) d (seqK (launch y)) i h b = 18225 / 512 := by
+    obtain ⟨j,hj,eq⟩ := (maxOver_spec hs.keys.1 (fun j => scale (launch y) * size f16 0 (launch y) d i j h b)).1
     rw [κ,eq]
     rw [seqK,hy.seqK_eq] at hj
     have hscale : scale (launch y) = 1 := by rw [scale,y.scale_eq]; exact Float.f32_one
-    rw [hscale,one_mul,size,Finset.sum_congr (s₂ := Finset.range 128)
+    rw [hscale,one_mul,size_half,Finset.sum_congr (s₂ := Finset.range 128)
       (g := fun _ => (135/256 : ℝ)^2) rfl]
     · norm_num
     · intro e he
       have he' := Finset.mem_range.mp he
-      rw [inQ,inK,word 5 (by decide) i hi e he' h hh b hb,word 6 (by decide) j hj e he' h hh b hb,val38]
+      rw [input,input,word 5 (by decide) i hi e he' h hh b hb,word 6 (by decide) j hj e he' h hh b hb,val38]
       norm_num [charge,max_def]
 
   refine ⟨budget,by rw [budget]; norm_num,?_⟩
   intro e he
-  obtain ⟨j,hj,eq⟩ := (maxOver_spec hs.keys.1 (fun j => |inV (launch y) d j e h b|)).1
+  obtain ⟨j,hj,eq⟩ := (maxOver_spec hs.keys.1 (fun j => |input f16 (launch y) d 7 j e h b|)).1
   rw [seqK,hy.seqK_eq] at hj
   rw [maxV,eq,v j hj e he h hh b hb]
   norm_num

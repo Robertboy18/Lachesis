@@ -1,5 +1,6 @@
 import Proofs.FA4.Output.ChargeWitness
 import Proofs.FA4.Output.Sample
+import Proofs.FA4.Output.Block.Dot
 
 /-!
 # The A/B witnesses through the launch interface
@@ -84,7 +85,7 @@ theorem charged {d : KDecoded} (hd : decodeKernelText text = .ok d)
     (∀ k < 128, word16 ℓ d 5 [k,0,0,0] = 1 ∧
       word16 ℓ d 6 [k,0,0,0] = kA k ∧ word16 ℓ d 6 [k,1,0,0] = kB k ∧
       word16 ℓ d 7 [k,0,0,0] = 0x3c00 ∧ word16 ℓ d 7 [k,1,0,0] = 0) ∧
-    ∀ j < 2, 2^19 ≤ scale ℓ * size ℓ d 0 j 0 0 := by
+    ∀ j < 2, 2^19 ≤ scale ℓ * size f16 0 ℓ d 0 j 0 0 := by
   refine ⟨contract hd (by decide) (by omega) (by decide),
     values hd hk (by decide) finite_inputs.1 bounded, ?_, fun _ h => inputs hd sk h, ?_⟩
   · norm_num [seqK,arg,launch,List.getD]
@@ -92,7 +93,7 @@ theorem charged {d : KDecoded} (hd : decodeKernelText text = .ok d)
   intro j hj
   have hs : arg (launch 1 sk 0x50000000 ab) 9 0 4 = 0x50000000 := by
     norm_num [arg,launch,List.getD]
-  rw [scale,hs]
+  rw [scale,hs,size_half]
   have h := inputs hd sk (k := 0) (by decide)
   refine size_floor (fun k => word16 (launch 1 sk 0x50000000 ab) d 5 [k,0,0,0])
     (fun k => word16 (launch 1 sk 0x50000000 ab) d 6 [k,j,0,0]) h.1 ?_

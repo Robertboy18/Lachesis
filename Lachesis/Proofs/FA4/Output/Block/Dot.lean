@@ -94,11 +94,20 @@ theorem scale_error {c w S s κ : ℝ} (hc : 0 ≤ c) (hκ : c*S ≤ κ)
   exact ⟨(mul_le_mul_of_nonneg_left hw.1 hc).trans hκ,
     (mul_le_mul_of_nonneg_left hw.2 hc).trans (by rw [mul_left_comm]; gcongr)⟩
 
-theorem abs_score (ℓ : KLaunch) (d : KDecoded) (i j h a : Nat) :
-    |score ℓ d i j h a| ≤ size ℓ d i j h a :=
-  (Finset.abs_sum_le_sum_abs ..).trans (abs_products (fun k => inQ ℓ d i k h a) (fun k => inK ℓ d j k h a) (1/2^14))
+theorem abs_score (f : Fmt) (floor : ℝ) (ℓ : KLaunch) (d : KDecoded) (i j h a : Nat) :
+    |score f ℓ d i j h a| ≤ size f floor ℓ d i j h a :=
+  ((Finset.abs_sum_le_sum_abs ..).trans
+    (abs_products (fun k => input f ℓ d 5 i k h a) (fun k => input f ℓ d 6 j k h a) _)).trans (le_max_right ..)
+
+/-- FA4's size: floor 0, and `.f16`'s smallest normal 2⁻¹⁴ as the operand floor. -/
+theorem size_half (ℓ : KLaunch) (d : KDecoded) (i j h b : Nat) : size f16 0 ℓ d i j h b =
+    ∑ k ∈ range 128, charge (input f16 ℓ d 5 i k h b) (1/2^14) * charge (input f16 ℓ d 6 j k h b) (1/2^14) := by
+  have least : (2:ℝ) ^ (1 - (f16.exponentBias : ℤ)) = 1/2^14 := by change (2:ℝ)^(-14:ℤ) = _; norm_num
+  rw [size,least]
+  exact max_eq_right (Finset.sum_nonneg fun _ _ => mul_nonneg (charge_nonneg _) (charge_nonneg _))
 
 #print axioms score_error
 #print axioms abs_score
+#print axioms size_half
 
 end Lachesis.FA4.Out

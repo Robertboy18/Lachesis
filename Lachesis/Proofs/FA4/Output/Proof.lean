@@ -56,11 +56,12 @@ theorem bounds (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) (hv : 
     refine ⟨⟨_,small,(endv _).mpr rfl,fun v => (endv v).mp⟩,?_⟩
     intro v' _ he' κ hu hκ
     rw [(endv v').mp he']
-    have result (M : ℝ) (hM : ∀ j < seqK ℓ, |inV ℓ d j e (head ℓ tile) (batch ℓ tile)| ≤ M) :
+    have result (M : ℝ) (hM : ∀ j < seqK ℓ, |input f16 ℓ d 7 j e (head ℓ tile) (batch ℓ tile)| ≤ M) :
         let v := bits n (16*(e%2)) 16
         (f16.ex false v).fin = true ∧
-          |val f16 v-attnO ℓ d (256*query ℓ tile+r) e (head ℓ tile) (batch ℓ tile)| ≤
-            errorO (keys ℓ) κ (meanAbsV ℓ d (256*query ℓ tile+r) e (head ℓ tile) (batch ℓ tile)) M := by
+          |val f16 v-attnO f16 ℓ d (seqK ℓ) (256*query ℓ tile+r) e (head ℓ tile) (batch ℓ tile)| ≤
+            Precision.half.error (keys ℓ) κ
+              (meanAbsV f16 ℓ d (seqK ℓ) (256*query ℓ tile+r) e (head ℓ tile) (batch ℓ tile)) M := by
       obtain ⟨hf,hl,-,w,hw',ho⟩ := last.estimate H hv page hw hi hz he hu hκ hM
       rw [← hru] at hw'
       obtain ⟨_,_,_,ha,hb,hc⟩ := norm w hw' hf hl

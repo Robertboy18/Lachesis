@@ -64,13 +64,13 @@ private theorem ends (h : ∀ e l, l ∈ first → X.Writes e → X.In e l → X
 
 /-- Every key meets the repaired charge premise at zero. -/
 theorem reference (hd : decodeKernelText text = .ok d) (r a b : Nat) :
-    (∀ j, scale skipped * size skipped d r j a b = 0) ∧
-    attnL skipped d r a b = Real.log 2 := by
-  have hq (k : Nat) : inQ skipped d r k a b = 0 := by
+    (∀ j, scale skipped * size f16 0 skipped d r j a b = 0) ∧
+    attnL f16 skipped d (seqK skipped) r a b = Real.log 2 := by
+  have hq (k : Nat) : input f16 skipped d 5 r k a b = 0 := by
     have h : word16 skipped d 5 [k,r,a,b] = 0 := by
       rcases word (sq := 0xffffffff) (sk := 2) (c := 0x3f800000) (data := fun _ => 0)
         (i := 5) hd (by simp) (fun _ => by decide) [k,r,a,b] with hw|⟨_,hw⟩ <;> exact hw
-    rw [inQ,h]
+    rw [input,h]
     norm_num [val,show f16.ex false 0 = .num false 0 1 (-24) from rfl,Float.Ex.toRat]
   constructor
   · simp [size,hq,charge]
@@ -87,7 +87,7 @@ private theorem fails (hd : decodeKernelText text = .ok d) (hz : Ends X first 0)
   have hp : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hv : val f32 0 = 0 := by
     norm_num [val,show f32.ex false 0 = .num false 0 1 (-149) from rfl,Float.Ex.toRat]
-  rw [hv,hr.2,zero_sub,abs_neg,abs_of_pos hp,epsL,logError,show keys skipped = 1 from rfl] at he
+  rw [hv,hr.2,zero_sub,abs_neg,abs_of_pos hp,logError,show keys skipped = 1 from rfl] at he
   norm_num at he hlog
   linarith
 

@@ -20,6 +20,8 @@ variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {runs : Thread ℓ → Li
   {u : Thread ℓ} {e : Nat}
 
 open FA4.Out.Online (Stream)
+open Lachesis.Float (bf16)
+open FA4.Out (κ)
 
 namespace Tail
 
@@ -119,8 +121,8 @@ structure Tail (H : TileRun w f tape G) (b : Block w) (u : Thread ℓ)
   lane : Matrix.Correction w u
   row : i = 256*(i/256)+128*b.g+u.2.val%128
   words : Tail.Received b f (tape u) s
-  run : ∀ e < 128, ∀ hu : κ ℓ d i h a ≤ 2^10,
-    Stream (H.values.column H.shape R.query e hu) (visits ℓ i-1) s
+  run : ∀ e < 128, ∀ hu : κ bf16 (1/2^126) ℓ d (kept ℓ i) i h a ≤ 2^10,
+    Stream (Values.column H.values H.shape R.query e hu) (visits ℓ i-1) s
       (Result f G b true (u.2.val%128) e)
 
 theorem TileRun.tail (H : TileRun w f tape G) (R : AtRow w b.tile i h a)

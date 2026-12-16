@@ -14,10 +14,10 @@ namespace Lachesis.FA4Clc
 
 open Front Flow Flow.Barriers Exec.Protocol
 open FA4 (Thread seqQ lseAt)
-open FA4.Out (CompleteExecution seqK scale val)
+open FA4.Out (CompleteExecution seqK scale val input score κ attnL Values)
 open Proof (observations Payload)
 open Proof.Out (Point query head batch)
-open Lachesis.Float (f32)
+open Lachesis.Float (bf16 f32)
 
 variable {ℓ : KLaunch} {d : KDecoded} {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E}
   {i h b : Nat}
@@ -78,21 +78,21 @@ theorem omitted_lse (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
 
 private theorem one_key (hs : TileShape ℓ d) (hi : 1 < seqQ ℓ)
     (hk : kept ℓ 1 = 1) (sc : scale ℓ = 8557550 / 2^26)
-    (Q : ∀ k < 128, input ℓ d 5 1 k 0 0 = 191 / 256)
-    (K : ∀ k < 128, input ℓ d 6 0 k 0 0 = 191 / 256)
-    (hu : κ ℓ d 1 0 0 ≤ 16.33) (o : Nat) :
+    (Q : ∀ k < 128, input bf16 ℓ d 5 1 k 0 0 = 191 / 256)
+    (K : ∀ k < 128, input bf16 ℓ d 6 0 k 0 0 = 191 / 256)
+    (hu : κ bf16 (1/2^126) ℓ d (kept ℓ 1) 1 0 0 ≤ 16.33) (o : Nat) :
     ¬estimate ℓ d 1 0 0 0 o 0x3f3f3f3f := by
-  let L := Real.log (∑ j ∈ Finset.range (kept ℓ 1), weight ℓ d 1 0 0 j)
+  let L := attnL bf16 ℓ d (kept ℓ 1) 1 0 0
   have large : 2 ≤ L := by
-    have dot : score ℓ d 1 0 0 0 = 128 * ((191:ℝ) / 256 * (191/256)) := by
+    have dot : score bf16 ℓ d 1 0 0 0 = 128 * ((191:ℝ) / 256 * (191/256)) := by
       unfold score
       apply Eq.trans (b := ∑ _ ∈ Finset.range 128, (191:ℝ) / 256 * (191/256))
       · apply Finset.sum_congr rfl
         intro k h
         rw [Q k (Finset.mem_range.mp h),K k (Finset.mem_range.mp h)]
       norm_num
-    unfold L
-    rw [hk,Finset.sum_range_one,weight,Real.log_rpow (by norm_num),sc,dot]
+    unfold L attnL
+    rw [hk,Finset.sum_range_one,FA4.Out.weight,Real.log_rpow (by norm_num),sc,dot]
     linarith only [Real.log_two_gt_d9]
   have word : val f32 0x3f3f3f3f ≤ 1 := by
     norm_num [val,Float.Ex.toRat,
@@ -112,9 +112,9 @@ the last query tile. Both the empty first row and the one-key second row
 keep their initial LSE bytes. Neither satisfies the output conclusion,
 despite a complete admitted run, valid tensors and in-budget data. -/
 theorem partial_grid (hd : decodeKernelText text = .ok d) :
-    ∃ ℓ, Contract ℓ d ∧ TileShape ℓ d ∧ Values ℓ d ∧ realizable ℓ d ∧
+    ∃ ℓ, Contract ℓ d ∧ TileShape ℓ d ∧ Values bf16 ℓ d ∧ realizable ℓ d ∧
       ℓ.grid = (1,1,1) ∧ blocks ℓ = 2 ∧ heads ℓ = 1 ∧ seqQ ℓ = 257 ∧ seqK ℓ = 256 ∧
-      kept ℓ 0 = 0 ∧ kept ℓ 1 = 1 ∧ κ ℓ d 1 0 0 ≤ 16.33 ∧
+      kept ℓ 0 = 0 ∧ kept ℓ 1 = 1 ∧ κ bf16 (1/2^126) ℓ d (kept ℓ 1) 1 0 0 ≤ 16.33 ∧
       ∀ (E : Type) (G : Exec _ E), CompleteExecution ℓ d G → G.Admitted →
         ¬WithinAt ℓ d G 0 0 0 0 ∧ ¬WithinAt ℓ d G 1 0 0 0 := by
   obtain ⟨x,hx,keys,data,sq,sk,nh,nb,_,shape,hv,sc,inputs,units⟩ :=
@@ -129,15 +129,15 @@ theorem partial_grid (hd : decodeKernelText text = .ok d) :
     (by decide) (by omega) (by omega)
   have blocks' : blocks ℓ = 2 := (grouped_grid hx 1 256).1.trans count
   have hs : TileShape ℓ d :=
-    ⟨⟨shape.swizzle,shape.dimensions⟩,shape.signed,shape.distance,shape.keys⟩
-  have values : Values ℓ d := ⟨hv.scale,hv.finite,hv.operands,hv.magnitude⟩
+    ⟨⟨⟨shape.swizzle⟩,shape.dimensions⟩,shape.signed,shape.distance,shape.keys⟩
+  have values : Values bf16 ℓ d := ⟨hv.scale,hv.finite,hv.operands,hv.magnitude⟩
   change seqQ ℓ = 257 at sq
   change seqK ℓ = 256 at sk
   change heads ℓ = 1 at nh
   have grid : ℓ.grid = (1,1,1) := by change (1,x.nh,x.nb) = _; rw [h,nb]
   have hn : kept ℓ 0 = 0 := by rw [kept,sq,sk]; decide
   have hk : kept ℓ 1 = 1 := by rw [kept,sq,sk]; decide
-  have hu : κ ℓ d 1 0 0 ≤ 16.33 := units 1 (by decide) 0 (by decide) 0 (by decide)
+  have hu : κ bf16 (1/2^126) ℓ d (kept ℓ 1) 1 0 0 ≤ 16.33 := units 1 (by decide) 0 (by decide) 0 (by decide)
   refine ⟨ℓ,hc,hs,values,complete hd hc,grid,blocks',nh,sq,sk,hn,hk,hu,?_⟩
   intro E G run adm
   have stays (r : Nat) (hr : r < 2) {ls : List Loc} (bytes : bytesAt ℓ (lseAt ℓ r 0 0) 4 = some ls) :
@@ -163,7 +163,6 @@ theorem partial_grid (hd : decodeKernelText text = .ok d) :
   · rintro ⟨_,ls,_,bytes,o,_,z,_,_,endL,ok⟩
     have eq := (endL _).mp (stays 0 (by decide) bytes)
     rw [estimate] at ok
-    dsimp only at ok
     rw [ite_eq_left hn] at ok
     exact (by decide : (0x3f3f3f3f:Nat) ≠ 0xff800000) (eq.trans ok.2.2)
   · rintro ⟨_,ls,_,bytes,o,_,z,_,_,endL,ok⟩

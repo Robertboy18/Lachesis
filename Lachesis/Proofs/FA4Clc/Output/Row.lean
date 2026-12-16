@@ -14,7 +14,7 @@ namespace Lachesis.FA4Clc
 open Front
 open Lachesis.Float (bf16 f32)
 open FA4 (arg seqQ)
-open FA4.Out (Row val mean)
+open FA4.Out (Row val κ attnO meanAbsV attnL Values)
 open FA4.Out.Normalize (nonzero)
 open FA4.Out.Softmax (single)
 open FA4.Out.Online (Boundary Stream)
@@ -58,15 +58,16 @@ private theorem Final.empty (hf : Final ℓ e s W o l)
     (by rw [hy₀]; norm_num)
   exact ⟨hfin',h₀ hy₀,he⟩
 
-theorem Final.estimate (hf : Final ℓ e s W o l) (hv : Values ℓ d) (hs : TileShape ℓ d)
+theorem Final.estimate (hf : Final ℓ e s W o l) (hv : Values bf16 ℓ d) (hs : TileShape ℓ d)
     (hi : i < seqQ ℓ)
-    (run : ∀ hu : κ ℓ d i h b ≤ 2^10, Stream (hv.column hs hi e hu) (visits ℓ i-1) s W) :
+    (run : ∀ hu : κ bf16 (1/2^126) ℓ d (kept ℓ i) i h b ≤ 2^10,
+      Stream (Values.column hv hs hi e hu) (visits ℓ i-1) s W) :
     FA4Clc.estimate ℓ d i e h b o l := by
-  have last (hu : κ ℓ d i h b ≤ 2^10) :
-      ∃ w, W w ∧ Boundary (hv.column hs hi e hu) (visits ℓ i) 0 s.m s.sum w := by
+  have last (hu : κ bf16 (1/2^126) ℓ d (kept ℓ i) i h b ≤ 2^10) :
+      ∃ w, W w ∧ Boundary (Values.column hv hs hi e hu) (visits ℓ i) 0 s.m s.sum w := by
     obtain ⟨w,hw,hb⟩ := (run hu).eval
     have hv' := (hs.visit_bounds hi).1
-    rw [show (hv.column hs hi e hu).start (visits ℓ i-1) = 0 by
+    rw [show (Values.column hv hs hi e hu).start (visits ℓ i-1) = 0 by
       change 128*(visits ℓ i-1-(visits ℓ i-1)) = 0; omega,
       Nat.sub_add_cancel hv'] at hb
     exact ⟨w,hw,hb⟩
@@ -81,13 +82,10 @@ theorem Final.estimate (hf : Final ℓ e s W o l) (hv : Values ℓ d) (hs : Tile
     intro hu
     have ha := Nat.pos_of_ne_zero hn
     have hpos := hs.positive hi ha
-    let v := fun j => input ℓ d 7 j e h b
-    let p := weight ℓ d i h b
     let n := kept ℓ i
     obtain ⟨w,hw,hb⟩ := last hu
     obtain ⟨hl,ht,hlog,hout⟩ := hb.finish ha
-      (O := mean n p v) (A := mean n p (fun j => |v j|))
-      (L := Real.log (∑ j ∈ Finset.range n, p j))
+      (O := attnO bf16 ℓ d n i e h b) (A := meanAbsV bf16 ℓ d n i e h b) (L := attnL bf16 ℓ d n i h b)
       (by simp only [Values.column,loaded,ite_eq_left hpos]; rfl)
       (by simp only [Values.column,loaded,ite_eq_left hpos]; rfl) rfl
     have hk : 0 < FA4.Out.seqK ℓ := (kept_iff.mp ha).1

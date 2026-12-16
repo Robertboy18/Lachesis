@@ -45,7 +45,7 @@ iteration and any fully masked blocks, even when the retained prefix is empty.
 charging a nonzero subnormal at 2⁻¹²⁶ because the measured MMA uses the raw exponent. Sum over
 the 128 coordinates and floor at 2⁻¹²⁶ to account for single-precision underflow. κ is the largest
 such sum on the row times the decoded parameter 9. These charges enter the error estimate alone.
-The reference uses the exact values of the input words. `κ_le` bounds κ using uniform
+The reference uses the exact values of the input words. FA4's `κ_le` bounds κ using uniform
 entry magnitudes and an upper bound on the decoded multiplier.
 
 With A and M as in `causal_attention`, the two absolute errors are at most
@@ -60,9 +60,10 @@ unconverted f32 weights. On rows over budget, the two final words still exist un
 **What is trusted.** Lean's kernel, the model and front end (`Lachesis/trusted.txt`), Lean's compiler for
 the finite checks by `native_decide`, and the statement's own definitions, which are the specification to
 read: `text`, `Contract` and `realizable` (`Contract.lean`, `Statement.lean`); the output specification
-(`Output/Statement.lean`, with input words, execution and error formula in `../FA4/Output/Statement.lean`);
-`Mapped` and `Shape` (`../FA4/Shape.lean`); `keyBlocks` (`../FA4/Schedule.lean`); `Forward`, `arg`,
-`mapAt`, `lseAt` and `seqQ` (`../FA4/Contract.lean`); `mapRows` (`../FA4/Host.lean`); `Ends` and `bytesAt`
+(`Output/Statement.lean`), which reads FA4's `input`, `Values`, `κ`, `maxV`, `attnO`, `meanAbsV`, `attnL`,
+`Precision.bfloat` with `Precision.error`, `logError`, `Swizzled` and `CompleteExecution` in `.bf16` over the kept
+keys (`../FA4/Output/Statement.lean`); `Mapped` (`../FA4/Shape.lean`); `keyBlocks` (`../FA4/Schedule.lean`);
+`Forward`, `arg`, `mapAt`, `lseAt` and `seqQ` (`../FA4/Contract.lean`); `mapRows` (`../FA4/Host.lean`); `Ends` and `bytesAt`
 (`../Kit/Value/Final.lean`); and, for `host_attention`, `Host`, `Host.Range` and `launch`
 (`../FA4/Host.lean`) with `grouped` (`Host.lean`). The result uses the model's departures from PTX (`Lachesis/SURFACE.md`),
 including D15 for measured tensor-core arithmetic and D-FAIR for progress.
@@ -71,6 +72,7 @@ including D15 for measured tensor-core arithmetic and D-FAIR for progress.
 namespace Lachesis.FA4Clc
 
 open Front
+open Lachesis.Float (bf16)
 
 /-- The PTX decodes. For every launch its contract admits, no execution races, reads uninitialized
 memory, takes an undefined step, faults or hangs, and some complete run has an admitted execution. -/
@@ -103,13 +105,13 @@ within `estimate` of the exact weighted mean and log-sum-exp over the reals.
 The unnormalized weight is 2^(c · dot(Q[i], K[j])), with an exact dot product on
 the decoded bf16 inputs and c the decoded f32 parameter 9. For 8192 keys, scale
 1/√128 (c about 0.1275) and |Q|, |K| ≤ 1, B ≤ 64 and κ ≤ 16.33. The bounds are
-0.00941 A + 0.000039 M + 2⁻¹³⁴ for O and 0.00031 + |LSE*|/2²² for LSE. On this
+0.00941 A + 0.000039 M + 2⁻¹³⁴ for O and 0.00031 + |LSE*|/2²² for LSE (`common_size`). On this
 column of the retained prefix, A is the weighted mean of |V| and M is the
 maximum of |V| floored at 2⁻¹⁰⁴. -/
 theorem causal_attention :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ, Contract ℓ d →
       (ℓ.prog d).Safe ∧ realizable ℓ d ∧
-      (Shape ℓ d → Values ℓ d → ∀ (E : Type) (X : Exec _ E),
+      (Shape ℓ d → FA4.Out.Values bf16 ℓ d → ∀ (E : Type) (X : Exec _ E),
         FA4.Out.CompleteExecution ℓ d X → X.Admitted → Within ℓ d X) := by
   obtain ⟨d,hd,all⟩ := causal
   refine ⟨d,hd,fun ℓ hc => ⟨(all ℓ hc).1,(all ℓ hc).2,?_⟩⟩
@@ -125,34 +127,30 @@ theorem host_attention :
       0 < w → w*x.qBlocks < 2^32 →
       let ℓ := grouped x w n
       (ℓ.prog d).Safe ∧ realizable ℓ d ∧
-      (Values ℓ d → ∀ (E : Type) (X : Exec _ E),
+      (FA4.Out.Values bf16 ℓ d → ∀ (E : Type) (X : Exec _ E),
         FA4.Out.CompleteExecution ℓ d X → X.Admitted → Within ℓ d X) := by
   obtain ⟨d,hd,all⟩ := causal_attention
   refine ⟨d,hd,fun x w n hx hn dist hh hb hw fit => ?_⟩
   obtain ⟨safe,live,outputs⟩ := all _ (grouped_contract hd hx hn hh hb hw fit)
   exact ⟨safe,live,outputs (grouped_shape hd hx w hn dist)⟩
 
-open FA4.Out (mean)
+open FA4.Out (Values input κ maxV attnO meanAbsV Precision)
 
 /-- A bound using only M for the retained column. Replacing the mean
 of the magnitudes with M adds the two coefficients of the O estimate. -/
 theorem column_bound {ℓ : KLaunch} {d : KDecoded} {i e h b : Nat}
-    (hv : Values ℓ d) (hn : 0 < kept ℓ i) :
+    (hv : Values bf16 ℓ d) (hn : 0 < kept ℓ i) :
     let n := kept ℓ i
-    let w := weight ℓ d i h b
-    let v := fun j => input ℓ d 7 j e h b
-    let M := maxV ℓ d i e h b
+    let M := max (1/2^104) (maxV bf16 ℓ d n e h b)
     let B : ℝ := visits ℓ i
-    let K := κ ℓ d i h b
-    ∀ o : ℝ, |o - mean n w v| ≤ errorO B K (mean n w (fun j => |v j|)) M →
-      |o - mean n w v| ≤ (9/2^10 + ((69/64)*B + K)/2^17)*M + 1/2^134 := by
-  intro n w v M B K o ho
-  have ha : mean n w (fun j => |v j|) ≤ M :=
-    (FA4.Out.Online.exact_range hn (w:=w) (v:=v)
-      (fun j _ => Real.rpow_pos_of_pos (by norm_num) _) (M:=M)
-      (fun j hj => (FA4.Out.le_maxOver (f:=fun j => |v j|) hj).trans (le_max_right ..))).2
+    let K := κ bf16 (1/2^126) ℓ d n i h b
+    ∀ o : ℝ, |o - attnO bf16 ℓ d n i e h b| ≤ Precision.bfloat.error B K (meanAbsV bf16 ℓ d n i e h b) M →
+      |o - attnO bf16 ℓ d n i e h b| ≤ (9/2^10 + ((69/64)*B + K)/2^17)*M + 1/2^134 := by
+  intro n M B K o ho
+  have ha : meanAbsV bf16 ℓ d n i e h b ≤ M := FA4.Out.meanAbsV_le hn
+    fun j hj => (FA4.Out.le_maxOver (f:=fun j => |input bf16 ℓ d 7 j e h b|) hj).trans (le_max_right ..)
   apply ho.trans
-  apply (FA4.Out.Precision.bfloat.error_column (visits ℓ i) (hv.nonneg (i:=i) (h:=h) (b:=b)) ha).trans
+  apply (Precision.bfloat.error_column (visits ℓ i) hv.κ_nonneg ha).trans
   unfold FA4.Out.Precision.error
   simp only [FA4.Out.Precision.bfloat, B, K]
   exact le_of_eq (by ring)

@@ -14,10 +14,10 @@ variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {runs : Thread ℓ → Li
   {s r : FA4.Out.Row} {H : TileRun w f tape G} {R : AtRow w b.tile i h a} {u : Thread ℓ} {e : Nat}
 
 open FA4.Matrix (Lane LaneOp baseCol)
-open FA4.Out (val)
+open FA4.Out (val κ)
 open FA4.Out.Online (Stream)
 open Lachesis.FA4Clc.Proof.Matrix (timeline)
-open Lachesis.Float (f32)
+open Lachesis.Float (bf16 f32)
 
 theorem TileRun.output_load (H : TileRun w f tape G) (cu : Matrix.Correction w u)
     {row j k m : Nat} {op : LaneOp} (hr : u.2.val%128 = row)
@@ -80,8 +80,8 @@ theorem Iteration.rescale {hz : b.z+1 < 1+w.extra b.tile}
 together. The same softmax row justifies all 128 output columns. -/
 theorem TileRun.stream (H : TileRun w f tape G) (R : AtRow w b.tile i h a)
     (hb : Matrix.Soft b t) (hi : i = 256*(i/256)+t.2.val) :
-    ∃ s, Iteration H b t R s ∧ s.m < 2^32 ∧ ∀ e < 128, ∀ hu : κ ℓ d i h a ≤ 2^10,
-      Stream (H.values.column H.shape R.query e hu) b.z s (Result f G b true (t.2.val%128) e) := by
+    ∃ s, Iteration H b t R s ∧ s.m < 2^32 ∧ ∀ e < 128, ∀ hu : κ bf16 (1/2^126) ℓ d (kept ℓ i) i h a ≤ 2^10,
+      Stream (Values.column H.values H.shape R.query e hu) b.z s (Result f G b true (t.2.val%128) e) := by
   induction z : b.z generalizing b with
   | zero =>
     obtain ⟨s,A⟩ := H.iteration R hb hi

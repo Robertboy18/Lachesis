@@ -25,16 +25,16 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {s : Row} {rows : List Cut.Row} {κ M : ℝ}
 
 noncomputable def TileInputs.problem (hv : TileInputs ℓ d) (hu : κ ≤ 2^10)
-    (hκ : ∀ j < seqK ℓ, Out.scale ℓ*size ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ)
+    (hκ : ∀ j < seqK ℓ, Out.scale ℓ*size f16 0 ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ)
     (hm₀ : M = 0 ∨ 1/2^24 ≤ M) (hm' : M ≤ 2^15)
-    (hm : ∀ j < seqK ℓ, |inV ℓ d j e (head ℓ tile) (batch ℓ tile)| ≤ M) : Column where
+    (hm : ∀ j < seqK ℓ, |input f16 ℓ d 7 j e (head ℓ tile) (batch ℓ tile)| ≤ M) : Column where
   fmt := f16
   precision := .half
   scale := arg ℓ 9 0 4
   n := seqK ℓ
   B := FA4.keys ℓ
   e := e
-  score j := Out.scale ℓ*Out.score ℓ d i j (head ℓ tile) (batch ℓ tile)
+  score j := Out.scale ℓ*Out.score f16 ℓ d i j (head ℓ tile) (batch ℓ tile)
   V j := word16 ℓ d 7 [e,j,head ℓ tile,batch ℓ tile]
   κ := κ
   M := M
@@ -54,9 +54,9 @@ theorem Invariant.stream (h : Invariant b f G x s) (H : History d f G) (hv : Til
     (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
     (ht : work ℓ c b.tile = tile) (hi : 256*query ℓ tile + 128*b.g + t.2.val%128 = i)
     (he : e < 128) (hu : κ ≤ 2^10)
-    (hκ : ∀ j < seqK ℓ, scale ℓ*size ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ)
+    (hκ : ∀ j < seqK ℓ, scale ℓ*size f16 0 ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ)
     (hm₀ : M = 0 ∨ 1/2^24 ≤ M) (hm' : M ≤ 2^15)
-    (hm : ∀ j < seqK ℓ, |inV ℓ d j e (head ℓ tile) (batch ℓ tile)| ≤ M) :
+    (hm : ∀ j < seqK ℓ, |input f16 ℓ d 7 j e (head ℓ tile) (batch ℓ tile)| ≤ M) :
     Stream (hv.problem hu hκ hm₀ hm' hm) b.z s (AccWord f G b true 7 (t.2.val%128) e) := by
   have body {b : Block ℓ c} {s : Row} (h : Invariant b f G x s)
       (ht : work ℓ c b.tile = tile) (hi : 256*query ℓ tile + 128*b.g + t.2.val%128 = i) :

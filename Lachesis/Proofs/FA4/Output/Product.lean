@@ -29,7 +29,7 @@ def scoreBits (d : KDecoded) (b : Block ℓ c) (row col : Nat) : Nat → Option 
     (inputWord (ℓ := ℓ) d ⟨b.tile,0,.q b.g,b.hg,rfl⟩ c row)
     (inputWord (ℓ := ℓ) d ⟨b.tile,b.z,.kv false,b.hz⟩ c col) 0
 
-theorem Values.score_finite (hv : Values ℓ d) (b : Block ℓ c) (row col : Nat) (hj : j ≤ 8) :
+theorem Values.score_finite (hv : Values f16 ℓ d) (b : Block ℓ c) (row col : Nat) (hj : j ≤ 8) :
     ∃ n, scoreBits d b row col j = some n ∧
       (f32.ex false n).fin = true ∧ |val f32 n| ≤ (j : ℝ)*2^36 := by
   unfold scoreBits val

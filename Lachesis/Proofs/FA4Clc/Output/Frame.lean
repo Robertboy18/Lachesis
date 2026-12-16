@@ -18,7 +18,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {runs : Thread ℓ → Li
   {G : Exec (ids (Thread ℓ) Nat Nat Loc) E} {b : Block w} {n j i k h a : Nat} {t : Thread ℓ}
   {x : FA4.ThreadTape d runs t} {s : FA4.Out.Row} {P : Nat → Nat}
 
-open FA4.Out (Row)
+open FA4.Out (Row κ)
 open FA4.Out.Softmax (Consumed Preserved)
 open FA4.Out.Online (Frame)
 open Lachesis.FA4Clc.Proof.Matrix (timeline)
@@ -40,8 +40,8 @@ structure Iteration (H : TileRun w f tape G) (b : Block w) (t : Thread ℓ)
   registers : ∃ n j, Boundary b f (tape t) n j s
   width : s.sum < 2^32 ∧ (s.old < 2^32 → s.m < 2^32)
   input : Incoming f G b (t.2.val%128) s.O
-  frame : ∀ e < 128, ∀ hu : κ ℓ d i h a ≤ 2^10,
-    Frame (H.values.column H.shape R.query e hu) b.z s (Result f G b true (t.2.val%128) e)
+  frame : ∀ e < 128, ∀ hu : κ bf16 (1/2^126) ℓ d (kept ℓ i) i h a ≤ 2^10,
+    Frame (Values.column H.values H.shape R.query e hu) b.z s (Result f G b true (t.2.val%128) e)
 
 namespace TileRun
 variable (H : TileRun w f tape G)
@@ -77,7 +77,7 @@ private theorem words (R : AtRow w b.tile i h a) (hb : Matrix.Soft b t)
     ∃ S : Nat → Nat, ∀ k < 128,
       scoreBits ℓ d i (128*(visits ℓ i-1-b.z)+k) h a 8 = some (S k) ∧
       S k < 2^32 ∧ (f32.ex false (S k)).fin = true ∧ |FA4.Out.val f32 (S k)| ≤ 8*2^36 := by
-  choose S hs using fun k => H.values.score_finite (i:=i)
+  choose S hs using fun k => Values.score_finite H.values (i:=i)
     (j:=128*(visits ℓ i-1-b.z)+k) (h:=h) (b:=a) (show 8 ≤ 8 by decide)
   refine ⟨S,fun k hk => ⟨(hs k).1,?_,by simpa using (hs k).2⟩⟩
   obtain ⟨_,_,e,-,-,-,-,part⟩ := H.qk R (row:=t.2.val%128) (by omega)
@@ -124,7 +124,7 @@ theorem iteration (R : AtRow w b.tile i h a) (hb : Matrix.Soft b t)
   intro e he hu
   rw [b.first] at center hrow
   refine ⟨show b.z < visits ℓ i by rw [← H.visits_eq R]; exact b.hz,
-    fun k hk => (hS k hk).2,fun k hk => H.values.scaled_score H.shape R.query hu (hS k hk).1,
+    fun k hk => (hS k hk).2,fun k hk => Values.scaled_score H.values H.shape R.query hu (hS k hk).1,
     ⟨Stage.selected ℓ i b.z S,fun _ _ => rfl,center,fun k hk => (hP k hk).1⟩,hrow,?_⟩
   obtain ⟨p,hp,hl⟩ := (H.packed hb V (P:=P) (fun k hk => (hP k hk).2)).left H.facts H.valid
   refine ⟨p,hp,fun _ res => H.multiply (X:=p)

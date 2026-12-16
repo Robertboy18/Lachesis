@@ -39,8 +39,8 @@ set_option maxRecDepth 8192 in
 so no κ ≤ 2¹⁰ qualifies. The remaining products can be arbitrary. -/
 theorem size_floor (q k : Nat → Nat) (hq : q 0 = 1) (hk : k 0 = 0x3c00) :
     2 ^ 19 ≤ val f32 0x50000000 *
-      ∑ i ∈ Finset.range 128, charge (val f16 (q i)) * charge (val f16 (k i)) := by
-  have nonneg (x : ℝ) : 0 ≤ charge x := by
+      ∑ i ∈ Finset.range 128, charge (val f16 (q i)) (1/2^14) * charge (val f16 (k i)) (1/2^14) := by
+  have nonneg (x : ℝ) : 0 ≤ charge x (1/2^14) := by
     unfold charge
     split
     · exact le_rfl
@@ -49,7 +49,7 @@ theorem size_floor (q k : Nat → Nat) (hq : q 0 = 1) (hk : k 0 = 0x3c00) :
     norm_num [val, show f32.ex false 0x50000000 = .num false (2^23) 1 10 from rfl, Float.Ex.toRat]
   rw [hc]
   refine le_trans ?_ (mul_le_mul_of_nonneg_left (Finset.single_le_sum
-    (f := fun i => charge (val f16 (q i)) * charge (val f16 (k i)))
+    (f := fun i => charge (val f16 (q i)) (1/2^14) * charge (val f16 (k i)) (1/2^14))
     (fun _ _ => mul_nonneg (nonneg _) (nonneg _)) (Finset.mem_range.mpr (by decide : 0 < 128))) (by positivity))
   rw [hq, hk]
   norm_num [val, charge, show f16.ex false 1 = .num false 1 1 (-24) from rfl,

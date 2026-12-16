@@ -19,35 +19,35 @@ theorem Invariant.estimate (h : Invariant b f G x s) (H : History d f G) (hv : T
     (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
     (ht : work ℓ c b.tile = tile) (hi : 256*query ℓ tile + 128*b.g + t.2.val%128 = i)
     (hz : b.z+1 = keys ℓ) (he : e < 128) (hu : κ ≤ 2^10)
-    (hκ : ∀ j < seqK ℓ, scale ℓ*size ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ)
-    (hm : ∀ j < seqK ℓ, |inV ℓ d j e (head ℓ tile) (batch ℓ tile)| ≤ M) :
+    (hκ : ∀ j < seqK ℓ, scale ℓ*size f16 0 ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ)
+    (hm : ∀ j < seqK ℓ, |input f16 ℓ d 7 j e (head ℓ tile) (batch ℓ tile)| ≤ M) :
     (f32.ex false s.sum).fin = true ∧ 0 < val f32 s.sum ∧
     (∀ {g y z}, Float.Holds .lg2 true [s.sum] g →
       (single .fma).gives [arg ℓ 9 0 4,s.m,g] y → (single .mul).gives [y,0x3f317218] z →
       (f32.ex false z).fin = true ∧
-        |val f32 z-attnL ℓ d i (head ℓ tile) (batch ℓ tile)| ≤
-          epsL ℓ κ + |attnL ℓ d i (head ℓ tile) (batch ℓ tile)|/2^22) ∧
+        |val f32 z-attnL f16 ℓ d (seqK ℓ) i (head ℓ tile) (batch ℓ tile)| ≤
+          logError (keys ℓ) κ + |attnL f16 ℓ d (seqK ℓ) i (head ℓ tile) (batch ℓ tile)|/2^22) ∧
     ∃ w, AccWord f G b true 7 (t.2.val%128) e w ∧
       ∀ {r hi lo z}, Float.Holds .rcp true [s.sum] r →
         (single .mul).gives [w,r] (if e%2 = 0 then lo else hi) → convert.gives [hi,lo] z →
         let v := bits z (16*(e%2)) 16
         (f16.ex false v).fin = true ∧
-          |val f16 v-attnO ℓ d i e (head ℓ tile) (batch ℓ tile)| ≤
-            errorO (keys ℓ) κ (meanAbsV ℓ d i e (head ℓ tile) (batch ℓ tile)) M := by
+          |val f16 v-attnO f16 ℓ d (seqK ℓ) i e (head ℓ tile) (batch ℓ tile)| ≤
+            Precision.half.error (keys ℓ) κ (meanAbsV f16 ℓ d (seqK ℓ) i e (head ℓ tile) (batch ℓ tile)) M := by
   obtain ⟨m,hM,hm₀,hm',hm⟩ := hv.column hm
   let a := hv.problem hu hκ hm₀ hm' hm
   obtain ⟨w,hw,hb⟩ := (h.stream H hv hp ht hi he hu hκ hm₀ hm' hm).eval
   rw [show a.start b.z = 0 by change 128*(keys ℓ-1-b.z) = 0; omega,hz] at hb
   obtain ⟨hl,hpos,hlog,hout⟩ := hb.finish hv.keys.1
-    (O := attnO ℓ d i e (head ℓ tile) (batch ℓ tile))
-    (A := meanAbsV ℓ d i e (head ℓ tile) (batch ℓ tile))
-    (L := attnL ℓ d i (head ℓ tile) (batch ℓ tile)) rfl rfl rfl
+    (O := attnO f16 ℓ d (seqK ℓ) i e (head ℓ tile) (batch ℓ tile))
+    (A := meanAbsV f16 ℓ d (seqK ℓ) i e (head ℓ tile) (batch ℓ tile))
+    (L := attnL f16 ℓ d (seqK ℓ) i (head ℓ tile) (batch ℓ tile)) rfl rfl rfl
   refine ⟨hl,hpos,hlog,w,hw,?_⟩
   intro r hi lo z hr hy hc
   obtain ⟨hf,he'⟩ := hout hr hy hc
   refine ⟨hf,he'.trans ?_⟩
-  change errorO (keys ℓ) κ (meanAbsV ℓ d i e (head ℓ tile) (batch ℓ tile)) m ≤ _
-  unfold errorO Precision.error
+  change Precision.half.error (keys ℓ) κ (meanAbsV f16 ℓ d (seqK ℓ) i e (head ℓ tile) (batch ℓ tile)) m ≤ _
+  unfold Precision.error
   simp only [Precision.half]
   gcongr
 

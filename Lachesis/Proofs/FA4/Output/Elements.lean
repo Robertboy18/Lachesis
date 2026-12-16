@@ -42,7 +42,7 @@ private theorem observe_eq {I : Ids} {G : Exec I E} (f : Fmt) {ls : List I.Loc} 
 /-- A statement about the two indexed values is precisely a statement about
 the two decoded final words. Their locations and words always exist. -/
 theorem Proof.read_iff (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
-    (hs : Shape ℓ d) (hv : Values ℓ d) (hx : CompleteExecution ℓ d X) (had : X.Admitted)
+    (hs : Shape ℓ d) (hv : Values f16 ℓ d) (hx : CompleteExecution ℓ d X) (had : X.Admitted)
     {i e h b : Nat} (hi : i < seqQ ℓ) (he : e < 128) (hh : h < heads ℓ) (hb : b < batches ℓ)
     (P : Ex → Ex → Prop) :
     P (O ℓ d X i e h b) (LSE ℓ X i h b) ↔

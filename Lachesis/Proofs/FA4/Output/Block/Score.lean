@@ -27,28 +27,28 @@ theorem TileShape.counts (hv : TileShape ℓ d) :
 /-- A valid bound on a column may be replaced by a no larger one
 satisfying the two range constraints used in the numerical proof. -/
 theorem TileInputs.column (hv : TileInputs ℓ d)
-    (hm : ∀ j < seqK ℓ, |inV ℓ d j e (head ℓ tile) (batch ℓ tile)| ≤ M) :
+    (hm : ∀ j < seqK ℓ, |input f16 ℓ d 7 j e (head ℓ tile) (batch ℓ tile)| ≤ M) :
     ∃ m : ℝ, m ≤ M ∧ (m = 0 ∨ 1/2^24 ≤ m) ∧ m ≤ 2^15 ∧
-      ∀ j < seqK ℓ, |inV ℓ d j e (head ℓ tile) (batch ℓ tile)| ≤ m := by
+      ∀ j < seqK ℓ, |input f16 ℓ d 7 j e (head ℓ tile) (batch ℓ tile)| ≤ m := by
   rcases le_or_gt (1/2^24) M with h|h
   · exact ⟨min M (2^15),min_le_left _ _,.inr (le_min h (by norm_num)),min_le_right _ _,
       fun j hj => le_min (hm j hj) (hv.magnitude _)⟩
   refine ⟨0,(abs_nonneg _).trans (hm 0 hv.keys.1),.inl rfl,by norm_num,fun j hj => ?_⟩
   rcases Float.f16_gap (hv.finite 7 (by simp) [e,j,head ℓ tile,batch ℓ tile]) with hz|hz
-  · unfold inV val; rw [hz,abs_zero]
+  · unfold input val; rw [hz,abs_zero]
   exact (h.not_ge (hz.trans (hm j hj))).elim
 
 theorem TileInputs.budget (hv : TileInputs ℓ d)
-    (hκ : ∀ j < seqK ℓ, Out.scale ℓ * size ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ) : 0 ≤ κ :=
+    (hκ : ∀ j < seqK ℓ, Out.scale ℓ * size f16 0 ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ) : 0 ≤ κ :=
   le_trans (mul_nonneg (Float.f32_pos hv.scale).2.le
-    ((abs_nonneg _).trans (abs_score _ _ _ _ _ _))) (hκ 0 hv.keys.1)
+    ((abs_nonneg _).trans (abs_score f16 0 _ _ _ _ _ _))) (hκ 0 hv.keys.1)
 
-theorem Values.scaled_score (hv : Values ℓ d)
+theorem Values.scaled_score (hv : Values f16 ℓ d)
     (ht : work ℓ c b.tile = tile) (hi : 256*query ℓ tile + 128*b.g + row = i)
-    (hκ : ∀ j < seqK ℓ, Out.scale ℓ * size ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ)
+    (hκ : ∀ j < seqK ℓ, Out.scale ℓ * size f16 0 ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ)
     (hw : scoreBits d b row k 8 = some w) (hj : 128*(FA4.keys ℓ-1-b.z)+k < seqK ℓ) :
     |Out.scale ℓ * val f32 w| ≤ κ ∧
-      |Out.scale ℓ * val f32 w - Out.scale ℓ * score ℓ d i (128*(FA4.keys ℓ-1-b.z)+k)
+      |Out.scale ℓ * val f32 w - Out.scale ℓ * score f16 ℓ d i (128*(FA4.keys ℓ-1-b.z)+k)
         (head ℓ tile) (batch ℓ tile)| ≤ 80/2^24*κ := by
   obtain ⟨h₀,h₁⟩ := hv.score_error hw
   rw [ht,hi] at h₀ h₁
@@ -59,11 +59,11 @@ theorem Invariant.reference (h : Invariant b f G x s) (H : History d f G)
     (hv : TileInputs ℓ d)
     (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
     (ht : work ℓ c b.tile = tile) (hi : 256*query ℓ tile + 128*b.g + t.2.val%128 = i)
-    (hκ : ∀ j < seqK ℓ, Out.scale ℓ * size ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ) :
+    (hκ : ∀ j < seqK ℓ, Out.scale ℓ * size f16 0 ℓ d i j (head ℓ tile) (batch ℓ tile) ≤ κ) :
     s.m < 2^32 ∧ (f32.ex false s.m).fin = true ∧ |val f32 s.m| ≤ 8*2^36 ∧
     |Out.scale ℓ * val f32 s.m| ≤ κ ∧
     ∃ j < seqK ℓ, |Out.scale ℓ * val f32 s.m -
-      Out.scale ℓ * score ℓ d i j (head ℓ tile) (batch ℓ tile)| ≤ 80/2^24*κ := by
+      Out.scale ℓ * score f16 ℓ d i j (head ℓ tile) (batch ℓ tile)| ≤ 80/2^24*κ := by
   obtain ⟨⟨hw,hf⟩,a,ha,hg,-,k,-,hj,hd⟩ := h.maximum H hv hp
   obtain ⟨v,hv',-,hu⟩ := hv.score_finite a (t.2.val%128) k (le_refl 8)
   rw [Option.some.inj (hv'.symm.trans hd),Nat.cast_ofNat] at hu

@@ -16,6 +16,8 @@ namespace Lachesis.FA4Clc.Proof
 
 open Front Flow Flow.Barriers Exec.Protocol
 open FA4 (Thread Profile)
+open Lachesis.Float (bf16)
+open FA4.Out (Values)
 
 variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {runs : Thread ℓ → List (StepOut Loc)}
   {f : Profile ℓ runs} {tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t)}
@@ -36,7 +38,7 @@ structure TileRun (w : Work ℓ) (f : Profile ℓ runs)
   decode : decodeKernelText text = .ok d
   contract : Contract ℓ d
   shape : TileShape ℓ d
-  values : Values ℓ d
+  values : Values bf16 ℓ d
   run : (ℓ.prog d).Runs runs
   sound : ¬G.Wrong
   stats : Stats.Execution w f tape G

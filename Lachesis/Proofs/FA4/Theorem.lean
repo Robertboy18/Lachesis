@@ -20,7 +20,7 @@ e`) and wⱼ = 2^(c·sⱼ). Exact attention O (`attnO`) and the weighted mean A 
 
     O = Σⱼ wⱼ V[j,e] / Σⱼ wⱼ,    A = Σⱼ wⱼ |V[j,e]| / Σⱼ wⱼ,
 
-summed over the seqK keys. The output Ô written there satisfies (`errorO`)
+summed over the seqK keys. The output Ô written there satisfies (`Precision.half.error`)
 
     |Ô − O| ≤ ε·A + δ·M + 2⁻²⁵,    ε = 3·2⁻¹¹ + (B + κ)·2⁻¹⁷,    δ = 5B·2⁻²⁰,
 
@@ -44,7 +44,7 @@ proportional to the sum of the terms' magnitudes is the standard form of error b
 `column_bound` gives the coarser `epsO · M + 2⁻²⁵`.
 
 The LSE element's error is at most εL + |LSE*| / 2²², where LSE* = ln Σⱼ wⱼ (`attnL`) and εL = 2⁻¹³ + B·2⁻¹⁹ +
-κ·2⁻¹⁸ (`epsL`).
+κ·2⁻¹⁸ (`logError`).
 
 The row budget κ (`κ`) is maxⱼ c Σₖ charge(Q[i,k]) charge(K[j,k]), where charge(0) = 0 and charge(x) = max(|x|,
 2⁻¹⁴) otherwise: a subnormal half sets the tensor cores' exponent window. If |Q| ≤ q and |K| ≤ k, then κ ≤ c · 128 ·
@@ -73,16 +73,16 @@ f32 scale word. For `attention`, `Contract` excludes invalid launches, races bet
 indices, and safety and existence need only it; `Shape` adds full rows, heads and batches, the 128-byte swizzle, a
 signed query count and 1 to 2²⁰ keys. `Host.Range` gives both.
 
-**The premises on values.** `Values` asks for finite Q, K and V, a finite positive scale, and |V| ≤ 2¹⁵. A nonfinite
-tensor-core operand leaves its result unconstrained (D37), a zero or negative scale breaks the masking or the row
-maximum, and larger V entries could overflow O's conversion to half. Beyond the launch and κ ≤ 2¹⁰ on the row,
-these are all the output bound assumes.
+**The premises on values.** `Values f16` asks for finite Q, K and V, a finite positive scale, |Q|, |K| ≤ 2¹⁶ (every
+finite half meets it) and |V| ≤ 2¹⁵. A nonfinite tensor-core operand leaves its result unconstrained (D37), a zero or
+negative scale breaks the masking or the row maximum, and larger V entries could overflow O's conversion to half.
+Beyond the launch and κ ≤ 2¹⁰ on the row, these are all the output bound assumes.
 
 **What is trusted.** Lean's kernel, the model and front end (the modules `Lachesis/trusted.txt` lists) and the
 statement's own definitions, which are the specification to read: `text`, `Contract`, `seqQ`, `heads` and `batches`
 (`Contract.lean`), `Host`, `launch` and `Host.Range` (`Host.lean`), `Shape` (`Shape.lean`), `keys` (`Schedule.lean`),
-`Values`, `attnO`, `attnL`, `meanAbsV`, `errorO` and `epsL` with the inputs' decoding (`Output/Statement.lean`), `κ`
-and `maxV` (`Output/Maxima.lean`), `O` and `LSE` (`Output/Elements.lean`), `CompleteExecution` (`Output/Statement.lean`) and
+`Values`, `attnO`, `attnL`, `meanAbsV`, `κ`, `maxV`, `Precision.half` with `Precision.error`, `logError` and
+`CompleteExecution` with the inputs' decoding (`Output/Statement.lean`), `O` and `LSE` (`Output/Elements.lean`) and
 `Within` here. No other lemma needs reading. The proof uses the model's marked departures from PTX
 (`Lachesis/SURFACE.md`); those it leans on most are D15 (a tensor-core MMA computes the function of MMA-Sim, arXiv
 2511.10909, a model fitted to hardware measurements), D37 (a nonfinite MMA operand makes its output any word, which
@@ -110,18 +110,20 @@ open Lachesis.Float (f16 f32)
 
 /-- **Every logical output is finite and within the bound**, for launch `ℓ`, decoding `d` and execution `X`: at each
 query row `i < nq`, column `e < 128`, head `h < nh` and batch `b < nb` whose row budget κ is at most 2¹⁰, the final O
-element is a finite half within `errorO` of `attnO`, and the final LSE element a finite single within
-`epsL + |attnL| / 2²²` of `attnL`. -/
+element is a finite half within `Precision.half.error` of `attnO`, and the final LSE element a finite single within
+`logError + |attnL| / 2²²` of `attnL`, all over the `seqK` keys. -/
 def Within (ℓ : KLaunch) (d : KDecoded) {E : Type} (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) (nq nh nb : Nat) :
     Prop :=
   ∀ i < nq, ∀ e < 128, ∀ h < nh, ∀ b < nb,
-    let κ := κ ℓ d i h b
+    let n := seqK ℓ
+    let κ := κ f16 0 ℓ d n i h b
     let o := O ℓ d X i e h b
     let l := LSE ℓ X i h b
     κ ≤ 2^10 →
       o.fin ∧ l.fin ∧
-      |(o.toRat : ℝ) - attnO ℓ d i e h b| ≤ errorO (keys ℓ) κ (meanAbsV ℓ d i e h b) (maxV ℓ d e h b) ∧
-      |(l.toRat : ℝ) - attnL ℓ d i h b| ≤ epsL ℓ κ + |attnL ℓ d i h b| / 2^22
+      |(o.toRat : ℝ) - attnO f16 ℓ d n i e h b| ≤
+        Precision.half.error (keys ℓ) κ (meanAbsV f16 ℓ d n i e h b) (maxV f16 ℓ d n e h b) ∧
+      |(l.toRat : ℝ) - attnL f16 ℓ d n i h b| ≤ logError (keys ℓ) κ + |attnL f16 ℓ d n i h b| / 2^22
 
 /-- **The same for every launch the contract admits.** One decoding `d` of the text and, for every launch `ℓ` with
 `Contract ℓ d`, three conclusions: the program is safe; some complete run has an admitted execution; and under
@@ -131,7 +133,7 @@ theorem attention :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ, Contract ℓ d →
       (ℓ.prog d).Safe ∧
       (∃ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X ∧ X.Admitted) ∧
-      (Shape ℓ d → Values ℓ d → ∀ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X → X.Admitted →
+      (Shape ℓ d → Values f16 ℓ d → ∀ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X → X.Admitted →
         Within ℓ d X (seqQ ℓ) (heads ℓ) (batches ℓ)) := by
   have decoded (x : Except String KDecoded) (h : x.toOption.isSome) : ∃ d, x = .ok d := by
     cases x with
@@ -149,8 +151,8 @@ theorem attention :
     (fun u v => u = f16.ex false o ∧ v = f32.ex false l)).mpr
     ⟨os,ls,ho,hl,o,ow,l,lw,(eo o).mpr rfl,(el l).mpr rfl,rfl,rfl⟩
   rw [reads.1,reads.2]
-  exact estimate _ _ hk (maxOver_spec hs.keys.1 (fun j => scale ℓ * size ℓ d i j h b)).2
-    (maxOver_spec hs.keys.1 (fun j => |inV ℓ d j e h b|)).2
+  exact estimate _ _ hk (maxOver_spec hs.keys.1 (fun j => scale ℓ * size f16 0 ℓ d i j h b)).2
+    (maxOver_spec hs.keys.1 (fun j => |input f16 ℓ d 7 j e h b|)).2
 
 /-- **FA4 computes attention within the bound, for every host launch in range.** One decoding `d` of the text and,
 for every host launch `x` with `x.Range`, three conclusions:
@@ -168,7 +170,7 @@ theorem host_attention :
       let ℓ := launch x
       (ℓ.prog d).Safe ∧
       (∃ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X ∧ X.Admitted) ∧
-      (Values ℓ d → ∀ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X → X.Admitted →
+      (Values f16 ℓ d → ∀ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X → X.Admitted →
         Within ℓ d X x.sq x.nh x.nb) := by
   obtain ⟨d,hd,all⟩ := attention
   refine ⟨d,hd,fun x hx => ?_⟩
@@ -176,19 +178,18 @@ theorem host_attention :
   refine ⟨safe,existsRun,?_⟩
   simpa only [hx.seqQ_eq,hx.heads_eq.1,hx.batches_eq] using bound (hx.shape hd)
 
-/-- The coarser column-only estimate `epsO · M + 2⁻²⁵` follows from `errorO`, since A ≤ M, for each output of either
-theorem. -/
+/-- The coarser column-only estimate `epsO · M + 2⁻²⁵` follows from `Precision.half.error`, since A ≤ M, for each
+output of either theorem. -/
 theorem column_bound {ℓ : KLaunch} {d : KDecoded} {i e h b : Nat} {o : ℝ}
-    (hs : TileShape ℓ d) (hv : Values ℓ d)
-    (ho : |o - attnO ℓ d i e h b| ≤
-      errorO (keys ℓ) (κ ℓ d i h b) (meanAbsV ℓ d i e h b) (maxV ℓ d e h b)) :
-    |o - attnO ℓ d i e h b| ≤ epsO ℓ (κ ℓ d i h b) * maxV ℓ d e h b + 1 / 2^25 := by
+    (hs : TileShape ℓ d) (hv : Values f16 ℓ d) :
+    let n := seqK ℓ
+    let κ := κ f16 0 ℓ d n i h b
+    let M := maxV f16 ℓ d n e h b
+    |o - attnO f16 ℓ d n i e h b| ≤ Precision.half.error (keys ℓ) κ (meanAbsV f16 ℓ d n i e h b) M →
+    |o - attnO f16 ℓ d n i e h b| ≤ epsO ℓ κ * M + 1 / 2^25 := by
+  intro n κ M ho
   apply ho.trans
-  apply errorO_le_epsO hs.keys.1
-  · exact (mul_nonneg (Float.f32_pos hv.scale).2.le
-      ((abs_nonneg _).trans (abs_score ℓ d i 0 h b))).trans
-        (le_maxOver (f := fun j => scale ℓ * size ℓ d i j h b) hs.keys.1)
-  · exact fun j hj => le_maxOver (f := fun k => |inV ℓ d k e h b|) hj
+  exact error_le_epsO hs.keys.1 hv.κ_nonneg fun j hj => le_maxOver (f := fun k => |input f16 ℓ d 7 k e h b|) hj
 
 #print axioms column_bound
 #print axioms attention

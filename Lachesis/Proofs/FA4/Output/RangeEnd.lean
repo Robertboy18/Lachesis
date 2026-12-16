@@ -86,7 +86,7 @@ theorem range_end (hd : decodeKernelText text = .ok d) :
     let ℓ := overflowing
     ∃ hc : Contract ℓ d, ∃ hv : TileInputs ℓ d, seqQ ℓ < 2^31 ∧
       realizable hd hc ∧ output hd hc hv ∧
-      (¬∃ κ : ℝ, κ ≤ 2^10 ∧ ∀ j < seqK ℓ, scale ℓ * size ℓ d 0 j 0 0 ≤ κ) ∧
+      (¬∃ κ : ℝ, κ ≤ 2^10 ∧ ∀ j < seqK ℓ, scale ℓ * size f16 0 ℓ d 0 j 0 0 ≤ κ) ∧
       (f32.ex false 0xff800000).fin = false ∧
       ∀ runs, (ℓ.prog d).Runs runs → (ℓ.prog d).Complete runs →
         ∀ (E : Type) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E),
@@ -154,7 +154,7 @@ row budget cannot be dropped from the finiteness conclusion. -/
 theorem host_overflow (hd : decodeKernelText text = .ok d) :
     ∃ x : Host, x.Range ∧
       let ℓ := FA4.launch x
-      Shape ℓ d ∧ Values ℓ d ∧ 2^10 < κ ℓ d 0 0 0 ∧
+      Shape ℓ d ∧ Values f16 ℓ d ∧ 2^10 < κ f16 0 ℓ d (seqK ℓ) 0 0 0 ∧
       (∃ (E : Type) (G : Exec _ E), CompleteExecution ℓ d G ∧ G.Admitted) ∧
       ∀ (E : Type) (G : Exec _ E), CompleteExecution ℓ d G → G.Admitted →
         LSE ℓ G 0 0 0 = .inf true := by
@@ -162,7 +162,7 @@ theorem host_overflow (hd : decodeKernelText text = .ok d) :
   have hc := in_range.contract hd
   have hs := in_range.shape hd
   have hin k hk := (host_words hd k hk)
-  have hv : Values ℓ d := by
+  have hv : Values f16 ℓ d := by
     obtain ⟨hq,hk,hscale,⟨_,hV,_⟩,_⟩ := range_witness
     refine (exampleHost.values_iff hd).mpr ⟨hscale,?_,?_⟩
     · intro p hp r hr e he h hh b hb
@@ -179,7 +179,7 @@ theorem host_overflow (hd : decodeKernelText text = .ok d) :
       change j < 1 at hj
       change h < 1 at hh
       change b < 1 at hb
-      rw [inV,show j = 0 by omega,show h = 0 by omega,show b = 0 by omega,(hin e he).2.2,hV]
+      rw [input,show j = 0 by omega,show h = 0 by omega,show b = 0 by omega,(hin e he).2.2,hV]
       norm_num
   obtain ⟨rs,complete,runs,E,G,he,ha⟩ := Proof.realizable hd hc
   refine ⟨exampleHost,in_range,hs,hv,?_,⟨E,G,⟨rs,runs,complete,he⟩,ha⟩,?_⟩
@@ -187,7 +187,7 @@ theorem host_overflow (hd : decodeKernelText text = .ok d) :
     intro h
     have a := hin 0 (by decide)
     exact range_outside (ℓ := ℓ) (by decide) a.1 a.2.1
-      ⟨_,h,(maxOver_spec hs.keys.1 (fun j => scale ℓ * size ℓ d 0 j 0 0)).2 0 hs.keys.1⟩
+      ⟨_,h,(maxOver_spec hs.keys.1 (fun j => scale ℓ * size f16 0 ℓ d 0 j 0 0)).2 0 hs.keys.1⟩
   intro E G hx had
   obtain ⟨ls,hls,hend⟩ := overflow_end hd hc ⟨hv,hs.toTileShape⟩ hs.signed (by decide) (by decide)
     (by decide) (by decide) (fun k hk => ⟨(hin k hk).1,(hin k hk).2.1⟩) hx had
