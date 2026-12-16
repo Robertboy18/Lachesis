@@ -208,10 +208,10 @@ theorem round_ord (a : ℚ) (w : ℕ) (h : f32.round .rn false false (ofRat a) =
     f32.ord w = if a < 0 then
         -((min (if a.num.natAbs = 0 then 0 else f32.mag .rn true false a.num.natAbs a.den 0) 0x7f800000 : ℕ) : ℤ)
       else ((min (if a.num.natAbs = 0 then 0 else f32.mag .rn false false a.num.natAbs a.den 0) 0x7f800000 : ℕ) : ℤ) := by
-  have hmax : f32.maxFin = 0x7f7fffff := by native_decide
+  have hmax : f32.maxFin = 0x7f7fffff := rfl
   have hsm : f32.signMaskNat = 2147483648 := rfl
-  have hi0 : f32.inf false = some 0x7f800000 := by native_decide
-  have hi1 : f32.inf true = some 0xff800000 := by native_decide
+  have hi0 : f32.inf false = some 0x7f800000 := rfl
+  have hi1 : f32.inf true = some 0xff800000 := rfl
   unfold Fmt.round ofRat at h
   by_cases hneg : a < 0
   · simp only [hneg, decide_true, ite_true] at h ⊢
@@ -223,7 +223,7 @@ theorem round_ord (a : ℚ) (w : ℕ) (h : f32.round .rn false false (ofRat a) =
     · have h' : w = 4286578688 := by simp [hmax, hb, hi1] at h; omega
       subst h'
       have hmin : min b 2139095040 = 2139095040 := by omega
-      rw [hmin]; native_decide
+      rw [hmin]; decide +kernel
   · simp only [hneg, decide_false, ite_false] at h ⊢
     generalize (if a.num.natAbs = 0 then 0 else f32.mag .rn false false a.num.natAbs a.den 0) = b at h ⊢
     by_cases hb : b ≤ 2139095039
