@@ -28,6 +28,23 @@ structure Book (inspect : Inspection) (d : KDecoded) (f : Profile ℓ runs) : Pr
   input : Inputs ℓ d runs f.wins
   pages : ∀ t, ∃ (x : ThreadTape d runs t) (b : List Row), Page inspect f x b
 
+/-- Build the profile from specified tapes. Keep each checked page
+on its own tape so a later proof can use the actual register choices. -/
+theorem book_on (h : Checked inspect d) (H : Inputs ℓ d runs wins)
+    (hw : ∀ t : Thread ℓ, ∃! u : Thread ℓ, u.1 = t.1 ∧ u.2.val/32 = t.2.val/32 ∧ wins u)
+    (he : ∀ {t} (x : ThreadTape d runs t), Exited ((ℓ.prog d).env t) (x.st (runs t).length) →
+      (x.st (runs t).length).fault = false)
+    (tape : ∀ t, ThreadTape d runs t)
+    (ht : ∀ t, Exits d runs t → Exited ((ℓ.prog d).env t) ((tape t).st (runs t).length)) :
+    ∃ f : Profile ℓ runs, Book inspect d f ∧ ∀ t, ∃ b, Page inspect f (tape t) b := by
+  choose path hp using fun t => Suffix.route h H (tape t)
+  let f : Profile ℓ runs := ⟨fun t => point (path t),wins,hw,fun {t i j} hj hij =>
+    (hp t).mono (lt_of_lt_of_le hj (hp t).length) hij⟩
+  have page (t) : Page inspect f (tape t) (path t) := by
+    refine ⟨hp t,fun _ => rfl,fun hx => ?_⟩
+    exact ⟨ht t hx,(hp t).exited ⟨le_rfl,he _ (ht t hx)⟩ (ht t hx)⟩
+  exact ⟨f,⟨H,fun t => ⟨_,_,page t⟩⟩,fun t => ⟨_,page t⟩⟩
+
 theorem book (h : Checked inspect d) (H : Inputs ℓ d runs wins)
     (hw : ∀ t : Thread ℓ, ∃! u : Thread ℓ, u.1 = t.1 ∧ u.2.val/32 = t.2.val/32 ∧ wins u)
     (he : ∀ {t} (x : ThreadTape d runs t), Exited ((ℓ.prog d).env t) (x.st (runs t).length) →
@@ -43,10 +60,8 @@ theorem book (h : Checked inspect d) (H : Inputs ℓ d runs wins)
       obtain ⟨x,_⟩ := of_run hv
       exact ⟨x,fun hh => (hx hh).elim⟩
   choose tape ht using ht
-  choose path hp using fun t => Suffix.route h H (tape t)
-  refine ⟨⟨fun t => point (path t),wins,hw,fun {t i j} hj hij =>
-    (hp t).mono (lt_of_lt_of_le hj (hp t).length) hij⟩,H,fun t => ⟨tape t,path t,hp t,fun _ => rfl,?_⟩⟩
-  exact fun hx => ⟨ht t hx,(hp t).exited ⟨le_rfl,he _ (ht t hx)⟩ (ht t hx)⟩
+  obtain ⟨f,hf,-⟩ := book_on h H hw he tape ht
+  exact ⟨f,hf⟩
 
 namespace Page
 

@@ -77,7 +77,8 @@ private theorem posted {a : Cut ℓ d} {offers : Th ℓ → Option Offer} {t : T
 end Polled
 
 private theorem park_polls {text : String} (hd : decodeKernelText text = .ok d)
-    (geo : Layout.Facts ℓ d) {a : Cut ℓ d} (no : ¬Grows a)
+    (geo : Layout.Facts ℓ d) {a : Cut ℓ d}
+    (no : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → False)
     {offers : Th ℓ → Option Offer} {S : Set (Th ℓ)}
     (poll : ∀ t ∈ S, PollAt ((ℓ.prog d).env t) (a.s t))
     (off : ∀ t ∈ S, offers t = none) : Parked a offers S {l | Byte l} := by
@@ -91,7 +92,8 @@ private theorem park_polls {text : String} (hd : decodeKernelText text = .ok d)
   have nd : us.Nodup := Finset.nodup_toList _
   rcases poll_batch hd geo ok a us nd (fun t h => poll t ((mem t).mp h)) with
     ⟨t,_,r,z,hp,hs⟩|⟨r,z,scan,ok',same,all⟩
-  · exact (no (polled geo hp (hp.serial hs keep))).elim
+  · obtain ⟨w,b,hb,ht,-⟩ := polled geo hp (hp.serial hs keep)
+    exact (no w ⟨t,by rw [ht]; simp⟩ b hb).elim
   let st (t) := (stages (r t)).take 1
   refine ⟨Timeline.each us st,?_⟩
   rw [Timeline.events_each]
@@ -105,7 +107,8 @@ private theorem park_polls {text : String} (hd : decodeKernelText text = .ok d)
     rw [Timeline.column_each _ _ nd t,ite_eq_right (mt (mem t).mp ht)]
 
 theorem waiting {text : String} (hd : decodeKernelText text = .ok d) (geo : Layout.Facts ℓ d)
-    (hc : Counts ℓ d) (a : Cut ℓ d) (no : ¬Grows a)
+    (hc : Counts ℓ d) (a : Cut ℓ d)
+    (no : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → False)
     (choices : ∀ t, ¬Exited ((ℓ.prog d).env t) (a.s t) →
       ∃ r s', Valid ((ℓ.prog d).env t) (a.s t) r s')
     (active : ∀ t g i, ((ℓ.prog d).env t).code[(a.s t).pc]? = some (g,i) →
@@ -132,8 +135,8 @@ theorem waiting {text : String} (hd : decodeKernelText text = .ok d) (geo : Layo
     · exact ⟨.exit,0,fun h => (ht h).elim⟩
   choose i x hi using ready
   let F : Frontier a := ⟨crew,i,x,fun t h => (hi t h).1,fun t h => (hi t h).2⟩
-  rcases F.meetings geo hc with yes|⟨R,hR,words⟩
-  · exact .inl (yes.resolve_left no)
+  rcases F.meetings no geo hc with yes|⟨R,hR,words⟩
+  · exact .inl (yes.resolve_left id)
   have sep : Disjoint polls (↑F.crew : Set (Th ℓ)) :=
     Set.disjoint_left.mpr fun t hp hc => ((mem t).mp hc).2 hp
   have p := park_polls hd geo no (offers := F.offers) (S := polls)

@@ -42,7 +42,7 @@ private theorem normalized (h : Refines x i (result cs spec.peak) {m}) :
     Refines x i (Graph.normalized spec cs) {sanitize AluOp.apply id m} :=
   .ternary rfl h (.imm _) (.binary rfl h (.imm _))
 
-private theorem selected {u v : Origin} (hu : Refines x i u {m}) (hv : Refines x i v {n})
+theorem selected {u v : Origin} (hu : Refines x i u {m}) (hv : Refines x i v {n})
     (hd : Refines x i (result cs (Graph.delta spec)) {a}) :
     Refines x i (.alu .selp (Graph.select spec cs u v)) {select a m n} :=
   .ternary rfl hu hv (.binary rfl hd (.imm _))
@@ -60,11 +60,30 @@ private theorem bias (s : Sources spec x i S) (hr : Refines x i (Graph.pivot spe
   rw [hv',hw'] at hz'
   exact ⟨z,hz',hn⟩
 
-private theorem snapshot {d r n : Nat} (h : result cs r = .source (r+1) (.reg d))
+theorem snapshot {d r n : Nat} (h : result cs r = .source (r+1) (.reg d))
     (hv : ∀ k, Gives x i (result cs r) k ↔ k = n) : (x.st (i+r+1)).regs d = some n := by
   have he := (hv _).mpr rfl
   rw [h,Origin.gives_source,← Nat.add_assoc] at he
   exact he
+
+/-- The repeated segment uses the same rounded delta for its
+maximum selection, output rescaling and exponential operand. -/
+theorem Sources.delta {cut : Nat → Bool} (s : Sources spec x i S)
+    (path : Origin.Segment x i cs) (hp' : Refines x i (result cs spec.peak) {m})
+    (hd : Origin.computes cs (Origin.tables cut cs) (Graph.delta spec) (single .mul)
+      [reg spec.scale,.alu (single .sub) [reg spec.old,Graph.normalized spec cs]]) :
+    ∃ old diff delta, (x.st i).regs spec.old = some old ∧
+      (single .sub).gives [old,sanitize AluOp.apply id m] diff ∧
+      (single .mul).gives [arg ℓ 9 0 4,diff] delta ∧
+      Refines x i (result cs (Graph.delta spec)) {delta} := by
+  obtain ⟨delta,hdelta,hd'⟩ := path.result hd
+  obtain ⟨u,diff,hu,hdiff,hprod⟩ := hd'.binary
+  obtain ⟨old,r,hprev,hr,hminus⟩ := hdiff.binary
+  have hu' : u = arg ℓ 9 0 4 := Refines.reg s.scale hu
+  have hr' : r = sanitize AluOp.apply id m := normalized (spec:=spec) hp' hr
+  rw [hu'] at hprod
+  rw [hr'] at hminus
+  exact ⟨old,diff,delta,Origin.gives_source.mp hprev,hminus,hprod,fun _ h => (hdelta _).mp h⟩
 
 theorem Sources.center {cut : Nat → Bool} (s : Sources spec x i S)
     (path : Origin.Segment x i cs) (hg : Graph.center spec cs p (Origin.tables cut cs)) :
@@ -78,17 +97,9 @@ theorem Sources.center {cut : Nat → Bool} (s : Sources spec x i S)
   cases p
   · simp only [Bool.false_eq_true,↓reduceIte,Graph.repeated,Bool.and_eq_true,beq_iff_eq] at hrep
     obtain ⟨⟨⟨hd,hm⟩,hf⟩,ha⟩ := hrep
-    obtain ⟨delta,hdelta,hd'⟩ := path.result hd
+    obtain ⟨old,diff,delta,hprev',hminus,hprod,hdelta'⟩ := s.delta path hp' hd
     obtain ⟨m,hcur,hm'⟩ := path.result hm
     obtain ⟨a,hfactor,ha'⟩ := path.result ha
-    have hdelta' : Refines x i (result cs (Graph.delta spec)) {delta} := fun _ h => (hdelta _).mp h
-    obtain ⟨u,diff,hu,hdiff,hprod⟩ := hd'.binary
-    obtain ⟨old,r,hprev,hr,hminus⟩ := hdiff.binary
-    have hprev' : (x.st i).regs spec.old = some old := Origin.gives_source.mp hprev
-    have hu' : u = arg ℓ 9 0 4 := Refines.reg s.scale hu
-    have hr' : r = sanitize AluOp.apply id peak := normalized (spec:=spec) hp' hr
-    rw [hu'] at hprod
-    rw [hr'] at hminus
     have hnorm := selected (spec:=spec) (Refines.reg hprev') (normalized (spec:=spec) hp') hdelta'
     obtain ⟨z,hz,ho⟩ := bias (p := false) (cs := cs) s hnorm hbias'
     obtain ⟨l,w,k,hl,hw,hk,hsel⟩ := ha'.ternary

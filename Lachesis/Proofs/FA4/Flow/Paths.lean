@@ -12,17 +12,23 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {inspect : Inspection} {f : Profile ℓ runs} {i : Nat} {r : StepOut Loc} {v v' : State}
   {c : Option Call} {ρ : Valuation}
 
-theorem paths (cert : Checked inspect d) (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
-    (hr : (ℓ.prog d).Runs runs) (hp : Warp.Inputs ℓ d runs) : ∃ f : Profile ℓ runs, Book inspect d f := by
-  obtain ⟨wins,hw,he⟩ := warp_elect hd hc hr hp
-  apply book cert (wins := wins) ⟨hd,hc,hr,hp,he⟩ hw
-  intro t x hex
+theorem live_of_exit (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
+    (hr : (ℓ.prog d).Runs runs) (hp : Warp.Inputs ℓ d runs)
+    (x : ThreadTape d runs t) (hex : Exited ((ℓ.prog d).env t) (x.st (runs t).length)) :
+    x.Live (runs t).length := by
+  refine ⟨le_rfl,?_⟩
   cases hi : (runs t).length with
   | zero => rw [x.start]; rfl
   | succ i =>
     rw [hi] at hex
     have hh := List.getElem?_eq_getElem (by omega : i < (runs t).length)
     exact warp_exit hd hc hr hp hh (x.step hh) hex
+
+theorem paths (cert : Checked inspect d) (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
+    (hr : (ℓ.prog d).Runs runs) (hp : Warp.Inputs ℓ d runs) : ∃ f : Profile ℓ runs, Book inspect d f := by
+  obtain ⟨wins,hw,he⟩ := warp_elect hd hc hr hp
+  apply book cert (wins := wins) ⟨hd,hc,hr,hp,he⟩ hw
+  exact fun x hex => (live_of_exit hd hc hr hp x hex).2
 
 theorem Book.nofault (h : Book inspect d f) (hr : (runs t)[i]? = some r)
     (hv : Valid ((ℓ.prog d).env t) v r v')

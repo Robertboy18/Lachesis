@@ -28,21 +28,23 @@ structure Computed (b : Block ℓ c) (f : Profile ℓ runs) (x : ThreadTape d ru
   total : RowSum (b.z == 0) prev a P sum
   exit : Exit b f x w m a sum
 
+theorem Visit.sources (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S) (p : Bool) :
+    Sources (layout p) x i (Softmax.score ℓ p S) := by
+  refine ⟨s.scale,.reg s.pack,?_,?_⟩
+  · intro j hj
+    cases p
+    · exact fun _ he => v.scalar (peel:=false) s h hj he
+    · exact fun _ he => v.scalar (peel:=true) s h hj he
+  · cases p
+    · exact fun _ k hk _ h' => ((v.cells h).pair hk h').1
+    · exact fun h => nomatch h
+
 theorem Visit.softmax (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S)
     (hd : decodeKernelText text = .ok d) (hp : Cut.Page inspect f x rows)
     (he : Cut.Exits d runs t) (hb : Soft b t) (tr : Protocol.Trace d f) :
     ∃ old prev m a n sum w, ∃ P : Nat → Nat, Computed b f x i S old prev m a n sum w P := by
-  have hc (p : Bool) : Sources (layout p) x i (Softmax.score ℓ p S) := by
-    refine ⟨s.scale,.reg s.pack,?_,?_⟩
-    · intro j hj
-      cases p
-      · exact fun _ he => v.scalar (peel:=false) s h hj he
-      · exact fun _ he => v.scalar (peel:=true) s h hj he
-    · cases p
-      · exact fun _ k hk _ h' => ((v.cells h).pair hk h').1
-      · exact fun h => nomatch h
   obtain ⟨old,m,a,n,P,hcenter,hreg,hP⟩ :=
-    (hc (b.z == 0)).probabilities v.path (Graph.checked hd (b.z == 0))
+    (v.sources s h (b.z == 0)).probabilities v.path (Graph.checked hd (b.z == 0))
   obtain ⟨w,hw⟩ := window hd hp he hb tr
   have h₀ (hz : b.z = 0) : old = 0xff800000 := by
     obtain ⟨_,_,_,_,hctrl,_⟩ := hcenter

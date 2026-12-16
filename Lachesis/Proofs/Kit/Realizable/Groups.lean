@@ -59,10 +59,12 @@ private theorem group_cases {t : Th ℓ} (ht : t ∈ F.crew) :
     | _ => exact .inl rfl
   · exact .inl rfl
 
-private theorem alone (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
+private theorem alone {P : Prop}
+    (advance : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → P)
+    (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
     (good : ∀ u ∈ F.crew, F.Good u) {t : Th ℓ} (ht : t ∈ F.crew)
     (solo : F.group t = a.slot t) :
-    (Grows a ∨ Faults ℓ d) ∨ Parked a F.offers {u | u ∈ F.lanes t} {a.slot t} := by
+    (P ∨ Faults ℓ d) ∨ Parked a F.offers {u | u ∈ F.lanes t} {a.slot t} := by
   by_cases full : F.Full t
   · have start := F.sync good ht full
     by_cases cta : ∃ b k wait, F.duty t = .cta b k wait
@@ -73,15 +75,17 @@ private theorem alone (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
         cases solo
       | false =>
         have hb : F.AtBar t.1 b false t := ⟨ht,full,rfl,by simp [count,h]⟩
-        exact .inl (F.arrive_now geo hc good hb (start _ (a.memory_ok geo) (by rw [a.fresh_value])))
-    · exact F.noncta geo hc good ht full (fun b k w h => cta ⟨b,k,w,h⟩) start
+        exact .inl (F.arrive_now advance geo hc good hb (start _ (a.memory_ok geo) (by rw [a.fresh_value])))
+    · exact F.noncta advance geo hc good ht full (fun b k w h => cta ⟨b,k,w,h⟩) start
   · exact .inr (F.incomplete good full)
 
-private theorem grouped (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
+private theorem grouped {P : Prop}
+    (advance : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → P)
+    (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
     (good : ∀ u ∈ F.crew, F.Good u)
     {x : Loc} {qs : List (Th ℓ)} (ne : qs ≠ []) (nd : (qs.map a.slot).Nodup)
     (all : ∀ t ∈ qs, t ∈ F.crew ∧ F.group t = x) :
-    (Grows a ∨ Faults ℓ d) ∨ Parked a F.offers {u | u ∈ qs.flatMap F.lanes} (zone a x qs) := by
+    (P ∨ Faults ℓ d) ∨ Parked a F.offers {u | u ∈ qs.flatMap F.lanes} (zone a x qs) := by
   by_cases bar : ∃ c b, x = .bar c b
   · obtain ⟨c,b,rfl⟩ := bar
     have atBar (t) (ht : t ∈ qs) : F.AtBar c b true t := by
@@ -95,7 +99,7 @@ private theorem grouped (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
       ext l
       exact or_congr ⟨And.left,fun h => ⟨h,c,b,h⟩⟩ Iff.rfl
     rw [hz]
-    refine F.at_word geo hc good ne nd atBar (fun rs sub => F.joined good ((sub.map _).nodup nd) ?_)
+    refine F.at_word advance geo hc good ne nd atBar (fun rs sub => F.joined good ((sub.map _).nodup nd) ?_)
     intro t ht
     have h := atBar t (sub.subset ht)
     exact ⟨h.1,h.2.1⟩
@@ -119,16 +123,18 @@ private theorem grouped (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
         simp only [zone,Set.mem_ofPred_eq,List.mem_singleton,exists_eq_left,Set.mem_singleton_iff]
         exact ⟨fun h => h.resolve_left (fun ⟨he,hb⟩ => bar (he ▸ hb)),Or.inr⟩
       rw [hz,List.flatMap_cons,List.flatMap_nil,List.append_nil]
-      exact F.alone geo hc good (all t List.mem_cons_self).1 hs.1
+      exact F.alone advance geo hc good (all t List.mem_cons_self).1 hs.1
 
-theorem meetings (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) :
-    (Grows a ∨ Faults ℓ d) ∨ ∃ R, Parked a F.offers (↑F.crew) R ∧ ∀ l ∈ R, ¬Byte l := by
-  by_cases go : Grows a ∨ Faults ℓ d
+theorem meetings {P : Prop}
+    (advance : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → P)
+    (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) :
+    (P ∨ Faults ℓ d) ∨ ∃ R, Parked a F.offers (↑F.crew) R ∧ ∀ l ∈ R, ¬Byte l := by
+  by_cases go : P ∨ Faults ℓ d
   · exact .inl go
   right
   have good (u) (hu : u ∈ F.crew) : F.Good u := by
     by_contra bad
-    exact go (F.failed geo hc hu bad)
+    exact go (F.failed advance geo hc hu bad)
   obtain ⟨qs,sub,nd,cover⟩ := representatives a.slot F.crew.toList
   let keys := (qs.map F.group).toFinset
   let warps (x : Loc) := qs.filter fun q => F.group q = x
@@ -139,7 +145,7 @@ theorem meetings (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) :
     obtain ⟨t,ht,he⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
     have ne := List.ne_nil_of_mem ((mem t x).mpr ⟨ht,he⟩)
     have hnd : ((warps x).map a.slot).Nodup := (List.filter_sublist.map _).nodup nd
-    exact (F.grouped geo hc good ne hnd (fun u hu =>
+    exact (F.grouped advance geo hc good ne hnd (fun u hu =>
       ⟨Finset.mem_toList.mp (sub ((mem u x).mp hu).1),((mem u x).mp hu).2⟩)).resolve_left go
   have disjoint (x) (_ : x ∈ keys) (y) (_ : y ∈ keys) (ne : x ≠ y) :
       Disjoint (threads x) (threads y) ∧ Disjoint (words x) (words y) := by

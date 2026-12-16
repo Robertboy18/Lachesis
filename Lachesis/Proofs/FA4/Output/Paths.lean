@@ -15,16 +15,22 @@ open Lachesis.Front
 variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc)}
   {f : Profile ℓ runs}
 
+theorem Cut.Page.weaken {a b : Cut.Inspection} {t : Thread ℓ} {x : ThreadTape d runs t}
+    {rs : List Cut.Row} (p : Cut.Page a f x rs)
+    (le : ∀ ⦃frame go x y l⦄, a d.body.toArray frame go x y l → b d.body.toArray frame go x y l) :
+    Cut.Page b f x rs := by
+  have r := p.route
+  refine ⟨⟨r.bounds,r.ordered,?_,r.follows,r.finish⟩,p.position,p.exit⟩
+  intro s hs ht
+  obtain ⟨l,⟨u,v,hl,hx⟩,hm⟩ := r.complete s hs ht
+  exact ⟨l,⟨u,v,hl,le hx⟩,hm⟩
+
 theorem Cut.Book.weaken {a b : Cut.Inspection} (h : Cut.Book a d f)
     (le : ∀ ⦃frame go x y l⦄, a d.body.toArray frame go x y l → b d.body.toArray frame go x y l) :
     Cut.Book b d f := by
   refine ⟨h.input,fun t => ?_⟩
   obtain ⟨x,rs,p⟩ := h.pages t
-  have r := p.route
-  refine ⟨x,rs,⟨r.bounds,r.ordered,?_,r.follows,r.finish⟩,p.position,p.exit⟩
-  intro s hs ht
-  obtain ⟨l,⟨u,v,hl,hx⟩,hm⟩ := r.complete s hs ht
-  exact ⟨l,⟨u,v,hl,le hx⟩,hm⟩
+  exact ⟨x,rs,p.weaken le⟩
 
 namespace Out
 

@@ -10,9 +10,16 @@ open FloatLib.Floats.Formats.BinaryInterchange
 private theorem inf_f32 (neg : Bool) : f32.inf neg = some (f32.sign neg + 0x7f800000) := by
   cases neg <;> decide
 
-private theorem roundRat_some (a : ℚ) : ∃ c, f32.round .rn false false (ofRat a) = some c := by
-  simp only [ofRat, Fmt.round, inf_f32]
-  split_ifs <;> exact ⟨_, rfl⟩
+/-- Rounding a finite value to nearest in half or single precision gives a word. -/
+theorem Fmt.round_fin {f : Fmt} (hf : f = f16 ∨ f = f32) {e : Ex} (he : e.fin = true) :
+    ∃ v, f.round .rn false false e = some v := by
+  cases e with
+  | num s n d q =>
+    obtain ⟨v, hv⟩ : ∃ v, f.inf s = some v := by
+      rcases hf with rfl | rfl <;> cases s <;> exact ⟨_, rfl⟩
+    simp only [Fmt.round, hv]
+    split_ifs <;> exact ⟨_, rfl⟩
+  | _ => simp [Ex.fin] at he
 
 private theorem roundRat_notNaN (a : ℚ) {c : Nat} (hc : f32.round .rn false false (ofRat a) = some c) :
     (f32.model c).isNaN = false := by
@@ -149,7 +156,7 @@ private theorem round_brackets (x : ℝ) (hx : 0 < x) (hirr : ∀ q : ℚ, (q : 
 private theorem rounds_f32 (y : ℝ) : ∃ c, Rounds f32 y c := by
   by_cases hy : ∃ a : ℚ, (a : ℝ) = y
   · obtain ⟨a, rfl⟩ := hy
-    obtain ⟨c, hc⟩ := roundRat_some a
+    obtain ⟨c, hc⟩ := Fmt.round_fin (.inr rfl) (e := ofRat a) rfl
     exact ⟨c, a, a, le_rfl, le_rfl, hc, hc⟩
   push Not at hy
   have hy0 : y ≠ 0 := fun h => hy 0 (by simpa using h.symm)
@@ -164,12 +171,12 @@ private theorem rounds_f32 (y : ℝ) : ∃ c, Rounds f32 y c := by
   · rw [abs_of_neg hs] at ha hb
     have hr' := hr true
     simp only [ite_true] at hr'
-    obtain ⟨c, hc⟩ := roundRat_some (-a)
+    obtain ⟨c, hc⟩ := Fmt.round_fin (.inr rfl) (e := ofRat (-a)) rfl
     refine ⟨c, -b, -a, ?_, ?_, hr'.symm.trans hc, hc⟩ <;> push_cast <;> linarith
   · rw [abs_of_nonneg (le_of_not_gt hs)] at ha hb
     have hr' := hr false
     simp only [Bool.false_eq_true, ite_false] at hr'
-    obtain ⟨c, hc⟩ := roundRat_some a
+    obtain ⟨c, hc⟩ := Fmt.round_fin (.inr rfl) (e := ofRat a) rfl
     exact ⟨c, a, b, ha.le, hb.le, hc, hr'.symm.trans hc⟩
 
 private theorem bound_nonneg {g : Fn} {xs : List Ex} {e : Err} (h : g.bound xs = some e) :

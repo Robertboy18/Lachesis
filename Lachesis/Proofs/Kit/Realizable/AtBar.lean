@@ -133,20 +133,22 @@ private theorem after_bar (hc : Counts ℓ d) (good : ∀ u ∈ F.crew, F.Good u
   rw [← ct]
   exact tail v w
 
-private theorem returned (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
+private theorem returned {P : Prop}
+    (advance : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → P)
+    (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
     (good : ∀ u ∈ F.crew, F.Good u)
     {c b wait} {qs : List (Th ℓ)} (ne : qs ≠ []) (bar : ∀ t ∈ qs, F.AtBar c b wait t)
     (start : F.Synced (qs.flatMap F.lanes) a.memory)
     (finish : ∀ M : Mem, Cut.Credit ℓ M → M (.bar c b) = a.memory (.bar c b) →
       Batch.Returned d M c b (qs.flatMap F.lanes) F.count wait) :
-    Grows a ∨ Faults ℓ d := by
+    P ∨ Faults ℓ d := by
   obtain ⟨xs,scan,_,keep,tail,out⟩ := start
   have credit : Cut.Credit ℓ ((Timeline.events xs).foldl Effect.advance a.memory) := by
     intro i j
     rw [untouched keep]
     exact a.credit i j
   obtain ⟨ys,read,final,on,off⟩ := finish _ credit (untouched keep _ _)
-  apply F.finish geo hc (us := qs.flatMap F.lanes) _ _ _ (xs ++ ys)
+  apply F.finish advance geo hc (us := qs.flatMap F.lanes) _ _ _ (xs ++ ys)
   · rw [Timeline.events_append]
     exact scan.append read
   · rw [Timeline.events_append,List.foldl_append]
@@ -168,23 +170,27 @@ private theorem returned (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
     exact List.mem_flatMap.mpr ⟨t,ht,(F.full (bar _ ht).2.1).1 v
       (eq.symm.trans (F.slot _ _ hu))⟩
 
-theorem arrive_now (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) (good : ∀ u ∈ F.crew, F.Good u)
+theorem arrive_now {P : Prop}
+    (advance : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → P)
+    (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) (good : ∀ u ∈ F.crew, F.Good u)
     {c b t} (bar : F.AtBar c b false t) (start : F.Synced (F.lanes t) a.memory) :
-    Grows a ∨ Faults ℓ d := by
-  refine F.returned geo hc good (qs := [t]) (c := c) (b := b) (wait := false)
+    P ∨ Faults ℓ d := by
+  refine F.returned advance geo hc good (qs := [t]) (c := c) (b := b) (wait := false)
     (by simp) (by simpa using bar) (by simpa using start) ?_
   intro M credit _
   simpa using F.arrive hc good bar credit
 
-theorem at_word (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) (good : ∀ u ∈ F.crew, F.Good u)
+theorem at_word {P : Prop}
+    (advance : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → P)
+    (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) (good : ∀ u ∈ F.crew, F.Good u)
     {c b} {qs : List (Th ℓ)} (ne : qs ≠ []) (nd : (qs.map a.slot).Nodup)
     (bar : ∀ t ∈ qs, F.AtBar c b true t)
     (start : ∀ rs : List (Th ℓ), rs.Sublist qs → ∀ M : Mem, M.Ok →
       (∀ t ∈ rs, (M (a.slot t)).2 = .arrived 0) → F.Synced (rs.flatMap F.lanes) M) :
-    (Grows a ∨ Faults ℓ d) ∨ Parked a F.offers {u | u ∈ qs.flatMap F.lanes}
+    (P ∨ Faults ℓ d) ∨ Parked a F.offers {u | u ∈ qs.flatMap F.lanes}
       {l | l = .bar c b ∨ ∃ t ∈ qs, l = a.slot t} := by
   rcases F.word hc good ne nd bar with ⟨rs,sub,live,finish⟩ | pending
-  · exact .inl (F.returned geo hc good live (fun t ht => bar t (sub.subset ht))
+  · exact .inl (F.returned advance geo hc good live (fun t ht => bar t (sub.subset ht))
       (start _ sub _ (a.memory_ok geo) (fun t _ => by rw [a.fresh_value])) finish)
   right
   constructor

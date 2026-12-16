@@ -108,24 +108,33 @@ def Consumed (op : Conversions) (x : ThreadTape d runs t) (i : Nat) (cs : List L
     as.mapM ((x.st j).val ((ℓ.prog d).env t)) = some [p₁,p₀] ∧
     (x.st (j+1)).regs r = some y ∧ op.instruction.gives [p₁,p₀] y
 
-theorem Sources.column (h : Sources spec x i S) (hk : k < 64)
+/-- Read the packed FMA once, retaining its result on the given tape. -/
+theorem Sources.fma_word (h : Sources spec x i S) (hk : k < 64)
     (path : Origin.Segment x i cs) (hg : Graph.column spec cs k (Origin.tables cut cs))
     (hoff : Refines x i (result cs spec.offset) {n}) :
-    ∃ p₀ p₁, Pair (arg ℓ 9 0 4) S n k p₀ p₁ ∧ Consumed spec.conversion x i cs k p₀ p₁ := by
+    ∃ u, (packed .fma).gives [cat 32 (S (2*k+1)) (S (2*k)),dup (arg ℓ 9 0 4),dup n] u ∧
+      Refines x i (result cs (Graph.fma cs k)) {u} := by
   simp only [Graph.column,Bool.and_eq_true] at hg
-  obtain ⟨⟨hf,hpoly⟩,hc⟩ := hg
-  obtain ⟨u,hu,hfma⟩ := path.result hf
+  obtain ⟨u,hu,hfma⟩ := path.result hg.1.1
   obtain ⟨aa,bb,cc,ha,hb,hc',hfma⟩ := hfma.ternary
   have ha' := Set.mem_singleton_iff.mp (h.products hk ha)
   have hb' : bb = dup (arg ℓ 9 0 4) := h.pack hb
   have hc'' : cc = dup n := hoff.pack hoff 32 hc'
   rw [ha',hb',hc''] at hfma
+  exact ⟨u,hfma,fun _ h => (hu _).mp h⟩
+
+theorem Sources.column (h : Sources spec x i S) (hk : k < 64)
+    (path : Origin.Segment x i cs) (hg : Graph.column spec cs k (Origin.tables cut cs))
+    (hoff : Refines x i (result cs spec.offset) {n}) :
+    ∃ p₀ p₁, Pair (arg ℓ 9 0 4) S n k p₀ p₁ ∧ Consumed spec.conversion x i cs k p₀ p₁ := by
+  obtain ⟨u,hfma,hu'⟩ := h.fma_word hk path hg hoff
+  simp only [Graph.column,Bool.and_eq_true] at hg
+  obtain ⟨⟨-,hpoly⟩,hc⟩ := hg
   obtain ⟨as,r,ns,y,hcvt,hns,hs,hy,hconv⟩ := path.operands hc
   obtain ⟨p₁,_,h₁,hrest,rfl⟩ := List.forall₂_cons_left_iff.mp hs
   obtain ⟨p₀,_,h₀,hnil,rfl⟩ := List.forall₂_cons_left_iff.mp hrest
   cases hnil
   refine ⟨p₀,p₁,⟨u,hfma,?_⟩,as,r,y,hcvt,hns,hy,hconv⟩
-  have hu' : Refines x i (result cs (Graph.fma cs k)) {u} := fun _ h => (hu _).mp h
   cases he : emulated k <;> simp only [Graph.probability,he,Bool.false_eq_true,↓reduceIte] at h₀ h₁ hpoly ⊢
   · exact ⟨(hu'.part (32*0) 32).approx h₀,(hu'.part (32*1) 32).approx h₁⟩
   · exact polynomial path hpoly hu' h₀ h₁

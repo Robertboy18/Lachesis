@@ -46,12 +46,12 @@ end Statistics
 
 open Statistics
 
-theorem Invariant.statistics (h : Invariant b f G x s) (H : History d f G) (hv : TileInputs ℓ d)
+/-- The same exchange can be read on any supplied page of the correction
+lane, so its subsequent arithmetic can be followed on that very tape. -/
+theorem Invariant.statistics_at (h : Invariant b f G x s) (H : History d f G) (hv : TileInputs ℓ d)
     (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
-    (hz : b.z+1 = keys ℓ) :
-    ∃ (u : Thread ℓ) (y : ThreadTape d runs u) (rows' : List Cut.Row),
-    Correction c u ∧ u.2.val%128 = t.2.val%128 ∧
-    Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f y rows' ∧
+    (hz : b.z+1 = keys ℓ) (hu : u.1 = t.1) (hr : u.2.val = 256+t.2.val%128)
+    (hp' : Cut.Page inspect f y rows') :
     ∃ i j d₁ d₂ addr₁ addr₂,
       i < (runs u).length ∧ f.pos u i = b.afterKey (Normalize.start b.g) ∧
       d.body[Normalize.start b.g]? = some (none,.ld .weak (.sp .shared) 4 [d₁] addr₁) ∧
@@ -59,10 +59,7 @@ theorem Invariant.statistics (h : Invariant b f G x s) (H : History d f G) (hv :
       j < (runs u).length ∧ f.pos u j = b.afterKey (Normalize.start b.g+1) ∧
       d.body[Normalize.start b.g+1]? = some (none,.ld .weak (.sp .shared) 4 [d₂] addr₂) ∧
       (y.st (j+1)).regs d₂ = some s.m := by
-  obtain ⟨u,hu,hr⟩ := H.matrix.of_cta t (256+t.2.val%128) (by omega)
   have ht : Correction c u := ⟨(congrArg Fin.val hu).trans h.lane.cta,by omega⟩
-  obtain ⟨y,rows',hp'⟩ := H.book.pages u
-  refine ⟨u,y,rows',ht,by omega,hp',?_⟩
   have ht' : t.2.val < 256 := by have := h.lane.group; have := b.hg; omega
   have hc : t.1 = u.1 := hu.symm
   let slot := fun extra => (⟨b.tile,keys ℓ,t.2,extra,(keys_range ℓ).1,le_rfl,fun _ => rfl,ht'⟩ : Stats.Cell ℓ)
@@ -91,6 +88,24 @@ theorem Invariant.statistics (h : Invariant b f G x s) (H : History d f G) (hv :
   obtain ⟨q,d₂,a',hp₂,he₂,hd₂,hu₂⟩ := exchange H hp hp' hc (hw true) (hl true) hj hpj
     (pos true) (pos' true) (keep.trans (hreg true)) (h.maximum H hv hp).1.1
   exact ⟨p,q,d₁,d₂,a,a',hp₁,he₁,hd₁,hu₁,hp₂,he₂,hd₂,hu₂⟩
+
+theorem Invariant.statistics (h : Invariant b f G x s) (H : History d f G) (hv : TileInputs ℓ d)
+    (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
+    (hz : b.z+1 = keys ℓ) :
+    ∃ (u : Thread ℓ) (y : ThreadTape d runs u) (rows' : List Cut.Row),
+    Correction c u ∧ u.2.val%128 = t.2.val%128 ∧
+    Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f y rows' ∧
+    ∃ i j d₁ d₂ addr₁ addr₂,
+      i < (runs u).length ∧ f.pos u i = b.afterKey (Normalize.start b.g) ∧
+      d.body[Normalize.start b.g]? = some (none,.ld .weak (.sp .shared) 4 [d₁] addr₁) ∧
+      (y.st (i+1)).regs d₁ = some s.sum ∧
+      j < (runs u).length ∧ f.pos u j = b.afterKey (Normalize.start b.g+1) ∧
+      d.body[Normalize.start b.g+1]? = some (none,.ld .weak (.sp .shared) 4 [d₂] addr₂) ∧
+      (y.st (j+1)).regs d₂ = some s.m := by
+  obtain ⟨u,hu,hr⟩ := H.matrix.of_cta t (256+t.2.val%128) (by omega)
+  have ht : Correction c u := ⟨(congrArg Fin.val hu).trans h.lane.cta,by omega⟩
+  obtain ⟨y,rows',hp'⟩ := H.book.pages u
+  exact ⟨u,y,rows',ht,by omega,hp',h.statistics_at H hv hp hz hu hr hp'⟩
 
 #print axioms Invariant.statistics
 

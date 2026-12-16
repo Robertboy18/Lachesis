@@ -57,7 +57,8 @@ theorem half_bits {e : Ex} (h : f16.round .rn false false e = some w) :
     simp only [Fmt.round,hi,show f16.maxFin = 31743 from rfl] at h
     split_ifs at h <;> simp only [Option.some.injEq] at h <;> omega
 
-private theorem half_words
+/-- A specified lane determines its exact bits even if the other lane is a NaN. -/
+theorem half_words
     (hg : (AluOp.fcvt (.flt f32) f16 2 1 .rn false false false).gives [hi,lo] y) :
     y < 2^32 ∧ ∀ ⦃i w⦄, i < 2 →
       f16.round .rn false false (f32.ex false (if i = 0 then lo else hi)) = some w →

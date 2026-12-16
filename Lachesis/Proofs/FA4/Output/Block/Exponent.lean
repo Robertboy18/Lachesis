@@ -30,6 +30,19 @@ private theorem centered_error {a b y : ℝ} (hk : 0 ≤ κ) (hu : κ ≤ 2^10)
   rw [abs_le]
   exact ⟨by linarith,by constructor <;> linarith⟩
 
+theorem argument_lane (hf : (packed .fma).gives
+    [cat 32 (S (2*k+1)) (S (2*k)),dup c,dup n] u) (hi : i < 2)
+    (hc : c < 2^32) (hn : n < 2^32) (hw : ∀ j < 128, S j < 2^32) (hk : k < 64) :
+    (single .fma).gives [S (2*k+i),c,n] (element u i) := by
+  have h₀ : element (cat 32 (S (2*k+1)) (S (2*k))) i = S (2*k+i) := by
+    rw [element,bits_cat hi (hw _ (by omega)) (hw _ (by omega))]
+    split <;> congr 1 <;> omega
+  have h₁ := Float.packed_lane hf hi
+  simp only [List.map_cons,List.map_nil] at h₁
+  change (single .fma).gives [element (cat 32 _ _) i,element (dup c) i,element (dup n) i]
+    (element u i) at h₁
+  rwa [h₀,element_dup hi hc,element_dup hi hn] at h₁
+
 theorem Pair.lane (h : Pair c S n k p q) (hi : i < 2) (hc : c < 2^32) (hn : n < 2^32)
     (hw : ∀ j < 128, S j < 2^32) (hk : k < 64) :
     let v := if i = 0 then p else q
@@ -40,14 +53,7 @@ theorem Pair.lane (h : Pair c S n k p q) (hi : i < 2) (hc : c < 2^32) (hn : n < 
   intro v
   obtain ⟨u,hf,ha⟩ := h
   refine ⟨element u i,?_,?_⟩
-  · have h₀ : element (cat 32 (S (2*k+1)) (S (2*k))) i = S (2*k+i) := by
-      rw [element,bits_cat hi (hw _ (by omega)) (hw _ (by omega))]
-      split <;> congr 1 <;> omega
-    have h₁ := Float.packed_lane hf hi
-    simp only [List.map_cons,List.map_nil] at h₁
-    change (single .fma).gives [element (cat 32 _ _) i,element (dup c) i,element (dup n) i]
-      (element u i) at h₁
-    rwa [h₀,element_dup hi hc,element_dup hi hn] at h₁
+  · exact argument_lane hf hi hc hn hw hk
   split at ha
   · exact ⟨ha.masked hi,ha.error hi⟩
   have hm : Float.Holds .ex2 true [element u i] v := by
@@ -59,7 +65,7 @@ theorem Pair.lane (h : Pair c S n k p q) (hi : i < 2) (hc : c < 2^32) (hn : n < 
   obtain ⟨hv,hp,he⟩ := hm.ex2_error hf hx
   exact ⟨hv,hp,he.trans (by unfold val; gcongr; norm_num)⟩
 
-private theorem exponent (hf : (single .fma).gives [m,c,n] x)
+theorem exponent (hf : (single .fma).gives [m,c,n] x)
     (hm : (f32.ex false m).fin = true) (hc : (f32.ex false c).pos = true)
     (hn : (f32.ex false n).fin = true) (hk : 0 ≤ κ) (hu : κ ≤ 2^10)
     (ha : |val f32 c*val f32 m| ≤ κ) (hr : |r| ≤ κ)

@@ -1,6 +1,5 @@
 import Proofs.FA4.Output.Domain
 import Proofs.FA4.Output.Elements
-import Proofs.FA4.Output.Maxima
 import Proofs.FA4.Output.SampleRow
 
 /-!

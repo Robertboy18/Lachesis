@@ -48,7 +48,8 @@ theorem one (geo : Layout.Facts ℓ d) {t : Th ℓ} {r : StepOut Loc} {z : TStat
     (clu : z.clu = (a.s t).clu) (noMeet : ∀ l o y, Ev.meet l o y ∉ r.own.flatten)
     (data : ∀ x ∈ r.own.flatten, ∀ l ∈ x.fp, ∃ w, Layout.Data w l)
     (failed : ∀ n, Ev.issue (.tryCancel n) ∈ r.own.flatten → n = 0) :
-    Grows a := by
+    ∃ (w : Wave a) (b : Cut ℓ d), b.toPrefix = w.extended ∧
+      w.group = {t} ∧ w.dest t = z := by
   have posted : Posted a (fun _ => none) t r z :=
     ⟨valid,fun l o y => by simp [noMeet],failed⟩
   let w : Wave a := {
@@ -94,10 +95,13 @@ theorem one (geo : Layout.Facts ℓ d) {t : Th ℓ} {r : StepOut Loc} {z : TStat
     · exact a.credit c b
     · obtain ⟨_,hh⟩ := data_step data (proper_record geo valid).unitData x hx _ h
       exact hh.not_bar
-  exact w.grow geo scan whole cl credit ⟨t,Finset.mem_singleton_self t⟩
+  obtain ⟨b,hb⟩ := w.advance geo scan whole cl credit
+  exact ⟨w,b,hb,rfl,rfl⟩
 
 theorem polled (geo : Layout.Facts ℓ d) {t : Th ℓ} {r : StepOut Loc} {z : TState Reg}
-    (h : Polled ((ℓ.prog d).env t) (a.s t) r z) (serial : Serial d a.memory r) : Grows a := by
+    (h : Polled ((ℓ.prog d).env t) (a.s t) r z) (serial : Serial d a.memory r) :
+    ∃ (w : Wave a) (b : Cut ℓ d), b.toPrefix = w.extended ∧
+      w.group = {t} ∧ w.dest t = z := by
   have no : ∀ l o y, Ev.meet l o y ∉ r.own.flatten := by
     intro l o y hx
     obtain ⟨_,e,_⟩ := h.own _ hx
@@ -121,7 +125,9 @@ theorem ordinary (geo : Layout.Facts ℓ d) (a : Cut ℓ d)
     {r s} (choice : Valid ((ℓ.prog d).env t) (a.s t) r s) :
     Grows a := by
   obtain ⟨u,z,hv,hs,ht,hc,hw,hf⟩ := Single.replay geo (a.memory_ok geo) line off choice
-  exact one geo hv hs ht hc (fun _ _ _ h => hw.actions _ h) (fun x hx => (hw.actions x hx).data) hf
+  obtain ⟨w,b,hb,hg,-⟩ :=
+    one geo hv hs ht hc (fun _ _ _ h => hw.actions _ h) (fun x hx => (hw.actions x hx).data) hf
+  exact ⟨b,w.longer ⟨t,by rw [hg]; simp⟩ b hb⟩
 
 #print axioms ordinary
 

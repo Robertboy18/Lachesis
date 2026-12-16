@@ -40,8 +40,10 @@ def factor (d : KDecoded) (g : Nat) : Origin :=
   | some (_, .alu _ _ (a::_)), some b => Origin.read b i a
   | _, _ => imm 0
 
-def value (sum m scale : Origin) : Origin :=
-  let u := Origin.alu (single .fma) [scale,m,.approx .lg2 true [sum]]
+/-- The final expression can use the logarithm of the sum directly or
+the register holding that instruction's result. -/
+def value (sum m scale : Origin) (log : Origin := .approx .lg2 true [sum]) : Origin :=
+  let u := Origin.alu (single .fma) [scale,m,log]
   .alu .selp [.alu (single .mul) [u,imm 0x3f317218],imm 0xff800000,
     .alu Normalize.nonzero [sum,imm 0]]
 
@@ -104,11 +106,11 @@ theorem header (hd : decodeKernelText text = .ok d) (hg : g < 2)
     exact ⟨a,s,b,ha,hb,hv.1.1,hv.1.2,hv.2⟩
   · exact (Bool.false_ne_true hh).elim
 
-theorem stored (hd : decodeKernelText text = .ok d) (hg : g < 2)
+theorem sources (hd : decodeKernelText text = .ok d) (hg : g < 2)
     (hl : d.body[Normalize.start g]? = some (none,.ld .weak (.sp .shared) 4 [d₁] a₁))
     (hl' : d.body[Normalize.start g+1]? = some (none,.ld .weak (.sp .shared) 4 [d₂] a₂)) :
-    Origin.stored (code d g) (inputs d g) (store d g) 0 4
-      (value (.source (off g+1) (.reg d₁)) (.source (off g+1+1) (.reg d₂)) (factor d g)) := by
+    Origin.result (code d g) (off g) = .source (off g+1) (.reg d₁) ∧
+    Origin.result (code d g) (off g+1) = .source (off g+1+1) (.reg d₂) := by
   have h := prefix_lt hd hg
   have hs : (code d g)[off g]? = some (none,.ld .weak (.sp .shared) 4 [d₁] a₁) := by
     rw [code,List.getElem?_take_of_lt (by omega : off g < store d g + 1),
@@ -118,10 +120,18 @@ theorem stored (hd : decodeKernelText text = .ok d) (hg : g < 2)
     rw [code,List.getElem?_take_of_lt (by omega : off g+1 < store d g + 1),
       List.getElem?_drop,← Nat.add_assoc,start]
     exact hl'
+  simp only [Origin.result,hs,hm,Option.map_some,Option.getD_some,Warp.writesOf,List.headD_cons,and_self]
+
+theorem stored (hd : decodeKernelText text = .ok d) (hg : g < 2)
+    (hl : d.body[Normalize.start g]? = some (none,.ld .weak (.sp .shared) 4 [d₁] a₁))
+    (hl' : d.body[Normalize.start g+1]? = some (none,.ld .weak (.sp .shared) 4 [d₂] a₂)) :
+    Origin.stored (code d g) (inputs d g) (store d g) 0 4
+      (value (.source (off g+1) (.reg d₁)) (.source (off g+1+1) (.reg d₂)) (factor d g)) := by
   have hh := checked hd hg
   simp only [links,Bool.and_eq_true] at hh
-  simpa only [Origin.result,hs,hm,Option.map_some,Option.getD_some,Warp.writesOf,
-    List.headD_cons] using hh.1.2
+  obtain ⟨hs,hm⟩ := sources hd hg hl hl'
+  have store := hh.1.2
+  rwa [hs,hm] at store
 
 #print axioms stored
 #print axioms header

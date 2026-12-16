@@ -40,15 +40,8 @@ private theorem ready (ht : Matrix.Correction c u) (ha : a < passes ℓ u.1)
 private theorem live (H : History d f G)
     (hp : Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows) :
     x.Live (runs u).length := by
-  have he := (hp.exit (H.exits u)).1
-  refine ⟨le_rfl,?_⟩
-  cases h : (runs u).length with
-  | zero => rw [x.start]; rfl
-  | succ k =>
-    rw [h] at he
-    have hk := List.getElem?_eq_getElem (by omega : k < (runs u).length)
-    exact warp_exit H.book.input.decode H.book.input.contract H.book.input.run
-      H.book.input.read hk (x.step hk) he
+  have h := H.book.input
+  exact Cut.live_of_exit h.decode h.contract h.run h.read x (hp.exit (H.exits u)).1
 
 theorem path (H : History d f G) (ht : Matrix.Correction c u)
     (hp : Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
@@ -57,7 +50,8 @@ theorem path (H : History d f G) (ht : Matrix.Correction c u)
     (hq : seqQ ℓ < 2^31)
     (hrow : 256*query ℓ (work ℓ u.1 a) + (128*g+u.2.val%128) < seqQ ℓ) :
     ∃ n, n+off g = i ∧ Origin.Segment x n (code d g) ∧
-      Flow.Holds (Cut.env ℓ (loadedBase x) u.1 a (keys ℓ)) (seed d u.2 (a%2)) (x.st n) := by
+      Flow.Holds (Cut.env ℓ (loadedBase x) u.1 a (keys ℓ)) (seed d u.2 (a%2)) (x.st n) ∧
+      ∀ k ≤ (code d g).length, (x.st (n+k)).pc = first+k := by
   obtain ⟨n,hn,hr,hunique⟩ := tail H ht hp hg hl hi hpos ha
   have hn' := lt_of_le_of_lt hn hi
   obtain ⟨hpc,hb⟩ := ready ht ha hr hn'
@@ -88,7 +82,7 @@ theorem path (H : History d f G) (ht : Matrix.Correction c u)
     change Normalize.start g = _ at hp'
     rw [← start] at hp'
     omega
-  exact ⟨n,hunique _ (by omega) hle ((hpcs _ (by omega)).trans (start g)),hs,hb⟩
+  exact ⟨n,hunique _ (by omega) hle ((hpcs _ (by omega)).trans (start g)),hs,hb,hpcs⟩
 
 #print axioms path
 

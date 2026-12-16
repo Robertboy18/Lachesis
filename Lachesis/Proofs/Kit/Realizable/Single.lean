@@ -385,6 +385,28 @@ theorem active (geo : Layout.Facts ℓ d) (hm : M.Ok) {choice : Choice i}
     subst_vars
     exact ⟨trivial,rfl,rfl,by simp⟩
 
+/-- Keep the actual successor of an accepted instruction. This also
+lets a caller retain facts about a silent choice on that transition. -/
+theorem accepted (geo : Layout.Facts ℓ d)
+    (line : (ℓ.env d c t).code[s.pc]? = some (g,i))
+    (hf : s.fault = false) (hg : g.eval (ℓ.env d c t) s = some true)
+    (hi : independent i) {q : Choice i}
+    (hq : Accepted d M s (Instr.step (ℓ.env d c t) s i q)) :
+    ∃ r' z', Instr.step (ℓ.env d c t) s i q = some (r',z') ∧
+      Valid (ℓ.env d c t) s r' z' ∧ Serial d M r' ∧
+      z'.meets = s.meets ∧ z'.clu = s.clu ∧ Writes Action r' ∧
+      ∀ n, Ev.issue (.tryCancel n) ∈ r'.own.flatten → n = 0 := by
+  cases he : Instr.step (ℓ.env d c t) s i q with
+  | none => rw [he] at hq; cases hq
+  | some p =>
+    obtain ⟨r',z'⟩ := p
+    rw [he] at hq
+    obtain ⟨hs,hc,hz,hcancel⟩ := hq
+    refine ⟨r',z',rfl,?_,hs,hc,hz,writes geo hi he,hcancel⟩
+    unfold Valid
+    rw [line]
+    exact ⟨q,by simp [step,hf,hg,he]⟩
+
 theorem replay (geo : Layout.Facts ℓ d) (hm : M.Ok)
     (line : (ℓ.env d c t).code[s.pc]? = some (g,i))
     (off : g.eval (ℓ.env d c t) s = some false ∨ independent i)
@@ -406,15 +428,7 @@ theorem replay (geo : Layout.Facts ℓ d) (hm : M.Ok)
   | true =>
     have hi := off.resolve_left (by simp [hg])
     obtain ⟨q',hq⟩ := active geo hm hi (choice := q) h
-    cases he : Instr.step (ℓ.env d c t) s i q' with
-    | none => rw [he] at hq; cases hq
-    | some p =>
-      obtain ⟨r',z'⟩ := p
-      rw [he] at hq
-      obtain ⟨hs,hc,hz,hcancel⟩ := hq
-      refine ⟨r',z',?_,hs,hc,hz,writes geo hi he,hcancel⟩
-      unfold Valid
-      rw [line]
-      exact ⟨q',by simp [step,hf,hg,he]⟩
+    obtain ⟨r',z',_,h'⟩ := accepted geo line hf hg hi hq
+    exact ⟨r',z',h'⟩
 
 end Lachesis.Realizable.Single

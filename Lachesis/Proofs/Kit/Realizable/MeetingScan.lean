@@ -55,8 +55,10 @@ theorem After.shift {F : Frontier a} {pre : List (List Effect)} {ys zs : List (L
 
 /-- An argument or site disagreement is visible in every active
 participant's check. The issue prefix and the meeting alone can run. -/
-theorem failed (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
-    (ht : t ∈ F.crew) (bad : ¬F.Good t) : Grows a ∨ Faults ℓ d := by
+theorem failed {P : Prop}
+    (advance : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → P)
+    (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
+    (ht : t ∈ F.crew) (bad : ¬F.Good t) : P ∨ Faults ℓ d := by
   have no (u) (hu : u ∈ F.lanes t) : ¬F.Good u :=
     fun yes => bad (F.uniform hc (F.mem.mp hu).1 ht (F.slot _ _ hu) yes).1
   let Q := fun (_ : Nat) (N : Mem) => N.Ok ∧ ∀ l, ¬Cell l → N l = a.memory l
@@ -72,7 +74,7 @@ theorem failed (geo : Layout.Facts ℓ d) (hc : Counts ℓ d)
     exact ⟨scan,ok,fun l hl => (keep l hl).trans (hn.2 l hl)⟩
   obtain ⟨xs,scan,⟨_,keep⟩,done,out⟩ := Lane.visit (F.nodup t) (Q := Q)
     ⟨a.memory_ok geo,fun _ _ => rfl⟩ (P := F.Served) step
-  refine F.finish geo hc (us := F.lanes t) (List.ne_nil_of_mem (F.self ht))
+  refine F.finish advance geo hc (us := F.lanes t) (List.ne_nil_of_mem (F.self ht))
     (fun _ hu => (F.mem.mp hu).1) ?_ xs scan ?_ done out
   · intro u hu v eq hv
     exact F.mem.mpr ⟨hv.resolve_right (no u hu),eq.symm.trans (F.slot _ _ hu)⟩

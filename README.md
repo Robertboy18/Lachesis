@@ -11,13 +11,13 @@ We proved the PTX that the compilers emit for one build of each of five producti
 
 | Kernel | What we proved |
 |---|---|
-| FlashAttention-4's forward pass for Blackwell GPUs | safe, and every output within a proven error bound of exact attention |
+| FlashAttention-4's forward pass for Blackwell GPUs | safe, every output within a proven error bound of exact attention, and the output bits deterministic and batch-invariant |
 | FlashAttention-4's causal forward pass with persistent blocks | safe, and every output within a proven error bound of exact causal attention |
 | NVIDIA TransformerEngine's FusedAdam optimizer | safe, and every updated weight within a proven error bound of the exact update |
 | SealKV's narrow merge of split attention results | safe, and every merged value within a proven error bound of the exact merge |
 | FlashInfer's DeepSeek-V3 expert router | safe, and it picks each token's top eight experts from its four best groups, by the scores it computes |
 
-The error bounds assume input values of moderate magnitude, and that a kernel never hangs assumes fair scheduling with all its blocks running at once. Three of the kernels needed small edits, such as added fences and waits or explicit rounding; [`kernels/index.json`](kernels/index.json) gives the reason for each.
+The error bounds and FlashAttention-4's bit-level results assume input values of moderate magnitude, the bit-level results also that each approximate instruction such as `ex2` computes one fixed function of its inputs, and that a kernel never hangs assumes fair scheduling with all its blocks running at once. Three of the kernels needed small edits, such as added fences and waits or explicit rounding; [`kernels/index.json`](kernels/index.json) gives the reason for each.
 
 ## Checking the model on real GPUs
 

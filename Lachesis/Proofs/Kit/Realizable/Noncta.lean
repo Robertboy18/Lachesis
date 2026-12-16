@@ -43,11 +43,13 @@ private theorem unchanged {M N : Mem} {us : List (Th ℓ)}
   intro l h
   exact keep l (by rintro ⟨_,_,_,rfl⟩; exact h) (by intro _ _ eq; subst l; exact h)
 
-theorem noncta (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) (good : ∀ u ∈ F.crew, F.Good u)
+theorem noncta {P : Prop}
+    (advance : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → P)
+    (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) (good : ∀ u ∈ F.crew, F.Good u)
     {t : Th ℓ} (ht : t ∈ F.crew) (full : F.Full t)
     (other : ∀ b k wait, F.duty t ≠ .cta b k wait)
     (start : ∀ M : Mem, M.Ok → (M (a.slot t)).2 = .arrived 0 → F.Synced (F.lanes t) M) :
-    (Grows a ∨ Faults ℓ d) ∨ Parked a F.offers {u | u ∈ F.lanes t} {a.slot t} := by
+    (P ∨ Faults ℓ d) ∨ Parked a F.offers {u | u ∈ F.lanes t} {a.slot t} := by
   have active (u) (hu : u ∈ F.lanes t) := (F.mem.mp hu).1
   have duty (u) (hu : u ∈ F.lanes t) :
       F.duty t = F.duty u := (F.uniform hc ht (active u hu) (F.slot t u hu).symm (good t ht)).2.2
@@ -67,7 +69,7 @@ theorem noncta (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) (good : ∀ u ∈ 
     obtain ⟨ys,scan',bar,inside,out⟩ := (decideTail ok on_).1
       ((Lane.Ready.congr (unchanged keep)).mp yes)
     left
-    apply F.finish geo hc (us := F.lanes t) (List.ne_nil_of_mem (F.self ht)) active
+    apply F.finish advance geo hc (us := F.lanes t) (List.ne_nil_of_mem (F.self ht)) active
       (fun u hu v eq _ => all v (eq.symm.trans (F.slot t u hu))) (xs ++ ys)
     · rw [Timeline.events_append]
       exact scan.append scan'

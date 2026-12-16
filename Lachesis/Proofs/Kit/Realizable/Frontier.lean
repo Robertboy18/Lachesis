@@ -98,13 +98,15 @@ def Result (t : Th ℓ) (z : TState Reg) :=
 def Served (t : Th ℓ) (ys : List (List Effect)) :=
   ∃ r z, Posted a F.offers t r z ∧ ys = stages r ∧ F.Result t z
 
-theorem finish (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) {us : List (Th ℓ)}
+theorem finish {P : Prop}
+    (advance : ∀ (w : Wave a), w.group.Nonempty → ∀ b : Cut ℓ d, b.toPrefix = w.extended → P)
+    (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) {us : List (Th ℓ)}
     (nonempty : us ≠ []) (active : ∀ t ∈ us, t ∈ F.crew)
     (together : ∀ t ∈ us, ∀ u, a.slot t = a.slot u → u ∈ F.crew ∨ F.Good t → u ∈ us)
     (xs : Timeline (Th ℓ)) (scan : Scan d a.memory (Timeline.events xs))
     (credit : Cut.Credit ℓ ((Timeline.events xs).foldl Effect.advance a.memory))
     (served : ∀ t ∈ us, F.Served t (Timeline.column xs t))
-    (out : ∀ t ∉ us, Timeline.column xs t = []) : Grows a ∨ Faults ℓ d := by
+    (out : ∀ t ∉ us, Timeline.column xs t = []) : P ∨ Faults ℓ d := by
   let offer (u : Th ℓ) : Option Offer := if u ∈ us then F.offers u else none
   have instance_eq (t) (ht : t ∈ us) : a.gather F.offers (a.slot t) = a.gather offer (a.slot t) := by
     funext q
@@ -176,7 +178,8 @@ theorem finish (geo : Layout.Facts ℓ d) (hc : Counts ℓ d) {us : List (Th ℓ
       rw [taken _ ht',(good _ ht').2.1]
       exact Nat.lt_succ_self _
   obtain ⟨t,ht⟩ := List.exists_mem_of_ne_nil us nonempty
-  exact .inl (w.grow geo scan whole cl credit ⟨t,List.mem_toFinset.mpr ht⟩)
+  obtain ⟨b,hb⟩ := w.advance geo scan whole cl credit
+  exact .inl (advance w ⟨t,List.mem_toFinset.mpr ht⟩ b hb)
 
 end Frontier
 

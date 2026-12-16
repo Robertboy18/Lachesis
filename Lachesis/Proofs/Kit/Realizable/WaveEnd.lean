@@ -176,13 +176,21 @@ theorem fresh (geo : Layout.Facts ℓ d) (cl : w.Clocks)
       (List.mem_of_getElem? hbs) b (List.mem_of_getElem? hj) _ hm
     exact hd.not_meet.elim
 
-theorem grow (geo : Layout.Facts ℓ d) (scan : Scan d a.memory (Timeline.events w.xs))
-    (whole : w.Whole) (cl : w.Clocks) (credit : Cut.Credit ℓ w.finalMem)
-    (nonempty : w.group.Nonempty) : Grows a := by
+/-- Keep the state and record of the extension available to a proof
+that tracks choices along the run, including silent steps. -/
+theorem advance (geo : Layout.Facts ℓ d) (scan : Scan d a.memory (Timeline.events w.xs))
+    (whole : w.Whole) (cl : w.Clocks) (credit : Cut.Credit ℓ w.finalMem) :
+    ∃ b : Cut ℓ d, b.toPrefix = w.extended := by
   obtain ⟨ok,snap⟩ := w.whole_answers scan whole
+  exact ⟨⟨w.extended,ok,
+    fun t u hc hq => cl.sync t u (a.slot_iff.mpr ⟨hc,hq⟩),w.fresh geo cl,w.finalMem,snap,credit⟩,rfl⟩
+
+theorem longer (nonempty : w.group.Nonempty) (b : Cut ℓ d) (hb : b.toPrefix = w.extended) :
+    (∀ t, a.rs t <+: b.rs t) ∧ ∃ t, (a.rs t).length < (b.rs t).length := by
   obtain ⟨t,ht⟩ := nonempty
-  refine ⟨⟨w.extended,ok,
-    fun t u hc hq => cl.sync t u (a.slot_iff.mpr ⟨hc,hq⟩),w.fresh geo cl,w.finalMem,snap,credit⟩,w.prefixes,t,?_⟩
+  refine ⟨?_,t,?_⟩
+  · rw [hb]; exact w.prefixes
+  rw [hb]
   change _ < (w.rs t).length
   simp [rs,ht]
 

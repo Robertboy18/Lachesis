@@ -77,7 +77,7 @@ private theorem log_round {m l g y z a : Nat}
   obtain ⟨hz',h₃,-⟩ := Float.f32_mul hz hf' rfl hv
   exact ⟨hz',he,he',h₃.trans (max_le_add_of_nonneg (by positivity) (by positivity))⟩
 
-private theorem divide_round {w l y r : Nat}
+theorem divide_round {w l y r : Nat}
     (hw : (f32.ex false w).fin = true) (ho : |val f32 w| ≤ 2^45)
     (hl : (f32.ex false l).fin = true) (hu : 1/2 ≤ val f32 l ∧ val f32 l ≤ 2^29)
     (hr : Float.Holds .rcp true [l] r) (hy : (single .mul).gives [w,r] y) :
