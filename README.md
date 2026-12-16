@@ -7,7 +7,7 @@ Lachesis is a formal model of PTX, the language that every NVIDIA GPU kernel com
 
 ## Kernels we proved
 
-We proved the PTX that the compilers emit for five production kernels, each for every grid size and input shape it supports:
+We proved the PTX that the compilers emit for five production kernels, each for every launch that its stated conditions allow ([DETAILS.md](DETAILS.md) gives them):
 
 | Kernel | What we proved |
 |---|---|
@@ -21,11 +21,11 @@ The error bounds assume input values of moderate magnitude. Three of the kernels
 
 ## Checking the model on real GPUs
 
-A proof is only as good as the model it is checked against, so we tested Lachesis on more than 1,600 small programs that we ran on A100, H200 and B300 GPUs or whose behavior PTX's manual states. Every behavior our GPUs showed is one the model allows, so a proof that covers every behavior the model allows covers the real runs too. The one exception is a compiler fusing a multiply and an add, which the model flags.
+A proof is only as good as the model it is checked against, so we tested Lachesis on more than 1,600 small programs that we ran on A100, H200 and B300 GPUs or whose behavior PTX's manual states. The model never rules out a behavior our GPUs showed, except where a compiler fuses a multiply and an add, which the model flags.
 
 The FlashAttention-4 error bound also holds on the hardware: on a B300, about 200 million outputs, from random inputs to real Mistral-7B activations, all stayed within it, the closest at about half the bound.
 
-Lean checks every step of every proof. What you trust is Lean, the model, and that the compiler and the GPU follow PTX, which these tests check.
+Lean checks every proof, running some of their finite checks as compiled code, so Lean's compiler is trusted too. Beyond Lean, what you trust is the model, and that NVIDIA's compiler and GPUs follow PTX, which these tests check.
 
 ## Build
 
