@@ -33,12 +33,6 @@ theorem earlier_key {i j z : Nat} (h : i < j) (hz : z < 1+w.extra i) :
   rw [keyStart] at e
   omega
 
-theorem earlier_stat {i j z : Nat} (h : i < j) (hz : z ≤ 1+w.extra i) :
-    w.keyStart i + i + z < w.keyStart j + j := by
-  have e := w.keyStart_le (show i+1 ≤ j from h)
-  rw [keyStart] at e
-  omega
-
 end Work
 
 namespace Routing

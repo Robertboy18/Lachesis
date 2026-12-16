@@ -1,4 +1,4 @@
-# Lachesis
+<p align="center"><img src=".github/lachesis-banner.png" alt="Lachesis: proving GPU kernels in Lean" width="720"></p>
 
 Lachesis proves that real GPU kernels, FlashAttention-4 among them, are safe: no run of them races on memory, does anything PTX leaves undefined (such as an out-of-bounds access), or hangs. For several, it also proves that every output stays within an error bound of the exact result. Such bugs show up only under rare timings that tests seldom reach, while a proof covers every run.
 

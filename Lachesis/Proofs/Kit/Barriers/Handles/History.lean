@@ -155,21 +155,6 @@ theorem Evidence.allocator (hr : (ℓ.prog d).Runs runs)
   exact (final w (ha.co_of_cause write last.writes
     ⟨.alloc c,hit,by rw [Exec.In,last.fp]; exact List.mem_singleton_self _⟩ ne lt)).elim
 
-theorem Evidence.loaded_zero (size : a.columns = 512)
-    (atI : (runs t)[i]? = some ⟨[[.acc ⟨span v t.1 b,.read .weak .ret val⟩]],[]⟩)
-    (read : Loaded 4 val n) : n = 0 := by
-  obtain ⟨e,ev⟩ := he.own_of (k := 0) (j := 0) (x := .acc ⟨span v t.1 b,.read .weak .ret val⟩)
-    atI rfl
-  have mem : Loc.byte v (some (t.1,none)) b ∈ span v t.1 b := List.Mem.head _
-  have rd : G.Reads e := by simp [Exec.Reads,Exec.acc?,ev,Op.reads]
-  have touch := A.touch he mem (Exec.not_init_own ev) (.inl rd) (by rw [Exec.In,Exec.fp,ev]; exact mem)
-  obtain ⟨y,h⟩ := touch.reader rd
-  obtain ⟨w,o,stored,rfl⟩ := A.value he ha fresh delivery h
-  obtain rfl := A.full_zero he ha size stored
-  obtain ⟨_,_,_,_,_,atE⟩ := h
-  cases ev.symm.trans atE
-  exact read
-
 end
 
 end Lachesis.Flow.Barriers.GrantSlot
