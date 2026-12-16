@@ -1,6 +1,6 @@
 import Proofs.Kit.RealUnit
 import Proofs.Kit.Gen
-import Proofs.Kit.Witness
+import Tests.Decided
 import Mathlib.Data.Fintype.Prod
 
 /-!

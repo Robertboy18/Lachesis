@@ -1,4 +1,5 @@
 import Proofs.Kit.Phased
+import Tests.Racer
 
 /-!
 # Kernel proofs: a barrier kernel's finished run and its admitted execution

@@ -1,4 +1,5 @@
 import Tools.Runner
+import Proofs.Kit.Witness
 import Proofs.Kit.Real
 import Proofs.Kit.Round
 
