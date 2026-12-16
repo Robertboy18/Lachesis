@@ -67,6 +67,46 @@ structure Visit (b : Block ℓ c) (f : Profile ℓ runs) (x : ThreadTape d runs 
   path : Origin.Segment x i (code d (b.z == 0))
   atPos : ∀ k ≤ width (b.z == 0), f.pos t (i+k) = b.atKey (first (b.z == 0)+k)
 
+/-- A straight decoded segment between two observations of a single
+tile and key. Every interposed position has those same two indices. -/
+theorem indexed {tile z start span j : Nat}
+    (loc : ∀ {k}, k < (runs t).length → (x.st k).pc = (f.pos t k).pc)
+    (straightPath : Tape.straight d.body start span) (hl : 0 < span)
+    (hi : i < (runs t).length) (hj : j < (runs t).length)
+    (ha' : f.pos t i = ⟨tile,z,start⟩) (hb'' : f.pos t j = ⟨tile,z,start+span⟩) :
+    i + span < (runs t).length ∧ Origin.Segment x i ((d.body.drop start).take span) ∧
+    ∀ k ≤ span, f.pos t (i+k) = ⟨tile,z,start+k⟩ := by
+  have hij : i < j := by
+    apply (f.lt hi hj).mp
+    rw [ha',hb'']
+    exact .inr ⟨rfl,.inr ⟨rfl,Nat.lt_add_of_pos_right hl⟩⟩
+  have hia := loc hi
+  have hjb := loc hj
+  rw [ha'] at hia
+  change (x.st i).pc = start at hia
+  rw [hb''] at hjb
+  change (x.st j).pc = start + span at hjb
+  obtain ⟨hle,hpc,hpath⟩ := x.span straightPath hij hj hia (fun k hk => by rw [hjb]; omega)
+  refine ⟨lt_of_le_of_lt hle hj,hpath,?_⟩
+  intro k hk
+  have heq := (loc (show i+k < (runs t).length by omega)).symm.trans (hpc k hk)
+  rcases Nat.eq_or_lt_of_le (show i ≤ i+k by omega) with h|h
+  · have : k = 0 := by omega
+    simpa [this] using ha'
+  rcases Nat.eq_or_lt_of_le (show i+k ≤ j by omega) with h'|h'
+  · rw [h',hb''] at heq ⊢
+    change start + span = _ at heq
+    rw [heq]
+  have hlo := f.mono (lt_trans h' hj) h
+  have hhi := f.mono hj h'
+  rw [ha'] at hlo
+  rw [hb''] at hhi
+  change Point.Lt _ _ at hlo hhi
+  generalize f.pos t (i+k) = p at *
+  cases p
+  simp only [Point.Lt,Point.mk.injEq] at hlo hhi heq ⊢
+  omega
+
 theorem visit (hd : decodeKernelText text = .ok d) (tr : Trace d f) (hp : Cut.Page inspect f x rows)
     (he : Cut.Exits d runs t) (hb : Matrix.Soft b t) : ∃ i, Visit b f x i := by
   obtain ⟨v,hv,hex⟩ := he
@@ -79,36 +119,10 @@ theorem visit (hd : decodeKernelText text = .ok d) (tr : Trace d f) (hp : Cut.Pa
   have hb'' : f.pos t j = b.atKey (first (b.z == 0) + width (b.z == 0)) := by
     rw [hb']
     by_cases hz : b.z = 0 <;> simp [Block.warpP,first,width,Lane.pc,warpPC,hz]
-  have hij : i < j := by
-    apply (f.lt hi hj).mp
-    rw [ha',hb'']
-    have hl : 0 < width (b.z == 0) := by cases (b.z == 0) <;> decide
-    exact .inr ⟨rfl,.inr ⟨rfl,Nat.lt_add_of_pos_right hl⟩⟩
-  have hia := location hp hi
-  have hjb := location hp hj
-  rw [ha'] at hia
-  rw [hb''] at hjb
-  obtain ⟨hle,hpc,hpath⟩ := x.span (a := first (b.z == 0)) (n := width (b.z == 0))
-    (straight hd _) hij hj hia (fun k hk => by rw [hjb]; dsimp [Block.atKey]; omega)
-  refine ⟨i,lt_of_le_of_lt hle hj,hpath,?_⟩
-  intro k hk
-  have heq := (location hp (show i+k < (runs t).length by omega)).symm.trans (hpc k hk)
-  rcases Nat.eq_or_lt_of_le (show i ≤ i+k by omega) with h|h
-  · have : k = 0 := by omega
-    simpa [this] using ha'
-  rcases Nat.eq_or_lt_of_le (show i+k ≤ j by omega) with h'|h'
-  · rw [h',hb''] at heq ⊢
-    change first _ + width _ = _ at heq
-    rw [heq]
-  have hlo := f.mono (lt_trans h' hj) h
-  have hhi := f.mono hj h'
-  rw [ha'] at hlo
-  rw [hb''] at hhi
-  change Point.Lt _ _ at hlo hhi
-  generalize f.pos t (i+k) = p at *
-  cases p
-  simp only [Point.Lt,Point.mk.injEq,Block.atKey] at hlo hhi heq ⊢
-  omega
+  obtain ⟨before,path,pos⟩ := indexed (x:=x) (f:=f) (tile:=b.tile+1) (z:=b.z)
+    (fun hj => location hp hj) (straight hd (b.z == 0)) (by cases (b.z == 0) <;> decide)
+    hi hj ha' hb''
+  exact ⟨i,before,path,pos⟩
 
 theorem Visit.score {S : Nat → Nat} (v : Visit b f x i) (h : Scores b t f S)
     {j k n : Nat} (hj : j < 4) (hk : k < 32)

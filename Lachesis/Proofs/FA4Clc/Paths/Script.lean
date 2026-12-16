@@ -37,7 +37,7 @@ private theorem more (i z : Nat) (hi : i ≤ w.stream.extra) (hz : z ≤ w.extra
     unfold Work.part
     split_ifs <;> simp_all
   by_cases next : z < w.extra i
-  · rw [Work.following,if_pos next,rowAt,if_pos hi,if_neg (Nat.succ_ne_zero _),if_pos (Nat.succ_le_of_lt next)]
+  · rw [Work.following,ite_eq_left next,rowAt,ite_eq_left hi,ite_eq_right (Nat.succ_ne_zero _),ite_eq_left (Nat.succ_le_of_lt next)]
     by_cases m : z+1 ≤ w.masks i
     · have h : w.part i (z+1) = .masked := by simp [Work.part,m]
       simp [h,row,m,show z ≠ w.masks i by omega]
@@ -48,17 +48,19 @@ private theorem more (i z : Nat) (hi : i ≤ w.stream.extra) (hz : z ≤ w.extra
     omega
   have eq : z = w.extra i := by omega
   subst z
-  simp only [rowAt,if_pos hi,Nat.succ_ne_zero,ite_false,Nat.not_succ_le_self,
+  simp only [rowAt,ite_eq_left hi,Nat.succ_ne_zero,ite_false,Nat.not_succ_le_self,
     Work.following,lt_self_iff_false,row,trans]
 
 private theorem next_page (i z : Nat) (hi : i ≤ w.stream.extra) (hz : z ≤ w.extra i) :
-    need t won (w.inside i (w.keyStart i) z).key (following w i z).key =
+    (need t won (w.inside i (w.keyStart i) z).key (following w i z).key).map
+      (Record.eval (w.inside i (w.keyStart i) z).valuation) =
       (page w t won i (z+1)).map Slot.tag := by
   have zero : (w.part i z == .peel) = (z+1 == 1) := by
     unfold Work.part
     split_ifs <;> simp_all
   have first : w.part i z ≠ .entry := by unfold Work.part; split_ifs <;> simp
-  simp only [need,inside,first,ite_false,List.nil_append,part,more w i z hi hz,zero,page,tags]
+  simp only [need,inside,first,ite_false,List.nil_append,part,more w i z hi hz,zero,page,tags,Nat.add_sub_cancel]
+  rfl
 
 private theorem chunk (i z n : Nat) (hi : i ≤ w.stream.extra)
     (endKey : z+n = w.extra i) (xs : List Work.Stop) :
@@ -77,19 +79,20 @@ private theorem chunk (i z n : Nat) (hi : i ≤ w.stream.extra)
   | succ n ih =>
     have lt : z < w.extra i := by omega
     have first := next_page w t won i z hi lt.le
-    simp only [following,if_pos lt] at first
+    simp only [following,ite_eq_left lt] at first
     rw [Work.chunk,script,first,ih (z+1) (by omega)]
     simp only [List.range'_succ,List.flatMap_cons,List.map_append,List.append_assoc]
 
 private theorem opening_page (i : Nat) (hi : i ≤ w.stream.extra) :
-    need t won (w.entering i (w.keyStart i)).key (w.inside i (w.keyStart i) 0).key =
-    (if i = 0 then (opening t won).map Slot.tag else []) ++ (page w t won i 0).map Slot.tag := by
-  cases i <;> simp [need,inside,Work.part,Work.entering,Work.atCut,Work.key,
+    (need t won (w.entering i (w.keyStart i)).key (w.inside i (w.keyStart i) 0).key).map
+      (Record.eval (w.entering i (w.keyStart i)).valuation) =
+    (if i = 0 then (opening w t won).map Slot.tag else []) ++ (page w t won i 0).map Slot.tag := by
+  cases i <;> simp [need,Work.entering,Work.atCut,Work.key,
     Work.keyStart,opening,page,tags,rowAt,row,hi] <;> rfl
 
 private theorem script_eq (i n : Nat) (eq : i+n = w.stream.extra+1) :
     script (need t won) (w.entering i (w.keyStart i)) (w.path i (w.keyStart i) n) =
-      (if i = 0 then (opening t won).map Slot.tag else []) ++
+      (if i = 0 then (opening w t won).map Slot.tag else []) ++
         (((List.range' i n).flatMap (chapter w t won)) ++
           page w t won (w.stream.extra+1) 0).map Slot.tag := by
   induction n generalizing i with

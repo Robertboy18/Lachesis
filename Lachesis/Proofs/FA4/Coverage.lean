@@ -104,16 +104,6 @@ theorem Shape.row (hs : Shape ℓ d) (hc : Contract ℓ d) {i h b : Nat}
   obtain ⟨t,⟨ht,hq,hh',hb'⟩,_⟩ := (hs.triples hc (i/256) h b).mp ⟨by omega,hh,hb⟩
   exact ⟨t,ht,i%256,Nat.mod_lt _ (by decide),by rw [hq,Nat.div_add_mod],hh',hb'⟩
 
-/-- A complete execution of this program with valid meetings and scheduling.
-Dropping Runs would leave the warp votes unconstrained. Admission of the
-memory behavior is the separate model judgment `X.Admitted`. -/
-def CompleteExecution (ℓ : KLaunch) (d : KDecoded) {E : Type} (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) : Prop :=
-  ∃ runs, (ℓ.prog d).Runs runs ∧ (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Executes runs X
-
-/-- The two global bytes of O at the indicated logical index. -/
-def oBytes (ℓ : KLaunch) (d : KDecoded) (i e h b : Nat) : Option (List Loc) :=
-  ((mapAt ℓ d 8).bind (elemAddr · [e,i,h,b])).bind (bytesAt ℓ · 2)
-
 open Lachesis.Float (f16 f32)
 
 /-- Every logical O and LSE element has storage and a unique final word. Only

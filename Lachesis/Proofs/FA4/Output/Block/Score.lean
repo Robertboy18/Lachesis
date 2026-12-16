@@ -53,9 +53,7 @@ theorem Values.scaled_score (hv : Values ℓ d)
   obtain ⟨h₀,h₁⟩ := hv.score_error hw
   rw [ht,hi] at h₀ h₁
   have hc : 0 ≤ Out.scale ℓ := (Float.f32_pos hv.scale).2.le
-  rw [abs_mul,abs_of_nonneg hc,← mul_sub,abs_mul,abs_of_nonneg hc]
-  refine ⟨(mul_le_mul_of_nonneg_left h₀ hc).trans (hκ _ hj),?_⟩
-  linarith only [mul_le_mul_of_nonneg_left h₁ hc,hκ _ hj]
+  exact scale_error hc (hκ _ hj) ⟨h₀,h₁⟩
 
 theorem Invariant.reference (h : Invariant b f G x s) (H : History d f G)
     (hv : TileInputs ℓ d)

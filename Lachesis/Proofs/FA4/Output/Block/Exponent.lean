@@ -76,67 +76,43 @@ private theorem exponent (hf : (single .fma).gives [m,c,n] x)
   exact ⟨hx,centered_error hk hu ha hr hs hg hb he⟩
 
 
-variable {ℓ : KLaunch} {d : KDecoded} {b : Matrix.Block ℓ c} {P : Nat → Nat}
+variable {start len : Nat} {X P : Nat → Nat}
 
-theorem probability (hv : TileInputs ℓ d)
-    (h : ∀ k < 64, Pair (arg ℓ 9 0 4) (score ℓ (b.z == 0) S) n k (P (2*k)) (P (2*k+1)))
+theorem probability (hc : c < 2^32) (pos : (f32.ex false c).pos = true)
+    (mask : Mask len start S X)
+    (h : ∀ k < 64, Pair c X n k (P (2*k)) (P (2*k+1)))
     (hw : ∀ j < 128, S j < 2^32 ∧ (f32.ex false (S j)).fin = true)
     (hn : n < 2^32 ∧ (f32.ex false n).fin = true ∧ |val f32 n+r| ≤ κ/2^24+1/2^150)
     (hk : 0 ≤ κ) (hu : κ ≤ 2^10) (hr : |r| ≤ κ) {j : Nat} (hj : j < 128)
-    (hs : 128*(keys ℓ-1-b.z)+j < seqK ℓ → |scale ℓ*val f32 (S j)| ≤ κ ∧
-      |scale ℓ*val f32 (S j)-s| ≤ 80/2^24*κ ∧ scale ℓ*val f32 (S j)-r ≤ 8.0001) :
+    (hs : start+j < len → |val f32 c*val f32 (S j)| ≤ κ ∧
+      |val f32 c*val f32 (S j)-s| ≤ 80/2^24*κ ∧ val f32 c*val f32 (S j)-r ≤ 8.0001) :
     (f32.ex false (P j)).fin = true ∧ 0 ≤ val f32 (P j) ∧ val f32 (P j) ≤ 257 ∧
-    (if 128*(keys ℓ-1-b.z)+j < seqK ℓ then
+    (if start+j < len then
       ∃ x : ℝ, x ≤ 8.001 ∧ |x-(s-r)| ≤ (83*κ+1)/2^24 ∧
         |val f32 (P j)-(2:ℝ)^x| ≤ 0.000089*(2:ℝ)^x + 1/2^125
      else P j = 0) := by
-  have hw' (i) (hi : i < 128) : score ℓ (b.z == 0) S i < 2^32 := by
-    rw [masked_score hv.toTileShape b S hi]
+  have hw' (i) (hi : i < 128) : X i < 2^32 := by
+    rw [mask _ hi]
     split
     · exact (hw _ hi).1
     · norm_num
-  have hc : arg ℓ 9 0 4 < 2^32 := Nat.mod_lt _ (by decide : 0 < 256^4)
   have hl := (h (j/2) (by omega)).lane (Nat.mod_lt j (by decide : 0 < 2)) hc hn.1 hw' (by omega)
   dsimp only at hl
   rw [show (if j%2 = 0 then P (2*(j/2)) else P (2*(j/2)+1)) = P j by split <;> congr 1 <;> omega,
-    Nat.div_add_mod,masked_score hv.toTileShape b S hj] at hl
+    Nat.div_add_mod,mask _ hj] at hl
   obtain ⟨x,hx,hm,he⟩ := hl
   split
   next ht =>
     rw [ite_eq_left ht] at hx
     obtain ⟨ha,hs,hg⟩ := hs ht
-    obtain ⟨hf,hu',herr⟩ := exponent hx (hw _ hj).2 hv.scale hn.2.1 hk hu ha hr hs hg hn.2.2
+    obtain ⟨hf,hu',herr⟩ := exponent hx (hw _ hj).2 pos hn.2.1 hk hu ha hr hs hg hn.2.2
     obtain ⟨hp,hp',hb⟩ := he hf (by linarith)
     exact ⟨hp,hp',Online.p_le hu' hb,_,hu',herr,hb⟩
   next ht =>
     rw [ite_eq_right ht] at hx
-    rw [hm (Float.f32_fma_masked hx hv.scale hn.2.1)]
+    rw [hm (Float.f32_fma_masked hx pos hn.2.1)]
     exact ⟨rfl,Float.f32_zero.ge,Float.f32_zero.le.trans (by norm_num),rfl⟩
 
-/-- Project the actual half operand. If masked, its exact zero
-prevents the tail values of V from influencing the result. -/
-theorem half_probability {j : Nat}
-    (hc : ∃ y, convert.gives [P (2*(j/2)+1),P (2*(j/2))] y ∧ p = y / 2^(16*(j%2)) % 2^16)
-    (hf : (f32.ex false (P j)).fin = true)
-    (hn : 0 ≤ val f32 (P j)) (hu : val f32 (P j) ≤ 257) :
-    (f16.ex false p).fin = true ∧ 0 ≤ val f16 p ∧
-    |val f16 p-val f32 (P j)| ≤ val f32 (P j)/2^11+1/2^25 ∧
-    (P j = 0 → val f16 p = 0) := by
-  obtain ⟨y,hc,rfl⟩ := hc
-  have e : (if j%2 = 0 then P (2*(j/2)) else P (2*(j/2)+1)) = P j := by
-    split <;> congr 1 <;> omega
-  have hb : |val f32 (P j)| ≤ 65504 := by rw [abs_of_nonneg hn]; linarith
-  have h := Float.f16_convert hc (Nat.mod_lt j (by decide : 0 < 2))
-    (by rw [e]; exact hf) (by rw [e]; exact hb)
-  dsimp only at h
-  rw [e] at h
-  obtain ⟨hf',he,hp,hz⟩ := h
-  refine ⟨hf',hp hn,?_,fun he => hz (by rw [he]; exact Float.f32_zero)⟩
-  unfold val at hn ⊢
-  rw [abs_of_nonneg hn] at he
-  exact he.trans (max_le (by linarith) (by linarith))
-
 #print axioms probability
-#print axioms half_probability
 
 end Lachesis.FA4.Out.Softmax

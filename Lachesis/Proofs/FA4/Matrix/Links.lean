@@ -33,6 +33,16 @@ theorem Link.sent (h : Link f G t p u q) : f.reached t p := by
   obtain ⟨_,_,_,_,hx,-⟩ := h
   exact hx.reached
 
+/-- Carry a synchronization link to ordinary events on either side. -/
+theorem Link.transfer {p' q' : Point} {x : E} (link : Link f G t p u q)
+    (ev : (ℓ.prog d).ExecutesUpTo runs G)
+    (hx : At f G t p' 0 e) (hy : At f G u q' 0 x)
+    (hp : p' < p) (hq : q < q') (he : G.tcgen05 e = false) (hx' : G.tcgen05 x = false) :
+    G.BasePath e x := by
+  obtain ⟨_,_,_,_,ha,hb,hp',ha',hb'⟩ := link
+  exact (Exec.path_plain (hx.po ev ha hp) (.inl he) ha').trans
+    (hp'.trans (Exec.path_plain (hb.po ev hy hq) (.inl hb') hx'))
+
 theorem Notice.sent (h : Notice f G t p u q) : f.reached t p := by
   obtain ⟨_,_,_,hx,-⟩ := h
   exact hx.reached

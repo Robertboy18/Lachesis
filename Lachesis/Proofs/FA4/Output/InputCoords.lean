@@ -4,6 +4,7 @@ import Proofs.FA4.Output.Statement
 import Proofs.FA4.Staging.Issue
 import Proofs.FA4.Staging.Batch
 import Proofs.Kit.Value.Map
+import Proofs.Kit.Lines
 
 /-! # Recovering a tensor load's exact box
 
@@ -31,9 +32,6 @@ theorem TileShape.keyCount (hv : TileShape ℓ d) : (FA4.keys ℓ : Int) = keyBl
   unfold FA4.keys keyBlocks toInt
   split <;> omega
 
-private theorem signed {x : Nat} (h : x < 2^31) : toInt 32 x = x := by
-  simp only [toInt, Nat.mod_eq_of_lt (show x < 2^32 by omega), show 32-1=31 by decide, ite_eq_left h]
-
 private theorem row_eval (hc : Contract ℓ d) (hv : TileShape ℓ d)
     (ht : b.i < passes ℓ t.1) (ho : s.o = b.i+1) (hz : s.j = b.z) :
     let peel := s.stage (passes ℓ t.1) (keys ℓ) == .peel
@@ -59,10 +57,10 @@ private theorem row_eval (hc : Contract ℓ d) (hv : TileShape ℓ d)
     change g < 2 ∧ b.z = 0 at hm
     simp only [rowTerm]
     split
-    · rw [hbase,signed (by omega)]
+    · rw [hbase,toInt_small (by omega)]
       omega
     · change toInt 32 ((Cut.rowBase.eval ρ + 128) % 2^32) = _
-      rw [hbase,Nat.mod_eq_of_lt (by omega),signed (by omega)]
+      rw [hbase,Nat.mod_eq_of_lt (by omega),toInt_small (by omega)]
       omega
   | kv v =>
     rw [ha] at hm
@@ -83,7 +81,7 @@ private theorem row_eval (hc : Contract ℓ d) (hv : TileShape ℓ d)
     simp only [rowTerm,Term.eval]
     rw [hn]
     change toInt 32 (((keys ℓ - 1 - b.z) <<< 7) % 2^32) = _
-    rw [Nat.shiftLeft_eq,Nat.mod_eq_of_lt (by omega),signed (by omega)]
+    rw [Nat.shiftLeft_eq,Nat.mod_eq_of_lt (by omega),toInt_small (by omega)]
     omega
 
 private theorem source_param (a : Source) :
@@ -135,7 +133,7 @@ theorem input_pairs (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) (
   have hrow := row_eval (base := base) hc hv ht ho' hz
   dsimp only at hrow
   simp only [List.map_cons,List.map_nil,Slice.frame,hrow,hhead,hbatch,
-    signed (show 64*u < 2^31 by omega),signed hh,signed hb,ho',hz,Nat.add_sub_cancel] at hbytes
+    toInt_small (show 64*u < 2^31 by omega),toInt_small hh,toInt_small hb,ho',hz,Nat.add_sub_cancel] at hbytes
   refine ⟨m,ps,?_,hbytes,?_⟩
   · rw [mapAt_eq hd,source_param]
     exact hmap

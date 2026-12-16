@@ -34,21 +34,67 @@ def peakArgs {α : Type} (op : AluOp → List α → α) (peel : Bool)
 def Peak (peel : Bool) (old : Nat) (scores : Nat → Nat) (m : Nat) : Prop :=
   m ∈ (pick 3).image (peakArgs AluOp.image peel {old} (fun j => {scores j}))
 
-def inputs (peel : Bool) : List Origin := peakArgs Origin.alu peel (reg 2458) (operand peel)
+/-- Conversions can be scheduled in a different order from the paired
+FMAs. The checked graph verifies the operands at the proposed rank. -/
+structure Conversions where
+  instruction : AluOp
+  rank : Nat → Nat
 
-variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc)} {f : Profile ℓ runs}
-  {t : Thread ℓ} {c : Nat} {b : Matrix.Block ℓ c} {x : ThreadTape d runs t}
-  {i old m : Nat} {S : Nat → Nat} {peel : Bool}
+/-- Registers and split points of a score-to-probability segment.
+The origin of the packed multiplier may be a register on entry or
+the pair built from a scalar on this path. -/
+structure Layout where
+  peak : Nat
+  offset : Nat
+  old : Nat
+  saved : Nat
+  factor : Nat
+  prev : Nat
+  sum : Nat
+  scale : Nat
+  vector : Origin
+  mask : Option (Nat → Origin)
+  conversion : Conversions
 
-theorem Visit.peak (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S)
-    (hp : peel = false → (x.st i).regs 2458 = some old)
-    (he : Origin.Gives x i (.alu (pick 3) (inputs peel)) m) :
-    Peak peel old (Softmax.score ℓ peel S) m := by
-  let sc := fun j => ({Softmax.score ℓ peel S j} : Set Nat)
-  have hs (j) (hj : j < 128) : Origin.Refines x i (operand peel j) (sc j) :=
-    fun _ h' => v.scalar s h hj h'
+def Layout.scalar (l : Layout) (j : Nat) : Origin :=
+  match l.mask with
+  | none => raw j
+  | some m => maskedOperand (m (j/32)) j
+
+def Layout.pairs (l : Layout) (k : Nat) : Origin :=
+  match l.mask with
+  | none => scorePair k
+  | some _ => pair (l.scalar (2*k)) (l.scalar (2*k+1))
+
+def Layout.inputs (l : Layout) (peel : Bool) : List Origin :=
+  peakArgs Origin.alu peel (reg l.old) l.scalar
+
+variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc)}
+  {t : Thread ℓ} {x : ThreadTape d runs t}
+  {i old m : Nat} {S : Nat → Nat} {peel : Bool} {l : Layout}
+
+structure Sources (l : Layout) (x : ThreadTape d runs t) (i : Nat) (S : Nat → Nat) : Prop where
+  scale : (x.st i).regs l.scale = some (arg ℓ 9 0 4)
+  pack : Origin.Refines x i l.vector {cat 32 (arg ℓ 9 0 4) (arg ℓ 9 0 4)}
+  scalar : ∀ j < 128, Origin.Refines x i (l.scalar j) {S j}
+  pairs : l.mask = none → ∀ k < 64,
+    Origin.Refines x i (scorePair k) {cat 32 (S (2*k+1)) (S (2*k))}
+
+theorem Sources.products (h : Sources l x i S) {k : Nat} (hk : k < 64) :
+    Origin.Refines x i (l.pairs k) {cat 32 (S (2*k+1)) (S (2*k))} := by
+  unfold Layout.pairs
+  cases he : l.mask with
+  | none => exact h.pairs he k hk
+  | some m => exact Origin.Refines.pack (h.scalar _ (by omega)) (h.scalar _ (by omega)) _
+
+theorem Sources.peak (h : Sources l x i S)
+    (hp : peel = false → (x.st i).regs l.old = some old)
+    (he : Origin.Gives x i (.alu (pick 3) (l.inputs peel)) m) :
+    Peak peel old S m := by
+  let sc := fun j => ({S j} : Set Nat)
+  have hs (j) (hj : j < 128) : Origin.Refines x i (l.scalar j) (sc j) := h.scalar j hj
   have ha (a) (hu : a < 4) (k) (hk : k ≤ 15) :
-      Origin.Refines x i (arm Origin.alu peel (reg 2458) (operand peel) a k)
+      Origin.Refines x i (arm Origin.alu peel (reg l.old) l.scalar a k)
         (arm AluOp.image peel {old} sc a k) := by
     induction k with
     | zero =>
@@ -62,7 +108,7 @@ theorem Visit.peak (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S)
       rw [arm,arm]
       exact .alu _ (.cons (ih (by omega)) (.cons (hs _ (by omega)) (.cons (hs _ (by omega)) .nil)))
   have hr (a) (hu : a < 4) := ha a hu 15 le_rfl
-  have hv : Origin.Refines x i (.alu (pick 3) (inputs peel)) ((pick 3).image
+  have hv : Origin.Refines x i (.alu (pick 3) (l.inputs peel)) ((pick 3).image
       (peakArgs AluOp.image peel {old} sc)) :=
     .alu _ (.cons (.alu _ (.cons (hr 0 (by decide)) (.cons (hr 1 (by decide)) .nil)))
       (.cons (hr 2 (by decide)) (.cons (hr 3 (by decide)) .nil)))

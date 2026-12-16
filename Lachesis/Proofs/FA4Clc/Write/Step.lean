@@ -47,7 +47,7 @@ theorem port (le : n ≤ (runs t).length) (live : ((tape t).st n).fault = false)
   split at q
   · rename_i a src
     cases q
-    refine scalar ha H heap hp zero get ok ?_
+    refine scalar H heap hp zero get ok ?_
     have pass := FA4.of_decode defined hd
     simp only [Operands.allowed,Operands.tested,Bool.and_eq_true,Option.any_eq_true] at pass
     obtain ⟨⟨sites,_,test⟩,_⟩ := pass

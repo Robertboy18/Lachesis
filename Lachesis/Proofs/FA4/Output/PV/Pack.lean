@@ -27,34 +27,35 @@ namespace Softmax
 private def storeAt (p : Bool) (j : Nat) : Nat :=
   (Lane.mk .pack 0 j).pc (!p).toNat - first p
 
-private def source (cs : List Line) (k : Nat) : Origin :=
-  let v := fun u => result cs (Graph.cvt cs u)
+def source (op : Conversions) (cs : List Line) (k : Nat) : Origin :=
+  let v := fun u => result cs (Graph.cvt op cs u)
   .part (pair (v (2*(k/2))) (v (2*(k/2)+1))) (32*(k%2)) 32
 
-private def packing (d : KDecoded) (p : Bool) : Bool :=
-  let cs := code d p
-  let keep := Std.HashSet.ofList (occurrences cs convert)
+def packing (op : Conversions) (cs : List Line) (store : Nat → Nat) : Bool :=
+  let keep := Std.HashSet.ofList (occurrences cs op.instruction)
   let t := Origin.tables keep.contains cs
-  (List.range 64).all fun k => Origin.stores cs t (storeAt p (k/16)) (k%16) (source cs k)
+  (List.range 64).all fun k => Origin.stores cs t (store (k/16)) (k%16) (source op cs k)
 
-private theorem packing_ok (hd : decodeKernelText text = .ok d) (p : Bool) : packing d p := by
+private theorem packing_ok (hd : decodeKernelText text = .ok d) (p : Bool) : packing casts (code d p) (storeAt p) := by
   have h : (decodeKernelText text).toOption.map (fun d =>
-      [false,true].all (packing d)) = some true := by native_decide
+      [false,true].all (fun p => packing casts (code d p) (storeAt p))) = some true := by native_decide
   rw [hd] at h
   exact List.all_eq_true.mp (Option.some.inj h) p (by cases p <;> simp)
 
-private theorem converted {lo hi v : Nat} (h : Consumed x i cs k lo hi)
-    (h' : Origin.Gives x i (result cs (Graph.cvt cs k)) v) :
-    convert.gives [hi,lo] v := by
+variable {op : Conversions}
+
+private theorem converted {lo hi v : Nat} (h : Consumed op x i cs k lo hi)
+    (h' : Origin.Gives x i (result cs (Graph.cvt op cs k)) v) :
+    op.instruction.gives [hi,lo] v := by
   obtain ⟨as,r,v',hl,-,hr,hg⟩ := h
   simp only [Origin.result,hl,Option.map_some,Option.getD_some,Warp.writesOf,List.headD_cons,
     Origin.gives_source,TState.val,← Nat.add_assoc,hr,Option.some.injEq] at h'
   exact h' ▸ hg
 
-private theorem from_source {v : Nat} (hk : k < 64)
-    (h : ∀ u < 64, Consumed x i cs u (P (2*u)) (P (2*u+1)))
-    (hv : Origin.Gives x i (source cs k) v) :
-    ∃ y, convert.gives [P (2*k+1),P (2*k)] y ∧ v % 2^32 = y % 2^32 := by
+theorem from_source {v : Nat} (hk : k < 64)
+    (h : ∀ u < 64, Consumed op x i cs u (P (2*u)) (P (2*u+1)))
+    (hv : Origin.Gives x i (source op cs k) v) :
+    ∃ y, op.instruction.gives [P (2*k+1),P (2*k)] y ∧ v % 2^32 = y % 2^32 := by
   obtain ⟨_,he,rfl⟩ := Origin.gives_part.mp hv
   obtain ⟨lo,hi,hl,hh,rfl⟩ := he.pack
   rcases Nat.mod_two_eq_zero_or_one k with ho|ho

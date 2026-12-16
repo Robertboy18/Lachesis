@@ -11,13 +11,13 @@ private theorem word_lt (z : Int) : ofInt 32 z < 2 ^ 32 := by
   have := cast_word z
   omega
 
-private theorem signed_word {z : Int} (h : -(2 ^ 31) ≤ z ∧ z < 2 ^ 31) :
+theorem signed_word {z : Int} (h : -(2 ^ 31) ≤ z ∧ z < 2 ^ 31) :
     toInt 32 (ofInt 32 z) = z := by
   simp only [toInt, Nat.mod_eq_of_lt (word_lt z), show 32 - 1 = 31 by decide]
   have := cast_word z
   split <;> omega
 
-private theorem add_words (a b : Int) :
+theorem add_words (a b : Int) :
     (ofInt 32 a + ofInt 32 b) % 2 ^ 32 = ofInt 32 (a + b) := by
   apply Int.ofNat_inj.mp
   push_cast [cast_word]
@@ -65,7 +65,8 @@ theorem key_rules (ℓ : KLaunch) (base c i j : Nat) :
     have hsingle' : keyBlocks ℓ - 1 < 1 ↔ keys ℓ = 1 := by omega
     simp only [Rules.Correct, keyRules, List.forall_mem_cons, List.not_mem_nil, false_implies,
       implies_true, and_true]
-    refine ⟨(count_keys ℓ (ρ := ρ) (x := paramTerm 524288 0 4) ?_).trans hraw.symm, ?_, ?_⟩
+    refine ⟨(count_keys (arg ℓ 1 0 4) (ρ := ρ) (x := paramTerm 524288 0 4) ?_
+      (Nat.mod_lt _ (by decide : 0 < 256^4))).trans hraw.symm, ?_, ?_⟩
     · simp [ρ, env, paramWord]
     · simp only [Term.eval, hraw, apply_setp, Cmp.on, ite_true, Cmp.test, hraw',
         show toInt 32 2 = 2 from rfl, hsingle]

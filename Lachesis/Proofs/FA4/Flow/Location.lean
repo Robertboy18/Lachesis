@@ -26,7 +26,7 @@ def Uses (d : KDecoded) (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat N
   | .byte n (some (c,none)) b =>
     if b < 240 then True
     else if b < 284 then Loc.byte n (some (c,none)) b ∈ slot c ∧ Allocator.FromAllocator f G e
-    else if b < 3072 then Stats.Touch f G e
+    else if b < 3072 then (Stats.cells ℓ).Touch f G e
     else Staging.Touch d f G e
   | _ => False
 
@@ -75,7 +75,7 @@ theorem Footprint.uses (h : Footprint d f G e) (hl : G.In e l) : Uses d f G e l 
     exact stage_use (Staging.of_matrix hm hl (fun c r j he => hc ⟨c,r,j,he⟩)) hl
   | stage h => exact stage_use h hl
   | stats h =>
-    obtain ⟨c,n,lo,hi,rfl⟩ := h.range hl
+    obtain ⟨c,n,lo,hi,rfl⟩ := Stats.range h hl
     simp only [shared,Uses]
     split_ifs <;> first | exact h | omega
   | heap h =>

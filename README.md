@@ -12,7 +12,7 @@ We proved the PTX that the compilers emit for one build of each of five producti
 | Kernel | What we proved |
 |---|---|
 | FlashAttention-4's forward pass for Blackwell GPUs | safe, and every output within a proven error bound of exact attention |
-| FlashAttention-4's causal forward pass with persistent blocks | safe; its error bound is in progress |
+| FlashAttention-4's causal forward pass with persistent blocks | safe, and every output within a proven error bound of exact causal attention |
 | NVIDIA TransformerEngine's FusedAdam optimizer | safe, and every updated weight within a proven error bound of the exact update |
 | SealKV's narrow merge of split attention results | safe, and every merged value within a proven error bound of the exact merge |
 | FlashInfer's DeepSeek-V3 expert router | safe, and it picks each token's top eight experts from its four best groups, by the scores it computes |

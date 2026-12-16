@@ -87,7 +87,7 @@ private theorem fails (hd : decodeKernelText text = .ok d) (hz : Ends X first 0)
   have hp : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hv : val f32 0 = 0 := by
     norm_num [val,show f32.ex false 0 = .num false 0 1 (-149) from rfl,Float.Ex.toRat]
-  rw [hv,hr.2,zero_sub,abs_neg,abs_of_pos hp,epsL,show keys skipped = 1 from rfl] at he
+  rw [hv,hr.2,zero_sub,abs_neg,abs_of_pos hp,epsL,logError,show keys skipped = 1 from rfl] at he
   norm_num at he hlog
   linarith
 

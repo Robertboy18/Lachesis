@@ -3,7 +3,7 @@ import Proofs.Kit.Value.Dot.Fused
 
 /-! # Rounding the Blackwell accumulator
 
-D15 rounds the sum toward zero into `.f32`. The largest products of half inputs are far below the overflow range. The argument includes zero and gradual underflow.
+D15 rounds the sum toward zero into `.f32`. The caller supplies the range. Below the smallest normal, a budget of at least that normal covers one subnormal step. An exact grid point needs no such budget.
 -/
 
 namespace Lachesis.Numerics
@@ -15,8 +15,9 @@ private theorem mag_rz (neg : Bool) {n : Nat} {q : ℤ} (hn : 0 < n)
     ∃ (L : ℤ) (r : Nat), -126 ≤ L ∧ L ≤ 127 ∧ r < 2^24 ∧ (-126 < L → 2^23 ≤ r) ∧
       f32.mag .rz neg false n 1 q = ((L+126)*2^23 + r).toNat ∧
       (r : ℝ) * 2 ^ (L-23) ≤ (n : ℝ) * 2 ^ q ∧
-      (((n : ℝ) * 2 ^ q < 2 ^ (-126:ℤ) → ∃ v : Nat, (n : ℝ) * 2 ^ q = v * 2 ^ (-149:ℤ)) →
-        (n : ℝ) * 2 ^ q - r * 2 ^ (L-23) ≤ n * 2 ^ q / 2^23) := by
+      (∀ R : ℝ, n * 2 ^ q ≤ R →
+        (2 ^ (-126:ℤ) ≤ R ∨ ∃ v : Nat, (n : ℝ) * 2 ^ q = v * 2 ^ (-149:ℤ)) →
+        (n : ℝ) * 2 ^ q - r * 2 ^ (L-23) ≤ R / 2^23) := by
   let e := (n.log2 : ℤ) + q
   let L := max e (-126)
   let k := q - L + 23
@@ -54,28 +55,28 @@ private theorem mag_rz (neg : Bool) {n : Nat} {q : ℤ} (hn : 0 < n)
       (by positivity : (0 : ℝ) ≤ 2 ^ (L-23))).trans_eq
       (by rw [mul_assoc,← zpow_add₀ two_ne_zero,show k+(L-23) = q by unfold k; omega])
 
-  · intro hlat
+  · intro R hR hlat
     have he₀ : (2 : ℝ) ^ e ≤ n * 2 ^ q := by
       unfold e
       rw [zpow_add₀ two_ne_zero,zpow_natCast]
       exact mul_le_mul_of_nonneg_right h₀ (by positivity)
     have hx : (n:ℝ) * 2 ^ k * 2 ^ (L-23) = n * 2 ^ q := by
       rw [mul_assoc,← zpow_add₀ two_ne_zero,show k+(L-23) = q by unfold k; omega]
-    by_cases hs : (n:ℝ) * 2 ^ q < 2 ^ (-126:ℤ)
+    by_cases hs : R < 2 ^ (-126:ℤ)
     · have hl : L = -126 := by
-        have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1:ℝ)<2)).mp (he₀.trans_lt hs)
+        have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1:ℝ)<2)).mp ((he₀.trans hR).trans_lt hs)
         unfold L; omega
-      obtain ⟨v,hv⟩ := hlat hs
+      obtain ⟨v,hv⟩ := hlat.resolve_left hs.not_ge
       have hv' : (n:ℝ) * 2 ^ k = v := by
         apply mul_right_cancel₀ (show (2 : ℝ) ^ (L-23) ≠ 0 by positivity)
         rw [hx,hv,hl]
         rfl
       have hr : r = v := by unfold r; rw [hv',Nat.floor_natCast]
       rw [hr,← hv',hx,sub_self]
-      positivity
-    · have hl : (2 : ℝ) ^ L ≤ n * 2 ^ q := by
+      exact div_nonneg (le_trans (by positivity) hR) (by positivity)
+    · have hl : (2 : ℝ) ^ L ≤ R := by
         unfold L; rcases max_choice e (-126) with h|h <;> rw [h]
-        · exact he₀
+        · exact he₀.trans hR
         · exact le_of_not_gt hs
       have ht := mul_le_mul_of_nonneg_right
         (Nat.lt_floor_add_one ((n:ℝ) * 2 ^ k)).le (by positivity : (0:ℝ) ≤ 2 ^ (L-23))
@@ -84,18 +85,20 @@ private theorem mag_rz (neg : Bool) {n : Nat} {q : ℤ} (hn : 0 < n)
       rw [zpow_sub₀ two_ne_zero,show (2:ℝ) ^ (23:ℤ) = 2^23 by norm_num]
       exact div_le_div_of_nonneg_right hl (by positivity)
 
-/-- Rounding toward zero loses at most one relative ulp if every
-subnormal result is already on the representable grid. -/
+/-- Rounding toward zero loses at most one ulp at the given magnitude
+budget. A subnormal below the budget floor may instead be exact. -/
 theorem roundD_error {s q : ℤ} (h : (s.natAbs : ℝ) * 2 ^ q < 2 ^ 127) :
     ∃ w, roundD f32 s q = some w ∧ (f32.ex false w).fin = true ∧
       |((f32.ex false w).toRat : ℝ)| ≤ (s.natAbs : ℝ) * 2 ^ q ∧
-      (((s.natAbs : ℝ) * 2 ^ q < 2 ^ (-126:ℤ) → ∃ v : Nat, (s.natAbs : ℝ) * 2 ^ q = v * 2 ^ (-149:ℤ)) →
-        |((f32.ex false w).toRat : ℝ) - s * 2 ^ q| ≤ s.natAbs * 2 ^ q / 2^23) := by
+      (∀ R : ℝ, s.natAbs * 2 ^ q ≤ R →
+        (2 ^ (-126:ℤ) ≤ R ∨ ∃ v : Nat, (s.natAbs : ℝ) * 2 ^ q = v * 2 ^ (-149:ℤ)) →
+        |((f32.ex false w).toRat : ℝ) - s * 2 ^ q| ≤ R / 2^23) := by
   by_cases hs : s = 0
   · subst s
     refine ⟨0,rfl,rfl,?_⟩
     rw [show f32.ex false 0 = Ex.num false 0 1 (-149) from rfl]
     simp [Ex.toRat]
+    intros; positivity
   obtain ⟨L,r,hl,hu,hr,hn,hm,hv,ht⟩ := mag_rz (decide (s < 0)) (Int.natAbs_pos.mpr hs) h
   let b := ((L+126)*2^23 + r).toNat
   have hb : b ≤ f32.maxFin := by
@@ -123,10 +126,10 @@ theorem roundD_error {s q : ℤ} (h : (s.natAbs : ℝ) * 2 ^ q < 2 ^ 127) :
       simp [this]
     · simp [a,neg,hb']
   rw [hw,abs_mul,ha',one_mul,abs_of_nonneg (by positivity : (0:ℝ) ≤ r * 2 ^ (L-23))]
-  refine ⟨hv,fun hlat => ?_⟩
+  refine ⟨hv,fun R hR hlat => ?_⟩
   rw [he,mul_assoc a (s.natAbs : ℝ),← mul_sub,abs_mul,ha',one_mul,abs_sub_comm,
     abs_of_nonneg (sub_nonneg.mpr hv)]
-  exact ht hlat
+  exact ht R hR hlat
 
 theorem roundD_abs {s q : ℤ} (h : (s.natAbs : ℝ) * 2 ^ q < 2 ^ 127) :
     ∃ w, roundD f32 s q = some w ∧ (f32.ex false w).fin = true ∧

@@ -24,6 +24,17 @@ private theorem shift10 :
   simp only [update]
   cases b.tail <;> simp [Term.eval,current,next]
 
+private theorem shift17 :
+    (update a b 17).eval (w.view t i) = w.view (t+b.tail.toNat) j 17 := by
+  have current (q i : Nat) : w.view q i 17 = w.pairIndex q := by
+    rw [w.get q i _ (by decide) (by decide)]
+    simp [value]
+  have next : w.view t i 19 = w.pairIndex (t+1) := by
+    rw [w.get t i _ (by decide) (by decide)]
+    simp [value]
+  simp only [update]
+  cases b.tail <;> simp [Term.eval,current,next]
+
 private theorem shift20 (hc : w.Counters t i a b j) (hn : allow b 20) :
     (update a b 20).eval (w.view t i) = w.view (t+b.tail.toNat) j 20 := by
   have same (no : b.tail = false) : t+b.tail.toNat = t := by simp [no]
@@ -82,6 +93,9 @@ theorem rewrite (hc : w.Counters t i a b j) :
     ∀ n, allow b n → (update a b n).eval (w.view t i) = w.view (t+b.tail.toNat) j n := by
   intro n hn
   have same (no : b.tail = false) : t+b.tail.toNat = t := by simp [no]
+  by_cases pair : n = 17
+  · subst n
+    exact w.shift17 t i a b j
   have cases : n = 10 ∨ n = 20 ∨ n = 21 ∨ n = 22 ∨ n ≠ 10 ∧ n ≠ 20 ∧ n ≠ 21 ∧ n ≠ 22 := by omega
   rcases cases with rfl|rfl|rfl|rfl|⟨ne10,ne20,ne21,ne22⟩
   · exact w.shift10 t i a b j
@@ -95,7 +109,7 @@ theorem rewrite (hc : w.Counters t i a b j) :
     · simp [view,valuation,small]
     by_cases high : 1024 ≤ n
     · simp [view,valuation,not_lt.mpr high]
-    simp [allow,small,high,ne10,ne20,ne21,ne22] at hn
+    simp [allow,small,high,pair,ne10,ne20,ne21,ne22] at hn
     obtain ⟨⟨nt,lo⟩,hi⟩ := hn
     rw [same nt]
     rw [w.get t i n (by omega) (by omega),w.get t j n (by omega) (by omega)]

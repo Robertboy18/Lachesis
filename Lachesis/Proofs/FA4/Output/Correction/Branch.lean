@@ -39,39 +39,36 @@ private theorem under {e : Env Reg Loc} {s s' : State} {r : StepOut Loc}
   rw [below,AluOp.apply,f32_cmp hf rfl,compare_lt_iff_lt.mpr hh] at hn
   simp [TState.adv,hn,Float.Rel.holds]
 
-theorem wide (hg : g < 2) : 5 < width g := by
-  simp [width,offset,start,Stats.Request.pc,Matrix.Lane.pc]
-  omega
-
-theorem branch (H : History d f G) (hg : g < 2)
+theorem branch {s : Layout} (run : (ℓ.prog d).Runs runs) (hc : check d s)
     (he : Exited ((ℓ.prog d).env u) (x.st (runs u).length))
     (hi : i < j) (hj : j < (runs u).length)
-    (ha : (x.st i).pc = start g) (hb : (x.st j).pc = target g + 1)
-    (hl : d.body[start g]? = some (none,.ld .weak (.sp .shared) 4 [dst] addr))
+    (ha : (x.st i).pc = s.start) (hb : (x.st j).pc = s.target + 1)
+    (hl : d.body[s.start]? = some (none,.ld .weak (.sp .shared) 4 [dst] addr))
     (hs : (x.st (i+1)).regs dst = some a)
     (hw : a < 2^32) (hf : (f32.ex false a).fin = true) (hu : val f32 a ≤ 1) :
-    i+5 ≤ j ∧ (∀ k < 5, (x.st (i+k)).pc = start g + k) ∧
-    (a = 0x3f800000 ∧ (x.st (i+5)).pc = target g ∨
-      (x.st (i+5)).pc = start g + 5 ∧ Tape.straight d.body (start g+5) (width g-5)) := by
-  obtain ⟨hstart,hvote,htail,p,out,m,hpred,hcode⟩ := decision H.book.input.decode hg hl
-  obtain ⟨hle,hpc,-⟩ := x.span (a := start g) (n := 2) hstart hi hj ha
-    (fun k hk => by rw [hb]; unfold target; omega)
-  have hx : i+2 < (runs u).length := lt_of_le_of_lt hle hj
-  have h₂ := hpc 2 le_rfl
+    i+(s.vote+3) ≤ j ∧ (∀ k < s.vote+3, (x.st (i+k)).pc = s.start + k) ∧
+    (a = 0x3f800000 ∧ (x.st (i+(s.vote+3))).pc = s.target ∨
+      (x.st (i+(s.vote+3))).pc = s.start + (s.vote+3) ∧
+      Tape.straight d.body (s.start+(s.vote+3)) (s.width-(s.vote+3))) := by
+  obtain ⟨hlen,wide,hstart,hvote,htail,hkeep,p,out,m,hpred,hcode⟩ := decision hc hl
+  obtain ⟨hle,hpc,-⟩ := x.span hstart hi hj ha
+    (fun k hk => by rw [hb]; unfold Layout.target; omega)
+  have hx : i+s.vote < (runs u).length := lt_of_le_of_lt hle hj
+  have h₂ := hpc _ le_rfl
   obtain ⟨_,h₃,h₄,r,o,ins,hr,hm,h₅⟩ := ballot_next x hvote hx h₂
     (fun _ _ _ _ => .inr he)
-  have hp (k : Nat) (hk : k < 5) : (x.st (i+k)).pc = start g + k := by
-    rcases le_or_gt k 2 with h|h
+  simp only [Nat.add_assoc] at h₃ h₄ h₅
+  have hp (k : Nat) (hk : k < s.vote+3) : (x.st (i+k)).pc = s.start + k := by
+    rcases le_or_gt k s.vote with h|h
     · exact hpc k h
-    rcases (show k = 3 ∨ k = 4 by omega) with rfl | rfl
+    rcases (show k = s.vote+1 ∨ k = s.vote+2 by omega) with rfl | rfl
     · exact h₃
     · exact h₄
-  have hs' : i+5 ≤ j := by
+  have hs' : i+(s.vote+3) ≤ j := by
     by_contra! h
     have h' := hp (j-i) (by omega)
     rw [Nat.add_sub_of_le hi.le,hb] at h'
-    unfold target at h'
-    have := wide hg
+    unfold Layout.target at h'
     omega
   refine ⟨hs',hp,?_⟩
   split at h₅
@@ -81,12 +78,20 @@ theorem branch (H : History d f G) (hg : g < 2)
     apply one hw hf
     refine hu.eq_or_lt.resolve_right ?_
     intro h
-    have ht : (x.st (i+2)).regs p = some 1 := by
-      have hv := x.step (List.getElem?_eq_getElem (show i+1 < (runs u).length by omega))
-      exact under (p := p) (by rw [hp 1 (by decide)]; exact hpred) hv hs hf h
-    exact hzero (vote_true (d := out) (m := m) (a := .reg p) H.book.input.run.2.1 hr
+    have saved : (x.st (i+(s.vote-1))).regs dst = some a := by
+      refine Eq.trans (x.keeps hkeep (by omega : i+1 ≤ i+(s.vote-1)) (by omega) ?_ dst
+        (by simp)) hs
+      intro k hk hk'
+      have atK := hp (k-i) (by omega)
+      rw [Nat.add_sub_of_le (by omega : i ≤ k)] at atK
+      omega
+    have ht : (x.st (i+s.vote)).regs p = some 1 := by
+      have hv := x.step (List.getElem?_eq_getElem
+        (show i+(s.vote-1) < (runs u).length by omega))
+      rw [show i+s.vote = i+(s.vote-1)+1 by omega]
+      exact under (p := p) (by rw [hp _ (by omega)]; exact hpred) hv saved hf h
+    exact hzero (vote_true (d := out) (m := m) (a := .reg p) run.2.1 hr
       (by rw [h₂]; exact hcode) (x.step hr) ht hm)
 
 #print axioms branch
-
 end Lachesis.FA4.Out.Rescale

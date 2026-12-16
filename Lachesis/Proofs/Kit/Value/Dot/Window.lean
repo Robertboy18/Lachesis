@@ -4,8 +4,8 @@ import Proofs.Kit.Value.Dot.Fused
 
 The term setting the raw exponent fits the window exactly. Each other
 term loses less than one grid step, regardless of sign. The bound below
-also records the lower end of the grid, which controls the f32 rounding
-after cancellation.
+also covers a window fixed by the architectural floor, even when
+all active products lie below it.
 -/
 
 namespace Lachesis.Numerics
@@ -104,33 +104,37 @@ private theorem trunc_error (q : ℤ) (ts : List Term) (s : ℤ) :
     · rw [add_right_comm]
       exact add_le_add (hc ⟨v,hv,hq⟩) ha.1
 
-/-- An active term above the architecture floor sets a lower bound on
-the window. The maximum place is bounded by the caller's charge B. -/
-theorem fused_error {F : Nat} {lo minExp : ℤ} {ts : List Term} {B : ℝ}
+/-- The maximum place is bounded by B. Where no active term reaches the
+architecture floor, all terms together cost at most half a step each
+at that budget. This case matters for bf16 products. -/
+theorem fused_error {F : Nat} {lo : ℤ} {ts : List Term} {B : ℝ}
     (hf : ∀ t ∈ ts, t.frac ≤ F)
     (hplace : ∀ t ∈ ts, t.sig ≠ 0 → (2 : ℝ) ^ t.exp ≤ B)
-    (hl : lo < minExp) (ha : ∃ t ∈ ts, t.sig ≠ 0 ∧ minExp ≤ t.exp) :
+    (hl : 2 * (2:ℝ) ^ lo ≤ B) (hn : 2 ≤ ts.length) :
     let (s,q) := fused F lo ts
-    minExp - F ≤ q ∧
-      |(s : ℝ) * 2 ^ q - (ts.map (fun t => (t.sig : ℝ) * 2 ^ (t.exp - t.frac : ℤ))).sum| ≤
-        ((ts.length : ℝ) - 1) * B / 2 ^ F := by
+    |(s : ℝ) * 2 ^ q - (ts.map (fun t => (t.sig : ℝ) * 2 ^ (t.exp - t.frac : ℤ))).sum| ≤
+      ((ts.length : ℝ) - 1) * B / 2 ^ F := by
   let e := ts.foldl (fun e t => if t.sig == 0 then e else max e t.exp) lo
-  obtain ⟨_,hu,hm⟩ := window ts lo
-  obtain ⟨u,h₁,h₂,h₃⟩ := ha
-  have he : minExp ≤ e := h₃.trans (hu u h₁ h₂)
-  obtain ⟨t,h₄,h₅,h₆⟩ := hm (hl.trans_le he)
-  have hz : (2 : ℝ) ^ e ≤ B := by unfold e; rw [h₆]; exact hplace _ h₄ h₅
-  have hq : e - F ≤ t.exp - t.frac := by
-    have := hf t h₄
-    unfold e; omega
-  have hr := (trunc_error (e-F) ts 0).2 ⟨t,h₄,hq⟩
+  obtain ⟨he,_,hm⟩ := window ts lo
+  have hn' : (2:ℝ) ≤ ts.length := by exact_mod_cast hn
+  have hr := trunc_error (e-F) ts 0
   simp only [Int.cast_zero,zero_mul,zero_add] at hr
-  refine ⟨sub_le_sub_right he _,?_⟩
-  have hn : (1 : ℝ) ≤ ts.length := by exact_mod_cast List.length_pos_of_mem h₄
-  refine le_trans ?_ (div_le_div_of_nonneg_right
-    (mul_le_mul_of_nonneg_left hz (sub_nonneg.mpr hn)) (by positivity))
-  rw [mul_div_assoc,← zpow_natCast,← zpow_sub₀ two_ne_zero,sub_mul,one_mul]
-  exact le_sub_iff_add_le.mpr hr
+  rcases lt_or_eq_of_le he with ha|ha
+  · obtain ⟨t,ht,hz,eq⟩ := hm ha
+    have hb : (2 : ℝ) ^ e ≤ B := by unfold e; rw [eq]; exact hplace _ ht hz
+    have hq : e - F ≤ t.exp - t.frac := by
+      have := hf t ht
+      unfold e; omega
+    refine le_trans ?_ (div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_left hb (by linarith : (0:ℝ) ≤ ts.length - 1)) (by positivity))
+    rw [mul_div_assoc,← zpow_natCast,← zpow_sub₀ two_ne_zero,sub_mul,one_mul]
+    exact le_sub_iff_add_le.mpr (hr.2 ⟨t,ht,hq⟩)
+  · refine hr.1.trans ?_
+    change lo = e at ha
+    rw [← ha,zpow_sub₀ two_ne_zero,zpow_natCast,← mul_div_assoc]
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    linarith only [mul_le_mul_of_nonneg_left hl (by linarith : (0:ℝ) ≤ ts.length - 1),
+      mul_le_mul_of_nonneg_right hn' (by positivity : (0:ℝ) ≤ 2^lo)]
 
 /-- With only the incoming term active, alignment has no effect. -/
 theorem fused_zero {F : Nat} {lo : ℤ} {t : Term} {ps : List Term}

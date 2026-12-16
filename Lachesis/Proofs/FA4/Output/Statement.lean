@@ -85,8 +85,8 @@ noncomputable def scale (ℓ : KLaunch) : ℝ := val f32 (arg ℓ 9 0 4)
 noncomputable def score (ℓ : KLaunch) (d : KDecoded) (i j h b : Nat) : ℝ :=
   ∑ k ∈ Finset.range 128, inQ ℓ d i k h b * inK ℓ d j k h b
 
-/-- Magnitude charged to a half operand for D15's raw exponent window (`Fmt.decode`, `Numerics.fused`). -/
-noncomputable def charge (x : ℝ) : ℝ := if x = 0 then 0 else max |x| (1 / 2 ^ 14)
+/-- Magnitude charged to a nonzero operand for D15's raw exponent window (`Fmt.decode`, `Numerics.fused`). -/
+noncomputable def charge (x : ℝ) (floor : ℝ := 1 / 2^14) : ℝ := if x = 0 then 0 else max |x| floor
 
 /-- A score's size bounds both its absolute product sum and each nonzero product's raw leading place. -/
 noncomputable def size (ℓ : KLaunch) (d : KDecoded) (i j h b : Nat) : ℝ :=
@@ -95,15 +95,17 @@ noncomputable def size (ℓ : KLaunch) (d : KDecoded) (i j h b : Nat) : ℝ :=
 /-- The weight `2^(c · s)`, base 2 as the kernel exponentiates (`ex2`). -/
 noncomputable def weight (ℓ : KLaunch) (d : KDecoded) (i j h b : Nat) : ℝ := (2 : ℝ) ^ (scale ℓ * score ℓ d i j h b)
 
+/-- Normalize the weighted sum on the row's retained prefix. Both kernels apply this to V and to |V|. -/
+noncomputable def mean (n : Nat) (w v : Nat → ℝ) : ℝ :=
+  (∑ j ∈ Finset.range n, w j * v j) / (∑ j ∈ Finset.range n, w j)
+
 /-- Exact attention's element `e` of row `i`: the weighted mean of V's column over the first `seqK` keys. -/
 noncomputable def attnO (ℓ : KLaunch) (d : KDecoded) (i e h b : Nat) : ℝ :=
-  (∑ j ∈ Finset.range (seqK ℓ), weight ℓ d i j h b * inV ℓ d j e h b) /
-    ∑ j ∈ Finset.range (seqK ℓ), weight ℓ d i j h b
+  mean (seqK ℓ) (fun j => weight ℓ d i j h b) (fun j => inV ℓ d j e h b)
 
 /-- The same attention weights applied to the magnitudes of the V entries. -/
 noncomputable def meanAbsV (ℓ : KLaunch) (d : KDecoded) (i e h b : Nat) : ℝ :=
-  (∑ j ∈ Finset.range (seqK ℓ), weight ℓ d i j h b * |inV ℓ d j e h b|) /
-    ∑ j ∈ Finset.range (seqK ℓ), weight ℓ d i j h b
+  mean (seqK ℓ) (fun j => weight ℓ d i j h b) (fun j => |inV ℓ d j e h b|)
 
 /-- Exact log-sum-exp of row `i`, natural log of the weights' sum (`ln Σ e^{σ s}` when `c = σ log₂ e`). -/
 noncomputable def attnL (ℓ : KLaunch) (d : KDecoded) (i h b : Nat) : ℝ :=
@@ -111,13 +113,69 @@ noncomputable def attnL (ℓ : KLaunch) (d : KDecoded) (i h b : Nat) : ℝ :=
 
 /-! ## The bound -/
 
+/-- The largest of f(0), …, f(n−1). Only the empty range has a default. -/
+noncomputable def maxOver (n : Nat) (f : Nat → ℝ) : ℝ :=
+  if h : (Finset.range n).Nonempty then (Finset.range n).sup' h f else 0
+
+theorem maxOver_spec {n : Nat} (hn : 0 < n) (f : Nat → ℝ) :
+    (∃ j < n, maxOver n f = f j) ∧ ∀ j < n, f j ≤ maxOver n f := by
+  have h : (Finset.range n).Nonempty := ⟨0,Finset.mem_range.mpr hn⟩
+  rw [maxOver,dite_eq_left h]
+  obtain ⟨j,hj,hj'⟩ := Finset.exists_mem_eq_sup' h f
+  exact ⟨⟨j,Finset.mem_range.mp hj,hj'⟩,fun _ hi => Finset.le_sup' f (Finset.mem_range.mpr hi)⟩
+
+theorem le_maxOver {n j : Nat} {f : Nat → ℝ} (hj : j < n) : f j ≤ maxOver n f :=
+  (maxOver_spec (Nat.zero_lt_of_lt hj) f).2 j hj
+
+/-- A complete execution of this program with valid meetings and scheduling.
+Dropping Runs would leave the warp votes unconstrained. Admission of the
+memory behavior is the separate model judgment `X.Admitted`. -/
+def CompleteExecution (ℓ : KLaunch) (d : KDecoded) {E : Type} (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) : Prop :=
+  ∃ runs, (ℓ.prog d).Runs runs ∧ (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Executes runs X
+
+/-- The two global bytes of O at the indicated logical index. -/
+def oBytes (ℓ : KLaunch) (d : KDecoded) (i e h b : Nat) : Option (List Loc) :=
+  ((mapAt ℓ d 8).bind (elemAddr · [e,i,h,b])).bind (bytesAt ℓ · 2)
+
+/-- The packed conversions before PV and after normalization share the
+same unit roundoff and absolute rounding floor. The two budget inequalities
+are discharged independently for each format. The first pays for relative
+error in the mean, the second for the 128 per-block probability conversions,
+the measured accumulation window and the rescale. -/
+structure Precision where
+  unit : ℝ
+  absolute : ℝ
+  base : ℝ
+  block : ℝ
+  lower : 1/2^11 ≤ unit
+  upper : unit ≤ 1/2^8
+  nonneg : 0 ≤ absolute
+  ceiling : absolute ≤ 1/2^25
+  budget : 0.00027 + 2.105*unit ≤ base
+  allowance : 0.00000056 + 133*absolute ≤ block/2^20
+
+noncomputable def Precision.half : Precision :=
+  ⟨1/2^11, 1/2^25, 3/2^11, 5, le_rfl, by norm_num, by norm_num, le_rfl,
+    by norm_num, by norm_num⟩
+
+noncomputable def Precision.bfloat : Precision :=
+  ⟨1/2^8, 1/2^134, 9/2^10, 5/8, by norm_num, le_rfl, by norm_num, by norm_num,
+    by norm_num, by norm_num⟩
+
 /-- Absolute O error for B key blocks, row budget κ, weighted mean A and column bound M. -/
-noncomputable def errorO (B κ A M : ℝ) : ℝ :=
-  (3 / 2^11 + (B + κ) / 2^17) * A + 5 * B / 2^20 * M + 1 / 2^25
+noncomputable def Precision.error (p : Precision) (B κ A M : ℝ) : ℝ :=
+  (p.base + (B + κ) / 2^17) * A + p.block * B / 2^20 * M + p.absolute
+
+/-- The binary16 bound. -/
+noncomputable def errorO (B κ A M : ℝ) : ℝ := Precision.half.error B κ A M
 
 /-- The coarser relative coefficient against M alone. -/
 noncomputable def epsO (ℓ : KLaunch) (κ : ℝ) : ℝ := 3 / 2 ^ 11 + (2 * keys ℓ + κ) / 2 ^ 17
-noncomputable def epsL (ℓ : KLaunch) (κ : ℝ) : ℝ := 1 / 2 ^ 13 + keys ℓ / 2 ^ 19 + κ / 2 ^ 18
+
+/-- Additive part of the log-sum-exp bound for B visits, computed entirely in f32. -/
+noncomputable def logError (B κ : ℝ) : ℝ := 1 / 2 ^ 13 + B / 2 ^ 19 + κ / 2 ^ 18
+
+noncomputable def epsL (ℓ : KLaunch) (κ : ℝ) : ℝ := logError (keys ℓ) κ
 
 /-! ## The premises on values -/
 

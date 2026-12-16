@@ -25,6 +25,23 @@ variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ}
   {win : Nat → Nat → Fin 32}
   {v : Fin ℓ.nctas → Mailbox.Stream}
 
+theorem Drain.of_record {i g q n : Nat} {src : List Loc} {val : Val}
+    {ps : List (Option Nat × Nat)}
+    (home : t.1 = w.home) (hi : i ≤ w.stream.extra) (warp : t.2.val/32 = 13)
+    (hg : g < 2) (hq : q < 2) (point : At f G t (tail w i (storePC g q)) 0 j)
+    (issued : G.ev j = .own t (t,n) 0 (.issue .bulkGroup))
+    (ev : G.ev e = .unit j ⟨src,.read .weak (.feed .src) val⟩)
+    (source : ∀ l ∈ src, ∃ b < 16384, (∃ a, (some a,Out.base g q+b) ∈ ps) ∧
+      l = .byte Out.storage.name (some (t.1.val,none)) (Out.base g q+b-Out.storage.base)) :
+    Drain w f G t i g q j e := by
+  refine ⟨home,hi,warp,hg,hq,⟨point,⟨by simp [Exec.issueOf,ev],by simp [Exec.asyncOp,issued]⟩,
+    .unit_read ev⟩,?_,_,_,ev⟩
+  intro l hl
+  simp only [Exec.In,Exec.fp,ev] at hl
+  obtain ⟨b,hb,_,rfl⟩ := source _ hl
+  refine ⟨Out.base g q+b-Out.storage.base,?_,?_,rfl⟩ <;>
+    simp only [Out.base,Out.storage,oBase] <;> omega
+
 namespace Context
 
 variable (H : Context w f tape G)
@@ -70,7 +87,7 @@ theorem transfer {a : Access Loc E .unit} {z : Access Loc Nat .unit} {x : StepOu
     obtain ⟨_,_,rfl,_⟩ := rec
     simp at atK
   | tensor g q hg hq lane label rec =>
-    obtain ⟨m,hm,ps,box,src,dst,val,rfl,source,target⟩ := rec
+    obtain ⟨m,hm,ps,box,src,dst,val,rfl,source,target,-⟩ := rec
     obtain ⟨hpc,site⟩ := store_eq label
     have warp := lane.1
     have lt := (List.getElem?_eq_some_iff.mp atN).1
@@ -86,14 +103,7 @@ theorem transfer {a : Access Loc E .unit} {z : Access Loc Nat .unit} {x : StepOu
       · obtain rfl : (⟨src,.read .weak (.feed .src) val⟩ : Access Loc Nat .unit) = z := Option.some.inj atK
         rw [Access.mapR_read eq] at ev
         left
-        refine .drain (t := t) (i := i) (g := g) (u := q) (j := j)
-          ⟨home,hi,warp,hg,hq,⟨point,⟨by simp [Exec.issueOf,ev],by simp [Exec.asyncOp,issued]⟩,
-            .unit_read ev⟩,?_,_,_,ev⟩
-        intro l hl
-        simp only [Exec.In,Exec.fp,ev] at hl
-        obtain ⟨b,hb,_,rfl⟩ := source _ hl
-        refine ⟨Out.base g q+b-Out.storage.base,?_,?_,rfl⟩ <;>
-          simp only [Out.base,Out.storage,oBase] <;> omega
+        exact .drain (Drain.of_record home hi warp hg hq point issued ev source)
       · obtain rfl : (⟨dst,.copy 0⟩ : Access Loc Nat .unit) = z := Option.some.inj atK
         obtain ⟨_,rfl,_⟩ := Access.mapR_copy eq
         simp only [Exec.In,Exec.fp,ev] at hit

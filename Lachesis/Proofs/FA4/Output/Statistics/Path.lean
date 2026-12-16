@@ -1,3 +1,4 @@
+import Proofs.FA4.Output.Interval
 import Proofs.FA4.Output.Statistics.Code
 import Proofs.FA4.Output.Invariant
 
@@ -17,23 +18,6 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {f : Profile ℓ runs} {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E}
   {t : Thread ℓ} {x : ThreadTape d runs t} {rows : List Cut.Row}
   {c i j k w : Nat} {b : Block ℓ c}
-
-theorem _root_.Lachesis.FA4.Matrix.Block.adjacent {pc : Nat} {u : Thread ℓ}
-    (hi : i < (runs u).length) (hj : j < (runs u).length)
-    (hpos : f.pos u i = b.afterKey pc) (hpos' : f.pos u j = b.afterKey (pc+1)) :
-    i+1 = j := by
-  have hlt : i < j := by
-    apply (f.lt hi hj).mp
-    rw [hpos,hpos']
-    exact .inr ⟨rfl,.inr ⟨rfl,Nat.lt_succ_self _⟩⟩
-  by_contra! hn
-  have h₁ := f.mono (show i+1 < (runs u).length by omega) (Nat.lt_succ_self i)
-  have h₂ := f.mono hj (show i+1 < j by omega)
-  rw [hpos] at h₁
-  rw [hpos'] at h₂
-  change Point.Lt _ _ at h₁ h₂
-  simp only [Point.Lt,Block.afterKey] at h₁ h₂
-  omega
 
 private theorem wait_role (H : History d f G)
     (hi : i < (runs t).length) (hpc : (x.st i).pc = Cut.start 0 .loop) :

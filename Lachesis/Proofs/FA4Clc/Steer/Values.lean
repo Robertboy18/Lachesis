@@ -48,6 +48,9 @@ variable {ℓ : KLaunch} (w : Work ℓ) (t i : Nat)
 def ofStream (j : Fin ℓ.nctas) (v : Mailbox.Stream) : Work ℓ := ⟨j,v,_,rfl⟩
 
 def line := (w.sizes t).line
+def pairIndex :=
+  (column (.var 1) (.var 2) (.var 3) (.lit (w.line t))).eval
+    (valuation ℓ 262144 (xyz (w.stream.tile (ℓ := ℓ) w.home t)))
 def endPos := (w.sizes t).endPos
 def nominal := (w.sizes t).nominal
 def cap := (w.sizes t).cap
@@ -56,7 +59,7 @@ def m := (w.sizes t).masked
 def p := (w.sizes t).plain
 
 /-- Unfold the word calculation once. -/
-private theorem computed :
+theorem computed :
     let σ := valuation ℓ 262144 (fun _ => 0)
     (endAt (.lit (w.line t))).eval σ = w.endPos t ∧
     (raw (.lit (w.endPos t))).eval σ = w.nominal t ∧
@@ -97,6 +100,8 @@ def value : Valuation := fun k =>
   if k == 14 then w.left t else
   if k == 15 then w.m t else
   if k == 16 then w.p t else
+  if k == 17 then w.pairIndex t else
+  if k == 19 then w.pairIndex (t+1) else
   if k == 20 then i-1 else
   if k == 21 then i-1-w.masks t else
   if k == 22 then negWord (w.nominal t) (i-1) else
@@ -108,7 +113,7 @@ def view := valuation ℓ 262144 (fun j =>
 theorem get (k : Nat) (lo : 4 ≤ k) (lt : k < 1024) : w.view t i k = w.value t i k := by
   simp [view,valuation,lt,not_lt.mpr lo]
 
-private def Agree (ρ σ : Valuation) := ∀ n j k h,
+def Agree (ρ σ : Valuation) := ∀ n j k h,
   (param n j k h).eval ρ = (param n j k h).eval σ
 
 private theorem agree (v : Valuation) : Agree (w.view t i) (valuation ℓ 262144 v) := by
@@ -140,11 +145,21 @@ theorem standard : Rules.Correct (w.view t i) common := by
   exact standard_of _ _ (w.agree t i (fun _ => 0)) (w.line t) (w.endPos t) (w.nominal t)
     (w.cap t) (w.left t) (w.m t) (w.p t) rfl rfl rfl rfl rfl rfl rfl a b c d e f
 
-private theorem sameRow {ρ σ : Valuation} (params : Agree ρ σ) (x y z : Term)
+theorem sameRow {ρ σ : Valuation} (params : Agree ρ σ) (x y z : Term)
     (ex : x.eval ρ = σ 1) (ey : y.eval ρ = σ 2) (ez : z.eval ρ = σ 3) :
     (row x y z).eval ρ = first.eval σ := by
   unfold Agree at params
-  simp only [first,row,sub,shift,hi,add,cv,lower,Term.eval,ex,ey,ez,params]
+  simp only [first,row,sectionTerms,pick,FA4.divide,FA4.remainder,lower,ite_true,Term.eval,ex,ey,ez,params]
+
+theorem sameColumn {ρ σ : Valuation} (params : Agree ρ σ) (x y z r r' : Term)
+    (ex : x.eval ρ = σ 1) (ey : y.eval ρ = σ 2) (ez : z.eval ρ = σ 3) (er : r.eval ρ = r'.eval σ) :
+    (column x y z r).eval ρ = (column (.var 1) (.var 2) (.var 3) r').eval σ := by
+  unfold Agree at params
+  simp only [column,sectionTerms,pick,FA4.divide,FA4.remainder,lower,ite_true,Term.eval,ex,ey,ez,er,params]
+
+theorem first_pair (i : Nat) : initialPair.eval (w.view 0 i) = w.pairIndex 0 :=
+  sameColumn (w.agree 0 i (xyz (w.stream.tile (ℓ := ℓ) w.home 0))) (.var 1) (.var 2) (.var 3)
+    (.var 10) (.lit (w.line 0)) rfl rfl rfl rfl
 
 theorem first_tile (i : Nat) : first.eval (w.view 0 i) = w.line 0 := by
   unfold line
@@ -165,7 +180,7 @@ theorem success_test (yes : Bool) (ok : (w.stream.payload t).testBit clcSuccess 
   omega
 
 private theorem fields :
-    later.eval (w.view t i) = w.line (t+1) := by
+    later.eval (w.view t i) = w.line (t+1) ∧ nextPair.eval (w.view t i) = w.pairIndex (t+1) := by
   have xp : pack.eval (w.view t i) = w.stream.payload t % 2^128 := holdsBit _
   have x : (Term.part pack 0 32).eval (w.view t i) = bits (w.stream.payload t) 0 32 := by
     rw [Term.eval,xp]; unfold bits; omega
@@ -173,21 +188,25 @@ private theorem fields :
     rw [Term.eval,xp]; unfold bits; omega
   have z : (Term.part pack 48 16).eval (w.view t i) = bits (w.stream.payload t) 48 16 := by
     rw [Term.eval,xp]; unfold bits; omega
-  unfold line
-  rw [w.eq]
-  exact sameRow (w.agree t i (xyz (w.stream.tile (ℓ := ℓ) w.home (t+1))))
-    (.part pack 0 32) (.part pack 32 16) (.part pack 48 16) x y z
+  have ha := w.agree t i (xyz (w.stream.tile (ℓ := ℓ) w.home (t+1)))
+  constructor
+  · unfold line
+    rw [w.eq]
+    exact sameRow ha (.part pack 0 32) (.part pack 32 16) (.part pack 48 16) x y z
+  exact sameColumn ha (.part pack 0 32) (.part pack 32 16) (.part pack 48 16)
+    (.var 9) (.lit (w.line (t+1))) x y z rfl
 
 theorem coordinates : Rules.Correct (w.view t i) restore := by
   intro z inZ
   simp only [restore,List.mem_cons,List.not_mem_nil,or_false] at inZ
-  rcases inZ with rfl|rfl|rfl
+  rcases inZ with rfl|rfl|rfl|rfl
   · change (_ * _ + _) % 2^32 = (_ * _ + _) % 2^32
     rw [Nat.mul_comm]
   · have eq (a b : Nat) : (AluOp.mulHi 32 false).apply [a,b] = (AluOp.mulHi 32 false).apply [b,a] := by
       simp only [AluOp.apply,product,Bool.false_eq_true,ite_false,Nat.mul_comm]
     exact eq _ _
-  exact w.fields t i
+  · exact (w.fields t i).1
+  exact (w.fields t i).2
 
 #print axioms standard
 #print axioms coordinates

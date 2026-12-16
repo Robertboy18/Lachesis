@@ -53,13 +53,13 @@ theorem Records.touch_unit {name : E → Name (Thread ℓ) Loc}
       rcases k with _|_|_|k
       · obtain rfl : (⟨src,.read .weak (.feed .src) v⟩ : Access Loc Nat .unit) = b₀ := Option.some.inj hb
         rw [Access.mapR_read ha] at he
-        exact .inr (.inl (input_read (q := s) he hsrc))
+        exact .inr (.inl (input_read s.idx_mem he hsrc))
       · obtain rfl : (⟨dst,.copy 0⟩ : Access Loc Nat .unit) = b₀ := Option.some.inj hb
         obtain ⟨rd,rfl,hname⟩ := Access.mapR_copy ha
         obtain ⟨_,_,hrd,_,ha'⟩ := Prog.unit_ev hn hname hr
           (b0 := ⟨src,.read .weak (.feed .src) v⟩) rfl
         rw [Access.mapR_read ha'] at hrd
-        exact .inl (.fill (fill_copy ht hw hw' hq hat hop he (input_read (q := s) hrd hsrc) hperm))
+        exact .inl (.fill (fill_copy ht hw hw' hq hat hop he (input_read s.idx_mem hrd hsrc) hperm))
       · obtain rfl : (Access.signal (mbFp t.1 b.full) (.mb 0 (-16384)) w : Access Loc Nat .unit) = b₀ :=
           Option.some.inj hb
         rw [Access.mapR_signal ha] at he

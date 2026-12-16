@@ -1,3 +1,4 @@
+import Proofs.FA4.Addresses
 import Proofs.FA4.Output.Statement
 import Proofs.FA4.Matrix.Read
 import Proofs.Kit.Value.Map
@@ -20,10 +21,15 @@ private theorem sample_at (hr : r < 128) (hk : k < 64) :
   · rfl
   · intro; simp
 
-theorem tile_byte (ht : Tile m) (hm : m.span = 128 ∧ m.atom = 16)
-    (hp : m.bytes [↑x,↑y,↑h,↑b] sh = some ps) (hr : r < 128) (hk : k < 64) (hq : q < 2) :
+/-- A negative row is clipped by the actual tensor map.
+The row coordinate in a bulk-copy instruction is signed. -/
+def address (m : Tmap) (x : Nat) (y : Int) (h b : Nat) : Option Nat :=
+  if 0 ≤ y then elemAddr m [x,y.toNat,h,b] else none
+
+theorem signed_tile_byte {y : Int} (ht : Tile m) (hm : m.span = 128 ∧ m.atom = 16)
+    (hp : m.bytes [↑x,y,↑h,↑b] sh = some ps) (hr : r < 128) (hk : k < 64) (hq : q < 2) :
     let l := sh + 128*r + 2*k + q
-    ((elemAddr m [x+k,y+r,h,b]).map (· + q), l ^^^ l / 128 % 8 * 16) ∈ ps := by
+    ((address m (x+k) (y+r) h b).map (· + q), l ^^^ l / 128 % 8 * 16) ∈ ps := by
   obtain ⟨a,a',a'',a''',ha,hst,ha₀,hs₀,ha₁,hs₁,ha₂,hs₂,ha₃,hs₃⟩ := ht.axes
   unfold Tmap.bytes at hp
   simp only [ha,List.head?_cons,Option.bind_eq_bind,Option.bind_some,Option.pure_def] at hp
@@ -36,9 +42,16 @@ theorem tile_byte (ht : Tile m) (hm : m.span = 128 ∧ m.atom = 16)
   refine ⟨_,mem_zipIdx_of_getElem? (sample_at hr hk),List.mem_map.mpr ⟨q,List.mem_range.mpr hq,?_⟩⟩
   have hi : (64*r+k)/64 = r := by omega
   have hj : (64*r+k)%64 = k := by omega
-  simp [elemAddr,ha,hs₀,hs₁,hs₂,hs₃,hm.1,hm.2,hi,hj,Nat.mul_comm r 128,Nat.mul_comm k 2,
-    -Nat.cast_add,← Int.natCast_add]
+  by_cases hy : 0 ≤ y+r
+  · simp [address,hy,elemAddr,ha,hs₀,hs₁,hs₂,hs₃,hm.1,hm.2,hi,hj,Nat.mul_comm r 128,
+      Nat.mul_comm k 2,-Nat.cast_add,← Int.natCast_add]
+  · simp [address,hy,hs₀,hs₁,hs₂,hs₃,hm.1,hm.2,hi,hj,Nat.mul_comm r 128,Nat.mul_comm k 2]
 
+theorem tile_byte (ht : Tile m) (hm : m.span = 128 ∧ m.atom = 16)
+    (hp : m.bytes [↑x,↑y,↑h,↑b] sh = some ps) (hr : r < 128) (hk : k < 64) (hq : q < 2) :
+    let l := sh + 128*r + 2*k + q
+    ((elemAddr m [x+k,y+r,h,b]).map (· + q), l ^^^ l / 128 % 8 * 16) ∈ ps := by
+  simpa only [address,← Int.natCast_add,Int.natCast_nonneg,ite_true,Int.toNat_natCast] using signed_tile_byte ht hm hp hr hk hq
 
 private theorem decode_desc {off lead : Nat} (ho : off < 16384) (hl : lead < 16384) :
     Desc.of (cat 32 0x40004040 (65536*lead+off)) = some ⟨16*off,16*lead,1024,0,128⟩ := by
@@ -92,5 +105,40 @@ theorem kmajor_byte (c : Nat) (ha : base % 16 = 0) (hb : base+32768 ≤ 232448)
   let l := 1024+(base+16384*(j/4)) + 128*r + 2*(16*(j%4)+k)
   have he : 16*off+1024*(r/8)+128*(r%8)+2*k = l := by unfold off l; omega
   rw [he,swizzle_byte (by unfold l; omega) hq]
+
+/-- The kth word of the jth 16-element chunk, including negative
+row coordinates. The MMA layout and tensor map share the swizzle. -/
+theorem box_byte {ℓ : KLaunch} {d : KDecoded} {t : Thread ℓ}
+    {src dst fill : List Loc} {base idx h b : Nat} {y : Int} {m : Tmap} {ps : List (Option Nat × Nat)}
+    (ht : Tile m) (hs : m.span = 128 ∧ m.atom = 16)
+    (hmap : mapAt ℓ d idx = some m)
+    (hb : m.bytes [↑(64*(j/4)),y,↑h,↑b] (1024+(base+16384*(j/4))) = some ps)
+    (hpair : ∀ {g a l}, (g,a) ∈ ps → (ℓ.env d t.1 t.2).locate (.sp .shared) 1 a = some l →
+        match g with
+        | some x => ∃ p : Nat, dst[p]? = some l ∧ ∃ v, src[p]? = some v ∧ ℓ.allocLoc 1 x = some v
+        | none => l ∈ fill)
+    (hal : (base+16384*(j/4))%128 = 0) (hbound : base+32768 ≤ 232448)
+    (loc : ∀ n < 232448, (ℓ.env d t.1 t.2).locate (.sp .shared) 1 (1024+n) = some (shared t.1 n))
+    (hj : j < 8) (hr : r < 128) (hk : k < 16) (hq : q < 2) :
+    ∃ sh, (tileBytes t.1 (kMajor base j) false)[32*r+2*k+q]? = some (shared t.1 sh) ∧
+      match (mapAt ℓ d idx).bind (address · (16*j+k) (y+r) h b) with
+      | some a => ∃ p : Nat, dst[p]? = some (shared t.1 sh) ∧ ∃ l, src[p]? = some l ∧ ℓ.allocLoc 1 (a+q) = some l
+      | none => shared t.1 sh ∈ fill := by
+  have hm := signed_tile_byte ht hs hb hr (by omega : 16*(j%4)+k < 64) hq
+  dsimp only at hm
+  rw [show 64*(j/4)+(16*(j%4)+k) = 16*j+k by omega] at hm
+  let l := 1024+(base+16384*(j/4)) + 128*r + 2*(16*(j%4)+k) + q
+  let a := l ^^^ l/128%8*16
+  have hmem : a ∈ ps.map Prod.snd := List.mem_map_of_mem hm
+  obtain ⟨o,ho',ha⟩ := List.mem_map.mp ((ht.footprint hb (by omega)).mem_iff.mp hmem)
+  rw [List.mem_range] at ho'
+  have hl : (ℓ.env d t.1 t.2).locate (.sp .shared) 1 a = some (shared t.1 (a-1024)) := by
+    have hx := loc (a-1024) (by omega)
+    rwa [Nat.add_sub_of_le (by omega : 1024 ≤ a)] at hx
+  refine ⟨a-1024,kmajor_byte t.1 (by omega) hbound hj hr hk hq,?_⟩
+  have h := hpair hm hl
+  rw [hmap,Option.bind_some]
+  generalize address m _ _ _ _ = opt at h ⊢
+  cases opt <;> exact h
 
 end Lachesis.FA4.Out

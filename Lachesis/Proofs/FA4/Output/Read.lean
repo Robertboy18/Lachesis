@@ -95,7 +95,7 @@ theorem score_read (hb : Matrix.Soft b t) (hj : j < 4) (hk : k < 32)
     · simp [Exec.operand?,Exec.acc?,he,Op.operand?,LaneOp.write]
     · simp only [Lane.col,Lane.n,↓reduceIte]
       omega
-  obtain ⟨x,u,q,hw',hx⟩ := H.score_delivers hw (by omega) (.inr ⟨rfl,j,mv⟩) te
+  obtain ⟨x,u,q,hw',hx⟩ := (H.facts c).deliver (b:=b) (o:=false) (j:=7) hw (by omega) (.inr ⟨rfl,j,.score,rfl,mv⟩) te
     (by simp [Exec.Reads,Exec.acc?,he,Op.reads]) (pos := 0) (by rw [Exec.fp,he]; rfl)
   exact ⟨i,e,x,v,u,q,ub,he,te,hw',hx⟩
 

@@ -43,6 +43,29 @@ private theorem Log.arithmetic {a p q : Origin} {n z scale : Nat}
   · rfl
   · exact Nat.mod_eq_of_lt (AluOp.gives_f32_lt hmul)
 
+theorem Log.output {cs : List Flow.Line} {n k ptr z a p q : Nat} {A B C : Origin}
+    {r : StepOut Loc}
+    (events : (ℓ.prog d).Executes runs G) (ends : Endpoints G)
+    (hbytes : bytesAt ℓ ptr 4 = some ls)
+    (seg : Origin.Segment x n cs)
+    (store : Origin.stored cs (Origin.tables (fun _ => false) cs) k 0 4 (Log.value A B C))
+    (hr : (runs u)[n+k]? = some r)
+    (hw : r.own[0]?.bind (·[0]?) = some (.acc ⟨ls,.write .weak z⟩))
+    (ha : Refines x n A {a}) (hp : Refines x n B {p}) (hq : Refines x n C {q}) :
+    ∃ z < 2^32, (∀ v, Ends G ls v ↔ v = z) ∧
+      ∃ g y w, Float.Holds .lg2 true [a] g ∧
+        (Softmax.single .fma).gives [q,p,g] y ∧ (Softmax.single .mul).gives [y,0x3f317218] w ∧
+        z = if Normalize.nonzero.apply [a,0] = 0 then 0xff800000 else w := by
+  obtain ⟨ev,hev⟩ := events.own_of hr hw
+  obtain ⟨v,hv,rfl⟩ := seg.store store hr hw
+  refine ⟨v%2^32,Nat.mod_lt _ (by decide),
+    ends.whole (w := ev) hbytes ?_ ?_ ?_ ?_ (Nat.mod_lt _ (by decide)),?_⟩
+  · simp [Exec.IsInit,hev]
+  · rw [Exec.Writes,hev,Exec.acc?,hev]; rfl
+  · rw [Exec.fp,hev]; rfl
+  · simp [Exec.wv,Exec.acc?,hev]
+  · exact Log.arithmetic hv ha hp hq
+
 theorem History.log_store (H : History d f G) (ht : Matrix.Correction c u)
     (hz : b.z+1 = keys ℓ)
     (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
@@ -67,22 +90,14 @@ theorem History.log_store (H : History d f G) (ht : Matrix.Correction c u)
   obtain ⟨n,hn,seg,hb⟩ := Log.path H ht hp b.hg hl hi hm' tile hq hrow
   have hd := H.book.input.decode
   obtain ⟨hscale,r,z,hr,hw⟩ := Log.record hd H.book.input.contract ht b.hg tile hq hrow hbytes seg hb
-  obtain ⟨ev,hev⟩ := H.matrix.events.own_of hr hw
-  obtain ⟨v,hv,rfl⟩ := seg.store (Log.stored hd b.hg hl hl') hr hw
-  refine ⟨v%2^32,Nat.mod_lt _ (by decide),
-    H.whole (w := ev) hbytes ?_ ?_ ?_ ?_ (Nat.mod_lt _ (by decide)),?_⟩
-  · simp [Exec.IsInit,hev]
-  · rw [Exec.Writes,hev,Exec.acc?,hev]; rfl
-  · rw [Exec.fp,hev]; rfl
-  · simp [Exec.wv,Exec.acc?,hev]
-  · apply Log.arithmetic hv _ _ hscale
-    · intro w hw
-      rw [Origin.gives_source,← Nat.add_assoc,hn] at hw
-      exact Option.some.inj (hw.symm.trans hs)
-    · intro w hw
-      rw [Origin.gives_source,← Nat.add_assoc,← Nat.add_assoc,hn,
-        Block.adjacent hi hj hpos hpos'] at hw
-      exact Option.some.inj (hw.symm.trans hm)
+  apply Log.output H.matrix.events H.endpoints hbytes seg (Log.stored hd b.hg hl hl') hr hw _ _ hscale
+  · intro w hw
+    rw [Origin.gives_source,← Nat.add_assoc,hn] at hw
+    exact Option.some.inj (hw.symm.trans hs)
+  · intro w hw
+    rw [Origin.gives_source,← Nat.add_assoc,← Nat.add_assoc,hn,
+        Profile.adjacent hi hj hpos hpos'] at hw
+    exact Option.some.inj (hw.symm.trans hm)
 
 #print axioms History.log_store
 

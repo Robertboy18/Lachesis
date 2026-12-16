@@ -1,4 +1,5 @@
 import Proofs.FA4.Flow.KeyCount
+import Proofs.FA4.Flow.Divide
 import Proofs.Kit.Barriers.Walk.Interpreter
 
 /-!
@@ -28,17 +29,29 @@ def minimum := binary (.min 32 true)
 def pack := binary (.pack 64) (.var 4) (.var 5)
 def success := Term.part pack 64 1
 
-def row (x y z : Term) : Term :=
+def sectionTerms (x y z : Term) : Term × Term × Term :=
   let flat := ternary (.madLo 32) (ternary (.madLo 32) (param 15) z y) (param 14) x
-  let divide (x h j k : Term) := shift (add (shift (sub x h) (cv j)) h) (cv k)
-  let q := divide flat (hi (param 22 4) flat) (param 22 8 0 1) (param 22 8 1 1)
-  let rem := sub flat (binary (.mulLo 32) q (param 22))
-  let pick (x y : Term) := ternary .selp x y (lower q (param 26))
-  let byte (j : Nat) := pick (param 20 8 j 1) (param 24 8 j 1)
-  divide rem (hi (pick (param 20 4) (param 24 4)) rem) (byte 0) (byte 1)
+  let q := FA4.divide true flat (param 22 4) (param 22 8 0 1) (param 22 8 1 1)
+  let rem := FA4.remainder flat q (param 22)
+  (q,rem,lower q (param 26))
+
+def pick (p : Term) (off := 0) (j := 0) (k := 4) :=
+  ternary .selp (param 20 off j k) (param 24 off j k) p
+
+def row (x y z : Term) : Term :=
+  let (_,rem,p) := sectionTerms x y z
+  FA4.divide true rem (pick p 4) (pick p 8 0 1) (pick p 8 1 1)
+
+/-- The same section quotient and remainder identify the head/batch pair.
+The row has already been reduced to a variable at this point. -/
+def column (x y z line : Term) : Term :=
+  let (q,rem,p) := sectionTerms x y z
+  ternary (.madLo 32) q (param 17) (FA4.remainder rem line (pick p))
 
 def first := row (.var 1) (.var 2) (.var 3)
 def later := row (.part pack 0 32) (.part pack 32 16) (.part pack 48 16)
+def initialPair := column (.var 1) (.var 2) (.var 3) (.var 10)
+def nextPair := column (.part pack 0 32) (.part pack 32 16) (.part pack 48 16) (.var 9)
 
 def endAt (r : Term) :=
   add (sub (param 1) (param 0)) (binary (.shl 32) (sub (param 14) r) (.lit 8))
@@ -63,7 +76,7 @@ def restore : Rules :=
   let f := ternary (.madLo 32) a (param 14) (.part pack 0 32)
   [(ternary (.madLo 32) z (param 15) y,a),
    (hi f (param 22 4),hi (param 22 4) f),
-   (later,.var 9)]
+   (later,.var 9),(nextPair,.var 19)]
 
 def entry (t : Nat) : Frame :=
   ⟨0,[(0,some (.lit t)),(1,some (.var 1)),(2,some (.var 2)),(3,some (.var 3))]⟩

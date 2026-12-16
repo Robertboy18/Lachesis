@@ -54,8 +54,8 @@ private theorem at_key (hi : i ≤ w.stream.extra) (hz : z ≤ w.extra i) (maske
   obtain ⟨b,hb,hpc⟩ := List.mem_flatMap.mp codes
   obtain ⟨a,bz⟩ := each b hb
   rcases List.mem_cons.mp hpc with h|h
-  · exact ⟨b,0,by decide,by rw [h,← a,← bz] <;> rfl⟩
-  exact ⟨b,1,by decide,by rw [List.mem_singleton.mp h,← a,← bz] <;> rfl⟩
+  · exact ⟨b,0,by decide,by rw [h,← a,← bz]; rfl⟩
+  exact ⟨b,1,by decide,by rw [List.mem_singleton.mp h,← a,← bz]; rfl⟩
 
 private theorem position {p : Point} (lt : t < 512) (mem : Routing.marked w t won p)
     (copy : (Paths.source 0 p.pc).isSome) :
@@ -90,7 +90,7 @@ private theorem position {p : Point} (lt : t < 512) (mem : Routing.marked w t wo
   have off := other _ (List.mem_append_right _ (Routing.marked_drain.mp mem))
   exact False.elim (Bool.false_ne_true (off.symm.trans copy))
 
-private theorem destination (b : Batch w) {u : Nat} (hu : u < 2) (t : Nat) (won : Bool) :
+theorem destination (b : Batch w) {u : Nat} (hu : u < 2) (t : Nat) (won : Bool) :
     Paths.values w t won (b.load u) = some [1024+b.base+16384*u] := by
   have even (k : Nat) : (2*(k%6))%3 = (2*k)%3 := by omega
   have odd (k : Nat) : (2*(k%6)+1)%3 = (2*k+1)%3 := by omega
@@ -129,7 +129,7 @@ theorem Execution.ofPaths (hd : decodeKernelText text = .ok d) (block : ℓ.bloc
   obtain ⟨b,u,hu,warp,yes,pos⟩ := position lt mem copy
   refine ⟨b,u,hu,warp,yes,pos,?_⟩
   have read := H.seen home atC hit rfl (Paths.listed_sync mem) line
-  rw [if_pos active,pos,destination b hu] at read
+  rw [ite_eq_left active,pos,destination b hu] at read
   change [dst].mapM (((tape t).st n).val ((ℓ.prog d).env t)) =
     some [1024+b.base+16384*u] at read
   exact (mapM_head.mp read).1

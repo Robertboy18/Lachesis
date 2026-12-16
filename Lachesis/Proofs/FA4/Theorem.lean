@@ -82,7 +82,7 @@ these are all the output bound assumes.
 statement's own definitions, which are the specification to read: `text`, `Contract`, `seqQ`, `heads` and `batches`
 (`Contract.lean`), `Host`, `launch` and `Host.Range` (`Host.lean`), `Shape` (`Shape.lean`), `keys` (`Schedule.lean`),
 `Values`, `attnO`, `attnL`, `meanAbsV`, `errorO` and `epsL` with the inputs' decoding (`Output/Statement.lean`), `κ`
-and `maxV` (`Output/Maxima.lean`), `O` and `LSE` (`Output/Elements.lean`), `CompleteExecution` (`Coverage.lean`) and
+and `maxV` (`Output/Maxima.lean`), `O` and `LSE` (`Output/Elements.lean`), `CompleteExecution` (`Output/Statement.lean`) and
 `Within` here. No other lemma needs reading. The proof uses the model's marked departures from PTX
 (`Lachesis/SURFACE.md`); those it leans on most are D15 (a tensor-core MMA computes the function of MMA-Sim, arXiv
 2511.10909, a model fitted to hardware measurements), D37 (a nonfinite MMA operand makes its output any word, which

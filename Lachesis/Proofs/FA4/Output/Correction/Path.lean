@@ -1,3 +1,4 @@
+import Proofs.FA4.Output.Interval
 import Proofs.FA4.Output.Correction.Branch
 
 /-!
@@ -19,102 +20,73 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {i j k c dst a : Nat} {u : Thread ℓ} {b : Block ℓ c} {op : LaneOp}
   {x : ThreadTape d runs u} {addr : Src Reg} {inspect : Cut.Inspection} {rows : List Cut.Row}
 
-private theorem slot (b : Block ℓ c) (ho : op = .rescaleLd ∨ op = .rescaleSt) (hk : k < 8) :
-    5 ≤ offset op b.g k ∧ offset op b.g k < width b.g ∧
-      b.lane op k = b.afterKey (start b.g + offset op b.g k) := by
-  have := b.hg
-  rcases ho with rfl | rfl <;>
-    simp [Block.lane,Block.afterKey,Lane.site,Lane.pc,offset,width,start,Stats.Request.pc]
-  all_goals first | omega | split_ifs <;> omega
-
-/-- No row in this interval can belong to another visit. -/
-theorem _root_.Lachesis.FA4.Matrix.Block.between {lo hiPC : Nat} (hp : Cut.Page inspect f x rows)
-    (hj : j < (runs u).length) (hi : f.pos u i = b.afterKey lo)
-    (he : f.pos u j = b.afterKey hiPC) (hl : i ≤ k) (hu : k ≤ j) :
-    f.pos u k = b.afterKey (x.st k).pc := by
-  rw [Softmax.location hp (lt_of_le_of_lt hu hj)]
-  rcases hl.eq_or_lt with rfl | hl
-  · rw [hi]; rfl
-  rcases hu.eq_or_lt with rfl | hu
-  · rw [he]; rfl
-  have h₁ := f.mono (lt_trans hu hj) hl
-  have h₂ := f.mono hj hu
-  rw [hi] at h₁
-  rw [he] at h₂
-  change Point.Lt _ _ at h₁ h₂
-  generalize f.pos u k = p at *
-  cases p
-  simp only [Point.Lt,Point.mk.injEq,Block.afterKey,and_true] at h₁ h₂ ⊢
-  omega
-
-theorem path (H : History d f G) (ht : Matrix.Correction c u) (hz : b.z+1 < keys ℓ)
-    (hp : Cut.Page inspect f x rows) (hi : i < (runs u).length)
-    (hpos : f.pos u i = b.afterKey (start b.g))
-    (hl : d.body[start b.g]? = some (none,.ld .weak (.sp .shared) 4 [dst] addr))
+theorem path {s : Layout} {outer inner : Nat} {site : LaneOp → Nat → Point}
+    (run : (ℓ.prog d).Runs runs) (hc : check d s)
+    (exit : Exited ((ℓ.prog d).env u) (x.st (runs u).length))
+    (loc : ∀ {k}, k < (runs u).length → (x.st k).pc = (f.pos u k).pc)
+    (atSite : ∀ op, op = .rescaleLd ∨ op = .rescaleSt → ∀ k, site op k = ⟨outer,inner,s.pc op k⟩)
+    (hi : i < (runs u).length) (hpos : f.pos u i = ⟨outer,inner,s.start⟩)
+    (endAt : f.reached u ⟨outer,inner,s.target+1⟩)
+    (hl : d.body[s.start]? = some (none,.ld .weak (.sp .shared) 4 [dst] addr))
     (hs : (x.st (i+1)).regs dst = some a)
     (hw : a < 2^32) (hf : (f32.ex false a).fin = true) (hu : val f32 a ≤ 1) :
-    (a = 0x3f800000 ∧ ∀ k < 8, ¬f.reached u (b.lane .rescaleSt k)) ∨
-    Origin.Segment x i (code d b.g) ∧
+    (a = 0x3f800000 ∧ ∀ k < 8, ¬f.reached u (site .rescaleSt k)) ∨
+    Origin.Segment x i (s.code d) ∧
       ∀ op, op = .rescaleLd ∨ op = .rescaleSt → ∀ k < 8,
-        i+offset op b.g k < (runs u).length ∧ f.pos u (i+offset op b.g k) = b.lane op k := by
-  obtain ⟨j,hj,hend⟩ := H.reached (H.matrix.labels.prior (ht.releaseO b).role)
-  have he : f.pos u j = b.afterKey (target b.g + 1) := by
-    rw [hend,Block.releaseO,ite_eq_right hz.ne]
-    congr 1
-    simp [target,width,start,offset,Stats.Request.pc,Lane.pc]
-    omega
+        i+s.offset op k < (runs u).length ∧ f.pos u (i+s.offset op k) = site op k := by
+  obtain ⟨j,hj,he⟩ := endAt
   have hij : i < j := by
     apply (f.lt hi hj).mp
     rw [hpos,he]
-    exact .inr ⟨rfl,.inr ⟨rfl,by simp [Block.afterKey,target]; omega⟩⟩
-  obtain ⟨h₅,hpre,choice⟩ := branch H b.hg (hp.exit (H.exits u)).1 hij hj
-    (by rw [Softmax.location hp hi,hpos]; rfl)
-    (by rw [Softmax.location hp hj,he]; rfl) hl hs hw hf hu
+    exact .inr ⟨rfl,.inr ⟨rfl,by simp [Layout.target]; omega⟩⟩
+  have wide := (decision hc hl).2.1
+  obtain ⟨h₅,hpre,choice⟩ := branch run hc exit hij hj
+    (by rw [loc hi,hpos]) (by rw [loc hj,he]) hl hs hw hf hu
   rcases choice with ⟨ha,skip⟩|⟨taken,straight⟩
   · left
     refine ⟨ha,?_⟩
     rintro k hk ⟨v,hv,pv⟩
-    obtain ⟨lo,lt,eq⟩ := slot b (.inr rfl) hk
-    rw [eq] at pv
+    obtain ⟨lo,lt,eq⟩ := slot hc (.inr rfl) hk
+    rw [atSite _ (.inr rfl),eq] at pv
     have hv' : i < v := by
       apply (f.lt hi hv).mp
       rw [hpos,pv]
-      exact .inr ⟨rfl,.inr ⟨rfl,by simp only [Block.afterKey]; omega⟩⟩
-    have hv'' : v < i+5 := by
+      exact .inr ⟨rfl,.inr ⟨rfl,by dsimp; omega⟩⟩
+    have hv'' : v < i+(s.vote+3) := by
       apply (f.lt hv (lt_of_le_of_lt h₅ hj)).mp
-      rw [pv,Block.between hp hj hpos he (by omega) h₅,skip]
-      exact .inr ⟨rfl,.inr ⟨rfl,by simp only [Block.afterKey,target]; omega⟩⟩
+      rw [pv,Profile.between (x:=x) loc hj hpos he (by omega) h₅,skip]
+      exact .inr ⟨rfl,.inr ⟨rfl,by simp [Layout.target]; omega⟩⟩
     have hp' := hpre (v-i) (by omega)
-    rw [Nat.add_sub_of_le hv'.le,Softmax.location hp hv,pv] at hp'
-    simp only [Block.afterKey] at hp'
+    rw [Nat.add_sub_of_le hv'.le,loc hv,pv] at hp'
+    dsimp only at hp'
     omega
   right
-  have hx : i+5 < j := h₅.lt_of_ne (by
+  have hx : i+(s.vote+3) < j := h₅.lt_of_ne (by
     intro e
-    rw [e,Softmax.location hp hj,he] at taken
-    simp only [Block.afterKey,target] at taken
-    have := wide b.hg
+    rw [e,loc hj,he] at taken
+    simp only [Layout.target] at taken
     omega)
-  obtain ⟨hle,hpc,-⟩ := x.span (a := start b.g+5) (n := width b.g-5) straight hx hj taken
-    (fun k hk => by rw [Softmax.location hp hj,he]; simp only [Block.afterKey,target]; omega)
-  have atPc (k : Nat) (hk : k ≤ width b.g) : (x.st (i+k)).pc = start b.g + k := by
-    rcases lt_or_ge k 5 with h|h
+  obtain ⟨hle,hpc,-⟩ := x.span straight hx hj taken
+    (fun k hk => by rw [loc hj,he]; simp only [Layout.target]; omega)
+  have atPc (k : Nat) (hk : k ≤ s.width) : (x.st (i+k)).pc = s.start + k := by
+    rcases lt_or_ge k (s.vote+3) with h|h
     · exact hpre k h
-    simpa only [Nat.add_assoc,Nat.add_sub_of_le h] using hpc (k-5) (by omega)
+    have eq := hpc (k-(s.vote+3)) (by omega)
+    rw [Nat.add_assoc,Nat.add_sub_of_le h,Nat.add_assoc,Nat.add_sub_of_le h] at eq
+    exact eq
   refine ⟨⟨x.live_of_lt ?_,?_⟩,?_⟩
-  · have := List.length_take_le (width b.g) (d.body.drop (start b.g))
-    unfold code
+  · have := List.length_take_le s.width (d.body.drop s.start)
+    unfold Layout.code
     omega
   · intro k z hz
     have hk := (List.getElem?_eq_some_iff.mp hz).1
-    simp only [code,List.length_take] at hk
+    simp only [Layout.code,List.length_take] at hk
     rw [atPc k (by omega)]
-    rwa [code,List.getElem?_take_of_lt (by omega : k < width b.g),List.getElem?_drop] at hz
+    rwa [Layout.code,List.getElem?_take_of_lt (by omega : k < s.width),List.getElem?_drop] at hz
   · intro op ho k hk
-    obtain ⟨-,hlt,eq⟩ := slot b ho hk
-    exact ⟨by omega,by rw [Block.between hp hj hpos he (by omega) (by omega),atPc _ hlt.le,eq]⟩
+    obtain ⟨-,hlt,eq⟩ := slot hc ho hk
+    exact ⟨by omega,by rw [Profile.between (x:=x) loc hj hpos he (by omega) (by omega),
+      atPc _ hlt.le,atSite _ ho,eq]⟩
 
-#print axioms Block.between
 #print axioms path
-
 end Lachesis.FA4.Out.Rescale

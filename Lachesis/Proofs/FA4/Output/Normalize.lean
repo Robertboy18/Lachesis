@@ -34,15 +34,10 @@ private theorem path (H : History d f G) (ht : Matrix.Correction c u) (hz : b.z+
   have he : f.pos u j = b.afterKey (start b.g+width b.g) := by
     rw [hend]
     simp [Block.afterKey,Staging.Op.point,width,Staging.Op.pc,start,Stats.Request.pc,hz]
-  have hij : i < j := by
-    apply (f.lt hi hj).mp
-    rw [hpos,he]
-    exact .inr ⟨rfl,.inr ⟨rfl,by simp [Block.afterKey,width,Staging.Op.pc,start,Stats.Request.pc]⟩⟩
-  obtain ⟨hle,hpc,hseg⟩ := x.span (a := start b.g) (n := width b.g)
-    (straight H.book.input.decode b.hg) hij hj (by rw [Softmax.location hp hi,hpos]; rfl)
-    (fun k hk => by rw [Softmax.location hp hj,he]; simp only [Block.afterKey]; omega)
-  refine ⟨hseg,fun k hk => ⟨by omega,?_⟩⟩
-  rw [Block.between hp hj hpos he (by omega) (by omega),hpc _ hk.le]
+  obtain ⟨live,path,atPos⟩ := Softmax.indexed (x:=x) (f:=f)
+    (fun hk => Softmax.location hp hk) (straight H.book.input.decode b.hg)
+    (by simp [width,Staging.Op.pc,start,Stats.Request.pc]) hi hj hpos he
+  exact ⟨path,fun k hk => ⟨by omega,atPos _ hk.le⟩⟩
 
 private theorem vector (H : History d f G) (ht : Matrix.Correction c u)
     (hj : j < 16) (hk : k < 4) {r : StepOut Loc} (hr : (runs u)[i]? = some r)
@@ -55,14 +50,9 @@ private theorem vector (H : History d f G) (ht : Matrix.Correction c u)
   obtain ⟨a,ha,rec₀⟩ := H.staging.record hr ⟨_,hp.symm ▸ ho⟩
   rw [hp] at ha rec₀
   obtain rfl := ho.unique ha
-  obtain ⟨-,es,hes,-,hw⟩ := rec₀
-  obtain ⟨z,hz⟩ := hw k hk
-  have he : r.own[0]?.bind (·[k]?) = some
-      (.acc ⟨Staging.word u.1 (Staging.vectorBase u.2 b.g j) k,.write .weak z⟩) := by
-    rw [hes]; exact hz
-  obtain ⟨ev,hev⟩ := H.matrix.events.own_of hr he
+  obtain ⟨ev,z,hev,hv,he⟩ := component H.matrix.events hr rec₀ hk
   exact ⟨ev,z,_,⟨tile,ht.group,b.hg,hj,hk,⟨_,_,(List.getElem?_eq_some_iff.mp hr).1,hp,hev⟩,
-    _,_,hev⟩,by simp [Exec.wv,Exec.acc?,hev],he⟩
+    _,_,hev⟩,hv,he⟩
 
 end Normalize
 
@@ -101,10 +91,17 @@ theorem History.normalize (H : History d f G) (ht : Matrix.Correction c u)
   have pLd := atPos (load b.g (e/16)) (by
     simp [load,Lane.pc,start,width,Staging.Op.pc,Stats.Request.pc]
     omega)
-  apply scalar H ht hz he hw _ hs hf hu hy
-  rw [pLd.2]
-  simp [Block.afterKey,Block.lane,Lane.site,Lane.pc,load,start,Stats.Request.pc]
-  omega
+  have pl : f.pos u (i+load b.g (e/16)) = b.lane .drain (e/16) := by
+    rw [pLd.2]
+    simp [Block.afterKey,Block.lane,Lane.site,Lane.pc,load,start,Stats.Request.pc]
+    omega
+  have hw' : AccWord f G b true 7 (u.2.val%128) (16*(e/16)+e%16) w := by
+    rwa [Nat.div_add_mod]
+  have norm := scalar (e:=e) (w:=w) (sum:=sum) (x:=x) (p:=.source 1 (.reg dst)) (read:=load b.g)
+    (fun _ hv => H.output_load ht rfl (.inr ⟨rfl,hz⟩) (by omega) (by omega) hw' pl hv)
+    (fun _ hv => Option.some.inj ((Origin.gives_source.mp hv).symm.trans hs)) hy
+  rw [test hf hu,ite_eq_right (by decide : (1:Nat) ≠ 0)] at norm
+  exact norm
 
 #print axioms History.normalize
 

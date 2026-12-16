@@ -19,7 +19,7 @@ structure Slot where
   pt : Point
   values : Option (List Nat)
 
-def Slot.tag (s : Slot) : Record := ⟨s.pt.pc,s.values⟩
+def Slot.tag (s : Slot) : Record Nat := ⟨s.pt.pc,s.values⟩
 
 variable {L : Type} {e : Env Nat L} {rs : List (StepOut L)}
   {w : Recorder} {x : Tape e rs} {book : List Slot} {n m : Nat} {s : Slot}

@@ -1,3 +1,4 @@
+import Proofs.FA4.Output.Recorded
 import Proofs.FA4.Output.Issue
 import Proofs.FA4.Output.Operand
 import Proofs.FA4.Output.Tensor
@@ -17,11 +18,8 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
 
 /-- The `j`-th product writes this word to a cell of its destination.
 The offset of the cell in the packed value is also its footprint index. -/
-def AccWord (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
-    (b : Block ℓ c) (isO : Bool) (j row col w : Nat) : Prop :=
-  ∃ t i x, Touch f G t (b.mul isO j) i x ∧ Acc f G t i x b isO j ∧ G.Writes x ∧
-    (G.fp x)[128*row+col]? = some (.cell c row (baseCol isO b.g+col)) ∧
-    (G.wv x).part 32 (128*row+col) = some w
+abbrev AccWord (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
+    (b : Block ℓ c) := (Matrix.timeline f G c).word G c b
 
 /-- The exact D15 score after `n` reduction pieces, including the
 accumulator rounding between instructions. Q stays in its slot for the
@@ -35,26 +33,14 @@ theorem Values.score_finite (hv : Values ℓ d) (b : Block ℓ c) (row col : Nat
     ∃ n, scoreBits d b row col j = some n ∧
       (f32.ex false n).fin = true ∧ |val f32 n| ≤ (j : ℝ)*2^36 := by
   unfold scoreBits val
-  apply Numerics.chain_finite (by omega : j ≤ 2^90)
-  · exact fun _ _ => hv.finite 5 (by simp) _
-  · exact fun _ _ => hv.finite 6 (by simp) _
+  apply Numerics.chain_finite (f:=f16) (by decide) (by omega : j ≤ 2^90)
+  · exact fun _ _ => .half (hv.finite 5 (by simp) _)
+  · exact fun _ _ => .half (hv.finite 6 (by simp) _)
 
 namespace History
 
 variable (H : History d f G)
 include H
-
-theorem score_delivers {i e : E} {p : Point}
-    (hw : AccWord f G b false j row col w) (hc : col < 128)
-    (next : Acc f G t i e b false (j+1) ∨
-      j+1 = 8 ∧ ∃ k, Move f G t i e b k .score row (128*b.g+col))
-    (tr : Touch f G t p i e) (hr : G.Reads e)
-    (hl : (G.fp e)[pos]? = some (.cell c row (128*b.g+col))) :
-    ∃ x u q, Touch f G u (b.mul false j) q x ∧ G.Delivers x e pos 32 w := by
-  obtain ⟨u,q,x,tx,a,hx,hfp,hv⟩ := hw
-  change (G.fp x)[128*row+col]? = some (.cell c row (128*b.g+col)) at hfp
-  exact ⟨x,u,q,tx,_,_,H.score_rf a next tx tr hx hr (List.mem_of_getElem? hfp)
-    (List.mem_of_getElem? hl) (by omega),hfp,hl,by rw [H.matrix.space_cell]; rfl,hv⟩
 
 theorem staged (hv : TileShape ℓ d) (ht : Engine f c t) (hj : j < 8)
     (hr : (runs t)[n]? = some r) (hp : f.pos t n = b.mul false j)
@@ -84,7 +70,6 @@ theorem staged (hv : TileShape ℓ d) (ht : Engine f c t) (hj : j < 8)
   rw [← ht.cta]
   exact H.operand hv hc he hj hrow hk
 
-#print axioms score_delivers
 #print axioms staged
 
 end History

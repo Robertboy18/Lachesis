@@ -2,7 +2,8 @@ import Proofs.FA4Clc.Steer.Answer
 import Proofs.FA4Clc.Input.Protected
 import Proofs.FA4Clc.Output.Protected
 import Proofs.FA4Clc.Output.Access
-import Proofs.FA4Clc.Stats.Protected
+import Proofs.FA4.Stats.Protected
+import Proofs.FA4Clc.Stats.Order
 
 /-!
 # Selecting a proof by the byte accessed
@@ -49,7 +50,7 @@ structure Transfers (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (f : Profile ℓ
 
 def LocalUse (d : KDecoded) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (f : Profile ℓ runs)
     (w : Work ℓ) (b : Nat) (e : E) :=
-  if b < 3072 then Stats.Touch w f G e
+  if b < 3072 then (Stats.cells w).Touch f G e
   else if b < 68608 then Output.Touch w f G e
   else Input.Touch d f G w e
 
@@ -66,9 +67,9 @@ theorem Use.heap (h : Out.Heap G name tape win v l e) (hl : G.In e l) :
   obtain ⟨_,_,rfl⟩ := h.heap hl
   exact h
 
-theorem Use.stats (h : Stats.Touch (Work.ofStream (ℓ := ℓ) a (v a)) f G e) (hl : G.In e l) :
+theorem Use.stats (h : (Stats.cells (Work.ofStream (ℓ := ℓ) a (v a))).Touch f G e) (hl : G.In e l) :
     Use G name f tape win v e l := by
-  obtain ⟨b,_,hi,rfl⟩ := h.range hl
+  obtain ⟨b,_,hi,rfl⟩ := Stats.range h hl
   refine ⟨a,rfl,?_⟩
   rw [LocalUse,ite_eq_left (show b < 3072 by omega)]
   exact h
@@ -114,7 +115,7 @@ theorem Transfers.protected (H : Transfers G f tape win v) (hd : decodeKernelTex
       unfold LocalUse at all
       by_cases lo : b < 3072
       · simp only [lo,ite_true] at all
-        exact (H.stats a).protected hd cog all
+        exact ((H.stats a).synchronized hd).protected cog all
       simp only [lo,ite_false] at all
       by_cases hi : b < 68608
       · simp only [hi,ite_true] at all

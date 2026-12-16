@@ -12,14 +12,18 @@ namespace Lachesis.Flow.Barriers.Walk
 
 open Exec.Protocol
 
-structure Record where
+structure Record (α : Type) where
   pc : Nat
-  values : Option (List Nat) := some []
+  values : Option (List α) := some []
   deriving DecidableEq, Repr
+
+/-- Instantiate a symbolic observation in the valuation at the cut. -/
+def Record.eval (ρ : Valuation) (r : Record Term) : Record Nat :=
+  ⟨r.pc,r.values.map (List.map fun x => x.eval ρ)⟩
 
 structure Recorder where
   keep : Nat → Bool
-  inputs : Instr Nat → List (Src Nat)
+  inputs : Nat → Instr Nat → List (Src Nat)
 
 namespace Recorder
 
@@ -33,7 +37,7 @@ def compile (code : List Line) (fuel : Nat) : Option Program := do
       | .clcQuery _ a .. => { u with inputs := [a] }
       | _ => u
     if w.keep pc then
-      return { u with inputs := w.inputs i ++ u.inputs, report := some fun _ _ => some [] }
+      return { u with inputs := w.inputs pc i ++ u.inputs, report := some fun _ _ => some [] }
     return u
   let sites ← Program.backward (fun _ => false) code.toArray info.toArray fuel
   return ⟨code.toArray,sites⟩
@@ -43,8 +47,8 @@ def ready (p : Program) :=
     !w.keep pc || p.sites[pc]?.any (·.active)
 
 /-- At each selected site consume one entry of the requested list. -/
-def record (p : Program) (inp : Inputs) (b : Bank) (pc : Nat) (xs : List Record) :
-    Except Failure (List Record) :=
+def record (p : Program) (inp : Inputs) (b : Bank) (pc : Nat) (xs : List (Record Term)) :
+    Except Failure (List (Record Term)) :=
   if w.keep pc then
     match p.code[pc]? with
     | none => .error (.missing pc)
@@ -52,7 +56,7 @@ def record (p : Program) (inp : Inputs) (b : Bank) (pc : Nat) (xs : List Record)
       match branch b g with
       | none => .error (.guard pc (g.bind fun z => b[z.1]?))
       | some take =>
-        match (if take then (w.inputs i).mapM (constant inp b) else some []),xs with
+        match (if take then ((w.inputs pc i).mapM (read id inp.window b)).bind (List.mapM id) else some []),xs with
         | some ns,y::ys =>
           if y = ⟨pc, if take then some ns else none⟩ then .ok ys else .error (.operand pc i)
         | _,_ => .error (.operand pc i)
@@ -61,7 +65,7 @@ def record (p : Program) (inp : Inputs) (b : Bank) (pc : Nat) (xs : List Record)
 /-- One finite transition. The last one continues all the way to exit.
 Every intermediate one ends at the last requested record. -/
 def scan (p : Program) (a : InputsAt) (inp : Inputs) (word : LocalWord) (last : Bool) :
-    Nat → Nat → Bank → Nat → List Record → Except Failure (Frame × Nat)
+    Nat → Nat → Bank → Nat → List (Record Term) → Except Failure (Frame × Nat)
   | 0,pc,_,_,_ => .error (.timeout pc)
   | fuel+1,pc,b,n,xs =>
     if xs.isEmpty && !last then .ok (⟨pc,retain p pc b⟩,n) else
@@ -81,7 +85,7 @@ def scan (p : Program) (a : InputsAt) (inp : Inputs) (word : LocalWord) (last : 
             else .error (.closed pc)
           else scan p a inp word last fuel tick.next tick.bank k ys
 
-variable {Q K : Type} (r : Refinement Q K) (l : Lane Q) (need : K → K → List Record)
+variable {Q K : Type} (r : Refinement Q K) (l : Lane Q) (need : K → K → List (Record Term))
 
 def edge (p : Program) (a : K) (h : Frame) (b : K) : Except Failure Frame :=
   let s := r.change a b
@@ -90,20 +94,20 @@ def edge (p : Program) (a : K) (h : Frame) (b : K) : Except Failure Frame :=
   | .error e => .error e
   | .ok (u,n) => if n = s.delta then .ok (s.move u) else .error (.closed u.pc)
 
-def script : Point K → List (Point K) → List Record
+def script : Point K → List (Point K) → List (Record Nat)
   | _,[] => []
-  | a,b::bs => need a.key b.key ++ script b bs
+  | a,b::bs => (need a.key b.key).map (Record.eval a.valuation) ++ script b bs
 
 variable {L : Type} {e : Env Nat L} {rs : List (StepOut L)}
 
 /-- Read the observations directly from the states of an actual run. -/
-def sample (e : Env Nat L) (s : State) : Option Record :=
+def sample (e : Env Nat L) (s : State) : Option (Record Nat) :=
   if w.keep s.pc then
     some ⟨s.pc,e.code[s.pc]?.bind fun (g,i) =>
-      if g.eval e s = some true then (w.inputs i).mapM (s.val e) else none⟩
+      if g.eval e s = some true then (w.inputs s.pc i).mapM (s.val e) else none⟩
   else none
 
-def log (x : Tape e rs) : Nat → List Record
+def log (x : Tape e rs) : Nat → List (Record Nat)
   | 0 => []
   | i+1 => log x i ++ (w.sample e (x.st i)).toList
 

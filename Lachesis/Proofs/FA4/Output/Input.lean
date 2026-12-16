@@ -32,22 +32,10 @@ theorem input_byte (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) (h
   change b.base+16384*(j/4)+16384 ≤ 232448 at hbound
   have hi' := List.mem_append_left [8] hi
   have ht := hc.tile_at hi' hmap
-  have hm := tile_byte ht (hv.swizzle _ hi' _ hmap) hb hr (by omega : 16*(j%4)+k < 64) hq
-  dsimp only at hm
-  rw [show 64*(j/4)+(16*(j%4)+k) = 16*j+k by omega] at hm
-  let l := 1024+(b.base+16384*(j/4)) + 128*r + 2*(16*(j%4)+k) + q
-  let a := l ^^^ l/128%8*16
-  have hmem : a ∈ ps.map Prod.snd := List.mem_map_of_mem hm
-  obtain ⟨o,ho',ha⟩ := List.mem_map.mp ((ht.footprint hb (by omega)).mem_iff.mp hmem)
-  rw [List.mem_range] at ho'
-  have hl : (ℓ.env d t.1 t.2).locate (.sp .shared) 1 a = some (shared t.1 (a-1024)) := by
-    have hx := locate_shared hd hc (.inl rfl) t.1 t.2 (n := a-1024) (al := 1) (by omega) (by decide) (Nat.mod_one _)
-    rwa [Nat.add_sub_of_le (by omega : 1024 ≤ a)] at hx
-  refine ⟨a-1024,kmajor_byte t.1 (by omega) b.bounds.2 hj hr hk hq,?_⟩
-  have h := hpair hm hl
-  rw [hmap,Option.bind_some]
-  generalize elemAddr m _ = opt at h ⊢
-  cases opt <;> exact h
+  simpa only [address,← Int.natCast_add,Int.natCast_nonneg,ite_true,Int.toNat_natCast] using!
+    box_byte (t:=t) (src:=src) (dst:=dst) (fill:=fill) ht (hv.swizzle _ hi' _ hmap) hmap hb
+      hpair hal b.bounds.2 (fun n hn => locate_shared hd hc (.inl rfl) _ _ hn (by decide)
+        (Nat.mod_one _)) hj hr hk hq
 
 #print axioms input_byte
 

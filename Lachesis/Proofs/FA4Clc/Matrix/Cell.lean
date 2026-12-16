@@ -50,10 +50,6 @@ theorem Touch.issued (h : Touch f G t p i e) : G.issueOf e = some i := by
 theorem Touch.body (h : Touch f G t p i e) : G.IsBodyAccess e := by
   rcases h.2 with ⟨_,_,_,he⟩|⟨_,_,he⟩ <;> exact ⟨_,_,he,rfl⟩
 
-theorem Touch.writes_none (h : Touch f G t p i e) (hw : G.Writes e) : G.operand? e = none := by
-  rcases h.2 with ⟨_,_,_,he⟩|⟨_,_,he⟩ <;>
-    simp [Exec.Writes,Exec.operand?,Exec.acc?,he,Op.writes,Op.operand?] at hw ⊢
-
 theorem Touch.reads_some (h : Touch f G t p i e) (hr : G.Reads e) : G.operand? e ≠ none := by
   rcases h.2 with ⟨_,_,_,he⟩|⟨_,_,he⟩ <;>
     simp [Exec.Reads,Exec.operand?,Exec.acc?,he,Op.reads,Op.operand?] at hr ⊢

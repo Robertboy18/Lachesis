@@ -27,11 +27,10 @@ def scorePair (k : Nat) : Origin := pair (cell (2*k)) (cell (2*k+1))
 
 def raw (j : Nat) : Origin := .part (scorePair (j/2)) (32*(j%2)) 32
 
-private def groupMask (u : Nat) : Origin :=
+def groupMask (u : Nat) : Origin :=
   .alu (.shr 32 false) [.alu .mov [imm 0xffffffff],reg (813-2*u)]
 
-private def masked (j : Nat) : Origin :=
-  let a := groupMask (j/32)
+def maskedOperand (a : Origin) (j : Nat) : Origin :=
   let selected := Origin.alu (.and 32) [a,imm (2^(j%32))]
   if j%32 = 0 then
     .alu .selp [raw j,imm 0xff800000,.alu (.setp .ne 32 false) [selected,imm 0]]
@@ -40,28 +39,32 @@ private def masked (j : Nat) : Origin :=
   else
     .alu .selp [imm 0xff800000,raw j,.alu (.setp .eq 32 false) [selected,imm 0]]
 
-def operand (peel : Bool) (j : Nat) : Origin := if peel then masked j else raw j
+def operand (peel : Bool) (j : Nat) : Origin := if peel then maskedOperand (groupMask (j/32)) j else raw j
 
 /-- A mask is needed only on the last key tile, visited first. -/
 def score (ℓ : KLaunch) (peel : Bool) (S : Nat → Nat) (j : Nat) : Nat :=
   if peel ∧ arg ℓ 1 0 4 ≤ 128*(keys ℓ-1)+j then 0xff800000 else S j
 
-private theorem Visit.cell (v : Visit b f x i) (h : Scores b t f S) (hj : j < 128)
-    (he : Origin.Gives x i (cell j) n) : n = S j ∧ n < 2^32 := by
+/-- Tensor columns in one score load. -/
+def Cells (x : ThreadTape d runs t) (i : Nat) (S : Nat → Nat) : Prop :=
+  ∀ j < 128, ∀ n, Origin.Gives x i (cell j) n → n = S j ∧ n < 2^32
+
+theorem Visit.cells (v : Visit b f x i) (h : Scores b t f S) : Cells x i S := by
+  intro j hj n he
   simpa only [Nat.div_add_mod] using v.score h (j := j/32) (k := j%32) (by omega) (by omega) he
 
-theorem Visit.pair (v : Visit b f x i) (h : Scores b t f S) (hk : k < 64)
+theorem Cells.pair (h : Cells x i S) (hk : k < 64)
     (he : Origin.Gives x i (scorePair k) n) :
     n = cat 32 (S (2*k+1)) (S (2*k)) ∧ S (2*k+1) < 2^32 ∧ S (2*k) < 2^32 := by
   obtain ⟨_,_,hl,hh,rfl⟩ := he.pack
-  obtain ⟨rfl,hl'⟩ := v.cell h (by omega) hl
-  obtain ⟨rfl,hh'⟩ := v.cell h (by omega) hh
+  obtain ⟨rfl,hl'⟩ := h _ (by omega) _ hl
+  obtain ⟨rfl,hh'⟩ := h _ (by omega) _ hh
   exact ⟨rfl,hh',hl'⟩
 
-private theorem Visit.raw (v : Visit b f x i) (h : Scores b t f S) (hj : j < 128)
+theorem Cells.raw (h : Cells x i S) (hj : j < 128)
     (he : Origin.Gives x i (raw j) n) : n = S j := by
   obtain ⟨_,hp,rfl⟩ := Origin.gives_part.mp he
-  obtain ⟨hpair,hh,hl⟩ := v.pair h (by omega) hp
+  obtain ⟨hpair,hh,hl⟩ := h.pair (by omega) hp
   rw [hpair]
   unfold bits cat
   rcases Nat.mod_two_eq_zero_or_one j with h'|h'
@@ -72,7 +75,7 @@ private theorem Visit.raw (v : Visit b f x i) (h : Scores b t f S) (hj : j < 128
     rw [show 2*(j/2)+1 = j by omega] at hh
     omega
 
-private def maskWord (d : Nat) := (AluOp.shr 32 false).apply [0xffffffff,d]
+def maskWord (d : Nat) := (AluOp.shr 32 false).apply [0xffffffff,d]
 
 private theorem Setup.group (s : Setup x i) (hj : j < 4)
     (h : Origin.Gives x i (groupMask j) n) :
@@ -86,7 +89,7 @@ private theorem Setup.group (s : Setup x i) (hj : j < 4)
   rw [Origin.determined rfl hg,hu',← hv']
   rfl
 
-private theorem bit {a : Nat} (ha : a ≤ 128) (hk : k < 32) :
+private theorem bit {a : Nat} (ha : a < 2^32) (hk : k < 32) :
     (AluOp.and 32).apply [maskWord a,2^k] % 2^32 = 0 ↔ 32 ≤ a+k := by
   change (((((2^32-1) >>> Nat.min (a%2^32) 32) &&& 2^k) % 2^32) % 2^32 = 0) ↔ _
   rw [Nat.mod_eq_of_lt (show a < 2^32 by omega),show Nat.min a 32 = min a 32 by rfl,Nat.mod_mod,Nat.eq_iff_testBit_eq]
@@ -103,7 +106,7 @@ private theorem bit {a : Nat} (ha : a ≤ 128) (hk : k < 32) :
       simp [show 32 ≤ min a 32 + k by omega]
     · simp [he]
 
-private theorem sign {a : Nat} (ha : a ≤ 128) :
+private theorem sign {a : Nat} (ha : a < 2^32) :
     Cmp.gt.on 32 true (maskWord a) 0xffffffff ↔ 0 < a := by
   change decide ((-1 : Int) < toInt 32 ((2^32-1) >>> Nat.min (a%2^32) 32)) = true ↔ _
   rw [decide_eq_true_eq,Nat.mod_eq_of_lt (show a < 2^32 by omega)]
@@ -119,54 +122,64 @@ private theorem sign {a : Nat} (ha : a ≤ 128) :
   rw [ite_eq_left hl]
   exact ⟨fun _ => Nat.pos_of_ne_zero he,fun _ => lt_of_lt_of_le (by decide) (Int.natCast_nonneg _)⟩
 
-private theorem Setup.low {c : Cmp} (s : Setup x i) (hj : j < 128)
-    (hc : c = .eq ∨ c = .ne)
+variable {g : Origin} {a w : Nat}
+
+private theorem low {c : Cmp} (ha : a < 2^32)
+    (shifted : ∀ u, Origin.Gives x i g u → u = maskWord a) (hc : c = .eq ∨ c = .ne)
     (h : Origin.Gives x i (.alu (.setp c 32 false)
-      [.alu (.and 32) [groupMask (j/32),imm (2^(j%32))],imm 0]) n) :
-    n = 0 ↔ if c = .ne then arg ℓ 1 0 4 ≤ 128*(keys ℓ-1)+j
-      else ¬arg ℓ 1 0 4 ≤ 128*(keys ℓ-1)+j := by
-  obtain ⟨_,_,ha,hz,hg⟩ := h.binary
-  obtain ⟨_,_,hu,hk,hb⟩ := ha.binary
-  rw [Origin.determined rfl hg,hz.imm,Origin.determined rfl hb,hk.imm,s.group (by omega) hu]
-  let a := 32*(j/32+1) - (arg ℓ 1 0 4 - 128*(keys ℓ-1))
-  have hl := bit (a := a) (k := j%32) (by dsimp [a]; omega) (by omega)
-  have he : 32 ≤ a+j%32 ↔ arg ℓ 1 0 4 ≤ 128*(keys ℓ-1)+j := by dsimp [a]; omega
+      [.alu (.and 32) [g,imm (2^(j%32))],imm 0]) n) :
+    n = 0 ↔ if c = .ne then 32 ≤ a+j%32 else ¬32 ≤ a+j%32 := by
+  obtain ⟨_,_,hx,hz,hg⟩ := h.binary
+  obtain ⟨_,_,hu,hk,hb⟩ := hx.binary
+  rw [Origin.determined rfl hg,hz.imm,Origin.determined rfl hb,hk.imm,shifted _ hu]
+  have hl := bit (k := j%32) ha (by omega)
   change (if c.on 32 false ((AluOp.and 32).apply [maskWord a,2^(j%32)]) 0 then 1 else 0) = 0 ↔ _
   simp only [Cmp.on]
   rcases hc with rfl|rfl <;>
     simp only [Bool.false_eq_true,↓reduceIte,Cmp.test,beq_iff_eq,bne_iff_ne,Nat.zero_mod,Int.natCast_zero,
-      ne_eq,Int.natCast_eq_zero,hl.trans he] <;> simp
+      ne_eq,Int.natCast_eq_zero,hl] <;> simp
 
-private theorem Setup.high (s : Setup x i) (hj : j < 128) (hk : j%32 = 31)
-    (h : Origin.Gives x i (.alu (.setp .gt 32 true) [groupMask (j/32),imm 0xffffffff]) n) :
-    n = 0 ↔ ¬arg ℓ 1 0 4 ≤ 128*(keys ℓ-1)+j := by
+private theorem high (ha : a < 2^32)
+    (shifted : ∀ u, Origin.Gives x i g u → u = maskWord a) (hk : j%32 = 31)
+    (h : Origin.Gives x i (.alu (.setp .gt 32 true) [g,imm 0xffffffff]) n) :
+    n = 0 ↔ ¬32 ≤ a+j%32 := by
   obtain ⟨_,_,hu,hk',hg⟩ := h.binary
-  rw [Origin.determined rfl hg,hk'.imm,s.group (by omega) hu,AluOp.apply]
-  let a := 32*(j/32+1) - (arg ℓ 1 0 4 - 128*(keys ℓ-1))
-  have hs := sign (a := a) (by dsimp [a]; omega)
-  have he : 0 < a ↔ arg ℓ 1 0 4 ≤ 128*(keys ℓ-1)+j := by dsimp [a]; omega
-  dsimp only [a] at hs he
+  rw [Origin.determined rfl hg,hk'.imm,shifted _ hu,AluOp.apply]
+  have hs := sign ha
+  have he : 0 < a ↔ 32 ≤ a+j%32 := by omega
   simp only [hs.trans he]
   simp
+
+/-- The same three predicates occur on the peeled and middle causal
+blocks. In particular the shift may be larger than a whole group. -/
+theorem mask_select (ha : a < 2^32)
+    (shifted : ∀ u, Origin.Gives x i g u → u = maskWord a)
+    (value : ∀ u, Origin.Gives x i (raw j) u → u = w)
+    (he : Origin.Gives x i (maskedOperand g j) n) :
+    n = if 32 ≤ a+j%32 then 0xff800000 else w := by
+  simp only [maskedOperand] at he
+  split at he
+  · obtain ⟨_,_,_,hu,hv,hw,hg⟩ := he.ternary
+    rw [Origin.determined rfl hg,value _ hu,hv.imm,AluOp.apply]
+    simp only [low ha shifted (.inr rfl) hw,↓reduceIte]
+  · split at he
+    · rename_i hk
+      obtain ⟨_,_,_,hu,hv,hw,hg⟩ := he.ternary
+      rw [Origin.determined rfl hg,value _ hv,hu.imm,AluOp.apply]
+      simp only [high ha shifted hk hw,ite_not]
+    · obtain ⟨_,_,_,hu,hv,hw,hg⟩ := he.ternary
+      rw [Origin.determined rfl hg,value _ hv,hu.imm,AluOp.apply]
+      simp only [low ha shifted (.inl rfl) hw,reduceCtorEq,↓reduceIte,ite_not]
 
 theorem Visit.scalar (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S) (hj : j < 128)
     {peel : Bool} (he : Origin.Gives x i (operand peel j) n) :
     n = Softmax.score ℓ peel S j := by
   cases peel
-  · exact v.raw h hj he
-  simp only [operand,masked,↓reduceIte] at he
+  · exact (v.cells h).raw hj he
+  let a := 32*(j/32+1) - (arg ℓ 1 0 4 - 128*(keys ℓ-1))
+  rw [mask_select (a:=a) (j:=j) (g:=groupMask (j/32)) (by unfold a; omega)
+    (fun _ => s.group (by omega)) (fun _ => (v.cells h).raw hj) he]
   simp only [Softmax.score,true_and]
-  split at he
-  · obtain ⟨_,_,_,hu,hv,hw,hg⟩ := he.ternary
-    rw [Origin.determined rfl hg,v.raw h hj hu,hv.imm,AluOp.apply]
-    simp only [s.low hj (.inr rfl) hw,↓reduceIte]
-  · split at he
-    · rename_i hk
-      obtain ⟨_,_,_,hu,hv,hw,hg⟩ := he.ternary
-      rw [Origin.determined rfl hg,v.raw h hj hv,hu.imm,AluOp.apply]
-      simp only [s.high hj hk hw,ite_not]
-    · obtain ⟨_,_,_,hu,hv,hw,hg⟩ := he.ternary
-      rw [Origin.determined rfl hg,v.raw h hj hv,hu.imm,AluOp.apply]
-      simp only [s.low hj (.inl rfl) hw,reduceCtorEq,↓reduceIte,ite_not]
+  simp only [show (32 ≤ a+j%32) = (arg ℓ 1 0 4 ≤ 128*(keys ℓ-1)+j) by unfold a; apply propext; omega]
 
 end Lachesis.FA4.Out.Softmax

@@ -1,4 +1,4 @@
-import Proofs.Kit.Value.Round.Arithmetic
+import Proofs.Kit.Value.Round.Convert
 
 /-!
 # Error propagation through a positive floating-point sum
@@ -18,7 +18,14 @@ structure SumEstimate (d n : Nat) (x : ℝ) (w : Nat) : Prop where
   bound : x ≤ n*2^64
   finite : (f32.ex false w).fin = true
   nonneg : 0 ≤ v[w]
+  zero : x = 0 → v[w] = 0
   error : |v[w]-x| ≤ (1.01*d/2^24)*x + n/2^149
+
+theorem f32_nearest_zero {a : Nat} (hf : (f32.ex false a).fin = true)
+    {x : ℝ} (he : |v[a]-x| ≤ max (|x|/2^24) (1/2^150)) (hz : x = 0) : v[a] = 0 := by
+  rw [hz,sub_zero,abs_zero] at he
+  apply (Fmt.gap hf).resolve_right
+  exact not_le.mpr (he.trans_lt (by change max ((0:ℝ)/2^24) (1/2^150) < 2^(-149:ℤ); norm_num))
 
 namespace SumEstimate
 
@@ -26,7 +33,7 @@ variable {a b c d n m : Nat} {x y : ℝ}
 
 theorem input (hf : (f32.ex false a).fin = true) (hl : 0 ≤ v[a]) (hu : v[a] ≤ 2^64)
     (hn : 1 ≤ n) : SumEstimate d n v[a] a := by
-  refine ⟨hl,hu.trans (le_mul_of_one_le_left (by positivity) (by exact_mod_cast hn)),hf,hl,?_⟩
+  refine ⟨hl,hu.trans (le_mul_of_one_le_left (by positivity) (by exact_mod_cast hn)),hf,hl,id,?_⟩
   rw [sub_self,abs_zero]
   positivity
 
@@ -34,7 +41,7 @@ theorem product (hg : (AluOp.flt .mul f32 1 .rn false false).gives [a,b] c)
     (ha : (f32.ex false a).fin = true) (hb : (f32.ex false b).fin = true)
     (hl : 0 ≤ v[a]*v[b]) (hu : v[a]*v[b] ≤ 2^64) : SumEstimate 1 1 (v[a]*v[b]) c := by
   obtain ⟨hf,he,hn⟩ := f32_mul hg ha hb (by rw [abs_of_nonneg hl]; linarith)
-  refine ⟨hl,by simpa,hf,hn hl,he.trans ?_⟩
+  refine ⟨hl,by simpa,hf,hn hl,f32_nearest_zero hf he,he.trans ?_⟩
   rw [abs_of_nonneg hl,Nat.cast_one]
   exact max_le (by linarith) (by linarith)
 
@@ -58,9 +65,12 @@ theorem add (ha : SumEstimate d n x a) (hb : SumEstimate d m y b)
   rw [abs_of_nonneg hp,abs_le] at he'
   have h₃ := abs_le.mp ha.error
   have h₄ := abs_le.mp hb.error
-  refine ⟨add_nonneg ha.positive hb.positive,?_,hf,hp' hp,?_⟩
+  refine ⟨add_nonneg ha.positive hb.positive,?_,hf,hp' hp,?_,?_⟩
   · push_cast
     linarith only [ha.bound,hb.bound]
+  · intro hz
+    exact f32_nearest_zero hf he (by rw [ha.zero (by linarith [hb.positive,ha.positive]),
+      hb.zero (by linarith [ha.positive,hb.positive]),zero_add])
   push_cast
   rw [abs_le]
   constructor <;> linarith only [h₁,h₂,h₃.1,h₃.2,h₄.1,h₄.2,hn',he'.1,he'.2]

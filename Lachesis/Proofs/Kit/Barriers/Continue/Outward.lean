@@ -1,4 +1,5 @@
 import Proofs.Kit.Barriers.Continue.Packed
+import Proofs.Kit.Copy
 
 /-!
 # Global writes through allocations, including clipped tensor outputs
@@ -53,10 +54,13 @@ theorem scalar (ok : HeapOnly d) (align : n % 4 = 0)
   obtain ⟨j,hj,atJ⟩ := mapM_mem h l mem
   exact ⟨j,List.mem_range.mp hj,atJ⟩
 
-def Shipped (ℓ : KLaunch) (x : Var) (c sh n : Nat) (ps : List (Option Nat × Nat)) (r : StepOut Loc) :=
+def Shipped (ℓ : KLaunch) (d : KDecoded) (x : Var) (c t sh n : Nat) (ps : List (Option Nat × Nat)) (r : StepOut Loc) :=
   ∃ ls ld v, r = ⟨[[.issue .bulkGroup]],[[⟨ls,.read .weak (.feed .src) v⟩,⟨ld,.copy 0⟩]]⟩ ∧
     (∀ l ∈ ls, ∃ b < n, (∃ a, (some a,sh+b) ∈ ps) ∧ l = .byte x.name (some (c,none)) (sh+b-x.base)) ∧
-    ∀ l ∈ ld, ∃ a z, (some a,z) ∈ ps ∧ ℓ.allocLoc 1 a = some l
+    (∀ l ∈ ld, ∃ a z, (some a,z) ∈ ps ∧ ℓ.allocLoc 1 a = some l) ∧
+    (ps.filterMap fun p => p.1.map fun _ => p.2).mapM
+      ((ℓ.env d c t).locate (.sp .shared) 1) = some ls ∧
+    (ps.filterMap Prod.fst).mapM (ℓ.allocLoc 1) = some ld
 
 theorem store (ok : HeapOnly d) (shared : Footprints.Holds x d ℓ) (fit : fits x sh n)
     (good : (ℓ.allocLoc 16 m.base).isSome) (lookup : ℓ.maps.lookup addr = some m)
@@ -66,7 +70,7 @@ theorem store (ok : HeapOnly d) (shared : Footprints.Holds x d ℓ) (fit : fits 
     (h₀ : s.val (ℓ.env d c t) src = some sh) (h₁ : s.val (ℓ.env d c t) dst = some addr)
     (h₂ : cs.mapM (fun a => (s.val (ℓ.env d c t) a).map (toInt 32)) = some parts) :
     let op := Instr.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false
-    Can (ℓ.env d c t) s op ∧ ∀ r u, Took (ℓ.env d c t) s op r u → Shipped ℓ x c sh n ps r := by
+    Can (ℓ.env d c t) s op ∧ ∀ r u, Took (ℓ.env d c t) s op r u → Shipped ℓ d x c t sh n ps r := by
   have hm : (ℓ.env d c t).tmap addr = some m := lookup
   have atS := base (c := c) (t := t) shared fit
   let cp := ps.filterMap fun (g,a) => g.map (some a,·)
@@ -119,7 +123,14 @@ theorem store (ok : HeapOnly d) (shared : Footprints.Holds x d ℓ) (fit : fits 
     simp [op,Instr.step,Env.dests,h₀,h₁,guard,bad] at exec
   obtain ⟨⟨v,w⟩,rfl⟩ := List.length_eq_one_iff.mp len
   rw [step] at exec
-  refine ⟨ls,ld,v,(Prod.mk.inj (Option.some.inj exec)).1.symm,?_,?_⟩
+  have srcs : (ps.filterMap fun p => p.1.map fun _ => p.2).mapM
+      ((ℓ.env d c t).locate (.sp .shared) 1) = some ls := by
+    rw [← storePairs_src]
+    exact hls
+  have dsts : (ps.filterMap Prod.fst).mapM (ℓ.allocLoc 1) = some ld := by
+    rw [← storePairs_dst]
+    simpa only [ok.address] using hld
+  refine ⟨ls,ld,v,(Prod.mk.inj (Option.some.inj exec)).1.symm,?_,?_,srcs,dsts⟩
   · intro l hl
     obtain ⟨a,ha,eq⟩ := mapM_mem hls l hl
     obtain ⟨j,hj,hz,hit⟩ := source a ha

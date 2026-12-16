@@ -20,9 +20,24 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {f : Profile ℓ runs} {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E}
   {a k n y : Nat} {ls : List Loc} {l : Loc} {w : E}
 
-namespace History
+/-- The safety argument for either kernel provides exclusive ownership
+of every written heap byte. -/
+structure Endpoints (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) : Prop where
+  admitted : G.Admitted
+  width : ∀ k a, (G.space (.heap k a)).bits = 8
+  unique : ∀ {x y k a}, ¬G.IsInit x → G.Writes x → G.In x (.heap k a) →
+    ¬G.IsInit y → G.Writes y → G.In y (.heap k a) → x = y
 
-variable (H : History d f G)
+theorem History.endpoints (H : History d f G) : Endpoints G := by
+  refine ⟨H.matrix.admitted,fun k a => ?_,?_⟩
+  · rw [H.matrix.events.space]; rfl
+  intro w e k a hn hw hl h _ hi
+  exact Global.Touch.no_race H.matrix H.staging H.book.input.contract
+    (H.book.uses H.matrix.events hn hl) (H.book.uses H.matrix.events h hi) hl hi hw
+
+namespace Endpoints
+
+variable (H : Endpoints G)
 include H
 
 theorem terminal (hls : bytesAt ℓ a k = some ls) (hn : ¬G.IsInit w) (hw : G.Writes w)
@@ -32,19 +47,17 @@ theorem terminal (hls : bytesAt ℓ a k = some ls) (hn : ¬G.IsInit w) (hw : G.W
   have before (l) (hl : l ∈ ls) (e) (he : G.Writes e) (hi : G.In e l) :
       w = e ∨ G.co e w := by
     by_cases h : G.IsInit e
-    · exact .inr (H.matrix.admitted.wf.co_init _ _ h he hw ⟨l,hi,hf l hl⟩ (by rintro rfl; exact hn h))
+    · exact .inr (H.admitted.wf.co_init _ _ h he hw ⟨l,hi,hf l hl⟩ (by rintro rfl; exact hn h))
     obtain ⟨i,j,rfl⟩ := bytesAt.heap hls hl
-    have ha : Global.Touch d f G w := H.book.uses H.matrix.events hn (hf _ hl)
-    have hb : Global.Touch d f G e := H.book.uses H.matrix.events h hi
-    exact .inl (Global.Touch.no_race H.matrix H.staging H.book.input.contract ha hb (hf _ hl) hi hw)
+    exact .inl (H.unique hn hw (hf _ hl) h he hi)
   constructor
   · rintro ⟨hl,hx,hi,hco⟩
     exact ⟨((before _ hl x hx hi).resolve_right (hco _ hw (hf l hl))).symm,hl⟩
   · rintro ⟨rfl,hl⟩
-    refine ⟨hl,hw,hf l hl,fun e he hi hco => H.matrix.admitted.wf.co_irrefl x ?_⟩
+    refine ⟨hl,hw,hf l hl,fun e he hi hco => H.admitted.wf.co_irrefl x ?_⟩
     rcases before _ hl e he hi with rfl|h
     · exact hco
-    · exact H.matrix.admitted.wf.co_trans _ _ _ hco h ⟨l,hf _ hl,hf _ hl⟩
+    · exact H.admitted.wf.co_trans _ _ _ hco h ⟨l,hf _ hl,hf _ hl⟩
 
 theorem whole (hls : bytesAt ℓ a k = some ls)
     (hn : ¬G.IsInit w) (hw : G.Writes w) (hf : G.fp w = ls) (hv : G.wv w = .num n) (hb : n < 2^(8*k)) :
@@ -54,8 +67,7 @@ theorem whole (hls : bytesAt ℓ a k = some ls)
   have hu := H.terminal hls hn hw (fun l hl => by rwa [Exec.In,hf])
   have bits (l) (hl : l ∈ ls) : (G.space l).bits = 8 := by
     obtain ⟨_,_,rfl⟩ := bytesAt.heap hls hl
-    rw [H.matrix.events.space]
-    rfl
+    exact H.width _ _
   exact Exec.returns_whole hu hf hv (by rw [len]; exact hb) bits nd
 
 
@@ -72,12 +84,11 @@ theorem half (hls : bytesAt ℓ a 2 = some ls) (hn : ¬G.IsInit w) (hw : G.Write
     exact List.mem_of_getElem? hp)
   have bits (l) (hl : l ∈ ls) : (G.space l).bits = 8 := by
     obtain ⟨_,_,rfl⟩ := bytesAt.heap hls hl
-    rw [H.matrix.events.space]
-    rfl
+    exact H.width _ _
   exact Exec.returns_slice hu hv (by rw [len]; exact hy) bits parts
 
 #print axioms whole
 #print axioms half
 
-end History
+end Endpoints
 end Lachesis.FA4.Out

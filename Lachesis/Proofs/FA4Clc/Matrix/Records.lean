@@ -93,16 +93,25 @@ private theorem mmaOf {e : Env Nat Loc} {s : State} {i : Instr Nat} {ds : List N
       Option.bind_some,hd,hA,bit]
     rfl
 
+theorem Trace.mul_step (T : Trace w f tape)
+    (hi : (runs t)[n]? = some r) (eng : Engine f w.home.val t) (hj : j < 8)
+    (hp : f.pos t n = b.mul o j) :
+    let e := (ℓ.prog d).env t
+    ∃ s s' u a aT v q en cs, e.mmaOf s .f16 u 0 a aT v q [] en = some (b.product o j) ∧
+      Instr.step e s (.mma .f16 u 0 a aT v q [] en) cs = some (r,s') := by
+  obtain ⟨i,ds,⟨g,hg,hon⟩,hm⟩ := T.mul b eng hj (List.getElem?_eq_some_iff.mp hi).1 hp
+  obtain ⟨u,a,aT,v,q,en,rfl,hx⟩ := mmaOf hm hj
+  have hv := (tape t).step hi
+  obtain ⟨cs,he⟩ := took hg hon hv.fault hv
+  exact ⟨_,_,_,_,_,_,_,_,_,hx,he⟩
+
 theorem Trace.mul_record (T : Trace w f tape) (unpaired : d.paired = false)
     (space : Footprints.Holds Out.storage d ℓ)
     (hi : (runs t)[n]? = some r) (eng : Engine f w.home.val t) (hj : j < 8)
     (hp : f.pos t n = b.mul o j) :
     let x := b.product o j
     x.Record (reads t.1 x) (FA4.Matrix.dest t.1 x) r := by
-  obtain ⟨i,ds,⟨g,hg,hon⟩,hm⟩ := T.mul b eng hj (List.getElem?_eq_some_iff.mp hi).1 hp
-  obtain ⟨u,a,aT,v,q,en,rfl,hx⟩ := mmaOf hm hj
-  have hv := (tape t).step hi
-  obtain ⟨cs,he⟩ := took hg hon hv.fault hv
+  obtain ⟨_,_,_,_,_,_,_,_,_,hx,he⟩ := T.mul_step hi eng hj hp
   obtain ⟨hd,hr⟩ := operands space b o hj t.1 t.2
   exact (mma_record (Warp.env_pair unpaired t) hx hr hd (dest_ne _ _) he).2
 

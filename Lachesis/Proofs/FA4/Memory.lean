@@ -86,7 +86,7 @@ private theorem Book.protected (h : Book (inspectAll table) d f)
         exact A.protect_base use.1
       by_cases h₂ : b < 3072
       · simp only [h₀,h₁,h₂,ite_false,ite_true] at hu
-        exact Stats.protected M (Stats.trace hd hc (h.check Labels.stats)) cog (fun hi _ hl => hu hi hl)
+        exact (Stats.synchronized M (Stats.trace hd hc (h.check Labels.stats))).protected cog (fun hi _ hl => hu hi hl)
       simp only [h₀,h₁,h₂,ite_false] at hu
       exact Staging.Touch.protected M T hc cog heap (fun hi _ hl => hu hi hl)
     · exact False.elim use

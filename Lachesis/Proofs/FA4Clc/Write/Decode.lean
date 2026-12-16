@@ -40,10 +40,6 @@ theorem argument (i : Nat) {off j k : Nat} (lo : off < 262144) :
   simp [env,param,parameter_eval,arg,Nat.mul_add,Nat.add_assoc,
     Nat.mul_add_div (by decide : 0 < 262144),Nat.div_eq_of_lt lo,Nat.mod_eq_of_lt lo]
 
-private theorem nonnegative (x : Nat) (h : x < 2^31) :
-    toInt 32 x = (x : Int) := by
-  rw [toInt,Nat.mod_eq_of_lt (by omega : x < 2^32),ite_eq_left h]
-
 private theorem reverse (n x : Nat) (hx : x < n) (hn : n*256 ≤ 2^31) :
     (AluOp.add 32).apply [n,(AluOp.not 32).apply [x]] = n-1-x := by
   simp only [AluOp.apply]

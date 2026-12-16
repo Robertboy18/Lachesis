@@ -1,7 +1,7 @@
 import Proofs.FA4.Output.Soft.Center
 
 /-!
-# The probability words before half conversion
+# The probability words before conversion
 
 Retain both lanes of every packed operation and the same common argument at
 each use. The polynomial uses one clipped pair, one round-down addition and
@@ -98,31 +98,26 @@ private theorem polynomial (path : Origin.Segment x i cs)
   exact ⟨l,h,r,e,f,y,clipped (l := 0) hu hl,clipped (l := 1) hu hh,hadd,hsub',hsub,horner hf'' hpoly,
     expanded hr'' hy'' 0 h₀,expanded hr'' hy'' 1 h₁⟩
 
-private theorem Visit.products (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S)
-    (hk : k < 64) (p : Bool) :
-    Refines x i (Graph.scores p k) {cat 32 (Softmax.score ℓ p S (2*k+1)) (Softmax.score ℓ p S (2*k))} := by
-  cases p
-  · exact fun _ h' => (v.pair h hk h').1
-  · exact Refines.pack (fun _ h' => v.scalar s h (by omega) h') (fun _ h' => v.scalar s h (by omega) h') _
+variable {spec : Layout}
 
 /-- The two P32 words are the operands of a conversion in the given run.
 The conversion of two source registers places the first word in the high half. -/
-def Consumed (x : ThreadTape d runs t) (i : Nat) (cs : List Line) (k p₀ p₁ : Nat) : Prop :=
-  let j := i + Graph.cvt cs k
-  ∃ as r y, cs[Graph.cvt cs k]? = some (none,.alu convert r as) ∧
+def Consumed (op : Conversions) (x : ThreadTape d runs t) (i : Nat) (cs : List Line) (k p₀ p₁ : Nat) : Prop :=
+  let j := i + Graph.cvt op cs k
+  ∃ as r y, cs[Graph.cvt op cs k]? = some (none,.alu op.instruction r as) ∧
     as.mapM ((x.st j).val ((ℓ.prog d).env t)) = some [p₁,p₀] ∧
-    (x.st (j+1)).regs r = some y ∧ convert.gives [p₁,p₀] y
+    (x.st (j+1)).regs r = some y ∧ op.instruction.gives [p₁,p₀] y
 
-theorem Visit.column (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S) (hk : k < 64)
-    (path : Origin.Segment x i cs) (hg : Graph.column cs p k (Origin.tables cut cs))
-    (hoff : Refines x i (result cs (Graph.offset p)) {n}) :
-    ∃ p₀ p₁, Pair (arg ℓ 9 0 4) (Softmax.score ℓ p S) n k p₀ p₁ ∧ Consumed x i cs k p₀ p₁ := by
+theorem Sources.column (h : Sources spec x i S) (hk : k < 64)
+    (path : Origin.Segment x i cs) (hg : Graph.column spec cs k (Origin.tables cut cs))
+    (hoff : Refines x i (result cs spec.offset) {n}) :
+    ∃ p₀ p₁, Pair (arg ℓ 9 0 4) S n k p₀ p₁ ∧ Consumed spec.conversion x i cs k p₀ p₁ := by
   simp only [Graph.column,Bool.and_eq_true] at hg
   obtain ⟨⟨hf,hpoly⟩,hc⟩ := hg
   obtain ⟨u,hu,hfma⟩ := path.result hf
   obtain ⟨aa,bb,cc,ha,hb,hc',hfma⟩ := hfma.ternary
-  have ha' := Set.mem_singleton_iff.mp (v.products s h hk p ha)
-  have hb' : bb = dup (arg ℓ 9 0 4) := Refines.reg s.pack hb
+  have ha' := Set.mem_singleton_iff.mp (h.products hk ha)
+  have hb' : bb = dup (arg ℓ 9 0 4) := h.pack hb
   have hc'' : cc = dup n := hoff.pack hoff 32 hc'
   rw [ha',hb',hc''] at hfma
   obtain ⟨as,r,ns,y,hcvt,hns,hs,hy,hconv⟩ := path.operands hc
@@ -135,22 +130,18 @@ theorem Visit.column (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S) (h
   · exact ⟨(hu'.part (32*0) 32).approx h₀,(hu'.part (32*1) 32).approx h₁⟩
   · exact polynomial path hpoly hu' h₀ h₁
 
-theorem Visit.probabilities (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S)
-    (hd : Front.decodeKernelText text = .ok d) :
-    let peel := b.z == 0
-    let cs := code d peel
-    let Y := Softmax.score ℓ peel S
-    ∃ old m a n, ∃ P : Nat → Nat, Center peel (arg ℓ 9 0 4) Y old m a n ∧ Register x i cs peel old m a n ∧
-      ∀ k < 64, Pair (arg ℓ 9 0 4) Y n k (P (2*k)) (P (2*k+1)) ∧
-        Consumed x i cs k (P (2*k)) (P (2*k+1)) := by
-  intro peel cs Y
-  have hg := Graph.checked hd peel
+theorem Sources.probabilities (h : Sources spec x i S)
+    (path : Origin.Segment x i cs) (hg : Graph.valid spec cs p) :
+    ∃ old m a n, ∃ P : Nat → Nat, Center p (arg ℓ 9 0 4) S old m a n ∧
+      Register spec x i cs p old m a n ∧
+      ∀ k < 64, Pair (arg ℓ 9 0 4) S n k (P (2*k)) (P (2*k+1)) ∧
+        Consumed spec.conversion x i cs k (P (2*k)) (P (2*k+1)) := by
   simp only [Graph.valid,Bool.and_eq_true,List.all_eq_true,List.mem_range] at hg
-  obtain ⟨old,m,a,n,hc,hr⟩ := v.center s h v.path hg.1
+  obtain ⟨old,m,a,n,hc,hr⟩ := h.center path hg.1
   have hh (k : Nat) : ∃ u z, k < 64 →
-      Pair (arg ℓ 9 0 4) Y n k u z ∧ Consumed x i cs k u z := by
+      Pair (arg ℓ 9 0 4) S n k u z ∧ Consumed spec.conversion x i cs k u z := by
     by_cases hk : k < 64
-    · obtain ⟨u,z,hu⟩ := v.column s h hk v.path (hg.2 k hk) hr.bias
+    · obtain ⟨u,z,hu⟩ := h.column hk path (hg.2 k hk) hr.bias
       exact ⟨u,z,fun _ => hu⟩
     · exact ⟨0,0,fun h' => (hk h').elim⟩
   choose lo hi hs using hh
@@ -160,6 +151,6 @@ theorem Visit.probabilities (v : Visit b f x i) (s : Setup x i) (h : Scores b t 
     show 2*k/2 = k by omega,show (2*k+1)/2 = k by omega,↓reduceIte]
   exact hs k hk
 
-#print axioms Visit.probabilities
+#print axioms Sources.probabilities
 
 end Lachesis.FA4.Out.Softmax

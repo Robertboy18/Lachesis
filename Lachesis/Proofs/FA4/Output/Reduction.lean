@@ -1,3 +1,4 @@
+import Proofs.FA4.Output.Reduce
 import Proofs.FA4.Output.Result
 
 /-! # The QK reduction, by induction on its piece index -/
@@ -19,61 +20,46 @@ launch words. The induction hypothesis is used at the C operand only. -/
 theorem score_piece (hv : TileShape ℓ d) (ht : Engine f c t)
     (hrow : row < 128) (hcol : col < 128) (hj : j < 8)
     (h : scoreBits d b row col (j+1) = some w) : AccWord f G b false j row col w := by
-  induction j using Nat.strong_induction_on generalizing w with
-  | h j ih =>
-    unfold scoreBits at h
-    rw [Numerics.chain] at h
-    obtain ⟨acc,prev,step⟩ := Option.bind_eq_some_iff.mp h
-    have hm := ht.mul b false hj
-    obtain ⟨n,hn,hp⟩ := H.reached (H.matrix.matrix.required (.inl hm))
-    have hr := List.getElem?_eq_getElem hn
-    let x := Matrix.product (keys ℓ) (b.mul false j)
-    let Q : Staging.Batch ℓ := ⟨b.tile,0,.q b.g,b.hg,rfl⟩
-    let K : Staging.Batch ℓ := ⟨b.tile,b.z,.kv false,b.hz⟩
-    obtain ⟨ho,u,hu,-,read,D,hD⟩ := H.matrix.multiply hm hr hp
-    have issue : ownAt runs t n 0 0 = some (.issue (mmaIssue x)) := by
-      rw [ownAt,hr,Option.bind_some,ho]
-      rfl
-    have input {i : Nat} {fp : List Loc} {op : AsyncOperand}
-        (hl : (reads t.1 x)[i]? = some (fp,op)) :
-        ∃ v, ((runs t)[n].unit[0]?).bind (·[i]?) = some ⟨fp,.read .weak (.feed op) v⟩ := by
-      rw [hu]
-      exact read _ _ _ hl
-    have dest₀ : ((runs t)[n].unit[0]?).bind (·[(reads t.1 x).length]?) =
-        some ⟨dest t.1 x,.write .weak D⟩ := by rw [hu]; exact hD
-    obtain ⟨A,hA⟩ := input (i := 0) (fp := tileBytes t.1 (kMajor Q.base j) false)
-      (op := .src) (by unfold x; rw [b.at_mul false hj]; rfl)
-    obtain ⟨B,hB⟩ := input (i := 1) (fp := tileBytes t.1 (kMajor K.base j) false)
-      (op := .src) (by unfold x; rw [b.at_mul false hj]; rfl)
-    have ha := H.staged hv ht hj hr hp issue (a := Q) rfl (.inl ⟨rfl,rfl⟩) hA hrow
-    have hb := H.staged hv ht hj hr hp issue (a := K) rfl (.inr ⟨rfl,rfl⟩) hB hcol
-    obtain ⟨v,v',d₀,a₀,b₀,id₀,en,cs,hx,hs⟩ := H.qk_step ht hj hr hp
-    rw [b.at_mul false hj] at hx
-    let y := Part.op ⟨false,b.g,j⟩ (keys ℓ) b.tile b.z
-    have hf : y.arith ((ℓ.prog d).env t).arch =
-        some (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300⟩ Numerics.blackwell) := by
-      change y.arith ℓ.arch = _
-      rw [H.book.input.contract.arch]
-      rfl
-    have rows : y.rows = List.range y.m := by
-      simp [Mma.rows,Mma.dRow,y,Part.op,qk,Matrix.shape,List.getD]
-    have pair : ((ℓ.prog d).env t).pair = none := by
-      change (ℓ.env d t.1 t.2).pair = none
-      simp [KLaunch.env,Front.threadEnv,(single_of H.book.input.decode).2]
-    refine H.emits ht hj hr hp issue dest₀ hrow hcol ?_
-    refine Mma.cell (row := row) (col := col) (c := acc)
-      (a := fun i => inputWord d Q c row (16*j+i))
-      (b := fun i => inputWord d K c col (16*j+i))
-      pair hx hs hf rows hrow hcol hA hB dest₀ ha hb ?_ step
-    cases j with
-    | zero =>
-      change acc = 0
-      exact (Option.some.inj prev).symm
-    | succ j =>
-      have prior := ih j (by omega) (by omega) prev
-      obtain ⟨C,hC⟩ := input (i := 2) (fp := dest t.1 x) (op := .acc)
-        (by unfold x; rw [b.at_mul false hj]; rfl)
-      exact ⟨C,_,_,hC,H.next_acc ht hj hr hp issue hC hrow hcol prior⟩
+  let Q : Staging.Batch ℓ := ⟨b.tile,0,.q b.g,b.hg,rfl⟩
+  let K : Staging.Batch ℓ := ⟨b.tile,b.z,.kv false,b.hz⟩
+  let W := fun j => AccWord f G b false j row col
+  refine Out.reduce (W:=W) (fmt:=f16) (a:=inputWord d Q c row) (b:=inputWord d K c col) (c:=0)
+    (j:=j+1) hrow hcol ?_ hj h
+  intro k hk v prev
+  have hm := ht.mul b false hk
+  obtain ⟨n,hn,hp⟩ := H.reached (H.matrix.matrix.required (.inl hm))
+  have hr := List.getElem?_eq_getElem hn
+  let x := Matrix.product (keys ℓ) (b.mul false k)
+  have U := H.recorded ht hk hr hp
+  have issue := U.own
+  obtain ⟨u,u',d₀,a₀,b₀,id₀,en,cs,hx,hs⟩ := H.qk_step ht hk hr hp
+  refine ⟨(ℓ.prog d).env t,_,x,t.1,U.record,?_,?_,?_,?_,?_,?_,
+    ⟨u,u',d₀,a₀,b₀,none,id₀,en,cs,hx,hs⟩,?_,?_,?_,
+    fun _ hw _ he => U.emits (H.facts c) hw hrow hcol he⟩
+  · change (ℓ.env d t.1 t.2).pair = none
+    simp [KLaunch.env,Front.threadEnv,(single_of H.book.input.decode).2]
+  · unfold x; rw [b.at_mul false hk]; rfl
+  · unfold x; rw [b.at_mul false hk]; rfl
+  · unfold x; rw [b.at_mul false hk]; rfl
+  · unfold x; rw [b.at_mul false hk]
+    simp [Mma.rows,Mma.dRow,Part.op,qk,Matrix.shape,List.getD]
+  · unfold x
+    rw [b.at_mul false hk]
+    change HEq (Mma.arith _ ℓ.arch) _
+    rw [H.book.input.contract.arch]
+    rfl
+  · intro A ha
+    unfold x at ha
+    rw [b.at_mul false hk] at ha
+    exact H.staged hv ht hk hr hp issue (a:=Q) rfl (.inl ⟨rfl,rfl⟩) (pos:=0) (v:=A) ha hrow
+  · intro B hb
+    unfold x at hb
+    rw [b.at_mul false hk] at hb
+    exact H.staged hv ht hk hr hp issue (a:=K) rfl (.inr ⟨rfl,rfl⟩) (pos:=1) (v:=B) hb hcol
+  · apply U.carry (H.facts c) H.valid hrow hcol prev
+    rintro rfl
+    rw [b.at_mul false hk]
+    rfl
 
 #print axioms score_piece
 

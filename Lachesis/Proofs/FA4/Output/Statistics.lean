@@ -23,7 +23,7 @@ namespace Statistics
 private theorem exchange (H : History d f G)
     (hp : Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) f x rows)
     (hp' : Cut.Page inspect f y rows') (hc : t.1 = u.1)
-    {slot : Cell ℓ} (hw : slot.Uses t true) (hr : slot.Uses u false)
+    {slot : Stats.Cell ℓ} (hw : slot.Uses t true) (hr : slot.Uses u false)
     {extra : Bool} (hi : i < (runs t).length) (hpos : f.pos t i = slot.point true)
     (hs : slot.point true = b.afterKey (write extra))
     (hl : slot.point false = b.afterKey (Normalize.start b.g + extra.toNat))
@@ -34,35 +34,13 @@ private theorem exchange (H : History d f G)
   obtain ⟨adr,hst⟩ := store_line H.book.input.decode extra
   have hpc : (x.st i).pc = write extra := by rw [Softmax.location hp hi,hpos,hs]; rfl
   rw [← hpc] at hst
-  have hi' := List.getElem?_eq_getElem hi
-  obtain ⟨z,hwrec⟩ := H.statistics.record hi' hw hpos
-  have step := x.step hi'
-  have hs' := took hst rfl step.fault step
-  rw [hwrec] at hs'
-  have hzn : z = n := (hs'.stored hv).trans (Nat.mod_eq_of_lt hn)
-  subst n
-  obtain ⟨w,hew⟩ := H.matrix.events.own_of (k := 0) (j := 0)
-    (x := .acc ⟨four t.1 slot.addr,.write .weak z⟩) hi' (by rw [hwrec]; rfl)
-  have hit : Hit f G t slot true w := ⟨hw,⟨_,_,hi,hpos,hew⟩,_,z,hew⟩
   obtain ⟨j,hj,hjpos⟩ := H.reached (H.statistics.prior hr)
-  have hj' := List.getElem?_eq_getElem hj
-  obtain ⟨v,hrrec⟩ := H.statistics.record hj' hr hjpos
-  obtain ⟨r,her⟩ := H.matrix.events.own_of (k := 0) (j := 0)
-    (x := .acc ⟨four u.1 slot.addr,.read .weak .ret v⟩) hj' (by rw [hrrec]; rfl)
-  have hit' : Hit f G u slot false r := ⟨hr,⟨_,_,hj,hjpos,her⟩,_,v,her⟩
-  have hv' : v = .num z := by
-    simpa [Exec.rv,Exec.wv,Exec.acc?,her,hew,Op.rv?] using
-      (H.statistic_rf hit hit' hc (by simp [Exec.wv,Exec.acc?,hew]) hn).2
-  subst v
   obtain ⟨dst,addr,hld⟩ := load_line H.book.input.decode b.hg extra
   refine ⟨j,dst,addr,hj,hjpos.trans hl,hld,?_⟩
-  have hpc' : (y.st j).pc = Normalize.start b.g + extra.toNat := by
-    rw [Softmax.location hp' hj,hjpos,hl]; rfl
-  rw [← hpc'] at hld
-  have step' := y.step hj'
-  have hl' := took hld rfl step'.fault step'
-  rw [hrrec] at hl'
-  exact hl'.received.trans (congrArg some (Nat.mod_eq_of_lt hn))
+  apply (H.channel hw hr hc).receive H.matrix.events H.matrix.admitted hi hpos hst hv hn hj hjpos
+    (addr':=addr)
+  rw [Softmax.location hp' hj,hjpos,hl]
+  exact hld
 
 end Statistics
 
@@ -87,17 +65,17 @@ theorem Invariant.statistics (h : Invariant b f G x s) (H : History d f G) (hv :
   refine ⟨u,y,rows',ht,by omega,hp',?_⟩
   have ht' : t.2.val < 256 := by have := h.lane.group; have := b.hg; omega
   have hc : t.1 = u.1 := hu.symm
-  let slot := fun extra => (⟨b.tile,keys ℓ,t.2,extra,(keys_range ℓ).1,le_rfl,fun _ => rfl,ht'⟩ : Cell ℓ)
+  let slot := fun extra => (⟨b.tile,keys ℓ,t.2,extra,(keys_range ℓ).1,le_rfl,fun _ => rfl,ht'⟩ : Stats.Cell ℓ)
   have hw (z) : (slot z).Uses t true := ⟨by rw [h.lane.cta]; exact b.ht,rfl⟩
   have hl (z) : (slot z).Uses u false :=
     ⟨by rw [ht.cta]; exact b.ht,hr⟩
   have pos (z) : (slot z).point true = b.afterKey (write z) := by
-    simp [slot,Cell.point,Cell.request,Block.afterKey,Statistics.write,hz,Request.pc]
+    simp [slot,Stats.Cell.point,Stats.Cell.request,Block.afterKey,Statistics.write,hz,Request.pc]
   have pos' (z) : (slot z).point false = b.afterKey (Normalize.start b.g + z.toNat) := by
-    simp [slot,Cell.point,Cell.request,Block.afterKey,Normalize.start,hz,Request.pc,h.lane.group]
+    simp [slot,Stats.Cell.point,Stats.Cell.request,Block.afterKey,Normalize.start,hz,Request.pc,h.lane.group]
   obtain ⟨i,hi,hpi⟩ := H.reached (H.statistics.prior (hw false))
   obtain ⟨j,hj,hpj⟩ := H.reached (H.statistics.prior (hw true))
-  have hij := Block.adjacent hi hj (hpi.trans (pos false)) (hpj.trans (pos true))
+  have hij := Profile.adjacent hi hj (hpi.trans (pos false)) (hpj.trans (pos true))
   subst j
   obtain ⟨_,_,-,rowCalc⟩ := h.softmax
   have hreg := before_store H hp h.lane hz rowCalc.exit hi (hpi.trans (pos false))

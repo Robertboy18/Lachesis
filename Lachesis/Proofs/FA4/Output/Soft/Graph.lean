@@ -1,7 +1,7 @@
 import Proofs.FA4.Output.Soft.Peak
 
 /-!
-# The arithmetic dependencies checked on the two decoded shapes
+# Arithmetic dependencies in a softmax segment
 
 Use a pair's rank among FMA and conversion instructions, and the rank of its
 `add.rm` on the polynomial path. Snapshot shared intermediate words before
@@ -19,6 +19,8 @@ def packed (o : Float.Arith) (m : Float.Mode := .rn) : AluOp := .flt o Float.f32
 
 def convert : AluOp := .fcvt (.flt Float.f32) Float.f16 2 1 .rn false false false
 
+def casts : Conversions := ⟨convert,id⟩
+
 def nonempty : AluOp := .fsetp ⟨true,false,true,true⟩ Float.f32 false 1
 def threshold : AluOp := .fsetp ⟨false,true,true,false⟩ Float.f32 false 1
 
@@ -31,18 +33,21 @@ def chooseArgs {α : Type} (op : AluOp → List α → α) (lit : Nat → α)
 
 def emulated (k : Nat) : Bool := 16 ≤ k && k < 48 && 6 ≤ k%8
 
+/-- The static kernel's peeled and repeated segments. -/
+def layout (p : Bool) : Layout :=
+  let peak := (if p then 1761 else 2731) - first p
+  ⟨peak,peak + (if p then 6 else 14),2458,1588,2853,2456,2456,12,reg 787,
+    if p then some groupMask else none,casts⟩
+
 namespace Graph
 
-/-- The ends of the two max trees, K:fa4-1cta:2158 and :3247. -/
-def peak (p : Bool) := (if p then 1761 else 2731) - first p
-def current (p : Bool) := peak p + (if p then 0 else 7)
-def offset (p : Bool) := peak p + (if p then 6 else 14)
-def delta := peak false + 4
-def factor := peak false + 9
+def current (l : Layout) (p : Bool) := l.peak + (if p then 0 else 7)
+def delta (l : Layout) := l.peak + 4
+def factor (l : Layout) := l.peak + 9
 
 def fma (cs : List Line) (k : Nat) : Nat := (occurrences cs (packed .fma))[k]?.getD cs.length
 
-def cvt (cs : List Line) (k : Nat) : Nat := (occurrences cs convert)[k]?.getD cs.length
+def cvt (op : Conversions) (cs : List Line) (k : Nat) : Nat := (occurrences cs op.instruction)[op.rank k]?.getD cs.length
 
 def rank (k : Nat) : Nat := 2*((k-16)/8) + k%2
 
@@ -54,42 +59,39 @@ def fraction (cs : List Line) (k : Nat) := rounding cs k + 3
 def poly (cs : List Line) (k : Nat) := fma cs (64 + 3*rank k + 2)
 
 /-- Compute once per shape. All later origin lookups share these split points. -/
-def cuts (cs : List Line) (p : Bool) : Std.HashSet Nat :=
-  let common := [peak p, current p, offset p] ++ (if p then [] else [delta,factor])
+def cuts (l : Layout) (cs : List Line) (p : Bool) : Std.HashSet Nat :=
+  let common := [l.peak, current l p, l.offset] ++ (if p then [] else [delta l,factor l])
   let extra := ((List.range 64).filter emulated).flatMap fun k =>
     [clip cs k,rounding cs k,fraction cs k,poly cs k]
   let pinned := common ++ (occurrences cs (packed .fma)).take 64 ++ extra
   Std.HashSet.ofList pinned
 
-def normalized (cs : List Line) (p : Bool) : Origin :=
-  sanitize Origin.alu imm (result cs (peak p))
+def normalized (l : Layout) (cs : List Line) : Origin :=
+  sanitize Origin.alu imm (result cs l.peak)
 
-def select (cs : List Line) : Origin → Origin → List Origin :=
-  chooseArgs Origin.alu imm (result cs delta)
+def select (l : Layout) (cs : List Line) : Origin → Origin → List Origin :=
+  chooseArgs Origin.alu imm (result cs (delta l))
 
-def pivot (cs : List Line) (p : Bool) : Origin :=
-  if p then normalized cs p else .alu .selp (select cs (reg 2458) (normalized cs p))
+def pivot (l : Layout) (cs : List Line) (p : Bool) : Origin :=
+  if p then normalized l cs else .alu .selp (select l cs (reg l.old) (normalized l cs))
 
-def repeated (cs : List Line) (t : Array Origin.Table) : Bool :=
-  computes cs t delta (single .mul)
-    [reg 12,.alu (single .sub) [reg 2458,normalized cs false]] &&
-  computes cs t (current false) .selp (select cs (reg 2458) (result cs (peak false))) &&
-  result cs factor == .source (factor+1) (.reg 2853) &&
-  computes cs t factor .selp (select cs (imm 0x3f800000) (.approx .ex2 true [result cs delta]))
+def repeated (l : Layout) (cs : List Line) (t : Array Origin.Table) : Bool :=
+  computes cs t (delta l) (single .mul)
+    [reg l.scale,.alu (single .sub) [reg l.old,normalized l cs]] &&
+  computes cs t (current l false) .selp (select l cs (reg l.old) (result cs l.peak)) &&
+  result cs (factor l) == .source (factor l+1) (.reg l.factor) &&
+  computes cs t (factor l) .selp (select l cs (imm 0x3f800000) (.approx .ex2 true [result cs (delta l)]))
 
-def center (cs : List Line) (p : Bool) (t : Array Origin.Table) : Bool :=
-  computes cs t (peak p) (pick 3) (inputs p) &&
-  (if p then true else repeated cs t) &&
-  result cs (current p) == .source (current p + 1) (.reg 1588) &&
-  computes cs t (offset p) (single .sub)
-    [.alu .mov [imm 0],.alu (single .mul) [reg 12,pivot cs p]]
+def center (l : Layout) (cs : List Line) (p : Bool) (t : Array Origin.Table) : Bool :=
+  computes cs t l.peak (pick 3) (l.inputs p) &&
+  (if p then true else repeated l cs t) &&
+  result cs (current l p) == .source (current l p + 1) (.reg l.saved) &&
+  computes cs t l.offset (single .sub)
+    [.alu .mov [imm 0],.alu (single .mul) [reg l.scale,pivot l cs p]]
 
-def scores (p : Bool) (k : Nat) : Origin :=
-  if p then pair (operand p (2*k)) (operand p (2*k+1)) else scorePair k
-
-def argument (cs : List Line) (p : Bool) (k : Nat) : List Origin :=
-  let c := result cs (offset p)
-  [scores p k,reg 787,pair c c]
+def argument (l : Layout) (cs : List Line) (k : Nat) : List Origin :=
+  let c := result cs l.offset
+  [l.pairs k,l.vector,pair c c]
 
 def coeff (n : Nat) : Origin :=
   let c := Origin.alu .mov [imm n]
@@ -128,19 +130,20 @@ def polynomial (cs : List Line) (k : Nat) (t : Array Origin.Table) : Bool :=
   computes cs t (fraction cs k) (packed .sub) (residual cs k) &&
   computes cs t (poly cs k) (packed .fma) (horner Origin.alu coeff (result cs (fraction cs k)))
 
-def column (cs : List Line) (p : Bool) (k : Nat) (t : Array Origin.Table) : Bool :=
-  computes cs t (fma cs k) (packed .fma) (argument cs p k) &&
+def column (l : Layout) (cs : List Line) (k : Nat) (t : Array Origin.Table) : Bool :=
+  computes cs t (fma cs k) (packed .fma) (argument l cs k) &&
   (if emulated k then polynomial cs k t else true) &&
-  computes cs t (cvt cs k) convert [probability cs k 1,probability cs k 0]
+  computes cs t (cvt l.conversion cs k) l.conversion.instruction [probability cs k 1,probability cs k 0]
 
-def valid (d : KDecoded) (p : Bool) : Bool :=
-  let cs := code d p
-  let keep := cuts cs p
+def valid (l : Layout) (cs : List Line) (p : Bool) : Bool :=
+  let keep := cuts l cs p
   let t := Origin.tables keep.contains cs
-  center cs p t && (List.range 64).all (fun k => column cs p k t)
+  center l cs p t && (List.range 64).all (fun k => column l cs k t)
 
-theorem checked {d : KDecoded} (h : decodeKernelText text = .ok d) (p : Bool) : valid d p := by
-  have hv : (decodeKernelText text).toOption.map (fun d => [false,true].all (valid d)) =
+theorem checked {d : KDecoded} (h : decodeKernelText text = .ok d) (p : Bool) :
+    valid (layout p) (code d p) p := by
+  have hv : (decodeKernelText text).toOption.map (fun d =>
+      [false,true].all (fun p => valid (layout p) (code d p) p)) =
       some true := by native_decide
   rw [h] at hv
   exact List.all_eq_true.mp (Option.some.inj hv) p (by cases p <;> simp)

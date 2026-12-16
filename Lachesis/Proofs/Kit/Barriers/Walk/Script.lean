@@ -8,7 +8,7 @@ open Exec.Protocol
 
 variable {L Q K : Type} [DecidableEq L] [DecidableEq K] {e : Env Nat L} {rs : List (StepOut L)}
   {x : Tape e rs} {p : Program} {w : Recorder} {r : Refinement Q K} {l : Lane Q}
-  {need : K → K → List Record} {a : Point K} {as : List (Point K)} {stop fuel : Nat} {h : Frame}
+  {need : K → K → List (Record Term)} {a : Point K} {as : List (Point K)} {stop fuel : Nat} {h : Frame}
 
 /-- Stopping before a requested position shortens the log. Exiting
 requires reaching every position on the path. -/

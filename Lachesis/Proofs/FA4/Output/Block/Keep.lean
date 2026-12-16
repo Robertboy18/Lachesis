@@ -1,4 +1,4 @@
-import Proofs.FA4.Output.Block.Weights
+import Proofs.FA4.Output.Block.Reference
 import Proofs.FA4.Output.InputLayout
 import Proofs.FA4.Output.SampleRow
 import Proofs.FA4.Output.Invariants

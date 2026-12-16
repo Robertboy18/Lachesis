@@ -116,8 +116,8 @@ theorem finishL (h : Totals B κ W Z l) {g r y k out L : ℝ}
 
 section
 
-variable (h : Totals B κ W Z l) {M O A N U o R y : ℝ}
-  (ha : Acc B M W N U l o) (hM : 1/2^24 ≤ M) (hO : |O| ≤ A)
+variable (h : Totals B κ W Z l) {δ : Precision} {M O A N U o R y : ℝ}
+  (ha : Acc δ B M W N U l o) (hM : δ.absolute ≤ M ∧ 1/2^104 ≤ M) (hO : |O| ≤ A)
   (hN : |N-O*Z| ≤ (0.000106+0.0000035*κ)*(A*Z) + 1/2^30*M)
   (hU : U ≤ 1.004*(A*Z) + 1/2^30*M)
   (hR : |R-l⁻¹| ≤ 3.1/2^24*l⁻¹)
@@ -128,10 +128,10 @@ include h ha hM hO hN hU
 /-- Both the numerator discrepancy and the denominator error times |O|
 are charged to A. The additive per-key terms retain M. -/
 private theorem ratio :
-    |o/l-O| ≤ (0.00074 + 0.0000072*(κ+B))*A + 0.00000451*B*M +
-      min (18/2^39) (0.00054*A) := by
+    |o/l-O| ≤ (0.00024 + 1.025*δ.unit + 0.0000072*(κ+B))*A + (0.00000053+132*δ.absolute)*B*M +
+      min (18*δ.absolute/2^14) (0.00054*A) := by
   have hl : 0 < l := by linarith only [h.range.1]
-  have hm : 0 ≤ M := by linarith only [hM]
+  have hm : 0 ≤ M := by linarith only [hM.2]
   have hb : 0 ≤ B := by linarith only [h.hb]
   have hA := (abs_nonneg _).trans hO
   have hw : W ≤ 1.02*l := by linarith only [h.denominator.1,hl]
@@ -144,16 +144,22 @@ private theorem ratio :
     linarith only [mul_le_mul_of_nonneg_right h₁ (mul_nonneg hb hm),
       mul_le_mul_of_nonneg_right h.hb hm]
   have hu : U ≤ 1.025*A*l + 1/2^30*M := by linarith only [hz,hU,hap]
-  have hd : min (17/2^39*W) (17/2^15*U) ≤
-      min (18/2^39) (0.00054*A)*l + 1/2^40*M := by
+  have hd : min (17*δ.absolute/2^14*W) (17/2^15*U) ≤
+      min (18*δ.absolute/2^14) (0.00054*A)*l + 1/2^40*M := by
     rw [← sub_le_iff_le_add,min_mul_of_nonneg _ _ hl.le]
     apply le_min
-    · linarith only [min_le_left (17/2^39*W) (17/2^15*U),hw,hl,hm]
-    · linarith only [min_le_right (17/2^39*W) (17/2^15*U),hu,hap,hm]
-  have ho : |o-N| ≤ (0.00051+0.0000056*B)*A*l + 0.0000045*B*M*l +
-      min (18/2^39) (0.00054*A)*l := by
-    linarith only [ha.output,hd,hu,mul_le_mul_of_nonneg_left hu hb,hap,hbp,
-      mul_le_mul_of_nonneg_left hM hb,mul_le_mul_of_nonneg_right h₁ (mul_nonneg hb hm),
+    · linarith only [min_le_left (17*δ.absolute/2^14*W) (17/2^15*U),
+        mul_le_mul_of_nonneg_left hw δ.nonneg,mul_nonneg δ.nonneg hl.le,hm]
+    · linarith only [min_le_right (17*δ.absolute/2^14*W) (17/2^15*U),hu,hap,hm]
+  have hδ := (show (0:ℝ) ≤ 1/2^11 by norm_num).trans δ.lower
+  have ho : |o-N| ≤ (0.00001+1.025*δ.unit+0.0000056*B)*A*l + (0.00000052+132*δ.absolute)*B*M*l +
+      min (18*δ.absolute/2^14) (0.00054*A)*l := by
+    linarith only [ha.output,hd,hu,mul_le_mul_of_nonneg_left hu hδ,mul_le_mul_of_nonneg_right δ.upper hm,
+      mul_le_mul_of_nonneg_left hu hb,hap,hbp,
+      mul_le_mul_of_nonneg_left hM.1 hb,mul_le_mul_of_nonneg_left hM.2 hb,
+      mul_le_mul_of_nonneg_right h₁ (mul_nonneg hb hm),
+      mul_le_mul_of_nonneg_right h₁ (mul_nonneg δ.nonneg (mul_nonneg hb hm)),
+      mul_nonneg δ.nonneg (mul_nonneg hb hm),
       mul_le_mul_of_nonneg_right h.hb hm,hm]
   have hn : |N-O*l| ≤ (0.000225+0.0000072*κ+0.0000014*B)*A*l + 0.000000001*B*M*l := by
     have he : |O*Z - O*l| ≤ A*((0.000108+0.0000035*κ+0.00000132*B)*Z) := by
@@ -169,17 +175,18 @@ private theorem ratio :
 include hR hy
 
 private theorem estimate :
-    |y-O| ≤ (0.00075 + 0.0000075*(κ+B))*A + 0.0000046*B*M +
-      min (18/2^39) (0.00054*A) := by
+    |y-O| ≤ (0.00025 + 1.025*δ.unit + 0.0000075*(κ+B))*A + (0.00000054+133*δ.absolute)*B*M +
+      min (18*δ.absolute/2^14) (0.00054*A) := by
   have he := h.ratio ha hM hO hN hU
   have hA := (abs_nonneg _).trans hO
   have hl : 0 < l := by linarith only [h.range.1]
-  have hm : 1/2^24 ≤ B*M := by
-    have hm : 0 ≤ M := by linarith only [hM]
-    linarith only [hM,mul_le_mul_of_nonneg_right h.hb hm]
-  have hn : |o/l| ≤ 1.07*A + 0.00000451*B*M := by
-    linarith only [he,abs_sub_abs_le_abs_sub (o/l) O,hO,hA,min_le_right (18/2^39) (0.00054*A),
-      mul_le_mul_of_nonneg_right h.hu hA,mul_le_mul_of_nonneg_right h.hk' hA]
+  have hm : 1/2^104 ≤ B*M := by
+    have hm : 0 ≤ M := by linarith only [hM.2]
+    linarith only [hM.2,mul_le_mul_of_nonneg_right h.hb hm]
+  have hmn := (by norm_num : (0:ℝ) ≤ 1/2^104).trans hm
+  have hn : |o/l| ≤ 1.08*A + 0.00000451*B*M := by
+    linarith only [he,mul_le_mul_of_nonneg_right δ.ceiling hmn,hmn,abs_sub_abs_le_abs_sub (o/l) O,hO,hA,min_le_right (18*δ.absolute/2^14) (0.00054*A),
+      mul_le_mul_of_nonneg_right h.hu hA,mul_le_mul_of_nonneg_right h.hk' hA,mul_le_mul_of_nonneg_right δ.upper hA]
   have hr : |o*R-o/l| ≤ 3.1/2^24 * |o/l| := by
     rw [div_eq_mul_inv,← mul_sub,abs_mul,abs_mul,abs_of_pos (inv_pos.mpr hl)]
     linarith only [mul_le_mul_of_nonneg_left hR (abs_nonneg o)]
@@ -187,39 +194,44 @@ private theorem estimate :
     refine (abs_sub_le y (o*R) (o/l)).trans ?_
     linarith only [hy,hr,abs_sub_abs_le_abs_sub (o*R) (o/l),hn,hm,hA]
   refine (abs_sub_le y (o/l) O).trans ?_
-  linarith only [hmul,he,hm,hA,mul_nonneg h.hk hA,mul_le_mul_of_nonneg_right h.hb hA]
+  linarith only [hmul,he,mul_nonneg δ.nonneg hmn,hm,hA,mul_nonneg h.hk hA,mul_le_mul_of_nonneg_right h.hb hA]
 
 /-- This also rules out overflow at the conversion when A ≤ M ≤ 2¹⁵. -/
-theorem before_half : |y| ≤ 1.08*A + 0.0000046*B*M := by
+theorem before_conversion : |y| ≤ 1.08*A + 0.0000046*B*M := by
   have hA := (abs_nonneg _).trans hO
-  linarith only [h.estimate ha hM hO hN hU hR hy,abs_sub_abs_le_abs_sub y O,hO,hA,
-    min_le_right (18/2^39) (0.00054*A),mul_le_mul_of_nonneg_right h.hu hA,
-    mul_le_mul_of_nonneg_right h.hk' hA]
+  have hm : 0 ≤ B*M := mul_nonneg (by linarith only [h.hb]) (δ.nonneg.trans hM.1)
+  linarith only [mul_le_mul_of_nonneg_right δ.ceiling hm,hm,h.estimate ha hM hO hN hU hR hy,abs_sub_abs_le_abs_sub y O,hO,hA,
+    min_le_right (18*δ.absolute/2^14) (0.00054*A),mul_le_mul_of_nonneg_right h.hu hA,
+    mul_le_mul_of_nonneg_right h.hk' hA,mul_le_mul_of_nonneg_right δ.upper hA]
 
-/-- The two D15 estimates complement the two half conversion bounds.
+/-- The two D15 estimates complement the two conversion bounds.
 For a relative rounding use the absolute allowance for D15. At the
-half floor, D15 instead costs at most 0.00054 times the weighted mean. -/
-theorem finishO {out : ℝ} (hout : |out-y| ≤ max (|y|/2^11) (1/2^25)) :
-    |out-O| ≤ errorO B κ A M := by
+absolute floor, D15 instead costs at most 0.00054 times the weighted mean. -/
+theorem finishO {out : ℝ} (hout : |out-y| ≤ max (δ.unit*|y|) δ.absolute) :
+    |out-O| ≤ δ.error B κ A M := by
   have hA := (abs_nonneg _).trans hO
-  have hm : 0 ≤ M := by linarith only [hM]
+  have hm : 0 ≤ M := by linarith only [hM.2]
   have hb : 0 ≤ B := by linarith only [h.hb]
-  have hf : |out-y| + min (18/2^39) (0.00054*A) ≤ 0.00054*A + 0.000000003*B*M + 1/2^25 := by
+  have hf : |out-y| + min (18*δ.absolute/2^14) (0.00054*A) ≤ (0.00002+1.08*δ.unit)*A + 0.00000002*B*M + δ.absolute := by
     rw [← le_sub_iff_add_le]
     refine hout.trans (max_le ?_ ?_)
-    · linarith only [h.before_half ha hM hO hN hU hR hy,hA,mul_nonneg hb hm,
-        min_le_left (18/2^39) (0.00054*A)]
-    · linarith only [min_le_right (18/2^39) (0.00054*A),mul_nonneg hb hm]
+    · have hδ := (show (0:ℝ) ≤ 1/2^11 by norm_num).trans δ.lower
+      linarith only [mul_le_mul_of_nonneg_left (h.before_conversion ha hM hO hN hU hR hy) hδ,
+        mul_le_mul_of_nonneg_right δ.upper (mul_nonneg hb hm),hA,mul_nonneg hb hm,
+        δ.nonneg,min_le_left (18*δ.absolute/2^14) (0.00054*A)]
+    · linarith only [min_le_right (18*δ.absolute/2^14) (0.00054*A),mul_nonneg hb hm,hA,
+        mul_le_mul_of_nonneg_right δ.lower hA]
   refine (abs_sub_le out y O).trans ?_
-  unfold errorO
-  linarith only [hf,h.estimate ha hM hO hN hU hR hy,hA,mul_nonneg hb hm,
+  unfold Precision.error
+  linarith only [hf,mul_le_mul_of_nonneg_right δ.allowance (mul_nonneg hb hm),
+    mul_le_mul_of_nonneg_right δ.budget hA,h.estimate ha hM hO hN hU hR hy,hA,mul_nonneg hb hm,
     mul_nonneg h.hk hA,mul_nonneg hb hA]
 
 end
 
 #print axioms range
 #print axioms finishL
-#print axioms before_half
+#print axioms before_conversion
 #print axioms finishO
 
 end Totals

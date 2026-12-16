@@ -1,6 +1,5 @@
-import Proofs.FA4Clc.Matrix.PassO
+import Proofs.FA4Clc.Matrix.Order
 import Proofs.FA4Clc.Matrix.Writers
-import Proofs.FA4Clc.Matrix.Classify
 
 /-!
 # Every Tensor Memory read has a prior write
@@ -24,16 +23,12 @@ variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {b : Block w}
   {t u : Thread ℓ} {p : Point} {i e : E} {j row col : Nat} {op : LaneOp}
   (H : Execution w f tape G)
 
-private def Cover (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
-    (e : E) (l : Loc) : Prop :=
-  ∃ u p q x, Touch f G u p q x ∧ G.Writes x ∧ G.In x l ∧ G.BaseCause x e
-
 include H
 
 private theorem Acc.cover (h : Acc f G t i e b (output col) j)
     (hx : Touch f G t p i e) (hr : G.Reads e)
     (hrow : row < 128) (hcol : col < 512) (hg : b.g = half col) :
-    Cover f G e (.cell w.home row col) := by
+    (timeline w f G).Cover G e (.cell w.home row col) := by
   obtain ⟨ho,hj⟩ := h.operand.resolve_left (hx.reads_some hr)
   have first : ∃ a : Block w, a.g = b.g ∧ a.mul (output col) 0 < b.mul (output col) j := by
     rcases hj with hj | ⟨-,hz⟩
@@ -44,17 +39,12 @@ private theorem Acc.cover (h : Acc f G t i e b (output col) j)
   obtain ⟨a,hg',hp⟩ := first
   have hv := prior_reached (H.matrix.first a (output col) h.engine) h.point.reached hp
   obtain ⟨q,x,hy,ha,hw,hl⟩ := H.accumulator h.engine hv hrow hcol (hg'.trans hg) rfl
-  obtain ⟨_,hi⟩ := h.issue
-  obtain ⟨_,hq⟩ := ha.issue
-  have hpo := ha.point.po H.events.upTo h.point hp
-  refine ⟨_,_,_,_,hy,hw,hl,Exec.Pipe.toBase ⟨hy.body,hx.body,_,_,_,_,hq,hi,hpo,?_⟩⟩
-  rw [ho,hy.writes_none hw,hg']
-  simp [Exec.pipes]
+  exact H.handoffs.earlier h hx ho hy ha hw hl hg' hp
 
 private theorem Move.cover (h : Move f G t i e b j op row col)
     (hx : Touch f G t p i e) (hy : op.output = output col)
     (hrow : row < 128) (hcol : col < 512) (hg : b.g = half col) :
-    Cover f G e (.cell w.home row col) := by
+    (timeline w f G).Cover G e (.cell w.home row col) := by
   obtain ⟨u,hu⟩ := H.engine
   have hv := h.published H hu
   obtain ⟨p',hr,hp,-⟩ := h.published H hu
@@ -81,7 +71,7 @@ private theorem Feed.pack_reached (h : Feed f G t i e b j col) (ht : Soft b u) :
     split_ifs <;> omega
 
 private theorem Feed.cover (h : Feed f G t i e b j col)
-    (hx : Touch f G t p i e) (hrow : row < 128) : Cover f G e (.cell w.home row col) := by
+    (hx : Touch f G t p i e) (hrow : row < 128) : (timeline w f G).Cover G e (.cell w.home row col) := by
   obtain ⟨u,hu,ht⟩ := H.lane (128*b.g+row) (by have := b.hg; omega)
   have hs : Soft b u := ⟨hu,by omega⟩
   have hp := h.pack_reached H hs
@@ -95,15 +85,12 @@ theorem Execution.cover (hi : G.issueOf e = some i) (hl : G.In e (.cell w.home r
     (hr : G.Reads e) :
     ∃ x q, G.issueOf x = some q ∧ G.Writes x ∧ G.In x (.cell w.home row col) ∧ x ≠ e ∧ G.Cause x e := by
   obtain ⟨t,p,h,cell⟩ := H.cell hi hl
-  have hc : Cover f G e (.cell w.home row col) := by
+  have hc : (timeline w f G).Cover G e (.cell w.home row col) := by
     obtain ⟨hrow,hcol,b,hg,⟨_,ha⟩ | ⟨-,_,ha⟩ | ⟨_,_,hy,ha⟩⟩ := cell
     · exact ha.cover H h hr hrow hcol hg
     · exact ha.cover H h hrow
     · exact ha.cover H h hy hrow hcol hg
-  obtain ⟨u,p',q,x,hw,hwr,hx,hb⟩ := hc
-  have hne : x ≠ e := by
-    rintro rfl
-    exact h.reads_some hr (hw.writes_none hwr)
-  exact ⟨_,_,hw.issued,hwr,hx,hne,hb.on_cell hx hl (H.space_cell ..) hne⟩
+  obtain ⟨_,_,_,_,hw,hwr,hx,ne,hb⟩ := H.handoffs.covered h hl hr hc
+  exact ⟨_,_,hw.issued,hwr,hx,ne,hb⟩
 
 end Lachesis.FA4Clc.Proof.Matrix

@@ -20,24 +20,14 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
 open Epilogue
 variable {i' n : Nat} (H : Execution d f G) (T : Trace d f)
 
-include H in
-theorem InRange.cover {v s : Nat} (h : InRange G e t.1 v s)
+theorem InRange.cover (ev : (ℓ.prog d).Executes runs G) {v s : Nat} (h : InRange G e t.1 v s)
     (hf : G.ev x = .own t (t,n) 0 (.fence (.proxy (.sp .shared)))) : G.ProxyCovers x e := by
   refine ⟨_,_,_,_,hf,?_⟩
   intro l hl
   obtain ⟨_,_,_,rfl⟩ := h l hl
-  obtain ⟨_,_,_,_,_,_,_,hsp,hh,_⟩ := H.events
-  rw [Exec.cluOf,H.events.own_cta hf,hh,hsp]
+  have ⟨_,_,_,_,_,_,_,hsp,hh,_⟩ := ev
+  rw [Exec.cluOf,ev.own_cta hf,hh,hsp]
   exact ⟨fun _ => rfl,rfl,fun _ => rfl⟩
-
-include H in
-theorem transfer {p' q' : Point} (link : Matrix.Link f G t p t' q)
-    (hx : At f G t p' 0 e) (hy : At f G t' q' 0 x)
-    (hp : p' < p) (hq : q < q') (he : G.tcgen05 e = false) (hx' : G.tcgen05 x = false) :
-    G.BasePath e x := by
-  obtain ⟨_,_,_,_,ha,hb,hp',ha',hb'⟩ := link
-  exact (Exec.path_plain (hx.po H.events.upTo ha hp) (.inl he) ha').trans
-    (hp'.trans (Exec.path_plain (hb.po H.events.upTo hy hq) (.inl hb') hx'))
 
 include H T
 
@@ -54,13 +44,13 @@ theorem Write.before_drain (h : Write f G t i g r k e) (h' : Drain f G t' i' g u
     cases x <;> simp [Exec.asyncOp,hj] at hi
     subst_vars
     simp [Exec.tcgen05,hj,AsyncOp.tcgen05]
-  have h₀ := transfer H link hp h'.payload.point hf (store i' u h'.half).1
+  have h₀ := link.transfer H.events.upTo hp h'.payload.point hf (store i' u h'.half).1
     (by simp [Exec.tcgen05,he]) hp'
   obtain ⟨_,_,hx⟩ := h.ev
   have h₁ := Exec.path_plain (h.point.po H.events.upTo hp hv)
     (.inl (by simp [Exec.tcgen05,hx])) (by simp [Exec.tcgen05,he])
   have hy := (h'.payload.place H h'.inside rfl).2
-  exact .inl ⟨hne,.inr ⟨v,⟨by rw [hy]; simp [Exec.proxy,hx],.inl (h.range.cover H he)⟩,
+  exact .inl ⟨hne,.inr ⟨v,⟨by rw [hy]; simp [Exec.proxy,hx],.inl (h.range.cover H.events he)⟩,
     ⟨e,v,.refl,.refl,.single h₁⟩,⟨v,j,.refl,.single ⟨h'.payload.body,h'.payload.issue.1⟩,.single h₀⟩⟩⟩
 
 theorem Drain.completion (h : Drain f G t i g u j e)
@@ -99,12 +89,12 @@ theorem Drain.before_write (h : Drain f G t i g u j e) (h' : Write f G t' i' g r
   obtain ⟨a,_,ha,hwait,hcmt⟩ := h.completion H T
     (T.before (occurs h.tile ⟨h.warp,rfl,h.half⟩) hr hw)
   obtain ⟨_,_,hx⟩ := h'.ev
-  have h₀ := transfer H link hp h'.point hf (Epilogue.vector ℓ i' g h'.vector).1
+  have h₀ := link.transfer H.events.upTo hp h'.point hf (Epilogue.vector ℓ i' g h'.vector).1
     (by simp [Exec.tcgen05,he]) (by simp [Exec.tcgen05,hx])
   have h₁ := Exec.path_plain (ha.po H.events.upTo hp hw)
     (.inl (by simp [Exec.tcgen05,hwait])) (by simp [Exec.tcgen05,he])
   have hy := (h.payload.place H h.inside rfl).2
-  exact .inl ⟨hne,.inr ⟨v,⟨by rw [hy]; simp [Exec.proxy,hx],.inl (h.inside.cover H he)⟩,
+  exact .inl ⟨hne,.inr ⟨v,⟨by rw [hy]; simp [Exec.proxy,hx],.inl (h.inside.cover H.events he)⟩,
     ⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩,⟨v,x,.refl,.refl,.single h₀⟩⟩⟩
 
 end Lachesis.FA4.Staging

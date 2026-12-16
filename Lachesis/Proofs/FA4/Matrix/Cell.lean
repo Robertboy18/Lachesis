@@ -79,10 +79,6 @@ def Cell (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (t :
      (output col = false ∧ ∃ j, Feed f G t i e b j col) ∨
      ∃ j, ∃ op : LaneOp, op.output = output col ∧ Move f G t i e b j op row col)
 
-theorem Touch.writes_none (h : Touch f G t p i e) (hw : G.Writes e) : G.operand? e = none := by
-  obtain ⟨_,⟨_,o⟩,he,-⟩ := h.body
-  cases o <;> simp [Exec.Writes,Exec.operand?,Exec.acc?,he,Op.writes,Op.operand?] at hw ⊢
-
 theorem Touch.reads_some (h : Touch f G t p i e) (hr : G.Reads e) : G.operand? e ≠ none := by
   obtain ⟨_,he,hb⟩ := h.2
   rcases hb with ⟨-,-,⟨_,_,_,-,rfl⟩ | ⟨_,rfl⟩⟩ | ⟨-,-,_, -, hb⟩

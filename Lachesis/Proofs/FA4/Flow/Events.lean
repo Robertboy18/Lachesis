@@ -29,7 +29,7 @@ inductive Footprint (d : KDecoded) (f : Profile ℓ runs) (G : Exec (ids (Thread
       (where_ : ∀ l, G.In e l → Managed c l)
   | matrix {t p i} (h : Matrix.Touch f G t p i e)
   | stage (h : Staging.Touch d f G e)
-  | stats (h : Stats.Touch f G e)
+  | stats (h : (Stats.cells ℓ).Touch f G e)
   | heap (h : Global.Touch d f G e)
 
 variable {d : KDecoded} {f : Profile ℓ runs} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E}

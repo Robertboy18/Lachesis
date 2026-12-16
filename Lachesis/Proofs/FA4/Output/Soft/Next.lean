@@ -107,27 +107,22 @@ private theorem barred (hw : Window b f x w) (hd : decodeKernelText text = .ok d
     simp [Site.stage,barrier,this]
   · simp [Site.stage,barrier,hz.ne]
 
-private def rejoin (p : Bool) := if p then 4 else 6
+private def inside (p : Bool) (k : Nat) : Bool :=
+  (2531 ≤ k && k < 2533) || if p then 2527 ≤ k && k < 2531 else 3443 ≤ k && k < 3449
 
-private def route (p : Bool) (k : Nat) :=
-  if k < rejoin p then waitPC p + length p + k else 2531 + (k-rejoin p)
+private def target (k : Nat) : Bool := k == 2533 || k == 3449
 
-private def copy (p : Bool) := if p then 3 else 4
+private def saved (p : Bool) (k : Nat) :=
+  if (2531 ≤ k && k ≤ 2533) || (!p && 3448 ≤ k) then [2458] else [1588]
 
-private def carry (d : KDecoded) (p : Bool) : Bool :=
-  let n := rejoin p + 2
-  let cs := Tape.route d.body (route p) n
-  Tape.followsRoute d.body (route p) n 3449 &&
-    Origin.computes cs (Origin.tables (fun _ => false) cs) (copy p) .mov [reg 1588] &&
-    Origin.result cs (copy p) == .source (copy p+1) (.reg 2458) &&
-    ((cs.drop (copy p+1)).all fun l => !(Warp.writesOf l.2).contains 2458) &&
-    (cs.all fun l => !(Warp.writesOf l.2).contains 2456)
-
-private theorem carries (hd : decodeKernelText text = .ok d) (p : Bool) : carry d p := by
-  have h : (decodeKernelText text).toOption.map (fun d => [false,true].all (carry d)) =
-      some true := by native_decide
+private theorem carries (hd : decodeKernelText text = .ok d) (p : Bool) :
+    Tape.routes d.body (inside p) target (saved p) ∧
+    Tape.routes d.body (inside p) target (fun _ => [2456]) := by
+  have h : (decodeKernelText text).toOption.map (fun d => [false,true].all fun p =>
+      Tape.routes d.body (inside p) target (saved p) &&
+      Tape.routes d.body (inside p) target (fun _ => [2456])) = some true := by native_decide
   rw [hd] at h
-  exact List.all_eq_true.mp (Option.some.inj h) p (by cases p <;> simp)
+  exact Bool.and_eq_true _ _ |>.mp (List.all_eq_true.mp (Option.some.inj h) p (by cases p <;> simp))
 
 private theorem Window.before (hw : Window b f x w) (hi : i < (runs t).length)
     (hp : Cut.Page inspect f x rows) (hpos : f.pos t i = b.afterKey 2533) :
@@ -151,44 +146,19 @@ theorem Exit.next (e : Exit b f x w m a sum) (hz : b.z+1 < keys ℓ) (v : Visit 
   have hpi : (x.st i).pc = 2533 := by rw [location hp hi,hpos]; rfl
   let p := b.z == 0
   let j := w + length p
-  let n := rejoin p + 2
-  let cs := Tape.route d.body (route p) n
-  have hc := carries hd p
-  simp only [carry,Bool.and_eq_true,beq_iff_eq] at hc
-  obtain ⟨⟨⟨⟨hr,hmov⟩,hdst⟩,hmax⟩,hsum⟩ := hc
   have hj : j < i := e.window.before hi hp hpos
-  have hw : w ≤ j := Nat.le_add_right _ _
-  have hpc : (x.st j).pc = route p 0 := by
-    rw [route,ite_eq_left (by cases p <;> decide : 0 < rejoin p),Nat.add_zero]
-    exact e.window.pc _ le_rfl
-  have hin : ∀ k < n, (x.st i).pc ≠ route p k := by
-    rw [hpi]
-    unfold n
-    cases p <;> simp only [route,rejoin,length,waitPC,Bool.false_eq_true,↓reduceIte] <;>
-      intro k hk <;> split <;> omega
-  have hx (u) (hu : j < u) (hu' : u ≤ i) : (x.st u).pc ≠ 3449 := by
-    rcases hu'.eq_or_lt with rfl|hlt
-    · simp [hpi]
-    exact barred e.window hd hp hb tr hi hpos true (by omega) hlt
-  obtain ⟨hle,ha,hpath⟩ := x.bridge hr hj hi hpc hin hx
-  have hlen : cs.length = n := by simp [cs,Tape.route]
-  have hindex : j+cs.length = i := by
-    rw [hlen]
-    apply Nat.le_antisymm hle
-    apply Nat.le_of_not_lt
-    intro hlt
-    apply barred e.window hd hp hb tr hi hpos false (by omega) hlt
-    exact ha.trans (by cases p <;> rfl)
-  change Origin.Segment x j cs at hpath
-  obtain ⟨z,hz',hresult⟩ := hpath.result hmov
-  have heq : z = m := (Origin.Refines.reg e.max).mov hresult
-  have hreg := (hz' m).mpr heq.symm
-  rw [hdst,Origin.gives_source] at hreg
-  have hm := hpath.unchanged (j := copy p+1) (r := 2458)
-    (by rw [hlen]; unfold n; cases p <;> decide) hmax
-  have hs := hpath.unchanged (j := 0) (r := 2456) (Nat.zero_le _) (by simpa using hsum)
-  rw [hindex] at hm hs
-  exact ⟨hm.trans hreg,hs.trans e.total⟩
+  have first : (x.st j).pc = waitPC p + length p := e.window.pc _ le_rfl
+  have hstart : inside p (x.st j).pc := by rw [first]; cases p <;> decide
+  have before (k) (hk : j < k) (hk' : k < i) : ¬target (x.st k).pc := by
+    have lt : w < k := lt_of_le_of_lt (Nat.le_add_right ..) hk
+    simp only [target,Bool.or_eq_true,beq_iff_eq]
+    exact fun h => h.elim (barred e.window hd hp hb tr hi hpos false lt hk')
+      (barred e.window hd hp hb tr hi hpos true lt hk')
+  obtain ⟨hm,hs⟩ := carries hd p
+  have hm' := (x.transport hm hj.le hi hstart before (v:=m)
+    (by rw [first,show saved p (waitPC p + length p) = [1588] by cases p <;> decide]; simpa using e.max)).2
+  rw [hpi,show saved p 2533 = [2458] by cases p <;> decide] at hm'
+  exact ⟨hm' _ (by simp),(x.transport hs hj.le hi hstart before (v:=sum) (by simpa using e.total)).2 _ (by simp)⟩
 
 #print axioms Exit.next
 

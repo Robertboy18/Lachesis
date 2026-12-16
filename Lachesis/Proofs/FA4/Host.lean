@@ -327,7 +327,7 @@ private theorem allocated {i : Nat} (hi : i ∈ [5,6,7,8]) :
     · exact hx.output _ row
   exact buffer_loc buf le_rfl (by omega) (hx.aligned i hi)
 
-private theorem fits : ∀ p ∈ (paramLayout.map Prod.snd).zip (launch x).args, p.2 < 256 ^ p.1 := by
+theorem fits : ∀ p ∈ (paramLayout.map Prod.snd).zip (launch x).args, p.2 < 256 ^ p.1 := by
   have hq := (divider_spec hx.blocks_pos (by have := hx.rows_fit; omega)
     (x.unused 12 % 256^2) (Nat.mod_lt _ (by decide))).1
   have hh := (divider_spec hx.heads_pos (by have := hx.head_lt; omega)

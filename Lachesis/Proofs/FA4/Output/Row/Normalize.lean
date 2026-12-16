@@ -13,7 +13,7 @@ namespace Lachesis.FA4.Out.Online
 
 open Finset (range)
 
-variable {B n : Nat} {s v : Nat → ℝ} {κ M r l o O A L : ℝ}
+variable {δ : Precision} {B n : Nat} {s v : Nat → ℝ} {κ M r l o O A L : ℝ}
 
 private theorem shifted (hn : n ≤ 128*B) (s v : Nat → ℝ) (r : ℝ) :
     (∑ k ∈ range (128*B), mass n s r k*v k) =
@@ -40,7 +40,7 @@ private theorem reference (hu : κ ≤ 2^10)
 
 /-- A weighted mean lies in the interval given by the mean of the
 magnitudes, which in turn is at most any uniform bound. -/
-private theorem exact_range {w : Nat → ℝ} (hn : 0 < n) (hw : ∀ j < n, 0 < w j)
+theorem exact_range {w : Nat → ℝ} (hn : 0 < n) (hw : ∀ j < n, 0 < w j)
     (hv : ∀ j < n, |v j| ≤ M) :
     let Z := ∑ j ∈ range n, w j
     let A := (∑ j ∈ range n, w j * |v j|) / Z
@@ -57,13 +57,13 @@ private theorem exact_range {w : Nat → ℝ} (hn : 0 < n) (hw : ∀ j < n, 0 < 
     have h := Finset.mem_range.mp hj
     exact mul_le_mul_of_nonneg_left (hv _ h) (hw _ h).le
 
-theorem normalized (h : Steps n s v κ M B 0 r l o) (hn : n ≤ 128*B)
+theorem normalized (h : Steps δ n s v κ M B 0 r l o) (hn : n ≤ 128*B)
     (hb : B ≤ 8192) (hk : 0 ≤ κ) (hu : κ ≤ 2^10) (hm : 0 ≤ M)
     (hv : ∀ j < n, |v j| ≤ M) (hr : ∃ j < n, |r-s j| ≤ 80/2^24*κ)
     (hO : O = (∑ k ∈ range n, (2:ℝ)^(s k)*v k) / ∑ k ∈ range n, (2:ℝ)^(s k))
     (hA : A = (∑ k ∈ range n, (2:ℝ)^(s k)*|v k|) / ∑ k ∈ range n, (2:ℝ)^(s k))
     (hL : L = Real.log (∑ k ∈ range n, (2:ℝ)^(s k))) :
-    ∃ W N U Z, Acc B M W N U l o ∧ Totals B κ W Z l ∧ (|O| ≤ A ∧ A ≤ M) ∧
+    ∃ W N U Z, Acc δ B M W N U l o ∧ Totals B κ W Z l ∧ (|O| ≤ A ∧ A ≤ M) ∧
       |N-O*Z| ≤ (0.000106+0.0000035*κ)*(A*Z) + 1/2^30*M ∧
       U ≤ 1.004*(A*Z) + 1/2^30*M ∧ L = Real.log 2*r + Real.log Z := by
   have hn' : 0 < n := by obtain ⟨j,hj,_⟩ := hr; omega
@@ -115,15 +115,26 @@ theorem meanAbsV_le (hn : 0 < seqK ℓ) (hv : ∀ j < seqK ℓ, |inV ℓ d j e h
   (Online.exact_range hn (w := fun j => weight ℓ d i j h b)
     (fun j _ => Real.rpow_pos_of_pos (by norm_num) _) hv).2
 
+/-- Passing from the weighted magnitude to a column bound loses only
+the information about the distribution of the weights. -/
+theorem Precision.error_column (δ : Precision) (B : Nat) {A : ℝ} (hk : 0 ≤ κ) (ha : A ≤ M) :
+    δ.error B κ A M ≤ δ.error B κ M M := by
+  have hu := δ.lower
+  have hb := δ.budget
+  have : 0 ≤ δ.base := by linarith only [hu,hb]
+  unfold Precision.error
+  exact add_le_add (add_le_add (mul_le_mul_of_nonneg_left ha (by positivity)) le_rfl) le_rfl
+
 /-- Recover the original column-maximum error estimate from the weighted one. -/
 theorem errorO_le_epsO (hn : 0 < seqK ℓ) (hk : 0 ≤ κ)
     (hv : ∀ j < seqK ℓ, |inV ℓ d j e h b| ≤ M) :
     errorO (keys ℓ) κ (meanAbsV ℓ d i e h b) M ≤ epsO ℓ κ * M + 1/2^25 := by
   have ha := meanAbsV_le (i := i) hn hv
   have hm := (abs_nonneg _).trans (hv 0 hn)
-  unfold errorO epsO
-  linarith only [mul_le_mul_of_nonneg_left ha
-    (by positivity : 0 ≤ 3/2^11+((keys ℓ:ℝ)+κ)/2^17),mul_nonneg (Nat.cast_nonneg (keys ℓ)) hm]
+  apply (Precision.half.error_column (keys ℓ) hk ha).trans
+  unfold Precision.error epsO
+  simp only [Precision.half]
+  linarith only [mul_nonneg (Nat.cast_nonneg (keys ℓ)) hm]
 
 #print axioms meanAbsV_le
 #print axioms errorO_le_epsO

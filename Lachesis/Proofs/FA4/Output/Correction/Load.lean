@@ -1,4 +1,4 @@
-import Proofs.FA4.Output.Correction.RF
+import Proofs.FA4.Output.Invariant
 
 /-!
 # Reading the published output into the correction lane
@@ -81,11 +81,11 @@ theorem output_load (ht : Matrix.Correction c u) (hs : u.2.val%128 = row)
   obtain ⟨t,q,y,ty,a,hy,hfp,hv'⟩ := hw
   have fp : (G.fp e)[0]? = some (.cell c row (baseCol true b.g+(16*j+k))) := by
     rw [Exec.fp,ev]; rfl
-  have rf := H.pv_rf a (.inr ⟨rfl,j,op,ho,mv⟩) ty te hy
+  have rf := (H.facts c).product_rf (b:=b) a (.inr ⟨rfl,j,op,ho,mv⟩) ty te hy
     (by simp [Exec.Reads,Exec.acc?,ev,Op.reads]) (List.mem_of_getElem? hfp)
-    (List.mem_of_getElem? fp) (by omega)
+    (List.mem_of_getElem? fp) ⟨Nat.le_add_right _ _,Nat.add_lt_add_left (by omega : 16*j+k < 128) _⟩
   have hd : G.Delivers y e 0 32 w :=
-    ⟨_,_,rf,hfp,fp,by rw [H.matrix.space_cell]; rfl,hv'⟩
+    ⟨_,_,rf,hfp,fp,by rw [(H.matrix.handoffs c).space_cell]; rfl,hv'⟩
   exact ⟨_,_,ub,hd.operand H.matrix.admitted H.valid ev⟩
 
 #print axioms output_layout

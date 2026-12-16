@@ -97,7 +97,7 @@ theorem granted (he : Touch f G t p i e) (hl : G.In e (.cell c row col)) :
   refine ⟨u,hu,hp,?_⟩
   intro a b v ha
   have hb : G.BaseCause a e := ⟨a,i,.refl,.single ⟨he.body,he.issued⟩,.single (hx ha)⟩
-  exact hb.on_cell (by simp [Exec.In,ha.fp,cell_rectangle,hr,hc]) hl (M.space_cell ..) (ha.ne_touch he)
+  exact hb.on_cell (by simp [Exec.In,ha.fp,cell_rectangle,hr,hc]) hl ((M.handoffs c).space_cell ..) (ha.ne_touch he)
 
 end Context
 end Lachesis.FA4.Allocator

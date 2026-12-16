@@ -70,12 +70,12 @@ theorem RowSum.error {P : Nat → Nat} {prev factor z : Nat} {p : Bool}
       0 ≤ val f32 (P k) ∧ val f32 (P k) ≤ 257) :
     let W := val f32 factor*val f32 prev+∑ k ∈ range 128, val f32 (P k)
     (f32.ex false z).fin = true ∧ 0 ≤ val f32 z ∧
-      |val f32 z-W| ≤ 21/2^24*W + 1/2^138 := by
+      (W = 0 → val f32 z = 0) ∧ |val f32 z-W| ≤ 21/2^24*W + 1/2^138 := by
   obtain ⟨u,hm,ha⟩ := h
   have q (i : Nat) (hi : i < 2) := Sum.packed_sum hi hp hf hl hu hz hw u hm
   have hq := (q 0 (by decide)).add (q 1 (by decide)) ha (by decide) (by decide)
   rw [Sum.regroup,mul_comm] at hq
-  refine ⟨hq.finite,hq.nonneg,hq.error.trans ?_⟩
+  refine ⟨hq.finite,hq.nonneg,hq.zero,hq.error.trans ?_⟩
   norm_num
   linarith only [hq.positive]
 

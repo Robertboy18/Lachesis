@@ -6,8 +6,8 @@ import Proofs.Kit.Value.Select
 # Which score did the softmax keep?
 
 A four-way reduction covers two adjacent columns in each group of eight.
-The initial reduction has at least one unmasked key. A later reduction
-also compares the previous maximum. The predicate that retains it is
+Each active block has at least one unmasked key. A later reduction
+also compares the previous maximum, possibly still minus infinity. The predicate that retains it is
 shared by the rescale and the offset.
 -/
 
@@ -92,7 +92,7 @@ theorem Peak.source (hm : Peak p old S m) (h : ∀ k < 128, MaxInput (S k))
 
 variable {ℓ : KLaunch} {d : KDecoded} {c k : Nat} {b : Matrix.Block ℓ c}
 
-private theorem count (hv : TileShape ℓ d) :
+theorem count (hv : TileShape ℓ d) :
     128*(keys ℓ-1) < seqK ℓ ∧ seqK ℓ ≤ 128*keys ℓ := by
   have h := hv.keyCount
   have hk := hv.keys
@@ -108,7 +108,21 @@ theorem masked_score (hv : TileShape ℓ d) (b : Matrix.Block ℓ c) (S : Nat �
   simp only [score,beq_iff_eq,← show seqK ℓ = arg ℓ 1 0 4 from rfl]
   split_ifs <;> first | rfl | omega
 
-private theorem sanitize_eq (h : (f32.ex false m).fin = true) :
+/-- The numerical argument consumes this equality at every column.
+The decoded score-producing program supplies it for its own mask. -/
+def Mask (n start : Nat) (S X : Nat → Nat) : Prop :=
+  ∀ k < 128, X k = if start+k < n then S k else 0xff800000
+
+theorem TileMask (hv : TileShape ℓ d) (b : Matrix.Block ℓ c) (S : Nat → Nat) :
+    Mask (seqK ℓ) (128*(keys ℓ-1-b.z)) S (score ℓ (b.z == 0) S) :=
+  fun _ hk => masked_score hv b S hk
+
+theorem active (hv : TileShape ℓ d) (b : Matrix.Block ℓ c) :
+    128*(keys ℓ-1-b.z) < seqK ℓ := by have := (count hv).1; omega
+
+variable {z start len : Nat} {X : Nat → Nat}
+
+theorem sanitize_eq (h : (f32.ex false m).fin = true) :
     sanitize AluOp.apply id m = m := by
   generalize he : f32.ex false m = e at h
   unfold sanitize nonempty
@@ -118,64 +132,61 @@ private theorem sanitize_eq (h : (f32.ex false m).fin = true) :
 /-- The block peak is the maximum of all active scores and, after
 the first iteration, the saved word. There is always an active key,
 so sanitizing the peak is the identity. -/
-theorem Peak.maximum {peak : Nat} (hp : Peak (b.z == 0) old (score ℓ (b.z == 0) S) peak)
-    (hv : TileShape ℓ d)
+theorem Peak.maximum {peak : Nat} (hp : Peak (z == 0) old X peak)
+    (mask : Mask len start S X) (act : start < len)
     (h : ∀ k < 128, S k < 2^32 ∧ (f32.ex false (S k)).fin = true)
-    (ho : b.z ≠ 0 → old < 2^32 ∧ (f32.ex false old).fin = true) :
-    ((b.z ≠ 0 ∧ peak = old) ∨ ∃ k < 128, 128*(keys ℓ-1-b.z)+k < seqK ℓ ∧ peak = S k) ∧
-    (∀ k < 128, 128*(keys ℓ-1-b.z)+k < seqK ℓ → val f32 (S k) ≤ val f32 peak) ∧
-    (b.z ≠ 0 → val f32 old ≤ val f32 peak) ∧ sanitize AluOp.apply id peak = peak := by
-  have hi (k) (hk : k < 128) : MaxInput (score ℓ (b.z == 0) S k) := by
-    rw [masked_score hv b _ hk]
+    (ho : z ≠ 0 → MaxInput old) :
+    ((z ≠ 0 ∧ peak = old) ∨ ∃ k < 128, start+k < len ∧ peak = S k) ∧
+    (∀ k < 128, start+k < len → val f32 (S k) ≤ val f32 peak) ∧
+    (z ≠ 0 → (f32.ex false old).fin = true → val f32 old ≤ val f32 peak) ∧ sanitize AluOp.apply id peak = peak := by
+  have hi (k) (hk : k < 128) : MaxInput (X k) := by
+    rw [mask _ hk]
     split
     · exact ⟨(h k hk).1,.inl (h k hk).2⟩
     · exact ⟨by decide,.inr rfl⟩
-  obtain ⟨hin,hmax,hprev⟩ := hp.source hi (fun hf =>
-    let ht := ho (by simpa using hf)
-    ⟨ht.1,.inl ht.2⟩)
-  have hb (k) (hk : k < 128) (hv' : 128*(keys ℓ-1-b.z)+k < seqK ℓ) :
+  obtain ⟨hin,hmax,hprev⟩ := hp.source hi (fun hf => ho (by simpa using hf))
+  have hb (k) (hk : k < 128) (hv' : start+k < len) :
       (f32.ex false peak).fin = true ∧ val f32 (S k) ≤ val f32 peak := by
     specialize hmax k hk
-    rw [masked_score hv b _ hk,ite_eq_left hv'] at hmax
+    rw [mask _ hk,ite_eq_left hv'] at hmax
     exact hmax (h k hk).2
-  have ht := count hv
   have hf := (hb 0 (by decide) (by omega)).1
-  have hs : (b.z ≠ 0 ∧ peak = old) ∨ ∃ k < 128, 128*(keys ℓ-1-b.z)+k < seqK ℓ ∧ peak = S k := by
+  have hs : (z ≠ 0 ∧ peak = old) ∨ ∃ k < 128, start+k < len ∧ peak = S k := by
     rcases hin with ⟨h₁,h₂⟩|⟨k,hk,he⟩
     · exact .inl ⟨by simpa using h₁,h₂⟩
-    rw [masked_score hv b _ hk] at he
+    rw [mask _ hk] at he
     split at he
     · exact .inr ⟨k,hk,by assumption,he⟩
     · rw [he] at hf
       contradiction
-  exact ⟨hs,fun k hk hj => (hb k hk hj).2,fun hz => (hprev (by simpa using hz) (ho hz).2).2,
+  exact ⟨hs,fun k hk hj => (hb k hk hj).2,fun hz hf => (hprev (by simpa using hz) hf).2,
     sanitize_eq hf⟩
 
 /-- The saved word is either the previous one or an active score. It
 bounds this block unless the threshold kept the old word with factor one.
 The bias uses the same word in either case. -/
-theorem Center.saved (hm : Center (b.z == 0) scale (score ℓ (b.z == 0) S) old m a n)
-    (hv : TileShape ℓ d)
+theorem Center.saved (hm : Center (z == 0) scale X old m a n)
+    (mask : Mask len start S X) (act : start < len)
     (h : ∀ k < 128, S k < 2^32 ∧ (f32.ex false (S k)).fin = true)
-    (ho : b.z ≠ 0 → old < 2^32 ∧ (f32.ex false old).fin = true) :
-    (b.z ≠ 0 → val f32 old ≤ val f32 m) ∧
-    ((b.z ≠ 0 ∧ m = old) ∨ ∃ k < 128, 128*(keys ℓ-1-b.z)+k < seqK ℓ ∧ m = S k) ∧
-    ((b.z ≠ 0 ∧ m = old ∧ a = 0x3f800000) ∨
-      ∀ k < 128, 128*(keys ℓ-1-b.z)+k < seqK ℓ → val f32 (S k) ≤ val f32 m) ∧
+    (ho : z ≠ 0 → old < 2^32 ∧ (f32.ex false old).fin = true) :
+    (z ≠ 0 → val f32 old ≤ val f32 m) ∧
+    ((z ≠ 0 ∧ m = old) ∨ ∃ k < 128, start+k < len ∧ m = S k) ∧
+    ((z ≠ 0 ∧ m = old ∧ a = 0x3f800000) ∨
+      ∀ k < 128, start+k < len → val f32 (S k) ≤ val f32 m) ∧
     ∃ scaled, (single .mul).gives [scale,m] scaled ∧ (single .sub).gives [0,scaled] n := by
   obtain ⟨peak,ref,scaled,hp,hsel,hmul,hoff⟩ := hm
-  obtain ⟨hs,hb,hprev,hsan⟩ := hp.maximum hv h ho
-  have eq : ref = m ∧ ((b.z ≠ 0 ∧ m = old ∧ a = 0x3f800000) ∨ m = peak) := by
+  obtain ⟨hs,hb,hprev,hsan⟩ := hp.maximum mask act h (fun hz => ⟨(ho hz).1,.inl (ho hz).2⟩)
+  have eq : ref = m ∧ ((z ≠ 0 ∧ m = old ∧ a = 0x3f800000) ∨ m = peak) := by
     rw [hsan] at hsel
     split at hsel
     · obtain ⟨_,rfl,_,rfl⟩ := hsel
       exact ⟨rfl,.inr rfl⟩
     next hn =>
-      obtain ⟨_,delta,z,-,-,-,rfl,rfl,rfl⟩ := hsel
+      obtain ⟨_,delta,e,-,-,-,rfl,rfl,rfl⟩ := hsel
       refine ⟨rfl,?_⟩
       let test := threshold.apply [delta,0xc1000000]
-      change (b.z ≠ 0 ∧ (if test = 0 then peak else old) = old ∧
-        (if test = 0 then z else 0x3f800000) = 0x3f800000) ∨ (if test = 0 then peak else old) = peak
+      change (z ≠ 0 ∧ (if test = 0 then peak else old) = old ∧
+        (if test = 0 then e else 0x3f800000) = 0x3f800000) ∨ (if test = 0 then peak else old) = peak
       split
       · exact .inr rfl
       · exact .inl ⟨by simpa using hn,rfl,rfl⟩
@@ -184,7 +195,7 @@ theorem Center.saved (hm : Center (b.z == 0) scale (score ℓ (b.z == 0) S) old 
   · intro hz
     rcases eq.2 with ⟨_,rfl,_⟩|rfl
     · exact le_rfl
-    · exact hprev hz
+    · exact hprev hz (ho hz).2
   · rcases eq.2 with h|rfl
     · exact .inl ⟨h.1,h.2.1⟩
     exact hs

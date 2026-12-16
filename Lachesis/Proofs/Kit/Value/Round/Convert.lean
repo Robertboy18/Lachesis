@@ -4,7 +4,7 @@ import Proofs.Kit.Value.Packed
 /-!
 # Bounds at a change of format
 
-A finite half is zero or separated from zero by the least subnormal.
+A finite word is zero or separated from zero by the least subnormal.
 This also makes exactness at zero follow from the rounding estimate.
 For a packed conversion, the chosen input alone needs to be finite
 and in range. The other element can even be an unspecified NaN.
@@ -14,19 +14,25 @@ namespace Lachesis.Float
 
 variable {w hi lo i y : Nat}
 
-theorem f16_gap (hf : (f16.ex false w).fin = true) :
-    ((f16.ex false w).toRat : ℝ) = 0 ∨ 1/2^24 ≤ |((f16.ex false w).toRat : ℝ)| := by
+/-- Nonzero finite values are at least one least-subnormal step from zero. -/
+theorem Fmt.gap {f : Fmt} (hf : (f.ex false w).fin = true) :
+    ((f.ex false w).toRat : ℝ) = 0 ∨
+    (2:ℝ) ^ (1 - (f.exponentBias : ℤ) - f.fracWidth) ≤ |((f.ex false w).toRat : ℝ)| := by
   obtain ⟨t,ht⟩ := Fmt.decode_fin hf
   obtain ⟨hp,he,_⟩ := Fmt.decode_place ht
-  change t.frac = 10 at hp
-  change -14 ≤ t.exp at he
   rw [← abs_eq_zero,(Fmt.abs_decode ht).2]
   rcases Nat.eq_zero_or_pos t.sig.natAbs with h|h
   · left; simp [h]
   right
-  have hm : (2:ℝ)^(-24:ℤ) ≤ 2^(t.exp-t.frac) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+  have hm : (2:ℝ)^(1 - (f.exponentBias : ℤ) - f.fracWidth) ≤ 2^(t.exp-t.frac) :=
+    zpow_le_zpow_right₀ (by norm_num) (by omega)
   have hn : (1:ℝ) ≤ t.sig.natAbs := by exact_mod_cast Nat.succ_le_of_lt h
-  exact le_trans (by norm_num) (mul_le_mul hn hm (by positivity) (by positivity))
+  exact hm.trans (le_mul_of_one_le_left (by positivity) hn)
+
+theorem f16_gap (hf : (f16.ex false w).fin = true) :
+    ((f16.ex false w).toRat : ℝ) = 0 ∨ 1/2^24 ≤ |((f16.ex false w).toRat : ℝ)| := by
+  apply (Fmt.gap hf).imp_right
+  exact le_trans (by change (1:ℝ)/2^24 ≤ 2^(-24:ℤ); norm_num)
 
 theorem f32_bound (hf : (f32.ex false w).fin = true) :
     |((f32.ex false w).toRat : ℝ)| ≤ 2^128 := by

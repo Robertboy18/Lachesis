@@ -1,3 +1,4 @@
+import Proofs.FA4.Output.Block.Finish
 import Proofs.FA4.Output.Correction.Load
 import Proofs.Kit.Value.Registers.Vector
 
@@ -25,23 +26,21 @@ def load (g j : Nat) := (Lane.mk .drain g j).pc 0 - start g
 
 def write (g j : Nat) := (Staging.Op.vector g j).pc 0 - start g
 
-def nonzero : AluOp := .fsetp ⟨true,false,true,false⟩ Float.f32 false 1
-
 def reciprocal (sum : Origin) : Origin :=
   .approx .rcp true [.alu .selp [sum,imm 0x3f800000,.alu nonzero [sum,imm 0]]]
 
-def multiply (g q : Nat) (sum : Origin) : Origin :=
-  let input := fun j => Origin.tensor (load g (q/8)) j
+def multiply (read : Nat → Nat) (q : Nat) (sum : Origin) : Origin :=
+  let input := fun j => Origin.tensor (read (q/8)) j
   .alu (packed .mul)
     [pair (input (2*(q%8))) (input (2*(q%8)+1)),pair (reciprocal sum) (reciprocal sum)]
 
-def converted (g q : Nat) (sum : Origin) : Origin :=
-  let u := multiply g q sum
-  .alu convert [.part u 32 32,.part u 0 32]
+def converted (read : Nat → Nat) (op : AluOp) (q : Nat) (sum : Origin) : Origin :=
+  let u := multiply read q sum
+  .alu op [.part u 32 32,.part u 0 32]
 
 def source (g q : Nat) (sum : Origin) : Origin :=
   let p := 2*(q/2)
-  .part (pair (converted g p sum) (converted g (p+1) sum)) (32*(q%2)) 32
+  .part (pair (converted (load g) convert p sum) (converted (load g) convert (p+1) sum)) (32*(q%2)) 32
 
 private def links (d : KDecoded) (g : Nat) : Bool :=
   let cs := code d g
@@ -73,6 +72,22 @@ theorem stored (hd : decodeKernelText text = .ok d) (hg : g < 2)
     rw [code,List.getElem?_take_of_lt hw,List.getElem?_drop,Nat.add_zero]
     exact hl
   simpa only [Origin.result,hs,Option.map_some,Option.getD_some,Warp.writesOf,List.headD_cons] using hv
+
+theorem component {ℓ : KLaunch} {runs : Thread ℓ → List (StepOut Loc)}
+    {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E} {t : Thread ℓ}
+    {k n : Nat} {r : StepOut Loc} {sh : Nat}
+    (events : (ℓ.prog d).Executes runs G) (hr : (runs t)[n]? = some r)
+    (vec : Staging.Vector t.1 sh r) (hk : k < 4) :
+    ∃ ev v, G.ev ev = .own t (t,n) 0 (.acc ⟨Staging.word t.1 sh k,.write .weak v⟩) ∧
+      G.wv ev = .num v ∧
+      r.own[0]?.bind (·[k]?) = some (.acc ⟨Staging.word t.1 sh k,.write .weak v⟩) := by
+  obtain ⟨-,es,hes,-,hw⟩ := vec
+  obtain ⟨v,hv⟩ := hw k hk
+  have he : r.own[0]?.bind (·[k]?) = some
+      (.acc ⟨Staging.word t.1 sh k,.write .weak v⟩) := by
+    rw [hes]; exact hv
+  obtain ⟨ev,hev⟩ := events.own_of hr he
+  exact ⟨ev,v,hev,by simp [Exec.wv,Exec.acc?,hev],he⟩
 
 #print axioms straight
 #print axioms stored

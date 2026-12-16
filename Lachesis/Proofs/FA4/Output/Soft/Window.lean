@@ -86,37 +86,45 @@ theorem window (hd : decodeKernelText text = .ok d) (hp : Cut.Page inspect f x r
 theorem Window.lt (hw : Window b f x w) : w < (runs t).length :=
   lt_of_le_of_lt (Nat.le_add_right _ _) hw.live
 
-theorem Window.keeps (hw : Window b f x w) (v : Visit b f x i) (hp : Cut.Page inspect f x rows)
-    {k m : Nat} {ds : List Nat} (hk : k ≤ width (b.z == 0)) (hm : m ≤ length (b.z == 0))
-    (hc : Tape.untouched d.body (first (b.z == 0)+k) (waitPC (b.z == 0)+m) ds) :
+/-- An untouched register between the two straight segments of the
+same visit is unchanged even when an election branches in between. -/
+theorem preserve {tile z start span wait len : Nat}
+    (loc : ∀ {j}, j < (runs t).length → (x.st j).pc = (f.pos t j).pc)
+    (before : i + span < (runs t).length)
+    (pos : ∀ k ≤ span, f.pos t (i+k) = ⟨tile,z,start+k⟩)
+    (live : w + len < (runs t).length)
+    (waitPos : f.pos t w = ⟨tile,z,wait⟩)
+    (pc : ∀ k ≤ len, (x.st (w+k)).pc = wait+k)
+    (sep : start+span < wait)
+    {k m : Nat} {ds : List Nat} (hk : k ≤ span) (hm : m ≤ len)
+    (hc : Tape.untouched d.body (start+k) (wait+m) ds) :
     ∀ r ∈ ds, (x.st (w+m)).regs r = (x.st (i+k)).regs r := by
-  have hl : first (b.z == 0)+k < waitPC (b.z == 0) := by
-    cases hz : (b.z == 0) <;> rw [hz] at hk <;>
-      simp [width,first,Matrix.Lane.pc,Matrix.warpPC,waitPC] at hk ⊢ <;> omega
-  have hi := lt_of_le_of_lt (Nat.add_le_add_left hk _) v.before
-  have hpos := v.atPos k hk
+  have hl : start+k < wait := by omega
+  have hw : w < (runs t).length := by omega
+  have hi := lt_of_le_of_lt (Nat.add_le_add_left hk _) before
+  have hpos := pos k hk
   have hiw : i+k < w := by
-    apply (f.lt hi hw.lt).mp
-    rw [hpos,hw.pos]
+    apply (f.lt hi hw).mp
+    rw [hpos,waitPos]
     exact .inr ⟨rfl,.inr ⟨rfl,hl⟩⟩
-  apply x.keeps hc (by omega) (lt_of_le_of_lt (Nat.add_le_add_left hm _) hw.live)
+  apply x.keeps hc (by omega) (lt_of_le_of_lt (Nat.add_le_add_left hm _) live)
   intro j hj hjm
   rcases Nat.lt_or_ge j w with hlt|hle
   case inr =>
-    have he := hw.pc (j-w) (by omega)
+    have he := pc (j-w) (by omega)
     rw [Nat.add_sub_of_le hle] at he
     omega
-  have hj' := lt_trans hlt hw.lt
-  rw [location hp hj']
+  have hj' := lt_trans hlt hw
+  rw [loc hj']
   rcases hj.eq_or_lt with rfl | hj
   · rw [hpos]
     exact ⟨le_rfl,lt_of_lt_of_le hl (Nat.le_add_right _ _)⟩
   have hlo := f.mono hj' hj
-  have hhi := f.mono hw.lt hlt
+  have hhi := f.mono hw hlt
   rw [hpos] at hlo
-  rw [hw.pos] at hhi
+  rw [waitPos] at hhi
   change Point.Lt _ _ at hlo hhi
-  simp only [Point.Lt,Block.atKey] at hlo hhi
+  simp only [Point.Lt] at hlo hhi
   omega
 
 end Lachesis.FA4.Out.Softmax

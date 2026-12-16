@@ -1,6 +1,6 @@
 import Proofs.FA4Clc.Input.Events
 import Proofs.FA4Clc.Input.Records
-import Proofs.Kit.Staging.Copy
+import Proofs.FA4.Staging.Classify
 
 /-!
 # Bytes written by the two tensor boxes
@@ -21,15 +21,6 @@ variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {runs : Thread ℓ → Li
   {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E} {t : Thread ℓ}
   {b : Batch w} {j e : E} {u n k idx : Nat} {r₀ : StepOut Loc}
   {src dst fill : List Loc} {v : Val} {g : Schedule Cut LocalWord Nat}
-
-private theorem input_read (hi : idx ∈ [5,6,7])
-    (he : G.ev e = .unit j ⟨src,.read .weak (.feed .src) v⟩)
-    (hs : ∀ l ∈ src, ∃ m ∈ mapAt ℓ d idx, ∃ n, Reaches m n ∧ ℓ.allocLoc 1 n = some l) :
-    FA4.Staging.Input d G e := by
-  refine ⟨⟨_,_,_,he⟩,?_⟩
-  simpa only [Exec.In,Exec.fp,he] using
-    (show ∀ l ∈ src, ∃ i ∈ [5,6,7], ∃ m ∈ mapAt ℓ d i, ∃ n, Reaches m n ∧ ℓ.allocLoc 1 n = some l
-      from fun l hl => ⟨idx,hi,hs l hl⟩)
 
 theorem fill_copy {rd : E} (hi : t.1 = w.home) (hw : t.2.val/32 = 14) (hw' : f.wins t)
     (hu : u < 2) (hp : At f G t (b.load u) 0 j) (hop : G.asyncOp j = some .bulkMb)
@@ -89,13 +80,13 @@ theorem Execution.copy {name : E → Name (Thread ℓ) Loc}
     rcases k with _|_|_|k
     · obtain rfl : (⟨src,.read .weak (.feed .src) v⟩ : Access Loc Nat .unit) = b₀ := Option.some.inj hb
       rw [Access.mapR_read ha] at he
-      exact .inr (.inl (input_read hidx he hsrc))
+      exact .inr (.inl (FA4.Staging.input_read hidx he hsrc))
     · obtain rfl : (⟨dst,.copy 0⟩ : Access Loc Nat .unit) = b₀ := Option.some.inj hb
       obtain ⟨rd,rfl,hname⟩ := Access.mapR_copy ha
       obtain ⟨_,_,hrd,_,ha'⟩ := Prog.unit_ev hn hname hr
         (b0 := ⟨src,.read .weak (.feed .src) v⟩) rfl
       rw [Access.mapR_read ha'] at hrd
-      exact .inl (.fill (fill_copy home hw hw' hq hat hop he (input_read hidx hrd hsrc) hperm))
+      exact .inl (.fill (fill_copy home hw hw' hq hat hop he (FA4.Staging.input_read hidx hrd hsrc) hperm))
     · obtain rfl : (Access.signal (mbFp t.1 off) (.mb 0 (-16384)) value : Access Loc Nat .unit) = b₀ :=
         Option.some.inj hb
       rw [Access.mapR_signal ha] at he
@@ -125,7 +116,7 @@ theorem Execution.writes (home : t.1 = w.home) (hw : t.2.val/32 = 14) (hw' : f.w
   · obtain ⟨x,j,rd,he,hj,hrd⟩ := H.matrix.events.unit_copy (j := 1) (k := 0) (dst := dst)
       (src := src) (s := .weak) (o := .feed .src) (v := v) hg rfl rfl hi
     exact ⟨j,x,fill_copy home hw hw' hu ⟨m,_,hlt,hp,hj⟩ (by simp [Exec.asyncOp,hj]) he
-      (input_read hidx hrd hs) hperm, by simpa [Exec.In,Exec.fp,he] using hd⟩
+      (FA4.Staging.input_read hidx hrd hs) hperm, by simpa [Exec.In,Exec.fp,he] using hd⟩
   · have hfill : fill.isEmpty = false := by cases fill <;> simp_all only [List.not_mem_nil, List.isEmpty_cons]
     obtain ⟨x,j,he,hj⟩ := H.matrix.events.unit_write (j := 3) (fp := fill) (s := .weak) (n := 0)
       hg (by simp [hfill]) hi

@@ -8,7 +8,7 @@ open Exec.Protocol
 
 variable {L : Type} {e : Env Nat L} {rs : List (StepOut L)} {x : Tape e rs}
   {s : State} {ρ : Valuation} {p : Program} {w : Recorder} {inp : Inputs} {b : Bank}
-  {i j n stop fuel k : Nat} {xs ys : List Record} {a : InputsAt} {word : LocalWord}
+  {i j n stop fuel k : Nat} {xs ys : List (Record Term)} {a : InputsAt} {word : LocalWord}
   {last : Bool} {h : Frame}
 
 theorem unchanged (ok : w.ready p)
@@ -21,9 +21,18 @@ theorem unchanged (ok : w.ready p)
     rw [log,ih (fun k lo hi => quiet k lo (Nat.lt_succ_of_lt hi))]
     simp [sample,silent ok hu no]
 
+private theorem read_terms (hw : inp.window = e.window) (hb : Holds ρ b s)
+    {srcs : List (Src Nat)} {ts : List Term}
+    (h : (srcs.mapM (read id inp.window b)).bind (List.mapM id) = some ts) :
+    srcs.mapM (s.val e) = some (ts.map (Term.eval ρ)) := by
+  rw [hw] at h
+  obtain ⟨vs,hv,ht⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨ns,hn,he⟩ := hb.reads (e := e) (fun _ => rfl) hv
+  rw [hn,values_eq he ht]
+
 theorem recorded (hc : p.code = e.code.toArray) (hw : inp.window = e.window)
     (hb : Holds ρ b s) (ok : w.record p inp b s.pc xs = .ok ys) :
-    xs = (w.sample e s).toList ++ ys := by
+    xs.map (Record.eval ρ) = (w.sample e s).toList ++ ys.map (Record.eval ρ) := by
   unfold record at ok
   cases marked : w.keep s.pc with
   | false => simp [marked] at ok; simp [sample,marked,ok]
@@ -49,11 +58,11 @@ theorem recorded (hc : p.code = e.code.toArray) (hw : inp.window = e.window)
             split at ok
             · rename_i eq
               cases ok
-              simp [sample,marked,ln,yes,eq]
+              simp [Record.eval,sample,marked,ln,yes,eq]
             contradiction
         | true =>
           simp only [ite_true] at ok
-          cases hn : (w.inputs z).mapM (constant inp b) with
+          cases hn : ((w.inputs s.pc z).mapM (read id inp.window b)).bind (List.mapM id) with
           | none => simp [hn] at ok
           | some ns =>
             rw [hn] at ok
@@ -64,16 +73,16 @@ theorem recorded (hc : p.code = e.code.toArray) (hw : inp.window = e.window)
               split at ok
               · rename_i eq
                 cases ok
-                simp [sample,marked,ln,yes,eq,constants_eq hw hb hn]
+                simp [Record.eval,sample,marked,ln,yes,eq,read_terms hw hb hn]
               contradiction
 
 /-- A complete traversal gives an exact suffix of the log. If the tape
 ended early it gives only a prefix, and that last state has not exited. -/
 def Observed (w : Recorder) (x : Tape e rs) (inp : Inputs) (ρ : Valuation) (word : LocalWord)
-    (i stop n k : Nat) (last : Bool) (h : Frame) (xs : List Record) :=
+    (i stop n k : Nat) (last : Bool) (h : Frame) (xs : List (Record Term)) :=
   (∃ j ps, j ≤ stop ∧ Segment x inp i j ps ∧ n + count word ps = k ∧
-    h.HoldsAt ρ (x.st j) ∧ (last → h.pc = e.code.length) ∧ w.log x j = w.log x i ++ xs) ∨
-  (¬Exited e (x.st stop) ∧ w.log x stop <+: w.log x i ++ xs)
+    h.HoldsAt ρ (x.st j) ∧ (last → h.pc = e.code.length) ∧ w.log x j = w.log x i ++ xs.map (Record.eval ρ)) ∨
+  (¬Exited e (x.st stop) ∧ w.log x stop <+: w.log x i ++ xs.map (Record.eval ρ))
 
 variable [DecidableEq L]
 
@@ -123,7 +132,7 @@ theorem observed (hc : p.code = e.code.toArray) (hp : w.ready p) (hw : inp.windo
           obtain ⟨obs,next,kept,exit⟩ := selected hc hw holds step (hl.earlier lt).2 good returns act
           have head : Segment x inp i (j+1) tick.got :=
             by simpa using seg.append (Segment.single (lt.trans_le hl.1) obs)
-          have append : w.log x i ++ xs = w.log x (j+1) ++ ys := by
+          have append : w.log x i ++ xs.map (Record.eval ρ) = w.log x (j+1) ++ ys.map (Record.eval ρ) := by
             rw [log,same,recorded hc hw holds take,List.append_assoc]
           dsimp only at ok
           split at ok
@@ -134,7 +143,7 @@ theorem observed (hc : p.code = e.code.toArray) (hp : w.ready p) (hw : inp.windo
               cases ok
               refine .inl ⟨_,_,lt,head,rfl,⟨exit done,holds_bank (by simp)⟩,?_,?_⟩
               · simp [hc]
-              rw [append,complete.2,List.append_nil]
+              rw [append,complete.2,List.map_nil,List.append_nil]
             contradiction
           rw [← next] at ok
           rcases ih kept lt (ad.more head) ok with ⟨m,ps,le,rest,clock,endp,out,logEq⟩|early

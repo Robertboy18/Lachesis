@@ -22,9 +22,9 @@ structure Computed (b : Block ℓ c) (f : Profile ℓ runs) (x : ThreadTape d ru
     (i : Nat) (S : Nat → Nat) (old prev m a n sum w : Nat) (P : Nat → Nat) : Prop where
   entry : Entry b x i old prev
   center : Center (b.z == 0) (arg ℓ 9 0 4) (score ℓ (b.z == 0) S) old m a n
-  register : Register x i (code d (b.z == 0)) (b.z == 0) old m a n
+  register : Register (layout (b.z == 0)) x i (code d (b.z == 0)) (b.z == 0) old m a n
   p32 : ∀ k < 64, Pair (arg ℓ 9 0 4) (score ℓ (b.z == 0) S) n k (P (2*k)) (P (2*k+1)) ∧
-    Consumed x i (code d (b.z == 0)) k (P (2*k)) (P (2*k+1))
+    Consumed casts x i (code d (b.z == 0)) k (P (2*k)) (P (2*k+1))
   total : RowSum (b.z == 0) prev a P sum
   exit : Exit b f x w m a sum
 
@@ -32,7 +32,17 @@ theorem Visit.softmax (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S)
     (hd : decodeKernelText text = .ok d) (hp : Cut.Page inspect f x rows)
     (he : Cut.Exits d runs t) (hb : Soft b t) (tr : Protocol.Trace d f) :
     ∃ old prev m a n sum w, ∃ P : Nat → Nat, Computed b f x i S old prev m a n sum w P := by
-  obtain ⟨old,m,a,n,P,hcenter,hreg,hP⟩ := v.probabilities s h hd
+  have hc (p : Bool) : Sources (layout p) x i (Softmax.score ℓ p S) := by
+    refine ⟨s.scale,.reg s.pack,?_,?_⟩
+    · intro j hj
+      cases p
+      · exact fun _ he => v.scalar (peel:=false) s h hj he
+      · exact fun _ he => v.scalar (peel:=true) s h hj he
+    · cases p
+      · exact fun _ k hk _ h' => ((v.cells h).pair hk h').1
+      · exact fun h => nomatch h
+  obtain ⟨old,m,a,n,P,hcenter,hreg,hP⟩ :=
+    (hc (b.z == 0)).probabilities v.path (Graph.checked hd (b.z == 0))
   obtain ⟨w,hw⟩ := window hd hp he hb tr
   have h₀ (hz : b.z = 0) : old = 0xff800000 := by
     obtain ⟨_,_,_,_,hctrl,_⟩ := hcenter
@@ -44,9 +54,9 @@ theorem Visit.softmax (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S)
 #print axioms visit
 #print axioms Visit.setup
 #print axioms Visit.scalar
-#print axioms Visit.peak
-#print axioms Visit.center
-#print axioms Visit.column
+#print axioms Sources.peak
+#print axioms Sources.center
+#print axioms Sources.column
 #print axioms Window.total
 #print axioms Visit.softmax
 

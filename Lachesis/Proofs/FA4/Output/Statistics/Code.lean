@@ -41,7 +41,7 @@ private def suffix (d : KDecoded) (p : Bool) : Bool :=
   let a := first p
   let b := stop p
   (Origin.result (reduction d p) (length p-1) == .source (length p) (.reg (source d false))) &&
-  (Origin.result (code d p) (Graph.current p) == .source (Graph.current p+1) (.reg (source d true))) &&
+  (Origin.result (code d p) (Graph.current (layout p) p) == .source (Graph.current (layout p) p+1) (.reg (source d true))) &&
   Tape.untouched d.body a b [source d false,source d true] &&
   (List.range (b-a)).all fun i => d.body[a+i]?.any fun l =>
     (Warp.succs (a+i) l.1 l.2).all fun q =>

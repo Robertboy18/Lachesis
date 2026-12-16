@@ -39,7 +39,7 @@ theorem Visit.inside (h : Visit tape win v t n p pc) : Inside ℓ.grid p := by
   rw [←h.tile]
   exact tr.inside _ _ h.turn
 
-private theorem Visit.before (h : Visit tape win v t n p pc) (h' : Visit tape win v t n' p' pc)
+theorem Visit.before (h : Visit tape win v t n p pc) (h' : Visit tape win v t n' p' pc)
     (lt : n < n') : stepAt tape win t n < stepAt tape win t n' := by
   obtain ⟨g,i,line,on_,look⟩ := h'.seen
   obtain ⟨srcs,read⟩ := Option.isSome_iff_exists.mp look

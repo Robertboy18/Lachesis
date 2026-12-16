@@ -32,13 +32,11 @@ private theorem clear_low_seven {n : Nat} (hn : n < 2 ^ 32) :
   simp only [Nat.shiftRight_eq_div_pow] at hhi
   omega
 
-theorem count_keys (ℓ : KLaunch) {ρ : Valuation} {x : Term} (h : x.eval ρ = arg ℓ 1 0 4) :
-    (countKeys x).eval ρ = ofInt 32 (keyBlocks ℓ) := by
-  simp only [countKeys, Term.eval, h, keyBlocks]
-  generalize hn : arg ℓ 1 0 4 = n
-  have hw : n < 2 ^ 32 := by
-    rw [← hn]
-    exact Nat.mod_lt _ (by decide)
+/-- The same signed ceiling occurs on the key length and the causal
+tile's right endpoint, which can be negative. -/
+theorem count_keys (n : Nat) {ρ : Valuation} {x : Term} (h : x.eval ρ = n) (hw : n < 2^32) :
+    (countKeys x).eval ρ = ofInt 32 ((toInt 32 n + 127) / 128) := by
+  simp only [countKeys, Term.eval, h]
   have signed (a : Nat) (ha : a < 2 ^ 32) :
       toInt 32 a = if a < 2 ^ 31 then (a : Int) else (a : Int) - 2 ^ 32 := by
     simp only [toInt, Nat.mod_eq_of_lt ha, show 32 - 1 = 31 by decide]

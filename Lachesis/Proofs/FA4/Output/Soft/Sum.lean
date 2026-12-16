@@ -38,47 +38,46 @@ def RowSum (peel : Bool) (prev factor : Nat) (P : Nat → Nat) (sum : Nat) : Pro
 
 namespace Sum
 
-def registers (cs : List Line) (k : Nat) : Nat × Nat :=
-  match cs[Graph.cvt cs k]? with
+def registers (op : Conversions) (cs : List Line) (k : Nat) : Nat × Nat :=
+  match cs[Graph.cvt op cs k]? with
     | some (_,.alu _ _ [.reg high,.reg low]) => (low,high)
     | _ => (0,0)
 
-def saved (d : KDecoded) (p : Bool) (k : Nat) : Bool :=
-  let cs := code d p
-  let v := registers cs k
-  let j := Graph.cvt cs k
-  j ≤ width p && (cs[j]?.any fun l => match l.2 with
+def saved (d : KDecoded) (op : Conversions) (cs : List Line) (start span wait k : Nat) : Bool :=
+  let v := registers op cs k
+  let j := Graph.cvt op cs k
+  j ≤ span && (cs[j]?.any fun l => match l.2 with
     | .alu _ _ as => as == [.reg v.2,.reg v.1]
     | _ => false) &&
-  Tape.untouched d.body (first p+j) (waitPC p) [v.1,v.2]
+  Tape.untouched d.body (start+j) wait [v.1,v.2]
 
-def onTape (cs : List Line) (k : Nat) : Origin :=
-  let v := registers cs k
+def onTape (op : Conversions) (cs : List Line) (k : Nat) : Origin :=
+  let v := registers op cs k
   pair (reg v.1) (reg v.2)
 
-def seed : Origin := initial Origin.alu (reg 2456) (reg 2853) (.alu .mov [imm 0])
+def seed (l : Layout) : Origin := initial Origin.alu (reg l.prev) (reg l.factor) (.alu .mov [imm 0])
 
-def packedAt (p : Bool) := length p - 3
-
-def endArgs (cs : List Line) (p : Bool) : List Origin :=
-  let z := result cs (packedAt p)
+def endArgs (cs : List Line) (len : Nat) : List Origin :=
+  let z := result cs (len-3)
   [.part z 0 32,.part z 32 32]
 
-def checked (d : KDecoded) (p : Bool) : Bool :=
-  let cs := reduction d p
-  let t := Origin.tables (fun j => j == packedAt p) cs
-  (List.range 64).all (saved d p) &&
-  Tape.untouched d.body (first p+(Graph.current p+1)) (waitPC p+length p) [1588] &&
-  (p || (Tape.untouched d.body (first p) (waitPC p) [2456] &&
-    Tape.untouched d.body (first p+(Graph.factor+1)) (waitPC p) [2853] &&
-    Tape.untouched d.body (first p+(Graph.factor+1)) (waitPC p+length p) [2853] &&
-    computes cs t 1 (single .mul) [reg 2456,reg 2853])) &&
-  computes cs t (packedAt p) (packed .add) (inputs Origin.alu p seed (onTape (code d p))) &&
-  computes cs t (length p-1) (single .add) (endArgs cs p) &&
-  result cs (length p-1) == .source (length p) (.reg 2456)
+def checked (d : KDecoded) (p : Bool) (l : Layout) (cs red : List Line)
+    (start span wait len : Nat) : Bool :=
+  let t := Origin.tables (fun j => j == len-3) red
+  (List.range 64).all (saved d l.conversion cs start span wait) &&
+  Tape.untouched d.body (start+(Graph.current l p+1)) (wait+len) [l.saved] &&
+  (p || (Tape.untouched d.body start wait [l.prev] &&
+    Tape.untouched d.body (start+(Graph.factor l+1)) wait [l.factor] &&
+    Tape.untouched d.body (start+(Graph.factor l+1)) (wait+len) [l.factor] &&
+    computes red t 1 (single .mul) [reg l.prev,reg l.factor])) &&
+  computes red t (len-3) (packed .add) (inputs Origin.alu p (seed l) (onTape l.conversion cs)) &&
+  computes red t (len-1) (single .add) (endArgs red len) &&
+  result red (len-1) == .source len (.reg l.sum)
 
-theorem valid {d : KDecoded} (hd : decodeKernelText text = .ok d) (p : Bool) : checked d p := by
-  have h : (decodeKernelText text).toOption.map (fun d => [false,true].all (checked d)) =
+theorem valid {d : KDecoded} (hd : decodeKernelText text = .ok d) (p : Bool) :
+    checked d p (layout p) (code d p) (reduction d p) (first p) (width p) (waitPC p) (length p) := by
+  have h : (decodeKernelText text).toOption.map (fun d => [false,true].all (fun p =>
+      checked d p (layout p) (code d p) (reduction d p) (first p) (width p) (waitPC p) (length p))) =
       some true := by native_decide
   rw [hd] at h
   exact List.all_eq_true.mp (Option.some.inj h) p (by cases p <;> simp)

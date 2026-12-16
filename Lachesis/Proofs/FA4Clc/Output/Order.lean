@@ -54,7 +54,7 @@ private theorem Write.slot {name : E → Name (Thread ℓ) Loc}
   rw [word_inj same]
   exact tag
 
-private theorem Write.before (h : Write w f G t i g r k z e) (h' : Write w f G t i' g r k z' x)
+theorem Write.before (h : Write w f G t i g r k z e) (h' : Write w f G t i' g r k z' x)
     (lt : tail w i (vectorPC g r z) < tail w i' (vectorPC g r z')) (hne : e ≠ x) :
     G.Cause e x := by
   have hp := h.point.po H.run.events.upTo h'.point lt
@@ -63,6 +63,14 @@ private theorem Write.before (h : Write w f G t i g r k z e) (h' : Write w f G t
   have hb := Exec.path_plain hp (.inl (by simp [Exec.tcgen05,he])) (by simp [Exec.tcgen05,hx])
   exact .inl ⟨hne,.inl ⟨⟨e,x,.refl,.refl,.single hb⟩,by simp [Exec.proxy,he,hx],
     .inl (by simp [Exec.proxy,he])⟩⟩
+
+theorem Write.same (h : Write w f G t i g r k z e) (h' : Write w f G t i' g r k z' x)
+    (eq : tail w i (vectorPC g r z) = tail w i' (vectorPC g r z')) : e = x := by
+  obtain ⟨name,inj,_,hn,-⟩ := H.run.events
+  obtain ⟨a,ha,pa,ea⟩ := h.slot H hn
+  obtain ⟨b,hb,pb,eb⟩ := h'.slot H hn
+  obtain rfl := f.inj ha hb (pa.trans (eq.trans pb.symm))
+  exact inj (ea.trans eb.symm)
 
 theorem Write.order (h : Write w f G t i g r k z e) (h' : Write w f G t' i' g' r' k' z' x)
     (hl : G.In e l) (hl' : G.In x l) (hne : e ≠ x) : G.Cause e x ∨ G.Cause x e := by
@@ -76,11 +84,7 @@ theorem Write.order (h : Write w f G t i g r k z e) (h' : Write w f G t' i' g' r
   obtain rfl : t = t' := Prod.ext (Fin.ext hc) (Fin.ext ht)
   rcases Point.trichotomy (tail w i (vectorPC g r z)) (tail w i' (vectorPC g r z')) with lt|eq|lt
   · exact .inl (h.before H h' lt hne)
-  · obtain ⟨name,inj,_,hn,-⟩ := H.run.events
-    obtain ⟨a,ha,pa,ea⟩ := h.slot H hn
-    obtain ⟨b,hb,pb,eb⟩ := h'.slot H hn
-    obtain rfl := f.inj ha hb (pa.trans (eq.trans pb.symm))
-    exact (hne (inj (ea.trans eb.symm))).elim
+  · exact (hne (h.same H h' eq)).elim
   · exact .inr (h'.before H h lt hne.symm)
 
 theorem Write.order_drain (h : Write w f G t i g r k z e) (h' : Drain w f G t' i' g' u j x)

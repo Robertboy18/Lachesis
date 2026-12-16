@@ -40,41 +40,6 @@ theorem lane_write (H : History d f G) (hm : transferAt ℓ t p) (hld : laneStor
   simp only [hld,↓reduceIte]
   exact ⟨w,rfl⟩
 
-/-- The row fixes the owner. In a single tensor store the column fixes
-the index of the singleton unit write. -/
-theorem same_lane (H : History d f G) {c j row col : Nat} {b : Block ℓ c}
-    {op : LaneOp} {u : Thread ℓ} {p' : Point} {i w q y : E}
-    (a : Move f G t i w b j op row col) (a' : Move f G u q y b j op row col)
-    (tw : Touch f G t p i w) (ty : Touch f G u p' q y)
-    (hw : G.Writes w) (hy : G.Writes y)
-    (hl : G.In w (.cell c row col)) (hl' : G.In y (.cell c row col)) : w = y := by
-  obtain rfl : t = u := Prod.ext (Fin.ext (a.cta.trans a'.cta.symm))
-    (Fin.ext (by rw [a.owner,a'.owner]))
-  obtain ⟨n,x,hn,hp,he⟩ := a.point
-  have hr := List.getElem?_eq_getElem hn
-  have rec₀ := H.matrix.matrix.record hr (.inr (hp.symm ▸ a.transfer))
-  rw [hp] at rec₀
-  rcases rec₀ with ⟨hm,-⟩ | ⟨-,⟨_,_,_,ho⟩,us,hu,hsize,ha⟩
-  · exact (a.transfer.not_multiply hm).elim
-  obtain rfl := a.point.same_event a'.point H.matrix.events.upTo hr hp
-    (by rw [ho]; rfl : (runs t)[n].own[0]? = some [.issue (laneIssue (b.lane op j).pc)])
-  refine H.matrix.events.unit_write_unique hr he ?_ tw.issued ty.issued
-    ⟨hw,tw.not_reads hw⟩ ⟨hy,ty.not_reads hy⟩ hl hl'
-  have pos {b₀ k : Nat} {z : Access Loc Nat .unit}
-      (hz : ((runs t)[n].unit[b₀]?).bind (·[k]?) = some z)
-      (h : Loc.cell c row col ∈ z.fp) : col = laneCol t.2 (b.lane op j).pc + k := by
-    rw [hu] at hz
-    cases b₀ with
-    | succ => simp at hz
-    | zero =>
-      change us[k]? = some z at hz
-      have e := ha k (hsize ▸ (List.getElem?_eq_some_iff.mp hz).1)
-      split at e <;> obtain ⟨_,he'⟩ := e <;> rw [hz] at he' <;> cases he' <;>
-        exact (Loc.cell.inj (List.mem_singleton.mp h)).2.2
-  intro _ _ _ _ _ ha hb h₁ h₂ _ _ _ _
-  exact Nat.add_left_cancel ((pos ha h₁).symm.trans (pos hb h₂))
-
-#print axioms same_lane
 #print axioms lane_write
 
 end Lachesis.FA4.Out.History

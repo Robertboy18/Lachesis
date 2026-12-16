@@ -8,9 +8,9 @@ namespace Lachesis.FA4Clc.Proof.Paths
 open Front Flow.Barriers.Walk
 open FA4 (Point)
 
-variable {ℓ : KLaunch} {t i z k : Nat} {w : Work ℓ} {s : Slot} {won first : Bool} {r : Row}
+variable {ℓ : KLaunch} {ρ : Flow.Valuation} {t i z k : Nat} {w : Work ℓ} {s : Slot} {won first : Bool} {r : Row}
 
-theorem valid_rows (v : Routing.visits w i z) : rowAt w i z ∈ rows := by
+theorem valid_rows (_v : Routing.visits w i z) : rowAt w i z ∈ rows := by
   unfold rowAt
   split
   · split
@@ -28,7 +28,7 @@ private theorem checked :
   native_decide
 
 private theorem ordered (lt : t < 512) (hr : r ∈ rows) :
-    (batch i z (entries t won r first k)).Pairwise (fun a b => a.pt < b.pt) := by
+    (batch i z ρ (entries t won r first k)).Pairwise (fun a b => a.pt < b.pt) := by
   apply List.pairwise_map.mpr
   apply List.pairwise_map.mpr
   apply (checked ⟨t,lt⟩ won r hr).1.imp
@@ -43,16 +43,16 @@ theorem marked (lt : t < 512) (mem : s ∈ book w t won) : recorder.keep s.pt.pc
   have h := (contains.mp mem).1
   exact (checked ⟨t,lt⟩ won _ (valid_rows h.1)).2 _ h.2
 
-private theorem coords {a : List Record} (mem : s ∈ batch i z a) :
+private theorem coords {a : List (Record Flow.Term)} (mem : s ∈ batch i z ρ a) :
     s.pt.outer = i ∧ s.pt.inner = z := by
   obtain ⟨_,_,rfl⟩ := List.mem_map.mp mem
   exact ⟨rfl,rfl⟩
 
 theorem order (w : Work ℓ) (won : Bool) (lt : t < 512) :
     (book w t won).Pairwise (fun u v => u.pt < v.pt) := by
-  have eq : book w t won = opening t won ++
+  have eq : book w t won = opening w t won ++
       (Routing.turns w).flatMap (fun j => page w t won j.1 j.2) := by
-    simp [book,chapter,Routing.turns,List.flatMap_assoc,List.flatMap_map,Function.comp_def]
+    simp [book,Routing.turns,List.flatMap_assoc,List.flatMap_map]
     rfl
   rw [eq,List.pairwise_append,List.pairwise_flatMap]
   refine ⟨ordered lt List.mem_cons_self,⟨?_,?_⟩,?_⟩

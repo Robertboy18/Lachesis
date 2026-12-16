@@ -1,3 +1,4 @@
+import Proofs.FA4.Matrix.Timeline
 import Proofs.FA4Clc.Matrix.PassO
 import Proofs.FA4Clc.Matrix.Classify
 
@@ -12,115 +13,64 @@ and release paths of the half containing the cell.
 namespace Lachesis.FA4Clc.Proof.Matrix
 
 open Front Flow
-open FA4 (Point Profile Thread)
+open FA4 (Timeline Point Profile Thread)
 open FA4.Matrix (LaneOp output)
-open Exec (pipes)
 
-variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {b b' : Block w}
+variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ}
   {runs : Thread ℓ → List (StepOut Loc)} {f : Profile ℓ runs}
   {tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t)}
   {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E}
-  {t u : Thread ℓ} {p r : Point} {j k row col : Nat} {i e x q : E}
-  {op op' : LaneOp} {isO : Bool}
+  {t u : Thread ℓ} {p r : Point} {row col : Nat} {i e x q : E}
   (H : Execution w f tape G)
+
+abbrev timeline (w : Work ℓ) (f : Profile ℓ runs)
+    (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) : Timeline ℓ (Block w) E :=
+  ⟨Block.phase,Block.g,Block.mul,Block.lane,Touch f G,Acc f G,Move f G,Feed f G⟩
+
+theorem Touch.write (h : Touch f G t p i e) (hw : G.Writes e) :
+    ∃ fp n, G.ev e = .unit i ⟨fp,.write .weak n⟩ := by
+  rcases h.2 with ⟨_,_,_,ev⟩ | h'
+  · simp [Exec.Writes,Exec.acc?,ev,Op.writes] at hw
+  exact h'
 
 include H
 
-private theorem serial_pipe {a a' : AsyncOp} (hx : Touch f G t p i e) (hy : Touch f G t r q x)
-    (hne : ¬G.SameUnit e x) (hi : G.Issued e i a) (hq : G.Issued x q a')
-    (hf : pipes (a,G.operand? e) (a',G.operand? x)) (hb : pipes (a',G.operand? x) (a,G.operand? e)) :
-    G.BaseCause e x ∨ G.BaseCause x e := by
-  rcases H.serial hx hy with rfl | hp | hp
-  · exact (hne ⟨i,hx.issued,hy.issued⟩).elim
-  · exact .inl (Exec.Pipe.toBase ⟨hx.body,hy.body,i,q,a,a',hi,hq,hp,hf⟩)
-  · exact .inr (Exec.Pipe.toBase ⟨hy.body,hx.body,q,i,a',a,hq,hi,hp,hb⟩)
-
-private theorem accumulators (hx : Touch f G t p i e) (hy : Touch f G u r q x)
-    (hne : ¬G.SameUnit e x) (hw : G.operand? e = none) (hg : b.g = b'.g)
-    (ha : Acc f G t i e b isO j) (hb : Acc f G u q x b' isO k) :
-    G.BaseCause e x ∨ G.BaseCause x e := by
-  obtain rfl := ha.engine.eq hb.engine
-  obtain ⟨_,hi⟩ := ha.issue
-  obtain ⟨_,hq⟩ := hb.issue
-  apply serial_pipe H hx hy hne hi hq
-  all_goals rcases hb.operand with ho | ⟨ho,-⟩ <;> simp [pipes,hw,ho,hg]
-
-private theorem lanes (hx : Touch f G t p i e) (hy : Touch f G u r q x)
-    (hne : ¬G.SameUnit e x) (hw : G.operand? e = none) (hg : b.g = b'.g)
-    (ha : Move f G t i e b j op row col) (hb : Move f G u q x b' k op' row col)
-    (hs : op.output = op'.output) : G.BaseCause e x ∨ G.BaseCause x e := by
-  have eq : t = u := Prod.ext (ha.cta.trans hb.cta.symm)
-    (Fin.ext (by rw [ha.owner,hb.owner,hg,hs]))
-  subst u
-  have hwr : op.write = true := by
-    have ho := ha.operand
-    rw [hw] at ho
-    split at ho
-    · assumption
-    · contradiction
-  apply serial_pipe H hx hy hne ha.issue hb.issue
-  all_goals rw [ha.operand,hb.operand,LaneOp.issue,LaneOp.issue,hwr]; cases op'.write <;> rfl
-
-private theorem acc_lane (hx : Touch f G t p i e) (hy : Touch f G u r q x) (hg : b.g = b'.g)
-    (ha : Acc f G t i e b op.output j) (hb : Move f G u q x b' k op row col) :
-    G.BaseCause e x ∨ G.BaseCause x e := by
-  rcases le_or_gt b.phase b'.phase with hn | hn
-  · exact .inl (((hb.published H ha.engine).acc ha hx.body hg hn).base hy.body hy.issued)
-  · right
-    cases ho : op.output with
-    | false =>
-      rw [ho] at ha
-      exact (hb.before_qk H hy.body ho ha hg.symm hn).base hx.body hx.issued
-    | true =>
-      rw [ho] at ha
-      exact (hb.before_pv H hy.body ho ha hg.symm hn).base hx.body hx.issued
-
-private theorem acc_feed (hx : Touch f G t p i e) (hy : Touch f G u r q x)
-    (hw : G.operand? e = none) (hg : b.g = b'.g)
-    (ha : Acc f G t i e b false j) (hb : Feed f G u q x b' k col) :
-    G.BaseCause e x ∨ G.BaseCause x e := by
-  rcases le_or_gt b.phase b'.phase with hn | hn
-  · exact .inl ((ha.before_feed H hx.body hb hg hn).base hy.body hy.issued)
-  · obtain rfl := ha.engine.eq hb.engine
-    have hp := hb.point.po H.events.upTo ha.point (Block.pv_qk hb.piece hg.symm hn)
-    obtain ⟨_,hi⟩ := ha.issue
-    exact .inr (Exec.Pipe.toBase ⟨hy.body,hx.body,_,_,_,_,hb.issue,hi,hp,by rw [hb.operand,hw]; rfl⟩)
-
-private theorem pack_feed (hx : Touch f G t p i e) (hy : Touch f G u r q x)
-    (hg : b.g = b'.g) (ha : Move f G t i e b j .pack row col) (hb : Feed f G u q x b' k col) :
-    G.BaseCause e x ∨ G.BaseCause x e := by
-  rcases le_or_gt b.phase b'.phase with hn | hn
-  · exact .inl ((ha.before_feed H hx.body hb hg hn).base hy.body hy.issued)
-  · exact .inr (((ha.published H hb.engine).feed hb hy.body hg.symm hn).base hx.body hx.issued)
+theorem Execution.handoffs : (timeline w f G).Handoffs w.home d f G where
+  events := H.events
+  body t := Touch.body t
+  issued t := Touch.issued t
+  read t := Touch.reads_some t
+  write t := Touch.write t
+  product a := ⟨a.engine,a.piece,a.point,a.issue,a.operand.imp_right And.left⟩
+  pack a := ⟨a.engine,a.piece,a.point,a.issue,a.operand,a.cols⟩
+  transfer m := ⟨congrArg Fin.val m.cta,m.owner,m.point,m.issue,m.operand,m.cols⟩
+  pv_qk := Block.pv_qk
+  publish a m he hx ho hg hp := by
+    have pub := m.published H a.engine
+    rw [ho] at pub
+    exact (pub.acc a he hg hp).base hx m.issue.1
+  release {t u i q e x b b' j k o op row col} m a he hx ho hg hp := by
+    obtain ⟨_,iss⟩ := a.issue
+    cases o
+    · exact (m.before_qk H he ho a hg hp).base hx iss.1
+    exact (m.before_pv H he ho a hg hp).base hx iss.1
+  supply m a he hx hg hp := (m.before_feed H he a hg hp).base hx a.issue.1
+  reuse a m he hx ho hg hp := by
+    have pub := m.published H a.engine
+    rw [ho] at pub
+    exact (pub.feed a he hg hp).base hx m.issue.1
+  consume a m hw hx hg hp := (a.before_feed H hw m hg hp).base hx m.issue.1
+  serial hx hy := H.serial hx hy
+  classify tx lx := by
+    obtain ⟨_,_,touch,-,-,b,hg,cell⟩ := H.cell (Touch.issued tx) lx
+    exact ⟨_,_,_,b,touch,hg,cell⟩
 
 theorem Execution.order (hi : G.issueOf e = some i) (hq : G.issueOf x = some q)
     (hl : G.In e (.cell w.home row col)) (hl' : G.In x (.cell w.home row col))
     (hwr : G.Writes e) (hne : e ≠ x) (hd : ¬G.SameUnit e x) :
     G.Cause e x ∨ G.Cause x e := by
-  have hs := H.space_cell w.home row col
-  suffices G.BaseCause e x ∨ G.BaseCause x e from
-    this.imp (fun h => h.on_cell hl hl' hs hne) (fun h => h.on_cell hl' hl hs hne.symm)
-  obtain ⟨t,p,hx,-,-,a,hg,ha⟩ := H.cell hi hl
-  obtain ⟨u,r,hy,-,-,b,hg',hb⟩ := H.cell hq hl'
-  have hg := hg.trans hg'.symm
-  have hw := hx.writes_none hwr
-  rcases ha with ⟨j,ha⟩ | ⟨-,_,ha⟩ | ⟨j,op,h1,ha⟩
-  · rcases hb with ⟨k,hb⟩ | ⟨h2,k,hb⟩ | ⟨k,op,h2,hb⟩
-    · exact accumulators H hx hy hd hw hg ha hb
-    · rw [h2] at ha
-      exact acc_feed H hx hy hw hg ha hb
-    · rw [← h2] at ha
-      exact acc_lane H hx hy hg ha hb
-  · exact nomatch hw.symm.trans ha.operand
-  · rcases hb with ⟨k,hb⟩ | ⟨h2,k,hb⟩ | ⟨k,op',h2,hb⟩
-    · rw [← h1] at hb
-      exact (acc_lane H hy hx hg.symm hb ha).symm
-    · have hh := h1.trans h2
-      have ho := ha.operand
-      have he : op = .pack := by
-        cases op <;> simp [LaneOp.output,LaneOp.write,hw] at hh ho ⊢
-      subst op
-      exact pack_feed H hx hy hg ha hb
-    · exact lanes H hx hy hd hw hg ha hb (h1.trans h2.symm)
+  obtain ⟨t,p,hx,-⟩ := H.cell hi hl
+  obtain ⟨u,r,hy,-⟩ := H.cell hq hl'
+  exact H.handoffs.order hx hy hl hl' hwr hne hd
 
 end Lachesis.FA4Clc.Proof.Matrix

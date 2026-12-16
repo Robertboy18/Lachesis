@@ -1,4 +1,5 @@
 import Proofs.FA4Clc.Paths.Profile
+import Proofs.Kit.Matrix.Port
 
 /-!
 # Recovering observations at a data site
@@ -24,7 +25,7 @@ namespace ProfileOf
 variable (H : ProfileOf tape win v f)
 include H
 
-theorem pc (hit : n < (runs t).length) : (f.pos t n).pc = ((tape t).st n).pc := by
+theorem pc (_hit : n < (runs t).length) : (f.pos t n).pc = ((tape t).st n).pc := by
   rw [H.pos]
   rfl
 
@@ -59,12 +60,12 @@ theorem earlier (home : w = Work.ofStream (ℓ := ℓ) w.home (v w.home)) (atC :
   obtain ⟨read,pos⟩ := H.localize home atC
   exact read.prior (H.prefer t) pos (Listed.slot mem)
 
-theorem seen (home : w = Work.ofStream (ℓ := ℓ) w.home (v w.home)) (atC : t.1 = w.home)
+private theorem observed (home : w = Work.ofStream (ℓ := ℓ) w.home (v w.home)) (atC : t.1 = w.home)
     (hit : n < (runs t).length) (hp : f.pos t n = p) (mem : listed w t.2 (f.wins t) p)
     (line : d.body[p.pc]? = some (g,i)) :
     (if g.eval ((ℓ.prog d).env t) ((tape t).st n) = some true then
-      (args i).mapM (((tape t).st n).val ((ℓ.prog d).env t)) else none) =
-      values w t.2 (f.wins t) p := by
+      (registers p.pc ++ args i).mapM (((tape t).st n).val ((ℓ.prog d).env t)) else none) =
+      actual w t.2 (f.wins t) p := by
   obtain ⟨read,pos⟩ := H.localize home atC
   have actual := read.values hit (Listed.slot mem) ((congrFun pos n).symm.trans hp)
   have eq := (H.pc hit).symm.trans (congrArg FA4.Point.pc hp)
@@ -73,6 +74,75 @@ theorem seen (home : w = Work.ofStream (ℓ := ℓ) w.home (v w.home)) (atC : t.
   simp only [Recorder.sample,eq,yes,ite_true,line,Option.bind_some,Slot.tag,
     Option.some.injEq,Record.mk.injEq,true_and] at actual
   exact actual
+
+omit H in
+private theorem split_read {as bs : List (Src Nat)} {ys zs : List Nat} {v : Src Nat → Option Nat}
+    (hlen : as.length = ys.length)
+    (h : (as ++ bs).mapM v = some (ys ++ zs)) :
+    as.mapM v = some ys ∧ bs.mapM v = some zs := by
+  induction as generalizing ys with
+  | nil =>
+    obtain rfl := List.eq_nil_of_length_eq_zero hlen.symm
+    exact ⟨rfl,h⟩
+  | cons a as ih =>
+    cases ys with
+    | nil => simp at hlen
+    | cons y ys =>
+      obtain ⟨x,h⟩ := mapM_head.mp h
+      obtain ⟨f,g⟩ := ih (by simpa using hlen) h
+      exact ⟨mapM_head.mpr ⟨x,f⟩,g⟩
+
+omit H in
+private theorem unguarded {t : Nat} {won : Bool} (h : values w t won p = none) :
+    registers p.pc = [] := by
+  have off {pc k : Nat} {first : Bool} (h : data t won first k pc = none) :
+      registers pc = [] := by
+    unfold data at h
+    have hrs : ((400 ≤ pc && pc < 700) || 1400 ≤ pc) = false := by
+      split at h
+      · rename_i range
+        simp only [Bool.and_eq_true,decide_eq_true_eq] at range
+        simp; omega
+      split at h
+      · rename_i opt
+        simp at opt
+        rcases opt.1 with rfl|rfl|rfl|rfl <;> decide
+      split at h <;> contradiction
+    simp [registers,observe,hrs]
+  obtain ⟨_|j,z,pc⟩ := p <;> exact off h
+
+theorem seen (home : w = Work.ofStream (ℓ := ℓ) w.home (v w.home)) (atC : t.1 = w.home)
+    (hit : n < (runs t).length) (hp : f.pos t n = p) (mem : listed w t.2 (f.wins t) p)
+    (line : d.body[p.pc]? = some (g,i)) :
+    (if g.eval ((ℓ.prog d).env t) ((tape t).st n) = some true then
+      (args i).mapM (((tape t).st n).val ((ℓ.prog d).env t)) else none) =
+      values w t.2 (f.wins t) p := by
+  have h := H.observed home atC hit hp mem line
+  unfold actual at h
+  cases hx : values w t.2 (f.wins t) p with
+  | none => simpa only [hx,Option.map_none,unguarded hx,List.nil_append] using h
+  | some vs =>
+    rw [hx,Option.map_some] at h
+    split at h
+    · rename_i hg
+      rw [ite_eq_left hg]
+      exact (split_read (by simp [registers,readings,terms]) h).2
+    contradiction
+
+/-- Additional live registers of the very traversal that supplied the
+memory and synchronization operands. -/
+theorem details (home : w = Work.ofStream (ℓ := ℓ) w.home (v w.home)) (atC : t.1 = w.home)
+    (hit : n < (runs t).length) (hp : f.pos t n = p) (mem : listed w t.2 (f.wins t) p)
+    (line : d.body[p.pc]? = some (g,i))
+    (active : (values w t.2 (f.wins t) p).isSome) :
+    (registers p.pc).mapM (((tape t).st n).val ((ℓ.prog d).env t)) =
+      some (readings w t.2 p) := by
+  have h := H.observed home atC hit hp mem line
+  obtain ⟨vs,hv⟩ := Option.isSome_iff_exists.mp active
+  rw [actual,hv,Option.map_some] at h
+  split at h
+  · exact (split_read (by simp [registers,readings,terms]) h).1
+  contradiction
 
 theorem anchor (home : w = Work.ofStream (ℓ := ℓ) w.home (v w.home)) (atC : t.1 = w.home)
     (hit : n < (runs t).length) {lo : Nat} (mark : recorder.keep lo)

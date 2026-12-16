@@ -1,3 +1,4 @@
+import Proofs.FA4.Output.Block.Stream
 import Proofs.FA4.Output.Read
 import Proofs.FA4.Output.Factor
 import Proofs.FA4.Output.Carry
@@ -24,24 +25,13 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {f : Profile ℓ runs} {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E}
   {c : Nat} {b : Block ℓ c} {t : Thread ℓ} {x : ThreadTape d runs t} {rows : List Cut.Row}
 
-structure Row where
-  old : Nat
-  prev : Nat
-  S : Nat → Nat
-  m : Nat
-  factor : Nat
-  offset : Nat
-  P32 : Nat → Nat
-  sum : Nat
-  O : Nat → Nat
-
 structure Invariant (b : Block ℓ c) (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
     (x : ThreadTape d runs t) (s : Row) : Prop where
   lane : Soft b t
   scores : ScoreRow d b t f G s.S
   softmax : ∃ i w, Softmax.Visit b f x i ∧
     Softmax.Computed b f x i s.S s.old s.prev s.m s.factor s.offset s.sum w s.P32
-  factor : Factor d f G lane s.factor
+  factor : Factor d f lane s.factor
   accumulator : AccInput f G b (t.2.val%128) s.O
 
 variable {s s' : Row}
@@ -95,7 +85,7 @@ theorem base (h : Invariant b f G x s) (hv : TileInputs ℓ d) (hz : b.z = 0) :
   rw [Softmax.Entry,ite_eq_left hz] at ha
   rw [Factor,dite_eq_left hz] at hf
   refine ⟨ha.1,ha.2,hf,h.accumulator.zero hz,?_⟩
-  obtain ⟨-,hs,hb,-⟩ := he.center.saved hv.toTileShape (fun _ => h.scores.words) (fun e => (e hz).elim)
+  obtain ⟨-,hs,hb,-⟩ := he.center.saved (Softmax.TileMask hv.toTileShape b _) (Softmax.active hv.toTileShape b) (fun _ => h.scores.words) (fun e => (e hz).elim)
   simpa [hz] using And.intro hs hb
 
 /-- Every running maximum is an actual unmasked D15 word of this row,
@@ -119,7 +109,7 @@ theorem maximum (h : Invariant b f G x s) (H : History d f G) (hv : TileInputs �
     have he := (g.next (s' := s) hz (by rw [e]; exact h) H hp).1
     obtain ⟨hr,orig⟩ := ih g rfl
     obtain ⟨_,_,-,step⟩ := h.softmax
-    have saved := step.center.saved hv.toTileShape (fun _ => h.scores.words) (fun _ => he.symm ▸ hr)
+    have saved := step.center.saved (Softmax.TileMask hv.toTileShape b _) (Softmax.active hv.toTileShape b) (fun _ => h.scores.words) (fun _ => he.symm ▸ hr)
     rcases saved.2.1 with ⟨-,hm⟩ | ⟨k,hk,hl,hs⟩
     · obtain ⟨p,ht,hg,hz',hs⟩ := orig
       rw [hm,he]

@@ -42,12 +42,12 @@ inductive Sent (ℓ : KLaunch) (d : KDecoded) (t : Fin ℓ.nctas × Fin ℓ.nthr
   | tensor (k u : Nat) (hk : k < 2) (hu : u < 2) (active : t.2.val/32 = 13 ∧ yes)
       (site : (pc,k,u) ∈ [(249,0,0),(252,0,1),(257,1,0),(259,1,1)])
       (record : ∃ m ∈ mapAt ℓ d 8, ∃ ps, m.bytes (tile ℓ z k u) (base k u) = some ps ∧
-        Tiles.Shipped ℓ storage t.1 (base k u) 16384 ps r)
+        Tiles.Shipped ℓ d storage t.1 t.2 (base k u) 16384 ps r)
 
 variable {a src dst : Src Nat} {s : State} {cs : List (Src Nat)} {z : Point}
     {ns : List Nat} {zs ts : List Term} {yes : Bool} {label : Option Bool} {x : Nat}
 
-theorem scalar (ha : ℓ.Admits d) (H : Contract ℓ d) (heap : Tiles.HeapOnly d) (hp : Inside ℓ.grid z)
+theorem scalar (H : Contract ℓ d) (heap : Tiles.HeapOnly d) (hp : Inside ℓ.grid z)
     (zero : ∀ u ∈ zs, Term.eval (env ℓ z x) u = 0)
     (get : [a].mapM (s.val ((ℓ.prog d).env t)) = some (ts.map (Term.eval (env ℓ z x))))
     (ok : assertion t.2.val yes label s.pc (.st .weak (.sp .global) 4 a [src]) zs ts)

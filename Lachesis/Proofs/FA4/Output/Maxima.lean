@@ -15,20 +15,6 @@ open Lachesis.Front
 
 noncomputable section
 
-/-- The largest of f(0), …, f(n−1). Only the empty range has a default. -/
-def maxOver (n : Nat) (f : Nat → ℝ) : ℝ :=
-  if h : (Finset.range n).Nonempty then (Finset.range n).sup' h f else 0
-
-theorem maxOver_spec {n : Nat} (hn : 0 < n) (f : Nat → ℝ) :
-    (∃ j < n, maxOver n f = f j) ∧ ∀ j < n, f j ≤ maxOver n f := by
-  have h : (Finset.range n).Nonempty := ⟨0,Finset.mem_range.mpr hn⟩
-  rw [maxOver,dite_eq_left h]
-  obtain ⟨j,hj,hj'⟩ := Finset.exists_mem_eq_sup' h f
-  exact ⟨⟨j,Finset.mem_range.mp hj,hj'⟩,fun _ hi => Finset.le_sup' f (Finset.mem_range.mpr hi)⟩
-
-theorem le_maxOver {n j : Nat} {f : Nat → ℝ} (hj : j < n) : f j ≤ maxOver n f :=
-  (maxOver_spec (Nat.zero_lt_of_lt hj) f).2 j hj
-
 /-- The row budget of query row `i` at head `h` and batch `b`: the largest scaled score
 size `c · size` over the keys (`size` charges each nonzero half at least 2⁻¹⁴, the
 MMA's exponent window). The error estimates hold on rows with κ ≤ 2¹⁰. -/
@@ -57,12 +43,6 @@ theorem TileShape.normalizer_pos (hs : TileShape ℓ d) (i h b : Nat) :
   Finset.sum_pos (fun _ _ => Real.rpow_pos_of_pos (by norm_num) _)
     ⟨0,Finset.mem_range.mpr hs.keys.1⟩
 
-private theorem charge_le {a q : ℝ} (h : |a| ≤ q) : charge a ≤ max q (1/2^14) := by
-  unfold charge
-  split
-  · exact (abs_nonneg _).trans (h.trans (le_max_left ..))
-  · exact max_le_max h le_rfl
-
 /-- Uniform magnitudes suffice to check the row budget. Only the charge
 uses a floor for subnormals. The real dot product uses the actual entries. -/
 theorem κ_le {q k : ℝ} (hn : 0 < seqK ℓ) (hc : 0 ≤ scale ℓ)
@@ -71,15 +51,8 @@ theorem κ_le {q k : ℝ} (hn : 0 < seqK ℓ) (hc : 0 ≤ scale ℓ)
     κ ℓ d i h b ≤ scale ℓ * 128 * max |q| (1/2^14) * max |k| (1/2^14) := by
   obtain ⟨j,hj,hmax⟩ := (maxOver_spec hn fun j => scale ℓ * size ℓ d i j h b).1
   rw [κ,hmax]
-  calc
-    _ ≤ scale ℓ * ∑ _ ∈ Finset.range 128, max |q| (1/2^14) * max |k| (1/2^14) := by
-      apply mul_le_mul_of_nonneg_left _ hc
-      apply Finset.sum_le_sum
-      intro e he
-      exact mul_le_mul (charge_le (hq e (Finset.mem_range.mp he)))
-        (charge_le (hk j hj e (Finset.mem_range.mp he))) (charge_nonneg _)
-        ((abs_nonneg _).trans (le_max_left ..))
-    _ = _ := by rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul]; push_cast; ring
+  refine (mul_le_mul_of_nonneg_left (charge_sum_le (1/2^14) hq (hk j hj)) hc).trans ?_
+  exact le_of_eq (by ring)
 
 /-- With the actual maxima over the query row and key matrix, there are no
 auxiliary bounds to supply. -/

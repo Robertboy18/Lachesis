@@ -1,7 +1,9 @@
-import Proofs.FA4.Output.PV.Left
+import Proofs.FA4.Output.Invariant
+import Proofs.FA4.Output.Reduce
+import Proofs.FA4.Output.Packed
+import Proofs.FA4.Output.PV.Pack
 import Proofs.FA4.Output.PV.Right
 import Proofs.FA4.Output.PV.Issue
-import Proofs.FA4.Output.PV.Carry
 
 /-!
 # A row of the executed PV
@@ -31,58 +33,47 @@ theorem Invariant.pv (h : Invariant b f G x s) (H : History d f G) (hv : TileSha
       (fun k => word16 ℓ d 7 [col,128*(keys ℓ-1-b.z)+k,
         head ℓ (work ℓ c b.tile),batch ℓ (work ℓ c b.tile)]) (s.O col) 8 = some w →
       AccWord f G b true 7 (t.2.val%128) col w := by
-  obtain ⟨p,hp,readP⟩ := h.left H
+  obtain ⟨_,_,v,hv'⟩ := h.softmax
+  have supply : (Matrix.timeline f G c).Packed c G b t Softmax.convert s.P32 :=
+    fun _ hk => hv'.pack v H h.lane hk
+  obtain ⟨p,hp,readP⟩ := supply.left (H.facts c) H.valid
   refine ⟨p,hp,?_⟩
   let row := t.2.val%128
   let V := fun k => word16 ℓ d 7 [col,128*(keys ℓ-1-b.z)+k,
     head ℓ (work ℓ c b.tile),batch ℓ (work ℓ c b.tile)]
-  let dot := Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300⟩ Numerics.blackwell
+  let W := fun j => AccWord f G b true j row col
   have hr : row < 128 := Nat.mod_lt _ (by decide)
   obtain ⟨u,ht⟩ := H.matrix.engine h.lane.cta
-  suffices ∀ j ≤ 8, ∀ w, Numerics.chain dot p V (s.O col) j = some w →
-      match j with
-      | 0 => s.O col = w
-      | l+1 => AccWord f G b true l row col w from this 8 le_rfl
-  intro j
-  induction j with
-  | zero => exact fun _ _ hw => Option.some.inj hw
-  | succ j ih =>
-    intro hj w hw
-    rw [Numerics.chain] at hw
-    obtain ⟨acc,prev,step⟩ := Option.bind_eq_some_iff.mp hw
-    have hm := ht.mul b true hj
-    obtain ⟨n,hn,hpos⟩ := H.reached (H.matrix.matrix.required (.inl hm))
-    have rec₀ := List.getElem?_eq_getElem hn
-    let m := Matrix.product (keys ℓ) (b.mul true j)
-    obtain ⟨ho,unit,hu,-,read,D,hD⟩ := H.matrix.multiply hm rec₀ hpos
-    have issue : ownAt runs u n 0 0 = some (.issue (mmaIssue m)) := by
-      rw [ownAt,rec₀,Option.bind_some,ho]
-      rfl
-    obtain ⟨A,hA⟩ := read 0 (rectangle u.1 (64+128*b.g+8*j) 128 8) .tmem
-      (by rw [b.at_mul true hj]; rfl)
-    obtain ⟨B,hB⟩ := read 1 (right u.1 m) .src rfl
-    have at_unit {i : Nat} {v : Access Loc Nat .unit} (he : unit[i]? = some v) :
-        ((runs u)[n].unit[0]?).bind (·[i]?) = some v := by rw [hu]; exact he
-    have ha := readP ht hj rec₀ hpos issue (at_unit hA)
-    have hb := H.value_input hv ht hj rec₀ hpos issue (at_unit hB) hc
-    have carry := H.pv_c h.accumulator (ih (by omega) acc prev)
-      ht hj rec₀ hpos issue hr hc
-    obtain ⟨v,v',d₀,a₀,b₀,id₀,en,cs,hx,hs⟩ := H.pv_step ht hj rec₀ hpos
-    rw [b.at_mul true hj] at hx
-    let y := Part.op ⟨true,b.g,j⟩ (keys ℓ) b.tile b.z
-    have hf : y.arith ((ℓ.prog d).env u).arch = some dot := by
-      change y.arith ℓ.arch = _
-      rw [H.book.input.contract.arch]
-      rfl
-    have hrows : y.rows = List.range y.m := by
-      simp [Mma.rows,Mma.dRow,y,Part.op,Matrix.pv,Matrix.shape,List.getD]
-    have pair : ((ℓ.prog d).env u).pair = none := by
-      change (ℓ.env d u.1 u.2).pair = none
-      simp [KLaunch.env,Front.threadEnv,(single_of H.book.input.decode).2]
-    refine H.emits ht hj rec₀ hpos issue (at_unit hD) hr hc ?_
-    exact Mma.cell (row := row) (col := col) (c := acc)
-      (a := fun i => p (16*j+i)) (b := fun i => V (16*j+i))
-      pair hx hs hf hrows hr hc (at_unit hA) (at_unit hB) (at_unit hD) ha hb carry step
+  suffices ∀ j < 8, ∀ v, Prefix W (s.O col) j v → Piece f16 p V row col j v (W j) from
+    fun _ hw => Out.reduce (j:=8) hr hc this le_rfl hw
+  intro j hj v prev
+  have hm := ht.mul b true hj
+  obtain ⟨n,hn,hpos⟩ := H.reached (H.matrix.matrix.required (.inl hm))
+  have rec₀ := List.getElem?_eq_getElem hn
+  let m := Matrix.product (keys ℓ) (b.mul true j)
+  have U := H.recorded ht hj rec₀ hpos
+  obtain ⟨q,q',d₀,a₀,b₀,id₀,en,cs,hx,hs⟩ := H.pv_step ht hj rec₀ hpos
+  refine ⟨(ℓ.prog d).env u,_,m,u.1,U.record,?_,?_,?_,?_,?_,?_,
+    ⟨q,q',d₀,a₀,b₀,some (8*j),id₀,en,cs,hx,hs⟩,?_,?_,?_,
+    fun _ hd _ he => U.emits (H.facts c) hd hr hc he⟩
+  · change (ℓ.env d u.1 u.2).pair = none
+    simp [KLaunch.env,Front.threadEnv,(single_of H.book.input.decode).2]
+  · unfold m; rw [b.at_mul true hj]; rfl
+  · unfold m; rw [b.at_mul true hj]; rfl
+  · unfold m; rw [b.at_mul true hj]; rfl
+  · unfold m; rw [b.at_mul true hj]
+    simp [Mma.rows,Mma.dRow,Part.op,Matrix.pv,Matrix.shape,List.getD]
+  · unfold m
+    rw [b.at_mul true hj]
+    change HEq (Mma.arith _ ℓ.arch) _
+    rw [H.book.input.contract.arch]; rfl
+  · intro A ha
+    have ht : m.aTmem := by unfold m; rw [b.at_mul true hj]; rfl
+    rw [ite_eq_left ht] at ha
+    exact readP U (by rw [b.at_mul true hj]; rfl) ht ha
+  · exact fun _ hb => H.value_input hv ht hj rec₀ hpos U.own hb hc
+  · apply U.carry (H.facts c) H.valid hr hc prev
+    exact h.accumulator.first U (by rw [b.at_mul true hj]; rfl) hc
 
 #print axioms Invariant.pv
 

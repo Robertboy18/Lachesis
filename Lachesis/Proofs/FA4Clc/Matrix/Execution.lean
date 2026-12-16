@@ -56,11 +56,6 @@ theorem engine : ∃ u, Engine f w.home.val u := by
   obtain ⟨u,⟨h1,h2,hw⟩,-⟩ := f.unique t
   exact ⟨u,by rw [h1,ht],by rw [h2,ht'],hw⟩
 
-theorem space_cell (c row col : Nat) : G.space (.cell c row col) = .tmem := by
-  obtain ⟨_,_,_,_,_,_,_,hs,-⟩ := H.events
-  rw [hs]
-  rfl
-
 theorem prior (hl : Site w f t p s) : f.Prior d t p := (H.matrix.site hl).1
 
 theorem commit (home : t.1 = w.home) (hl : Site w f t p (.commit a n))

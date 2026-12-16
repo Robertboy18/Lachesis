@@ -96,7 +96,69 @@ def args : Instr Nat → List (Src Nat)
   | .cpBulk (.sp .shared) _ dst .. => [dst]
   | _ => []
 
-def recorder : Recorder := ⟨sites.contains,args⟩
+open Term in
+def queryTerm := add (param 14) (unary (.not 32) (.var 10))
+
+def batchTerm := FA4.divide false (.var 17) (param 18 4) (param 18 8 0 1) (param 18 8 1 1)
+def headTerm := FA4.remainder (.var 17) batchTerm (param 18)
+
+/-- In a repeated iteration the live counter still lacks the increment
+at the back edge. On the first repetition its initializer is zero. -/
+def keyTerm (first : Bool) := sub minus2 (if first then .lit 0 else inc (.var 20))
+
+open Term in
+def rowTerm (t : Nat) :=
+  binary (.or 32) (.lit t) (binary (.shl 32) queryTerm (.lit 8))
+
+abbrev Observation := Nat × (Nat → Bool → Term)
+
+def fixed (n : Nat) (x : Term) : Observation := (n,fun _ _ => x)
+
+def inputRegs (src row map piece : Nat) (idx : Bool → Term) : List Observation :=
+  [fixed src (.lit (Front.paramGeneric+262144*(map+1))),fixed (src+2) (.lit (64*piece)),
+   (row,fun _ f => idx f), fixed 298 headTerm, fixed 296 batchTerm]
+
+def inputKey (f : Bool) := Term.binary (.shl 32) (keyTerm f) (.lit 7)
+def firstKey := Term.binary (.shl 32) (.var 14) (.lit 7)
+def firstQuery := Term.binary (.shl 32) queryTerm (.lit 8)
+
+/-- Extra register observations at a data site. Each expression uses
+the variables of the incoming control cut. -/
+def observe (pc : Nat) : List Observation :=
+  if (400 ≤ pc && pc < 700) || 1400 ≤ pc then
+    match pc with
+    | 434 => inputRegs 356 348 6 0 (fun _ => firstKey)
+    | 444 => inputRegs 365 348 6 1 (fun _ => firstKey)
+    | 462 => inputRegs 382 319 5 0 (fun _ => firstQuery)
+    | 472 => inputRegs 391 319 5 1 (fun _ => firstQuery)
+    | 496 => inputRegs 414 407 5 0 (fun _ => add firstQuery (.lit 128))
+    | 506 => inputRegs 423 407 5 1 (fun _ => add firstQuery (.lit 128))
+    | 530 => inputRegs 445 348 7 0 (fun _ => firstKey)
+    | 540 => inputRegs 454 348 7 1 (fun _ => firstKey)
+    | 574 => inputRegs 484 476 6 0 inputKey
+    | 584 => inputRegs 493 476 6 1 inputKey
+    | 612 => inputRegs 520 476 7 0 inputKey
+    | 622 => inputRegs 529 476 7 1 inputKey
+    | 1451 => [fixed 1043 (param 9),fixed 1044 (Term.binary (.pack 32) (param 9) (param 9)),
+        fixed 4 (param 0),fixed 5 (param 1),fixed 1078 (.var 14),fixed 1057 queryTerm,
+        (1046,fun t _ => .lit (128*(t/128))), (1047,fun t _ => .lit t)]
+    | 2859 => [fixed 2759 (param 9),fixed 4 (param 0),(2770,fun _ f => keyTerm f),
+        (2755,fun t _ => add (param 1) (rowTerm t))]
+    | 4273 => [fixed 4454 (param 9)]
+    | 5863 => [fixed 5840 (param 9),fixed 4 (param 0),fixed 5 (param 1),
+        fixed 5732 (param 14),fixed 5842 (Term.unary (.not 32) (.var 10)),
+        fixed 5777 headTerm,fixed 5775 batchTerm,fixed 6 (param 4 32 0 8),
+        fixed 7 (param 4 24 0 8),fixed 8 (param 4 0 0 8),
+        (5822,fun t _ => .lit (t%128))]
+    | _ => []
+  else []
+
+def registers (pc : Nat) := (observe pc).map fun r => Src.reg r.1
+
+def terms (t : Nat) (first : Bool) (pc : Nat) :=
+  (observe pc).map fun r => r.2 t first
+
+def recorder : Recorder := ⟨sites.contains,fun pc i => registers pc ++ args i⟩
 
 /-- Descriptors at a given position in the three-slot K/V ring. -/
 def product (o first : Bool) (g slot j : Nat) : Mma :=
@@ -143,10 +205,13 @@ def data (t : Nat) (won first : Bool) (r pc : Nat) : Option (List Nat) :=
   else if 3400 ≤ pc then some ((scalar t pc).map fun q => 1024+q.addr).toList
   else some (source r pc).toList
 
-def entries (t : Nat) (won : Bool) (r : Row) (first : Bool) (k : Nat) : List Record :=
-  (r.pcs t won).map fun pc => ⟨pc,data t won first k pc⟩
+def operandsAt (t : Nat) (won first : Bool) (k pc : Nat) :=
+  (data t won first k pc).map fun ns => terms t first pc ++ ns.map Term.lit
 
-def need (t : Nat) (won : Bool) (a b : Node) : List Record :=
+def entries (t : Nat) (won : Bool) (r : Row) (first : Bool) (k : Nat) : List (Record Term) :=
+  (r.pcs t won).map fun pc => ⟨pc,operandsAt t won first k pc⟩
+
+def need (t : Nat) (won : Bool) (a b : Node) : List (Record Term) :=
   (if a.1 = .entry then entries t won .initial false 0 else []) ++
   entries t won (row a.1 b.1) (a.1 == .peel) a.2.2
 

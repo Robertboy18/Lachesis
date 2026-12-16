@@ -2,9 +2,9 @@ import Proofs.Kit.Value.Registers
 import Proofs.Kit.Warp.Lanes
 
 /-!
-# Executing through a sequence of untaken branches
+# Tracing control transfers from the computed predicates
 
-An initial segment determines each guard in turn. If every potential
+An initial segment determines each guard in turn. In particular, if every potential
 control transfer has a known false predicate, the whole prefix runs.
 An unguarded transfer leaves an unsatisfiable obligation in the list.
 -/
@@ -63,13 +63,52 @@ private theorem untaken (h : Segment x base (code.take i)) (hl : code[i]? = some
     have hv := hzero v (ht (d := d) hs)
     simp [Guard.eval,TState.val,hs,hv]
 
-theorem fallthrough (x : Tape e rs) (he : Exited e (x.st rs.length)) (hf : x.Live rs.length)
-    (hi : base < rs.length) (ha : (x.st base).pc = a)
-    (hl : ∀ ⦃k l⦄, code[k]? = some l → e.code[a+k]? = some l)
-    (hc : ∀ o ∈ conditions code (tables cut code), ∃ p, o = some p ∧ ∀ n, Gives x base p n → n = 0) :
-    Segment x base code ∧ ∀ k ≤ code.length, (x.st (base+k)).pc = a+k := by
+/-- Test a direct control transfer using a checker for predicate values.
+Only the cases which depend on a register need the incoming origin table. -/
+def edge (pc next i : Nat) (bs : Array Table) (test : Origin → Bool → Bool) (l : Line) : Bool :=
+  if jumps l.2 then
+    match l with
+    | (none,.bra p) => next == p
+    | (some (r,pos),.bra p) => bs[i]?.any fun b =>
+        (next == p && test (read b i (.reg r)) pos) ||
+        (next == pc+1 && test (read b i (.reg r)) (!pos))
+    | _ => false
+  else next == pc+1
+
+theorem edge_next {pc next q : Nat} {test : Origin → Bool → Bool}
+    (sound : ∀ ⦃p b v⦄, test p b → Gives x base p v → (v != 0) = b)
+    (check : edge pc next i (tables cut code) test (g,z))
+    (h : Segment x base (code.take i)) (hl : code[i]? = some (g,z))
+    (hp : (x.st (base+i)).pc = pc)
+    (hn : nextPc e (x.st (base+i)) g z = some q) : q = next := by
+  obtain ⟨b,hb,ht⟩ := before_step (cut := cut) h (List.getElem?_eq_some_iff.mp hl).1.le
+  unfold edge at check
+  split at check
+  · split at check
+    · rename_i eq
+      cases eq
+      simpa [nextPc,Guard.eval,beq_iff_eq.mp check] using hn.symm
+    · rename_i r pos p eq
+      cases eq
+      simp only [hb,Option.any_some,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq] at check
+      cases hs : (x.st (base+i)).regs r with
+      | none => simp [nextPc,Guard.eval,TState.val,hs] at hn
+      | some v =>
+        rcases check with ⟨rfl,c⟩ | ⟨rfl,c⟩ <;>
+          have := sound c (ht (d := r) hs) <;>
+          simp [nextPc,Guard.eval,TState.val,hs,this,hp] at hn <;> exact hn.symm
+    · contradiction
+  · rename_i no
+    rw [fall hn (by simp [no]),hp,beq_iff_eq.mp check]
+
+theorem follow {pc : Nat → Nat} (x : Tape e rs) (he : Exited e (x.st rs.length)) (hf : x.Live rs.length)
+    (hi : base < rs.length) (ha : (x.st base).pc = pc 0)
+    (hl : ∀ ⦃k l⦄, code[k]? = some l → e.code[pc k]? = some l)
+    (advance : ∀ ⦃k g z q⦄, Segment x base (code.take k) → code[k]? = some (g,z) →
+      (x.st (base+k)).pc = pc k → nextPc e (x.st (base+k)) g z = some q → q = pc (k+1)) :
+    Segment x base code ∧ ∀ k ≤ code.length, (x.st (base+k)).pc = pc k := by
   classical
-  have sub {n} (hn : base+n ≤ rs.length) (hp : ∀ k ≤ n, (x.st (base+k)).pc = a+k) :
+  have sub {n} (hn : base+n ≤ rs.length) (hp : ∀ k ≤ n, (x.st (base+k)).pc = pc k) :
       Segment x base (code.take n) := by
     refine ⟨hf.earlier (by have := List.length_take_le n code; omega),?_⟩
     intro k l hk
@@ -79,7 +118,7 @@ theorem fallthrough (x : Tape e rs) (he : Exited e (x.st rs.length)) (hf : x.Liv
     apply hl
     rwa [List.getElem?_take_of_lt (by omega : k < n)] at hk
   have through (n) (hn : n ≤ code.length) :
-      base+n ≤ rs.length ∧ ∀ k ≤ n, (x.st (base+k)).pc = a+k := by
+      base+n ≤ rs.length ∧ ∀ k ≤ n, (x.st (base+k)).pc = pc k := by
     induction n with
     | zero => simp [hi.le,ha]
     | succ n ih =>
@@ -93,15 +132,25 @@ theorem fallthrough (x : Tape e rs) (he : Exited e (x.st rs.length)) (hf : x.Liv
         rw [h,show e.code[(x.st rs.length).pc]? = none from he] at herr; contradiction)
       obtain ⟨_,_,_,hv,hs⟩ := stepFacts (x.step (List.getElem?_eq_getElem hlt))
       cases hv.symm.trans herr
-      have hj := untaken (sub hle hpc) hr hc (hs.pc (hf.earlier hlt).2)
+      have hj := advance (sub hle hpc) hr (hpc n le_rfl) (hs.pc (hf.earlier hlt).2)
       refine ⟨hlt,?_⟩
       intro k hk
       rcases hk.eq_or_lt with rfl | h
-      · rw [show base+(n+1) = base+n+1 by omega,hj,hpc _ le_rfl,Nat.add_assoc]
+      · rw [show base+(n+1) = base+n+1 by omega,hj]
       · exact hpc _ (by omega)
   obtain ⟨hn,hp⟩ := through _ le_rfl
   exact ⟨by simpa using sub hn hp,hp⟩
 
+theorem fallthrough (x : Tape e rs) (he : Exited e (x.st rs.length)) (hf : x.Live rs.length)
+    (hi : base < rs.length) (ha : (x.st base).pc = a)
+    (hl : ∀ ⦃k l⦄, code[k]? = some l → e.code[a+k]? = some l)
+    (hc : ∀ o ∈ conditions code (tables cut code), ∃ p, o = some p ∧ ∀ n, Gives x base p n → n = 0) :
+    Segment x base code ∧ ∀ k ≤ code.length, (x.st (base+k)).pc = a+k := by
+  refine follow (pc := fun k => a+k) x he hf hi ha hl ?_
+  intro k g z q h l p next
+  rw [untaken h l hc next,p,Nat.add_assoc]
+
+#print axioms follow
 #print axioms fallthrough
 
 end Lachesis.Flow.Origin

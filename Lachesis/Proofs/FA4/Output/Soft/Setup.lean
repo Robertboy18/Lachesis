@@ -102,19 +102,25 @@ private theorem Visit.readonly (v : Visit b f x i) (h : Checked inspect d)
   obtain ⟨n,hn,hf⟩ := hr' (seed_ok H.decode ht z hz)
   rw [hu _ (List.mem_map.mpr ⟨z,hz,rfl⟩),hn,fits_term.mp hf]
 
+/-- Both mask computations clamp a signed difference to a shift count. -/
+theorem nonnegative_max (x : Nat) :
+    (AluOp.max 32 true).apply [x,0] = (toInt 32 x).toNat := by
+  change (if decide (toInt 32 x < toInt 32 0) then 0%2^32 else x%2^32) = _
+  rw [show toInt 32 0 = 0 from rfl]
+  by_cases hx : toInt 32 x < 0
+  · rw [decide_eq_true hx]
+    exact (Int.toNat_of_nonpos hx.le).symm
+  rw [decide_eq_false hx]
+  change x%2^32 = _
+  unfold toInt at hx ⊢
+  split at hx <;> split <;> omega
+
 private theorem truncate {u v : Nat} (hu : u ≤ 2^24) (hv : v ≤ 128) :
     (AluOp.max 32 true).apply [(AluOp.sub 32).apply [u,v],0] = u-v := by
-  have hs : toInt 32 (ofInt 32 ((u : Int)-v)) = (u : Int)-v := by
-    unfold toInt ofInt
-    split <;> omega
-  rw [AluOp.apply,AluOp.apply]
-  have ht : Cmp.gt.on 32 true 0 (ofInt 32 ((u : Int) - v)) = decide ((u : Int) < v) := by
-    change decide (toInt 32 (ofInt 32 ((u : Int)-v)) < 0) = _
-    rw [hs]
-    simp
-  rw [ht]
-  simp only [decide_eq_true_eq,ofInt]
-  split <;> omega
+  rw [nonnegative_max]
+  change (toInt 32 (ofInt 32 ((u : Int)-v))).toNat = _
+  rw [signed_word (by omega)]
+  omega
 
 private theorem shift {j : Nat} (hj : j < 4) {base c : Nat}
     (hn : 1 ≤ arg ℓ 1 0 4 ∧ arg ℓ 1 0 4 ≤ 2^20) (hc : (keys ℓ : Int) = keyBlocks ℓ) :

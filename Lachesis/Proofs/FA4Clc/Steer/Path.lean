@@ -58,10 +58,11 @@ theorem Edge.legal (h : w.Edge a b) : refinement.Legal a b := by
     | zero =>
       apply step (by simp [follows]) rfl (next_key (by simp) (.inr rfl) ..)
       · intro z hz
-        change z ∈ [(first,Term.var 10)] at hz
-        rw [List.mem_singleton] at hz
-        subst z
-        exact w.first_tile _
+        change z ∈ [(first,Term.var 10),(initialPair,Term.var 17)] at hz
+        rcases List.mem_cons.mp hz with rfl|hz
+        · exact w.first_tile _
+        obtain rfl := List.mem_singleton.mp hz
+        exact w.first_pair _
       · intro _ h; contradiction
       · intro x; contradiction
     | succ t =>

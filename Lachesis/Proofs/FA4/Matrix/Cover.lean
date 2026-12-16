@@ -16,15 +16,11 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {t u : Thread ℓ} {p : Point} {c j row col : Nat} {b : Block ℓ c} {i e : E} {op : LaneOp}
   (H : Execution d f G)
 
-private def Cover (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
-    (e : E) (l : Loc) : Prop :=
-  ∃ u p q x, Touch f G u p q x ∧ G.Writes x ∧ G.In x l ∧ G.BaseCause x e
-
 include H
 
 private theorem Acc.cover (h : Acc f G t i e b (output col) j)
     (hx : Touch f G t p i e) (hr : G.Reads e)
-    (hrow : row < 128) (hcol : col < 512) (hg : b.g = half col) : Cover f G e (.cell c row col) := by
+    (hrow : row < 128) (hcol : col < 512) (hg : b.g = half col) : (timeline f G c).Cover G e (.cell c row col) := by
   obtain ⟨ho,hj⟩ := h.operand.resolve_left (hx.reads_some hr)
   have existsFirst : ∃ b' : Block ℓ c, b'.g = b.g ∧ b'.mul (output col) 0 < b.mul (output col) j := by
     rcases hj with hj | ⟨-,hz⟩
@@ -36,16 +32,11 @@ private theorem Acc.cover (h : Acc f G t i e b (output col) j)
   have hp' := H.matrix.required (.inl (h.engine.product a (output col)))
   have hv := prior_reached hp' h.point.reached hp
   obtain ⟨q,x,hy,ha,hw,hl⟩ := h.engine.writer H hv hrow hcol (hg'.trans hg) rfl
-  obtain ⟨_,hi⟩ := h.issue
-  obtain ⟨_,hq⟩ := ha.issue
-  have hpo := ha.point.po H.events.upTo h.point hp
-  refine ⟨_,_,_,_,hy,hw,hl,Exec.Pipe.toBase ⟨hy.body,hx.body,_,_,_,_,hq,hi,hpo,?_⟩⟩
-  rw [ho,hy.writes_none hw,hg']
-  simp [Exec.pipes]
+  exact (H.handoffs c).earlier h hx ho hy ha hw hl hg' hp
 
 private theorem Move.cover (h : Move f G t i e b j op row col)
     (hx : Touch f G t p i e) (hy : op.output = output col)
-    (hrow : row < 128) (hcol : col < 512) (hg : b.g = half col) : Cover f G e (.cell c row col) := by
+    (hrow : row < 128) (hcol : col < 512) (hg : b.g = half col) : (timeline f G c).Cover G e (.cell c row col) := by
   obtain ⟨u,hu⟩ := H.engine h.cta
   have hv := h.published H hu
   obtain ⟨p',hr,hp,-⟩ := h.published H hu
@@ -75,7 +66,7 @@ private theorem Feed.pack_reached (h : Feed f G t i e b j col) (ht : Soft b u) :
     split_ifs <;> omega
 
 private theorem Feed.cover (h : Feed f G t i e b j col)
-    (hx : Touch f G t p i e) (hrow : row < 128) : Cover f G e (.cell c row col) := by
+    (hx : Touch f G t p i e) (hrow : row < 128) : (timeline f G c).Cover G e (.cell c row col) := by
   obtain ⟨u,hu,ht⟩ := H.of_cta t (128*b.g+row) (by have := b.hg; omega)
   have hs : Soft b u := ⟨by rw [hu]; exact h.engine.cta,by omega⟩
   have hp := h.pack_reached H hs
@@ -87,15 +78,11 @@ private theorem Feed.cover (h : Feed f G t i e b j col)
 
 theorem Touch.cover (h : Touch f G t p i e) (hl : G.In e (.cell c row col)) (hr : G.Reads e) :
     ∃ u p q x, Touch f G u p q x ∧ G.Writes x ∧ G.In x (.cell c row col) ∧ x ≠ e ∧ G.Cause x e := by
-  have hc : Cover f G e (.cell c row col) := by
+  have hc : (timeline f G c).Cover G e (.cell c row col) := by
     obtain ⟨hrow,hcol,b,hg,⟨_,ha⟩ | ⟨-,_,ha⟩ | ⟨_,_,hy,ha⟩⟩ := h.cell hl
     · exact ha.cover H h hr hrow hcol hg
     · exact ha.cover H h hrow
     · exact ha.cover H h hy hrow hcol hg
-  obtain ⟨u,p',q,x,hw,hwr,hx,hb⟩ := hc
-  have hne : x ≠ e := by
-    rintro rfl
-    exact h.reads_some hr (hw.writes_none hwr)
-  exact ⟨_,_,_,_,hw,hwr,hx,hne,hb.on_cell hx hl (H.space_cell ..) hne⟩
+  exact (H.handoffs c).covered h hl hr hc
 
 end Lachesis.FA4.Matrix

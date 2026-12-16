@@ -79,13 +79,22 @@ theorem transfers (hd : decodeKernelText text = .ok d)
   · intro e i c row col iss hl
     exact (owned iss hl).cover iss hl
 
+/-- At a cell touched by two matrix operations, every other access
+is either a transfer, the allocation before them, or the release
+after them. This is the allocator part of the last-writer argument. -/
+def Enclosed (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (c row col : Nat) :=
+  ∀ {x i y j e}, G.issueOf x = some i → G.issueOf y = some j →
+    G.In x (.cell c row col) → G.In y (.cell c row col) →
+    ¬G.IsInit e → G.In e (.cell c row col) →
+    G.Cause e x ∨ G.Cause y e ∨ ∃ q, G.issueOf e = some q
+
 theorem cells {g : Exec.Protocol.Schedule Cut Exec.Protocol.LocalWord Nat}
     (hd : decodeKernelText text = .ok d) (checked : Checked d g)
     (block : ℓ.block = (512,1,1)) (supports : ∀ {g z}, (g,z) ∈ d.body → ∃ u, uses z = some u)
     (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G)
     (ha : G.Admitted) (delivery : Delivers ℓ G)
     (run : ∀ c, Execution (Work.ofStream (ℓ := ℓ) c (v c)) f tape G)
-    (c row col : Nat) : G.Protected (.cell c row col) ((ℓ.prog d).Complete runs) := by
+    (c row col : Nat) : G.Protected (.cell c row col) ((ℓ.prog d).Complete runs) ∧ Enclosed G c row col := by
   have test := checkedSlot
   rw [hd] at test
   simp only [Except.toOption,Option.map_some,Option.some.injEq,storage,Option.any_eq_true,
@@ -95,8 +104,17 @@ theorem cells {g : Exec.Protocol.Schedule Cut Exec.Protocol.LocalWord Nat}
   have addr : ∀ t, a.address = (description.crew.memberAt (ℓ := ℓ) (fun _ _ => 0) t).inp.base+280 :=
     fun _ => (GrantSlot.found slot).2.1
   have A := GrantSlot.verified (tape := tape) good (checked.blocks ℓ block) checked.ready hr addr
-  exact A.cells he ha (GrantSlot.found slot).2.2 supports (windows hd)
-    (transfers hd slot supports he run) fresh delivery c row col
+  have cols := (GrantSlot.found slot).2.2
+  have M := transfers hd slot supports he run
+  refine ⟨A.cells he ha cols supports (windows hd) M fresh delivery c row col,?_⟩
+  intro x i y j e ix iy hx hy ni mem
+  have active {x i : E} (h : G.issueOf x = some i) : ¬G.IsInit x := by
+    rintro ⟨_,_,ev⟩; simp [Exec.issueOf,ev] at h
+  rcases A.cell he ha cols fresh delivery supports (windows hd) ni mem with ⟨_,g⟩|⟨_,f⟩|issued
+  · exact .inl (A.first he ha cols supports (windows hd) M fresh delivery g (active ix) hx (g.own ix))
+  · exact .inr (.inl (A.last he ha cols supports (windows hd) M fresh delivery f mem (active iy)
+      hy (f.own iy).symm))
+  exact .inr (.inr issued)
 
 #print axioms transfers
 #print axioms cells

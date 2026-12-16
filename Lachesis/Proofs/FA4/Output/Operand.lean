@@ -43,35 +43,19 @@ theorem sample_byte {pos : Nat} (h : Consume f G t b m z i e)
   obtain ⟨n,r₀,hg,hp,hrec⟩ := H.staging.at_point ho (H.reached (H.staging.required ⟨_,ho⟩))
   change LoadBox ℓ d s.1 b.src.idx (b.base+16384*(j/4)) b.full r₀ at hrec
   obtain ⟨src,dst,fill,x,y,rfl,perm,hsrc⟩ := hrec
-  have hi : ownAt runs s n 0 0 = some (.issue .bulkMb) := by rw [ownAt,hg]; rfl
   have hn := (List.getElem?_eq_some_iff.mp hg).1
   obtain ⟨sh,hm,hs⟩ := input_byte H.book.input.decode H.book.input.contract hv H.coordinates
     hj hr hk hq ho hg hp
   rw [← c]
   have fp : (G.fp e)[pos]? = some (shared s.1 sh) := by rw [index,← c]; exact hm
-  have width : (G.space (shared s.1 sh)).bits = 8 := by rw [H.matrix.events.space]; rfl
-  generalize (mapAt ℓ d _).bind _ = addr at hs ⊢
-  cases addr with
-  | some a =>
-    obtain ⟨p,hdst,l,hsrc',hl⟩ := hs
-    obtain ⟨w,j₀,rd,hw₀,hj₀,hrd⟩ := H.matrix.events.unit_copy (j := 1) (k := 0) (dst := dst)
-      (src := src) (s := .weak) (o := .feed .src) (v := x) hg rfl rfl hi
-    have initial := input_read hrd hsrc
-    obtain ⟨_,_,del⟩ := H.source initial (p := p) (by simpa only [Exec.fp,hrd] using hsrc') hl
-    have fill := fill_copy ht lane hw hbox ⟨n,_,hn,hp,hj₀⟩ (by simp [Exec.asyncOp,hj₀]) hw₀ initial perm
-    have dest : (G.fp w)[p]? = some (shared s.1 sh) := by simpa only [Exec.fp,hw₀] using hdst
-    exact ⟨w,_,p,H.stage_rf fill h (List.mem_of_getElem? dest) (List.mem_of_getElem? fp) reads,
-      dest,fp,width,del.copy H.matrix.admitted H.valid hrd hw₀⟩
-  | none =>
-    change shared s.1 sh ∈ fill at hs
-    have hf : fill.isEmpty = false := by cases fill <;> simp_all only [List.not_mem_nil,List.isEmpty_cons]
-    obtain ⟨w,j₀,hw₀,hj₀⟩ := H.matrix.events.unit_write (j := 3) (fp := fill) (s := .weak) (n := 0)
-      hg (by simp [hf]) hi
-    have fill₀ := fill_zero (d := d) ht lane hw hbox ⟨n,_,hn,hp,hj₀⟩ (by simp [Exec.asyncOp,hj₀]) hw₀ perm
-    obtain ⟨p,hp'⟩ := List.mem_iff_getElem?.mp hs
-    have dest : (G.fp w)[p]? = some (shared s.1 sh) := by simpa only [Exec.fp,hw₀] using hp'
-    exact ⟨w,_,p,H.stage_rf fill₀ h (List.mem_of_getElem? dest) (List.mem_of_getElem? fp) reads,
-      dest,fp,width,by simp [Exec.wv,Exec.acc?,hw₀,Val.part,bits]⟩
+  refine supply H.matrix.events H.matrix.admitted H.valid H.stable hg fp hs
+    (fun hr => input_read b.src.idx_mem hr hsrc) ?_ ?_
+  · intro w j rd hj hw₀ initial dest
+    have fill := fill_copy ht lane hw hbox ⟨n,_,hn,hp,hj⟩ (by simp [Exec.asyncOp,hj]) hw₀ initial perm
+    exact H.stage_rf fill h dest (List.mem_of_getElem? fp) reads
+  · intro w j hj hw₀ dest
+    have fill₀ := fill_zero (d := d) ht lane hw hbox ⟨n,_,hn,hp,hj⟩ (by simp [Exec.asyncOp,hj]) hw₀ perm
+    exact H.stage_rf fill₀ h dest (List.mem_of_getElem? fp) reads
 
 /-- Reassemble a map element at its actual position in either operand. -/
 theorem sample_half {pos : Nat} {ls : List Loc} (h : Consume f G t b m z i e)
@@ -82,18 +66,8 @@ theorem sample_half {pos : Nat} {ls : List Loc} (h : Consume f G t b m z i e)
   have reads : G.Reads e := by simp [Exec.Reads,Exec.acc?,he,Lachesis.Op.reads]
   have get (q : Nat) (hq : q < 2) :=
     H.sample_byte hv h reads (pos := 2*pos+q) (by rw [Exec.fp,he]; exact index q hq) hj hr hk hq
-  obtain ⟨_,lo⟩ := get 0 (by decide)
-  obtain ⟨_,hi⟩ := get 1 (by decide)
-  have h₀ := lo.operand H.matrix.admitted H.valid he
-  have h₁ := hi.operand H.matrix.admitted H.valid he
-  cases v <;> try contradiction
-  rename_i n
-  simp only [part_eight,Nat.add_zero] at h₀ h₁
-  rw [Val.part,bits,show 16*pos = 8*(2*pos) by omega,half_bytes,
-    Option.some.inj h₀,Option.some.inj h₁]
   unfold inputWord word16
-  generalize (mapAt ℓ d _).bind _ = addr
-  cases addr <;> rfl
+  exact assemble H.matrix.admitted H.valid he get
 
 /-- Each MMA operand byte has a reads-from witness, including at an
 out-of-bounds coordinate. The source of the latter is the zero write. -/

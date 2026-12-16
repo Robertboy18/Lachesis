@@ -1,68 +1,64 @@
 import Proofs.Kit.Value.Registers.Path
 
 /-!
-# Checking a short sequence of control transfers
+# Following a saved word over branches
 
-A path between data segments may have branches. It suffices to know that
-the other targets could not have occurred before the next segment.
+Every successor stays inside the checked region or lands on one of
+its exits. A register carrying the word may change at an unconditional
+move. The caller identifies the exit actually taken.
 -/
 
-namespace Lachesis.Flow
+namespace Lachesis.Flow.Tape
 
 open Lachesis.Warp
 
 variable {L : Type} {e : Env Nat L} {rs : List (StepOut L)} {x : Tape e rs}
-  {i j n : Nat} {pc : Nat → Nat} {code : List Line}
+  {i j a b v : Nat} {inside stop : Nat → Bool} {reg : Nat → List Nat}
 
-def Tape.route (code : List Line) (pc : Nat → Nat) (n : Nat) : List Line :=
-  (List.range n).map fun k => code[pc k]?.getD (none,.trap)
+def routes (code : List Line) (inside stop : Nat → Bool) (reg : Nat → List Nat) : Bool :=
+  code.zipIdx.all fun (l,p) => !inside p || (succs p l.1 l.2).all fun q =>
+    (inside q || stop q) &&
+    ((reg q).all fun dst => (reg p).any fun src =>
+      (src == dst && !(writesOf l.2).contains dst) || l == (none,.alu .mov dst [.reg src]))
 
-def Tape.followsRoute (code : List Line) (pc : Nat → Nat) (n avoid : Nat) : Bool :=
-  (List.range n).all fun k => code[pc k]?.any fun l =>
-    (succs (pc k) l.1 l.2).all fun q => q == pc (k+1) || q == avoid
+private theorem moves (h : i+1 < rs.length)
+    (hl : e.code[(x.st i).pc]? = some (none,.alu .mov b [.reg a]))
+    (ha : (x.st i).regs a = some v) : (x.st (i+1)).regs b = some v := by
+  obtain ⟨_,step⟩ := took hl rfl (x.fault_free (Nat.lt_of_succ_lt h))
+    (x.step (List.getElem?_eq_getElem (Nat.lt_of_succ_lt h)))
+  simp only [Instr.step,List.mapM_cons,List.mapM_nil,TState.val,ha,Option.bind_eq_bind,
+    Option.bind_some,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,Prod.mk.injEq] at step
+  obtain ⟨⟨⟩,hg,_,eq⟩ := step
+  rw [← eq]
+  simp [TState.adv,TState.set,Origin.determined rfl ((Option.guard_eq_some' _).mp hg).2]
 
-theorem Tape.bridge {avoid : Nat} (x : Tape e rs) (hc : followsRoute e.code pc n avoid)
-    (hi : i < j) (hj : j < rs.length) (ha : (x.st i).pc = pc 0)
-    (hb : ∀ k < n, (x.st j).pc ≠ pc k)
-    (hx : ∀ k, i < k → k ≤ j → (x.st k).pc ≠ avoid) :
-    i+n ≤ j ∧ (x.st (i+n)).pc = pc n ∧ Origin.Segment x i (route e.code pc n) := by
-  have hp (k) (hk : k ≤ n) : i+k ≤ j ∧ (x.st (i+k)).pc = pc k := by
-    induction k with
-    | zero => simpa using And.intro hi.le ha
-    | succ k ih =>
-      obtain ⟨hle,hpc⟩ := ih (by omega)
-      have he : i+k ≠ j := fun he => hb k hk (he ▸ hpc)
-      obtain ⟨g,z,hl,hs,_,_⟩ := x.next (i := i+k) (by omega)
-      have hh := List.all_eq_true.mp hc k (List.mem_range.mpr hk)
-      rw [hpc] at hl hs
-      simp only [hl,Option.any_some,List.all_eq_true,Bool.or_eq_true,beq_iff_eq] at hh
-      exact ⟨by omega,(hh _ hs).resolve_right (hx _ (by omega) (by omega))⟩
-  obtain ⟨hn,he⟩ := hp n le_rfl
-  refine ⟨hn,he,x.live_of_lt (by simpa [route] using lt_of_le_of_lt hn hj),?_⟩
-  intro k l hl
-  have hk := (List.getElem?_eq_some_iff.mp hl).1
-  simp only [route,List.length_map,List.length_range] at hk
-  obtain ⟨g,z,hz,_⟩ := x.next (i := i+k) (by omega)
-  rw [(hp k hk.le).2] at hz ⊢
-  simpa [route,hk,hz] using hl
+theorem transport (x : Tape e rs) (hc : routes e.code inside stop reg)
+    (hi : i ≤ j) (hj : j < rs.length) (ha : inside (x.st i).pc)
+    (before : ∀ k, i < k → k < j → ¬stop (x.st k).pc)
+    (value : ∀ r ∈ reg (x.st i).pc, (x.st i).regs r = some v) :
+    (inside (x.st j).pc ∨ stop (x.st j).pc) ∧
+    ∀ r ∈ reg (x.st j).pc, (x.st j).regs r = some v := by
+  induction j, hi using Nat.le_induction with
+  | base => exact ⟨.inl ha,value⟩
+  | succ j h ij =>
+    obtain ⟨hin,hv⟩ := ij (Nat.lt_of_succ_lt hj) (fun k hk hkj => before k hk (by omega))
+    have yes : inside (x.st j).pc := by
+      rcases h.eq_or_lt with rfl|hlt
+      · exact ha
+      exact hin.resolve_right (before j hlt (by omega))
+    obtain ⟨g,z,line,step,_,kept⟩ := x.next hj
+    have test := List.all_eq_true.mp hc _ (List.mk_mem_zipIdx_iff_getElem?.mpr line)
+    simp only [yes,Bool.not_true,Bool.false_or] at test
+    have ok := List.all_eq_true.mp test _ step
+    simp only [Bool.and_eq_true,Bool.or_eq_true] at ok
+    refine ⟨ok.1,?_⟩
+    intro r hr
+    obtain ⟨s,hs,edge⟩ := List.any_eq_true.mp (List.all_eq_true.mp ok.2 r hr)
+    simp only [Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq] at edge
+    rcases edge with ⟨rfl,nw⟩ | copy
+    · rw [kept _ (by simpa using nw)]
+      exact hv _ hs
+    rw [copy] at line
+    exact moves hj line (hv s hs)
 
-theorem Origin.Segment.unchanged (h : Segment x i code) {r : Nat} (hj : j ≤ code.length)
-    (hc : (code.drop j).all fun l => !(writesOf l.2).contains r) :
-    (x.st (i+code.length)).regs r = (x.st (i+j)).regs r := by
-  have hs (k : Nat) (hk : j ≤ k) (hk' : k ≤ code.length) :
-      (x.st (i+k)).regs r = (x.st (i+j)).regs r := by
-    classical
-    induction k, hk using Nat.le_induction with
-    | base => rfl
-    | succ k hle ih =>
-      have huv := h.live.earlier (Nat.add_le_add_left hk' i)
-      obtain ⟨_,g,z,hl,hf⟩ := stepFacts (x.step (List.getElem?_eq_getElem huv.1))
-      have hg := List.getElem?_eq_getElem (show k < code.length from hk')
-      have he : code[k]? = some (g,z) := hg.trans ((h.line hg).symm.trans hl)
-      have hm : (code.drop j)[k-j]? = some (g,z) := by
-        rwa [List.getElem?_drop,Nat.add_sub_of_le hle]
-      have hn : r ∉ writesOf z := by simpa using List.all_eq_true.mp hc _ (List.mem_of_getElem? hm)
-      exact (hf.regs huv.2 r hn).trans (ih (by omega))
-  exact hs _ hj le_rfl
-
-end Lachesis.Flow
+end Lachesis.Flow.Tape

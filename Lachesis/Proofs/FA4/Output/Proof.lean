@@ -51,13 +51,11 @@ theorem bounds (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) (hv : 
   constructor
   · intro e he a ls ha hls
     obtain ⟨v,n,hwrite,hv',-,norm⟩ := H.normalize ht' hz page' hi₁ hp₁ hl₁ hs he
-    obtain ⟨w,m,hinit,hwr,hval,parts⟩ := H.ship (b := b) hv.toTileShape ht' he
+    obtain ⟨small,endv⟩ := H.ship (b := b) hv.toTileShape ht' he
       hwrite hv' (by rw [hw,hru,hi]; exact ha) hls
-    have small : bits n (16*(e%2)) 16 < 2^16 := Nat.mod_lt _ (Nat.two_pow_pos _)
-    obtain ⟨hend,unique⟩ := H.half hls hinit hwr hval small parts
-    refine ⟨⟨_,small,hend,unique⟩,?_⟩
+    refine ⟨⟨_,small,(endv _).mpr rfl,fun v => (endv v).mp⟩,?_⟩
     intro v' _ he' κ hu hκ
-    rw [unique v' he']
+    rw [(endv v').mp he']
     have result (M : ℝ) (hM : ∀ j < seqK ℓ, |inV ℓ d j e (head ℓ tile) (batch ℓ tile)| ≤ M) :
         let v := bits n (16*(e%2)) 16
         (f16.ex false v).fin = true ∧

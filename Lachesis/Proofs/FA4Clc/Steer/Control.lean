@@ -45,7 +45,7 @@ def tests (a b : Part) : Rules :=
   let inner := [(diff (inc (.var 20)) (.var 14),more),(diff (.var 20) minus2,more),
     (diff (inc (.var 22)) (.lit 4294967295),more)]
   match a with
-  | .entry => [(first,.var 10)]
+  | .entry => [(first,.var 10),(initialPair,.var 17)]
   | .peel => [(lower (.var 12) (.lit 2),bit b.tail),(lower (.var 15) (.lit 1),bit (b != .masked))] ++ nextPlain
   | .masked => (diff (inc (.var 20)) (.var 15),bit (b == .masked)) :: inner ++ nextPlain
   | .plain => (diff (inc (.var 21)) (.var 16),more) :: inner
@@ -59,12 +59,13 @@ def inputs (a b : Part) : InputsAt :=
     tests a b ++ common ++ response⟩
 
 def allow (b : Part) (n : Nat) :=
-  n < 4 || 1024 ≤ n || n == 10 || (!b.tail && 11 ≤ n && n ≤ 16) ||
+  n < 4 || 1024 ≤ n || n == 10 || n == 17 || (!b.tail && 11 ≤ n && n ≤ 16) ||
   (b.iter && (n == 20 || n == 22)) || (b == .plain && n == 21)
 
 def update (a b : Part) (n : Nat) : Term :=
   match n with
   | 10 => if b.tail then .var 9 else .var 10
+  | 17 => if b.tail then .var 19 else .var 17
   | 20 => if a == .peel then .lit 0 else inc (.var 20)
   | 21 => if a == .plain then inc (.var 21) else .lit 0
   | 22 => if a == .peel then neg else inc (.var 22)
@@ -72,7 +73,7 @@ def update (a b : Part) (n : Nat) : Term :=
 
 /-- Sole register hints. A stale number only drops information. -/
 def present (b : Part) (d : Nat) (t : Term) : Term :=
-  if b.tail && t == .var 9 then .var 10 else
+  if b.tail then t.bind (fun n => .var (if n == 9 then 10 else if n == 19 then 17 else n)) else
   if b.iter then
     match d with
     | 462 | 772 | 2757 => .var 20

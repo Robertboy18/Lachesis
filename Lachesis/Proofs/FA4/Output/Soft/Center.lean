@@ -29,27 +29,27 @@ def Center (peel : Bool) (scale : Nat) (scores : Nat → Nat) (old m factor offs
 
 variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc)} {f : Profile ℓ runs}
   {t : Thread ℓ} {c : Nat} {b : Matrix.Block ℓ c} {x : ThreadTape d runs t}
-  {i old m n a r : Nat} {S : Nat → Nat} {p : Bool} {cs : List Line}
+  {i old m n a r : Nat} {S : Nat → Nat} {p : Bool} {cs : List Line} {spec : Layout}
 
-structure Register (x : ThreadTape d runs t) (i : Nat) (cs : List Line) (p : Bool)
+structure Register (spec : Layout) (x : ThreadTape d runs t) (i : Nat) (cs : List Line) (p : Bool)
     (old m factor offset : Nat) : Prop where
-  prev : p = false → (x.st i).regs 2458 = some old
-  max : (x.st (i+Graph.current p+1)).regs 1588 = some m
-  mul : p = false → (x.st (i+Graph.factor+1)).regs 2853 = some factor
-  bias : Refines x i (result cs (Graph.offset p)) {offset}
+  prev : p = false → (x.st i).regs spec.old = some old
+  max : (x.st (i+Graph.current spec p+1)).regs spec.saved = some m
+  mul : p = false → (x.st (i+Graph.factor spec+1)).regs spec.factor = some factor
+  bias : Refines x i (result cs spec.offset) {offset}
 
-private theorem normalized (h : Refines x i (result cs (Graph.peak p)) {m}) :
-    Refines x i (Graph.normalized cs p) {sanitize AluOp.apply id m} :=
+private theorem normalized (h : Refines x i (result cs spec.peak) {m}) :
+    Refines x i (Graph.normalized spec cs) {sanitize AluOp.apply id m} :=
   .ternary rfl h (.imm _) (.binary rfl h (.imm _))
 
 private theorem selected {u v : Origin} (hu : Refines x i u {m}) (hv : Refines x i v {n})
-    (hd : Refines x i (result cs Graph.delta) {a}) :
-    Refines x i (.alu .selp (Graph.select cs u v)) {select a m n} :=
+    (hd : Refines x i (result cs (Graph.delta spec)) {a}) :
+    Refines x i (.alu .selp (Graph.select spec cs u v)) {select a m n} :=
   .ternary rfl hu hv (.binary rfl hd (.imm _))
 
-private theorem bias (s : Setup x i) (hr : Refines x i (Graph.pivot cs p) {r})
+private theorem bias (s : Sources spec x i S) (hr : Refines x i (Graph.pivot spec cs p) {r})
     (hg : Gives x i (.alu (single .sub)
-      [.alu .mov [imm 0],.alu (single .mul) [reg 12,Graph.pivot cs p]]) n) :
+      [.alu .mov [imm 0],.alu (single .mul) [reg spec.scale,Graph.pivot spec cs p]]) n) :
     ∃ z, (single .mul).gives [arg ℓ 9 0 4,r] z ∧ (single .sub).gives [0,z] n := by
   obtain ⟨u,z,hu,hz,hn⟩ := hg.binary
   obtain ⟨v,w,hv,hw,hz'⟩ := hz.binary
@@ -66,30 +66,30 @@ private theorem snapshot {d r n : Nat} (h : result cs r = .source (r+1) (.reg d)
   rw [h,Origin.gives_source,← Nat.add_assoc] at he
   exact he
 
-theorem Visit.center {cut : Nat → Bool} (v : Visit b f x i) (s : Setup x i) (h : Scores b t f S)
-    (path : Origin.Segment x i cs) (hg : Graph.center cs p (Origin.tables cut cs)) :
-    ∃ old m a n, Center p (arg ℓ 9 0 4) (Softmax.score ℓ p S) old m a n ∧ Register x i cs p old m a n := by
+theorem Sources.center {cut : Nat → Bool} (s : Sources spec x i S)
+    (path : Origin.Segment x i cs) (hg : Graph.center spec cs p (Origin.tables cut cs)) :
+    ∃ old m a n, Center p (arg ℓ 9 0 4) S old m a n ∧ Register spec x i cs p old m a n := by
   simp only [Graph.center,Bool.and_eq_true,beq_iff_eq] at hg
   obtain ⟨⟨⟨hpeak,hrep⟩,hreg⟩,hbias⟩ := hg
   obtain ⟨peak,hp,hpeak'⟩ := path.result hpeak
   obtain ⟨n,hn,hbias'⟩ := path.result hbias
-  have hp' : Refines x i (result cs (Graph.peak p)) {peak} := fun _ h => (hp _).mp h
-  have hn' : Refines x i (result cs (Graph.offset p)) {n} := fun _ h => (hn _).mp h
+  have hp' : Refines x i (result cs spec.peak) {peak} := fun _ h => (hp _).mp h
+  have hn' : Refines x i (result cs spec.offset) {n} := fun _ h => (hn _).mp h
   cases p
   · simp only [Bool.false_eq_true,↓reduceIte,Graph.repeated,Bool.and_eq_true,beq_iff_eq] at hrep
     obtain ⟨⟨⟨hd,hm⟩,hf⟩,ha⟩ := hrep
     obtain ⟨delta,hdelta,hd'⟩ := path.result hd
     obtain ⟨m,hcur,hm'⟩ := path.result hm
     obtain ⟨a,hfactor,ha'⟩ := path.result ha
-    have hdelta' : Refines x i (result cs Graph.delta) {delta} := fun _ h => (hdelta _).mp h
+    have hdelta' : Refines x i (result cs (Graph.delta spec)) {delta} := fun _ h => (hdelta _).mp h
     obtain ⟨u,diff,hu,hdiff,hprod⟩ := hd'.binary
     obtain ⟨old,r,hprev,hr,hminus⟩ := hdiff.binary
-    have hprev' : (x.st i).regs 2458 = some old := Origin.gives_source.mp hprev
+    have hprev' : (x.st i).regs spec.old = some old := Origin.gives_source.mp hprev
     have hu' : u = arg ℓ 9 0 4 := Refines.reg s.scale hu
-    have hr' : r = sanitize AluOp.apply id peak := normalized hp' hr
+    have hr' : r = sanitize AluOp.apply id peak := normalized (spec:=spec) hp' hr
     rw [hu'] at hprod
     rw [hr'] at hminus
-    have hnorm := selected (Refines.reg hprev') (normalized hp') hdelta'
+    have hnorm := selected (spec:=spec) (Refines.reg hprev') (normalized (spec:=spec) hp') hdelta'
     obtain ⟨z,hz,ho⟩ := bias (p := false) (cs := cs) s hnorm hbias'
     obtain ⟨l,w,k,hl,hw,hk,hsel⟩ := ha'.ternary
     have hthr : k = threshold.apply [delta,0xc1000000] :=
@@ -97,13 +97,13 @@ theorem Visit.center {cut : Nat → Bool} (v : Visit b f x i) (s : Setup x i) (h
     have haeq : a = select delta 0x3f800000 w := by
       rw [Origin.determined rfl hsel,hl.imm,hthr]
       rfl
-    refine ⟨old,m,a,n,⟨peak,_,z,v.peak s h (fun _ => hprev') hpeak',?_,hz,ho⟩,
+    refine ⟨old,m,a,n,⟨peak,_,z,s.peak (fun _ => hprev') hpeak',?_,hz,ho⟩,
       fun _ => hprev',snapshot hreg hcur,fun _ => snapshot hf hfactor,hn'⟩
     exact ⟨diff,delta,w,hminus,hprod,hdelta'.approx hw,
-      selected (.reg hprev') hp' hdelta' hm',haeq,rfl⟩
-  · have hr := normalized hp'
+      selected (spec:=spec) (.reg hprev') hp' hdelta' hm',haeq,rfl⟩
+  · have hr := normalized (spec:=spec) hp'
     obtain ⟨z,hz,ho⟩ := bias (p := true) (cs := cs) s hr hbias'
-    refine ⟨0xff800000,peak,0x3f800000,n,⟨peak,_,z,v.peak s h (by simp) hpeak',
+    refine ⟨0xff800000,peak,0x3f800000,n,⟨peak,_,z,s.peak (by simp) hpeak',
       ⟨rfl,rfl,rfl,rfl⟩,hz,ho⟩,by simp,snapshot hreg hp,by simp,hn'⟩
 
 end Lachesis.FA4.Out.Softmax

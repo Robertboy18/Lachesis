@@ -59,7 +59,7 @@ theorem Batch.writes (ht : b.i < passes ℓ t.1) (hw : t.2.val/32 = 14) (hw' : f
   · obtain ⟨x,j,rd,he,hj,hrd⟩ := H.events.unit_copy (j := 1) (k := 0) (dst := dst)
       (src := src) (s := .weak) (o := .feed .src) (v := v) hg rfl rfl hi
     exact ⟨j,x,fill_copy ht hw hw' hu ⟨m,_,hlt,hp,hj⟩ (by simp [Exec.asyncOp,hj]) he
-      (input_read hrd hs) hperm, by simpa [Exec.In,Exec.fp,he] using hd⟩
+      (input_read b.src.idx_mem hrd hs) hperm, by simpa [Exec.In,Exec.fp,he] using hd⟩
   · have hfill : fill.isEmpty = false := by cases fill <;> simp_all only [List.not_mem_nil, List.isEmpty_cons]
     obtain ⟨x,j,he,hj⟩ := H.events.unit_write (j := 3) (fp := fill) (s := .weak) (n := 0)
       hg (by simp [hfill]) hi

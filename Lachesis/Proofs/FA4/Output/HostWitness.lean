@@ -168,16 +168,34 @@ private theorem fill_range (hx : x.Range) : (filled x).Range := by
     obtain ⟨a,hm,hb,he,_⟩ := hx.inputs i hi p hp
     exact ⟨fill a,List.mem_map_of_mem hm,hb,he,fun _ _ => rfl⟩
 
-private theorem fill_byte {a : Nat} (ha : Holds (launch (filled x)) d a) :
-    initByte (launch (filled x)) d a = 0x38 := by
-  cases hl : (launch (filled x)).allocLoc 1 a with
+private theorem constant_byte {ℓ : KLaunch} {a : Nat} {value : Fin 256}
+    (data : ∀ A ∈ ℓ.allocs, ∀ j < A.size, A.init j = some value)
+    (ha : Holds ℓ d a) : initByte ℓ d a = value.val := by
+  cases hl : ℓ.allocLoc 1 a with
   | none => simp [Holds,hl] at ha
   | some l =>
-    obtain ⟨k,A,hA,_,_,rfl⟩ := allocLoc_byte hl
-    have hm : A ∈ x.allocs.map fill := List.mem_of_getElem? hA
-    obtain ⟨B,_,rfl⟩ := List.mem_map.mp hm
+    obtain ⟨k,A,hA,lo,hi,rfl⟩ := allocLoc_byte hl
+    have h := data A (List.mem_of_getElem? hA) (a-A.base) (by omega)
     rw [initByte,hl,Option.map_some,KLaunch.init,Loc.init,hA]
-    rfl
+    simp [h]
+
+/-- Read a constant fill through the actual map and global allocation.
+The dimensions here are the physical dimensions of the host maps. -/
+theorem constant_word {ℓ : KLaunch} {q nh nb : Nat} {value : Fin 256}
+    (hs : Mapped ℓ d nh nb) (hc : Forward ℓ d q nh nb)
+    (maps : ∀ i ∈ [5,6,7,8], mapAt ℓ d i = some (x.view i))
+    (data : ∀ A ∈ ℓ.allocs, ∀ j < A.size, A.init j = some value)
+    (p : Nat) (hp : p ∈ [5,6,7]) (r : Nat) (hr : r < mapRows x.sq x.sk p)
+    (e : Nat) (he : e < 128) (h : Nat) (hh : h < x.nh) (b : Nat) (hb : b < x.nb) :
+    word16 ℓ d p [e,r,h,b] = value.val + 256 * value.val := by
+  have h₀ := List.mem_append_left [8] hp
+  obtain ⟨m,hm,ht⟩ := hc.maps p h₀
+  have hv := Option.some.inj ((Option.mem_def.mp hm).symm.trans (maps p h₀))
+  have good : (elemAddr m [e,r,h,b]).isSome := by
+    simp [elemAddr,hv,Host.view,tensor,hr,he,hh,hb]
+  obtain ⟨a,ha⟩ := Option.isSome_iff_exists.mp good
+  obtain ⟨lo,hi,read⟩ := input_at hc hp hm ha (hs.reaches hc h₀ hm ht ha)
+  rw [read,constant_byte data lo,constant_byte data hi]
 
 set_option maxRecDepth 4096 in
 /-- Every geometry in range admits nonzero data with all rows inside the error
@@ -193,13 +211,15 @@ theorem nonzero_inputs (hd : decodeKernelText text = .ok d) (hx : x.Range) :
   let y := filled x
   have hy : y.Range := fill_range hx
   have hs := hy.shape hd
+  have data : ∀ A ∈ (launch y).allocs, ∀ j < A.size, A.init j = some 0x38 := by
+    intro A hA
+    obtain ⟨B,_,rfl⟩ := List.mem_map.mp (show A ∈ x.allocs.map fill from hA)
+    exact fun _ _ => rfl
   have word (p) (hp : p ∈ [5,6,7]) (r) (hr : r < mapRows y.sq y.sk p)
       (e) (he : e < 128) (h) (hh : h < y.nh) (b) (hb : b < y.nb) :
       word16 (launch y) d p [e,r,h,b] = 0x3838 := by
-    obtain ⟨a,_,h₀,h₁,hw⟩ := hs.input (hy.contract hd) hp he
-      (r := r) (h := h) (b := b) (by rw [hy.seqQ_eq,seqK,hy.seqK_eq]; exact hr)
-      (by rw [hy.heads_eq.1]; exact hh) (by rw [hy.batches_eq]; exact hb)
-    rw [hw,fill_byte h₀,fill_byte h₁]
+    exact constant_word (x:=y) hs.toMapped (hy.contract hd).toForward
+      (fun _ => Host.mapAt_launch hd y) data p hp r hr e he h hh b hb
   have val38 : val f16 0x3838 = 135 / 256 := by
     norm_num [val,show f16.ex false 0x3838 = .num false 1080 1 (-11) from rfl,Float.Ex.toRat]
   have v (j) (hj : j < y.sk) (e) (he : e < 128) (h) (hh : h < y.nh) (b) (hb : b < y.nb) :

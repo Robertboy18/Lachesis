@@ -54,7 +54,7 @@ private theorem Evidence.enter (iss : G.issueOf e = some i) (hit : G.In e (.cell
 variable {id : BarId} (fresh : FreshBarrier d.body a.barrier a.grant id) (delivery : Delivers ℓ G)
 include fresh delivery
 
-private theorem Evidence.first
+theorem Evidence.first
     (h : a.Boundary tape G c a.grant 3 0 (.alloc 0 16) e y)
     (ni : ¬G.IsInit w) (hit : G.In w (.cell c row col)) (ne : e ≠ w) : G.Cause e w := by
   rcases A.cell he ha size fresh delivery supports windows ni hit with ⟨_,g⟩|⟨_,f⟩|⟨_,iss⟩
@@ -64,7 +64,7 @@ private theorem Evidence.first
   rw [A.same_boundary he h g (by simp [sites])]
   exact order
 
-private theorem Evidence.last
+theorem Evidence.last
     (h : a.Boundary tape G c a.free 2 1 (.dealloc 0 16) e y)
     (mem : G.In e (.cell c row col))
     (ni : ¬G.IsInit w) (hit : G.In w (.cell c row col)) (ne : w ≠ e) : G.Cause w e := by
