@@ -51,7 +51,7 @@ private theorem negInf_word {w : Nat} (hw : w < 2^32) (h : f32.ex false w = .inf
 
 theorem mask_apply {w : Nat} (hw : w < 2^32) :
     maskTest.apply [w,maskedWord] = (decide (w = maskedWord)).toNat := by
-  have hneg : f32.ex false maskedWord = .inf true := by native_decide
+  have hneg : f32.ex false maskedWord = .inf true := by decide +kernel
   change (if (Rel.holds ⟨false,true,false,false⟩ ((f32.ex false w).cmp (f32.ex false maskedWord))) then 1 else 0) =
     (decide (w = maskedWord)).toNat
   rw [hneg]

@@ -29,10 +29,10 @@ def someChoice (g : Fn) (ftz : Bool) : ApproxChoice g ftz :=
     ((g.special ((List.replicate g.arity 0).map (f32.ex ftz))).bind (f32.round .rn ftz false)).getD 0), by
     cases g with
     | div full =>
-      cases full <;> cases ftz <;> refine ⟨by native_decide, fun e he => ?_⟩ <;>
+      cases full <;> cases ftz <;> refine ⟨by decide +kernel, fun e he => ?_⟩ <;>
         · rw [show (Fn.div _).bound ((List.replicate (Fn.div _).arity 0).map (f32.ex _)) = none from rfl] at he
           cases he
-    | _ => cases ftz <;> exact ⟨by native_decide, rfl⟩⟩
+    | _ => cases ftz <;> exact ⟨by decide +kernel, rfl⟩⟩
 
 end Lachesis.Float
 
@@ -217,7 +217,7 @@ theorem sqrtCheck_sound {ftz : Bool} {x : Nat} {lo hi : ℚ} {r' r : Nat} (h : s
 def eRsqrt : ℚ := 107 / 100 / 2 ^ 23
 
 theorem tp_neg229 : ((eRsqrt : ℚ) : ℝ) ≤ tp (-22.9) := by
-  have h := le_two_rpow (a := eRsqrt) (x := -229 / 10) (by norm_num [eRsqrt]) (by native_decide)
+  have h := le_two_rpow (a := eRsqrt) (x := -229 / 10) (by norm_num [eRsqrt]) (by decide +kernel)
   rw [tp, show (-22.9 : ℝ) = (((-229 / 10 : ℚ)) : ℝ) by norm_num]
   exact h
 
@@ -226,7 +226,7 @@ private def rsqrtRelUpper : ℚ := 108 / 100 / 2 ^ 23
 
 theorem tp_neg229_le : tp (-22.9) ≤ (rsqrtRelUpper : ℝ) := by
   rw [tp, show (-22.9 : ℝ) = (((-229 / 10 : ℚ)) : ℝ) by norm_num]
-  exact two_rpow_le (by norm_num [rsqrtRelUpper]) (by native_decide)
+  exact two_rpow_le (by norm_num [rsqrtRelUpper]) (by decide +kernel)
 
 /-- `rsqrt.approx{.ftz}.f32` (S:13026–13038). After the input flush, `lo² ≤ 1/x ≤ hi²`;
 the relative-error witness rounds to `r'`, which flushes to `r`. -/

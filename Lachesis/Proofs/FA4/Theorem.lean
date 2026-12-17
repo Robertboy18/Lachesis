@@ -89,7 +89,7 @@ statement's own definitions, which are the specification to read: `text`, `Contr
 `Values` rules out) and D-FAIR (co-resident CTAs, fair scheduling, and waiting reads eventually seeing the
 coherence-last writes, which "no hang" assumes). The kernel's `ex2`, `rcp` and `lg2` (`.approx.ftz.f32`) are taken
 within PTX's stated error, "ulp" read as representable steps (`Model/Approx.lean`). Finite checks run by
-`native_decide`, which trusts Lean's compiler: `#print axioms` below lists 47 such evaluations for `attention` and for
+`native_decide`, which trusts Lean's compiler: `#print axioms` below lists 42 such evaluations for `attention` and for
 `host_attention` beside `propext`, `Classical.choice` and `Quot.sound`.
 
 **The premises can be met, and three are needed.** `host_sizes`: the sizes above are exactly the host's limits, at any
