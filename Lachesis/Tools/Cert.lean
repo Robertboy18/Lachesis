@@ -675,8 +675,9 @@ theorem cancels_of {L' E : Type} [DecidableEq L'] [Inhabited L'] [FinEnum E] {G 
   next => cases hm
 
 /-- **A hang**: the base; `HangAt`'s conditions on the events done (`hangParts`); the execution of the done events alone
-(`subOf`) performing them and admitted; each waiting event waiting for one not done or failing on a value among
-`vals`' (`WaitsAmong`); each thread whose events are all done exited, or a done request cancelled its cluster. -/
+(`subOf`) performing them and admitted. A wait lacks an enabler or fails on the values in `vals` (`WaitsAmong`).
+A grant tests its allocator states together. Each thread whose events are all done exited, or a done request
+cancelled its cluster. -/
 def Witness.hangs (P : Prog Th Cta Clu L R) (w : Witness Th L R) (done : List (Name Th L))
     (vals : List (Name Th L × Val)) : Bool :=
   let runs := runsIn (w.tab P)
@@ -687,8 +688,7 @@ def Witness.hangs (P : Prog Th Cta Clu L R) (w : Witness Th L R) (done : List (N
   let vc : Ev' ps → List Val := fun b => (vals.filter (·.1 = ps[b])).map (·.2)
   let _ := (Audit.tab G.Enables).dec
   w.base P && decide (hangParts G D).1 && decide (∀ x, (H.ev x).mapE Subtype.val = G.ev x.1) && (verdict H).1 &&
-    decide (∀ b, (waitParts G D H).2.2.1 b → (waitParts G D H).2.2.2.1 b ∨
-      (waitParts G D H).2.2.2.2.1 b ∧ ∃ v ∈ vc b, (waitParts G D H).2.2.2.2.2 b v) &&
+    decide (∀ b, G.WaitsAt D b → blockedAmong G D H vc (FinEnum.toList _) b) &&
     (FinEnum.toList Th).all fun t => !decide (∀ e, G.thOf e = some t → D e) ||
       ((runIn (w.tab P) t).map fun (_, s) => ((P.env t).code[s.pc]?).isNone).getD false ||
       cancelsB (P := P) G D (P.clu (P.cta t))
@@ -703,7 +703,7 @@ theorem hangs_of {w : Witness Th L R} {done : List (Name Th L)} {vals : List (Na
     have hperf : (w.G P).RestrictsTo (doneIn _ done) (subOf (w.G P) (doneIn _ done)) :=
       (performs_iff _ _ _ rfl rfl rfl rfl rfl rfl).2 (of_decide' hP)
     have h2 := waits_of (w.G P) (doneIn _ done) (subOf (w.G P) (doneIn _ done)) _
-      ⟨hperf, admitted_of _ hA, of_decide' hW⟩
+      ⟨hperf, admitted_of _ hA, FinEnum.toList _, of_decide' hW⟩
     exact hang_of _ _ _ h1 h2
   refine ⟨_, hruns, _, w.X P, Sum.elim (doneIn _ done) fun _ => True, hex,
     (w.ext P).hangAt (fun _ => Iff.rfl) (fun x hx => ?_) hG, fun t => ?_⟩

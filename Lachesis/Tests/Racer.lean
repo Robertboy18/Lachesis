@@ -34,35 +34,6 @@ theorem obs_last {x z : E} (h : G.Obs x z) : ∃ w l, G.rf w l z := by
     | single h => exact ⟨_, h.1.choose, h.1.choose_spec⟩
     | tail _ h _ => exact ⟨_, h.1.choose, h.1.choose_spec⟩
 
-/-- Causality into a set that every step of base causality into it starts in, with no unit's event and no `init`,
-starts in it, or is an observation into it. -/
-theorem cause_into (T : E → Prop) (hback : ∀ u v, G.BaseEdge u v → T v → T u) (hu : ∀ e i b, G.ev e ≠ .unit i b)
-    (hf : ∀ e, ¬G.IsMbarInit e) {x y : E} (hy : T y) (h : G.Cause x y) : T x ∨ ∃ z, G.Obs x z ∧ T z := by
-  have base : ∀ {x y}, G.BasePath x y → T y → T x := fun h => by
-    induction h with
-    | single h => exact hback _ _ h
-    | tail _ h ih => exact fun hc => ih (hback _ _ h hc)
-  have reach : ∀ {x y}, G.BaseCause x y → T y → T x := fun h hy => by
-    obtain ⟨s, i, hs, hi, hb⟩ := h
-    have hi' : T i := by
-      rcases hi with _ | ⟨-, hu'⟩
-      · exact hy
-      · rw [unitOf_none hu] at hu'; cases hu'
-    have hs' : T s := by
-      rcases hb with _ | hb
-      · exact hi'
-      · exact base hb hi'
-    rcases hs with _ | (⟨ha, -⟩ | ⟨hfr, -⟩)
-    · exact hs'
-    · exact (not_access hu _ ha).elim
-    · exact (hf _ hfr).elim
-  rcases h with ⟨-, ⟨h, -⟩ | ⟨f, -, h1, h2⟩⟩ | ⟨z, ho, -, -, ⟨h, -⟩ | ⟨f, -, h1, h2⟩⟩ | ⟨hfr, -⟩
-  · exact .inl (reach h hy)
-  · exact .inl (reach h1 (reach h2 hy))
-  · exact .inr ⟨z, ho, reach h hy⟩
-  · exact .inr ⟨z, ho, reach h1 (reach h2 hy)⟩
-  · exact (hf _ hfr).elim
-
 /-- Every earlier event of a thread in program order is the thread's. -/
 theorem po_into {t : I.Th} {a b : E} (hb : ∃ r k x, G.ev b = .own t r k x) (h : G.po a b) :
     ∃ r k x, G.ev a = .own t r k x := by
@@ -70,10 +41,6 @@ theorem po_into {t : I.Th} {a b : E} (hb : ∃ r k x, G.ev b = .own t r k x) (h 
   obtain ⟨t', r1, r2, k1, k2, x1, y, ha, hb', -⟩ := h
   rw [hb] at hb'; cases hb'
   exact ⟨_, _, _, ha⟩
-
-/-- An acquiring access is strong. -/
-theorem acq_scope {a : Op Empty .thread} (h : a.acq = true) : a.scope?.isSome = true := by
-  unfold Op.acq at h; split at h <;> simp_all [Op.scope?]
 
 end Into
 

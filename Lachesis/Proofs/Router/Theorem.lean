@@ -225,8 +225,7 @@ theorem router :
           ∀ e l, G.Writes e → ¬G.IsInit e → G.In e l → l.ByteAt none →
             ∃ x, x.input = false ∧ ptr ℓ x ≠ 0 ∧
               ∃ j < bytes ℓ x, ℓ.allocLoc 1 (ptr ℓ x + j) = some l) ∧
-        (∃ runs, (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Runs runs ∧
-          ∃ (E : Type) (G : Exec _ E), (ℓ.prog d).Executes runs G ∧ G.Admitted) ∧
+        Realizable (ℓ.prog d) ∧
         ∀ runs, (ℓ.prog d).Complete runs → (ℓ.prog d).Runs runs →
           ∀ (E : Type) (G : Exec _ E), (ℓ.prog d).Executes runs G → G.Admitted →
             (ptr ℓ .counts ≠ 0 → ∀ i < elements ℓ .counts, FinalValue ℓ G .counts 4 (4*i) 0) ∧

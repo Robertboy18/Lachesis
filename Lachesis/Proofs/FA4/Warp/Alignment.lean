@@ -87,7 +87,7 @@ theorem grant (h : WarpPoints d f S) (hd : decodeKernelText text = .ok d) (hc : 
     ∃ j a k' s x, j < (runs u).length ∧ f.pos u j = f.pos t i ∧ D a ∧
       G.ev a = .own u (u,j) k' (.acc ⟨[.meet c w m], .rmw s .rendezvousArrive none x⟩) := by
   classical
-  obtain ⟨H, hp, ha, _⟩ := hh.2.2.2.2.2
+  obtain ⟨H, hp, ha, _⟩ := hh.2.2.2.2.2.2
   obtain ⟨j, a, k', s, x, hj, he, hev, _⟩ :=
     h.member hd hc hr hP (hx.performs hh.2.1 hp) (covered_restrict hx hh.2.1 hp) ha
       (b := ⟨b, hD⟩) (hp.own hb) hs hu hw

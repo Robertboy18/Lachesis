@@ -1,0 +1,239 @@
+import Proofs.Exist.Theorem
+import Proofs.Exist.Cluster.Record
+
+/-!
+# Fitness of a decoded launch
+
+The launch supplies the lanes, words and initial values. Decoding
+gives the properties of addresses and retry loops used below. The
+grid may tile with clusters of any size. A paired allocation can
+publish an address while waiting for the peer, so numeric polls
+must avoid those destinations.
+-/
+
+namespace Lachesis.Exist
+
+open Front
+open Finish (Th)
+
+variable {ℓ : KLaunch} {d : KDecoded}
+
+namespace Decoded
+
+private theorem data {l : Loc} {w : Win} (h : Realizable.Layout.Data w l) :
+    d.V.spaceOf l ≠ .res ∧ (d.V.spaceOf l = .tmem ↔ w = .sp .tmem) := by
+  unfold Realizable.Layout.Data at h
+  split at h
+  · rename_i e
+    obtain ⟨_,_,_,rfl⟩ := h
+    simp [Vars.spaceOf,e]
+  · rename_i ne
+    obtain ⟨_,h⟩ := h
+    cases l <;> simp only [Loc.ByteAt] at h
+    case heap => simp [Vars.spaceOf,ne]
+    case byte v u b =>
+      cases u with
+      | none => simp only [Vars.spaceOf]; split <;> simp [ne]
+      | some p => obtain ⟨_,q⟩ := p; cases q <;> simp [Vars.spaceOf,ne]
+
+private theorem uniform {fp : List Loc} (h : Realizable.Single.DataFp fp) :
+    Uniform (ℓ.prog d) fp := by
+  obtain ⟨w,hw⟩ := h
+  exact ⟨_,fun l hl => (hw _ hl).width d⟩
+
+private theorem widths {r slot}
+    (proper : Realizable.Single.Writes (Realizable.ProperRecord.Own slot) r) :
+    (∀ a, Ev.acc a ∈ r.own.flatten → a.op.reads → Uniform (ℓ.prog d) a.fp) ∧
+    ∀ a ∈ r.unit.flatten, a.op.reads → Uniform (ℓ.prog d) a.fp := by
+  constructor
+  · intro a ha _
+    rcases proper.actions _ ha with h | ⟨l,eq,_⟩
+    · exact uniform h.1
+    · change a.fp = [l] at eq
+      rw [eq]
+      exact ⟨_,fun x hx => by rw [List.mem_singleton.mp hx]⟩
+  · intro a ha _
+    obtain ⟨bs,hbs,ha⟩ := List.mem_flatten.mp ha
+    exact uniform (proper.work bs hbs a ha).1
+
+theorem pair {t : Th ℓ} {p : Pair Loc} (h : ((ℓ.prog d).env t).pair = some p) :
+    d.paired ∧ p = pairOf (ℓ.clusters d) t.1 := by
+  change (if d.paired then some (pairOf (ℓ.clusters d) t.1.val) else none) = some p at h
+  split at h
+  · exact ⟨by assumption,(Option.some.inj h).symm⟩
+  · cases h
+
+private theorem allocator {l} (h : Allocator (ℓ.prog d) l) :
+    ∃ c, l = .alloc c := by
+  obtain ⟨t,a,ha,h⟩ := h
+  obtain rfl : Loc.alloc t.1 = a := Option.some.inj ha
+  rcases h with rfl | ⟨p,he,q⟩
+  · exact ⟨_,rfl⟩
+  · obtain ⟨_,rfl⟩ := pair he
+    change (peerCta (ℓ.clusters d) t.1).map Loc.alloc = some l at q
+    obtain ⟨u,_,eq⟩ := Option.map_eq_some_iff.mp q
+    exact ⟨u,eq.symm⟩
+
+private theorem round {l} (h : Round (ℓ.prog d) l) : ∃ c n, l = .cround c n := by
+  obtain ⟨t,n,rfl⟩ := h
+  exact ⟨_,n,rfl⟩
+
+private theorem words :
+    (∀ t n, (ℓ.prog d).space (((ℓ.prog d).env t).meet n) = .res ∧
+      ¬Round (ℓ.prog d) (((ℓ.prog d).env t).meet n)) ∧
+    (∀ t b, (ℓ.prog d).space (((ℓ.prog d).env t).bar b) = .res ∧
+      ¬Round (ℓ.prog d) (((ℓ.prog d).env t).bar b)) ∧
+    ∀ l, Allocator (ℓ.prog d) l ∨ Round (ℓ.prog d) l → (ℓ.prog d).space l = .res := by
+  refine ⟨fun t n => ⟨rfl,?_⟩,fun t b => ⟨rfl,?_⟩,?_⟩
+  · intro h
+    obtain ⟨_,_,e⟩ := round h
+    cases e
+  · intro h
+    obtain ⟨_,_,e⟩ := round h
+    cases e
+  · intro l h
+    rcases h.imp allocator round with ⟨_,rfl⟩ | ⟨_,_,rfl⟩ <;> rfl
+
+private theorem cells (t : Th ℓ) {b k : Nat} (h : b + k ≤ allocUnits) :
+    (((ℓ.prog d).env t).span (unitCols * b) tmemLanes (unitCols * k)).isSome := by
+  change ((ℓ.env d t.1 t.2).span (32*b) 128 (32*k)).isSome
+  change b + k ≤ 16 at h
+  apply mapM_isSome
+  intro x hx
+  simp only [List.mem_flatMap,List.mem_range,List.mem_map] at hx
+  obtain ⟨r,hr,n,hn,rfl⟩ := hx
+  have h1 : tmemAt (32*b) r n / 65536 < 128 := by simp only [tmemAt,Nat.reducePow]; omega
+  have h2 : tmemAt (32*b) r n % 65536 < 512 := by simp only [tmemAt,Nat.reducePow]; omega
+  simp [KLaunch.env,threadEnv,KLaunch.locate,Vars.locateIn,tmemLane,tmemCol,tmemCols,h1,h2]
+
+private theorem polls {text : String} (hd : decodeKernelText text = .ok d)
+    {t : Th ℓ} {g i} (h : (g,i) ∈ ((ℓ.prog d).env t).code) :
+    PollLine (ℓ.prog d).space ((ℓ.prog d).env t) i := by
+  have ok := Realizable.Reader.decoded_body hd _ h
+  change Realizable.Reader.Checked i at ok
+  have bytes (w k) (hw : w ≠ .sp .tmem) :
+      PollBytes (ℓ.prog d).space ((ℓ.prog d).env t) w k := by
+    intro x fp hb l hl
+    simp only [Env.bytes,Option.bind_eq_bind,Option.bind_eq_some_iff] at hb
+    obtain ⟨_,_,hb⟩ := hb
+    obtain ⟨_,_,hi⟩ := Front.mapM_mem hb l hl
+    exact fun he => hw ((data (d := d) (Realizable.Layout.locate (ℓ := ℓ) (d := d)
+      (c := t.1) (t := t.2) (w := w) (al := 1) hi)).2.mp he)
+  cases i <;> try trivial
+  case waitLoop => exact bytes _ _ (by decide)
+  case spin => exact ⟨bytes _ _ ok.1,ok.2⟩
+  case casSpin =>
+    obtain ⟨hw,hk,stable⟩ := ok
+    exact ⟨bytes _ _ hw,by omega,stable ((ℓ.prog d).env t)⟩
+
+end Decoded
+
+/-- A literal count has the same value in every participating lane. -/
+theorem counts_of_immediate
+    (hi : d.body.all fun p => match p.2 with | .bar _ x _ => (x matches .imm _) | _ => true) :
+    Counts (ℓ.prog d) := by
+  intro t u j g b x w _ h s z rs us _ _ _ _ _ _ _ a a' ha ha'
+  have lit := List.all_eq_true.mp hi _ (List.mem_of_getElem? h)
+  cases x <;> try cases lit
+  exact congrArg (· % 2 ^ 32) ((Option.some.inj ha).symm.trans (Option.some.inj ha'))
+
+/-- Fitness on any grid tiled by the decoded cluster shape. Decoding
+ensures that if a CTA needs a peer, the cluster contains one. The
+remaining checks concern counts, map widths and numeric polls. -/
+theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
+    (tiles : (ℓ.clusters d).Tiles) (hc : Counts (ℓ.prog d)) (hm : Realizable.Elements ℓ)
+    (apart : PollsApart (ℓ.prog d)) : Fit (ℓ.prog d) := by
+  have geo := Cluster.frame hd tiles hm
+  have record (t : Th ℓ) (s r z) (hv : Valid ((ℓ.prog d).env t) s r z) :=
+    Cluster.record hd geo (t := t.2) t.1.isLt hv
+  refine {
+    fails := .inl ⟨0,rfl⟩
+    places := fun _ _ eq tid => Prod.ext (Fin.ext eq) (Fin.ext tid)
+    launch := ℓ.prog_launch_of_tiles d tiles
+    meets := ?_
+    fresh := fun _ _ => rfl
+    shared := ?_
+    barriers := ?_
+    counts := hc
+    words := Decoded.words
+    locate := ?_
+    widths := fun _ _ _ _ hv => Decoded.widths (record _ _ _ _ hv)
+    nodup := ?_
+    polls := fun _ _ _ h => Decoded.polls hd h
+    aligned := geo.polls hd
+    allocators := ?_
+    cells := ?_
+    pairs := ?_
+    polling := apart }
+  · intro t u n m
+    change Loc.meet t.1 (t.2.val/32) n = Loc.meet u.1 (u.2.val/32) m ↔
+      n = m ∧ t.1.val = u.1.val ∧ t.2.val/32 = u.2.val/32
+    rw [Loc.meet.injEq]
+    exact ⟨fun h => ⟨h.2.2,h.1,h.2.1⟩,fun h => ⟨h.2.1,h.2.2,h.1⟩⟩
+  · intro t u h
+    have ct : t.1.val = u.1.val := h.1
+    refine ⟨rfl,funext fun n => funext fun ins => ?_,?_,?_⟩
+    · exact Realizable.Layout.matrix_tid (ℓ := ℓ) (d := d) (t := t.2) (u := u.2) n ins ct
+    · simp only [KLaunch.prog,KLaunch.env,threadEnv,ct]
+    · simp only [KLaunch.prog,KLaunch.env,threadEnv,ct]
+  · exact fun t b => ⟨rfl,fun _ _ _ => rfl⟩
+  · intro t w n l e
+    have h := Decoded.data (d := d) (Realizable.Layout.locate (ℓ := ℓ) (d := d)
+      (c := t.1) (t := t.2) (w := w) (al := 1) (n := n) e)
+    exact ⟨h.1,h.2.mpr⟩
+  · intro t s r z hv
+    have proper := record _ _ _ _ hv
+    refine ⟨fun a he => (proper.actions _ he).proper,?_⟩
+    intro a ha
+    obtain ⟨bs,hbs,ha⟩ := List.mem_flatten.mp ha
+    exact (proper.work bs hbs a ha).2
+  · intro l h
+    obtain ⟨c,rfl⟩ := Decoded.allocator h
+    refine ⟨⟨_,rfl⟩,?_⟩
+    intro h
+    obtain ⟨_,_,e⟩ := Decoded.round h
+    cases e
+  · intro t _ _ _ _ b k h
+    obtain ⟨cs,hs⟩ := Option.isSome_iff_exists.mp (Decoded.cells (d := d) t h)
+    refine ⟨cs,hs,?_⟩
+    intro p he
+    obtain ⟨paired,rfl⟩ := Decoded.pair he
+    obtain ⟨u,map,_⟩ := geo.peer paired t.1.isLt
+    apply Front.mapM_isSome
+    intro l hl
+    obtain ⟨n,_,hn⟩ := Front.mapM_mem hs _ hl
+    change (ℓ.locate d t.1 t.2 (.sp .tmem) 1 n) = some l at hn
+    simp only [KLaunch.locate,Vars.locateIn] at hn
+    split at hn
+    · cases hn
+      simp [pairOf,map]
+    · cases hn
+  · intro t p he
+    obtain ⟨_,rfl⟩ := Decoded.pair he
+    refine ⟨rfl,?_⟩
+    intro v w n hit
+    have h := Realizable.Layout.locate (ℓ := ℓ) (d := d) (c := v.1) (t := v.2)
+      (w := w) (al := 1) (n := n) hit
+    simp [Realizable.Layout.Data,Realizable.Cell,Realizable.Byte,pairOf] at h
+
+/-- Unpaired CTAs publish no address before a hand-over. This also
+covers unpaired kernels with several CTAs in each cluster. -/
+theorem pollsApart_of_unpaired (hp : d.paired = false) : PollsApart (ℓ.prog d) := by
+  intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ ho
+  obtain ⟨u,hu,_⟩ := ho
+  have single : ((ℓ.prog d).env u).pair = none := ℓ.pair_none d hp _ _
+  rw [single] at hu
+  cases hu
+
+/-- A one-CTA cluster tiles any grid. An unpaired launch needs just
+the count and map checks. -/
+theorem fit_of_decoded {text : String} (hd : decodeKernelText text = .ok d)
+    (h1 : d.cluster = (1,1,1)) (hp : d.paired = false)
+    (hc : Counts (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
+    Fit (ℓ.prog d) :=
+  fit_of_tiled hd (by simp [Clusters.Tiles,h1,Nat.mod_one]) hc hm (pollsApart_of_unpaired hp)
+
+#print axioms fit_of_tiled
+#print axioms fit_of_decoded
+
+end Lachesis.Exist

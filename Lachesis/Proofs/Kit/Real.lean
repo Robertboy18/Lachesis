@@ -1,6 +1,5 @@
 import Proofs.Kit.RealUnit
 import Proofs.Kit.Gen
-import Proofs.Kit.Witness
 import Mathlib.Data.Fintype.Prod
 
 /-!
@@ -1009,7 +1008,7 @@ theorem eq_of_bytes : ∀ {n y m : Nat}, y < 256 ^ n → m < 256 ^ n →
     have := Nat.div_add_mod m 256
     omega
 
-/-- **A wait fails on its word's last write among the events** (`Exec.HangAt`'s last clause, the events those done):
+/-- **A wait fails on its word's last write among the events** (`Exec.Blocked`'s ordinary wait case):
 where a waiting event `b` reads `l`, and the write of `l` among them that none ranks above wrote an object state `b`'s
 condition does not answer, `b` fails on the coherence-last writes (coherence is the rank order). -/
 theorem waits_fail {E : Type} {ι : E → Node runs} {σ : E → Nat} {b : Node runs} {l : L}

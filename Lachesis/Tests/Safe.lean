@@ -1,5 +1,6 @@
 import Tools.Runner
 import Proofs.Kit.Real
+import Proofs.Kit.Witness
 import Proofs.Kit.Round
 
 /-!
@@ -581,7 +582,8 @@ theorem noCancel : ∀ t, (P.env t).NoCancel := by
 
 /-- **The launch** is the one `Prog.Launch` gives. -/
 theorem launch : P.Launch := by
-  unfold Prog.Launch; decide
+  simp only [Prog.Launch, show ∀ t, (P.env t).pair = none from fun _ => rfl, Option.elim, true_and]
+  decide
 
 def st0 : Ev Loc := .acc ⟨s4, .write .weak 0⟩
 def rel : Ev Loc := .acc ⟨g4, .write (.strong .release .cluster) 1⟩
@@ -1241,7 +1243,7 @@ theorem no_hang : ¬P.Hangs := by
   obtain ⟨u1, w1, h1, hex1, -⟩ := thread1 g1
   have hs := shape_of (ev_cases hn h0 h1)
   have hu := no_unit_K hs
-  obtain ⟨H, hp, ha, hl⟩ := hh.2.2.2.2.2
+  obtain ⟨H, hp, ha, hl⟩ := hh.2.2.2.2.2.2
   have hsH := shape_sub hp hs
   have hroH : H.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := hp.2.1.trans hro
   -- The events no blocking event precedes are done.
@@ -1269,7 +1271,10 @@ theorem no_hang : ¬P.Hangs := by
   have dr := early r (.inr (.inl er))
   -- Thread 1's wait is no waiting point.
   have nowait1 : ∀ b, G.WaitsAt D b → G.ev b = .own 1 (1, 0) 1 (wt1 w1) → False := fun b hb eb => by
-    rcases hl b hb with ⟨a, hw, hna⟩ | ⟨-, v, hret, hans⟩
+    have blocked := hl b hb
+    unfold Exec.Blocked at blocked
+    rw [show G.grant? b = none by simp [Exec.grant?, eb, wt1]] at blocked
+    rcases blocked with ⟨a, hw, hna⟩ | ⟨-, v, hret, hans⟩
     · rcases hw with ⟨-, hpo, -⟩ | h | ⟨⟨hac, -⟩, -⟩
       · exact hna (hb.2.2.2 a hpo)
       · rw [Decided.unitOf_none hu] at h; cases h
@@ -1322,7 +1327,10 @@ theorem no_hang : ¬P.Hangs := by
     rcases blocking hs hb.2.2.1 with h | h
     · exact h
     · exact (nowait1 b hb h).elim
-  rcases hl b hb with ⟨a, hw, hna⟩ | ⟨-, v, hret, hans⟩
+  have blocked := hl b hb
+  unfold Exec.Blocked at blocked
+  rw [show G.grant? b = none by simp [Exec.grant?, eb, wt0]] at blocked
+  rcases blocked with ⟨a, hw, hna⟩ | ⟨-, v, hret, hans⟩
   · rcases hw with ⟨-, hpo, -⟩ | h | ⟨⟨hac, -⟩, -⟩
     · exact hna (hb.2.2.2 a hpo)
     · rw [Decided.unitOf_none hu] at h; cases h

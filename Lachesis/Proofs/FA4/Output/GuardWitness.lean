@@ -2,7 +2,6 @@ import Proofs.FA4.Output.Guard
 import Proofs.FA4.Output.Sample
 import Proofs.FA4.Output.Realize
 import Proofs.FA4.Statement
-import Proofs.Kit.Realizable
 
 /-!
 # A qualifying row whose LSE is never stored

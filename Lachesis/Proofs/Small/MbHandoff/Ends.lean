@@ -374,7 +374,7 @@ theorem hang_free {D : E → Prop}
         ⟨l, (hIm l).2 hl, (hIm l).2 hl⟩)
   have hl0 : (Loc.byte "flag" (some (0, none)) 0) ∈ f8 := by simp [f8]
   refine ⟨.mbar ⟨1, 1, 1, 0⟩, rfl, ⟨xm, _, (hbl _).2 hl0, hmW, (hIm _).2 hl0, hmax _ hl0⟩,
-    fun w1 l1 hbl1 hw1 hwl1 hwmax => ?_, by simp [Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval]⟩
+    fun w1 l1 hbl1 hw1 hwl1 hwmax => ?_, by simp [Exec.grant?, Option.elim, Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval]⟩
   have hl8 := (hbl l1).1 hbl1
   obtain rfl : w1 = xm := by
     by_contra hne

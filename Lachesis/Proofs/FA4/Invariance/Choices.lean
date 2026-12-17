@@ -10,10 +10,10 @@ approximation whenever one exists.
 
 namespace Lachesis.FA4.Out.Witness
 
-open Lachesis.Front Lachesis.Realizable
+open Lachesis.Front Lachesis.Exist
 
 variable {ℓ : KLaunch} {d : KDecoded} {φ : Nat → List Nat → Nat}
-  {c t : Nat} {s z : TState Reg} {r : StepOut Loc} {M : Mem}
+  {c t : Nat} {s z : TState Reg} {r : StepOut Loc} {M : Mem Loc}
 
 theorem possible (d : KDecoded) : ∃ φ, Legal d φ := by
   have choose (pc : Nat) (vs : List Nat) :
@@ -39,7 +39,7 @@ private theorem approx {g op ftz dst srcs} (hφ : Legal d φ)
     (line : (ℓ.env d c t).code[s.pc]? = some (g,.approx op ftz dst srcs))
     (on_ : g.eval (ℓ.env d c t) s = some true)
     (valid : Valid (ℓ.env d c t) s r z) :
-    ∃ q, Single.Accepted d M s (Instr.step (ℓ.env d c t) s (.approx op ftz dst srcs) q) ∧
+    ∃ q, Single.Accepted d.V.spaceOf M 0 s (Instr.step (ℓ.env d c t) s (.approx op ftz dst srcs) q) ∧
       ∀ r' z', Instr.step (ℓ.env d c t) s (.approx op ftz dst srcs) q = some (r',z') →
         ApproxStep φ (ℓ.env d c t) s z' := by
   obtain ⟨ch,h⟩ := Flow.took line on_ valid.fault valid
@@ -55,7 +55,7 @@ private theorem approx {g op ftz dst srcs} (hφ : Legal d φ)
         some (⟨[],[]⟩,(s.set dst (φ s.pc vs)).adv) := by
       simp only [Instr.step,hvs,ha,Option.bind_eq_bind,Option.bind_some,Option.pure_def]
       simp [Float.stepApprox,q]
-    refine ⟨q,by rw [step]; exact ⟨trivial,rfl,rfl,by simp⟩,?_⟩
+    refine ⟨q,by rw [step]; exact ⟨trivial,rfl,rfl,by simp,by simp⟩,?_⟩
     intro r' z' hz _ _ _ _ _ l _ _ vals
     cases step.symm.trans hz
     cases line.symm.trans l
@@ -63,22 +63,23 @@ private theorem approx {g op ftz dst srcs} (hφ : Legal d φ)
     simp [TState.adv]
   · contradiction
 
-theorem replay (geo : Layout.Facts ℓ d) (hm : M.Ok) (hφ : Legal d φ)
+theorem replay (M : Mem Loc) (hφ : Legal d φ)
     {g i} (line : (ℓ.env d c t).code[s.pc]? = some (g,i))
     (off : g.eval (ℓ.env d c t) s = some false ∨ independent i)
     (h : Valid (ℓ.env d c t) s r z) :
-    ∃ r' z', Valid (ℓ.env d c t) s r' z' ∧ Serial d M r' ∧
-      z'.meets = s.meets ∧ z'.clu = s.clu ∧ Single.Writes Single.Action r' ∧
+    ∃ r' z', Valid (ℓ.env d c t) s r' z' ∧ Serial d.V.spaceOf M r' ∧
+      z'.meets = s.meets ∧ z'.clu = s.clu ∧
+      (∀ l o y, Ev.meet l o y ∉ r'.own.flatten) ∧
       (∀ n, Ev.issue (.tryCancel n) ∈ r'.own.flatten → n = 0) ∧
       ApproxStep φ (ℓ.env d c t) s z' := by
   by_cases ap : (∃ op ftz dst srcs, i = .approx op ftz dst srcs) ∧
       g.eval (ℓ.env d c t) s = some true
   · obtain ⟨⟨_,_,_,_,rfl⟩,on_⟩ := ap
-    obtain ⟨q,hq,sel⟩ := approx hφ line on_ h
-    obtain ⟨r',z',he,hv,hs,hc,hz,hwrites,hcancel⟩ :=
-      Single.accepted geo line h.fault on_ (off.resolve_left (by simp [on_])) hq
-    exact ⟨r',z',hv,hs,hc,hz,hwrites,hcancel,sel _ _ he⟩
-  obtain ⟨r',z',hv,hs,hc,hz,hwr,hcan⟩ := Single.replay geo hm line off h
+    obtain ⟨q,hq,sel⟩ := approx (M := M) hφ line on_ h
+    obtain ⟨r',z',he,hv,hs,hc,hz,hmeet,hcancel⟩ :=
+      Single.accepted line h.fault on_ hq
+    exact ⟨r',z',hv,hs,hc,hz,hmeet,hcancel,sel _ _ he⟩
+  obtain ⟨r',z',hv,hs,hc,hz,hwr,hcan⟩ := Single.replay d.V.spaceOf M 0 line off h
   refine ⟨r',z',hv,hs,hc,hz,hwr,hcan,fun _ _ _ _ _ l on_ => ?_⟩
   cases line.symm.trans l
   exact (ap ⟨⟨_,_,_,_,rfl⟩,on_⟩).elim

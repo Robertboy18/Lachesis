@@ -40,9 +40,10 @@ def Source (text : String) (V : Vars) : Prop :=
     Vars.of (apart texts) layout = .ok V
 
 set_option maxHeartbeats 500000 in
-/-- Recover the layout input and lift any instruction invariant from
-`codeOf` to the decoded body. -/
-theorem decoded {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok d) :
+/-- The group check, variables and code all come from the same invocation
+of the reader. -/
+theorem inputs {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok d) :
+    (∃ ss, kernelGroup ss = .ok d.paired ∧ checkCluster ss d.cluster = .ok ()) ∧
     Source text d.V ∧ ∀ P : Instr Reg → Prop,
       (∀ {E F n vs body s s' b l n' k v' fr code ys},
         (readBody E d.V F n vs body).run s = .ok ((b,l,n',k,v',fr),s') →
@@ -70,9 +71,9 @@ theorem decoded {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok
   obtain rfl := pure_ok.mp heq
   obtain ⟨_,_,hd⟩ := bind_ok.mp hd
   obtain ⟨_,_,hd⟩ := bind_ok.mp hd
-  obtain ⟨_,_,hd⟩ := bind_ok.mp hd
+  obtain ⟨_,hg,hd⟩ := bind_ok.mp hd
   extract_lets _ at hd
-  obtain ⟨_,_,hd⟩ := bind_ok.mp hd
+  obtain ⟨⟨⟩,ok,hd⟩ := bind_ok.mp hd
   repeat have hd := skip_if hd (fun e => by cases e)
   obtain ⟨_,_,hd⟩ := bind_ok.mp hd
   obtain ⟨⟨texts,decls⟩,hvars,hd⟩ := bind_ok.mp hd
@@ -82,7 +83,7 @@ theorem decoded {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok
   obtain ⟨⟨⟨b,l,n,k,v,f⟩,s⟩,hb,hd⟩ := bind_ok.mp hd
   obtain ⟨⟨code,ys⟩,hc,hd⟩ := bind_ok.mp hd
   obtain rfl := pure_ok.mp hd
-  constructor
+  refine ⟨⟨_,hg,ok⟩,?_,?_⟩
   · have hin := List.mem_filterMap.mp ((congrArg (fun xs => (nm,ps,dirs,body) ∈ xs) he).mpr (List.mem_singleton_self _))
     obtain ⟨top,hm,h⟩ := hin
     cases top <;> simp only [reduceCtorEq,Option.some.injEq,Prod.mk.injEq,Option.all_none,ite_true] at h
@@ -94,5 +95,15 @@ theorem decoded {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok
     cases reads
     exact member
   · exact fun P ok => ok hb hc
+
+/-- Recover the layout input and lift any instruction invariant from
+`codeOf` to the decoded body. -/
+theorem decoded {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok d) :
+    Source text d.V ∧ ∀ P : Instr Reg → Prop,
+      (∀ {E F n vs body s s' b l n' k v' fr code ys},
+        (readBody E d.V F n vs body).run s = .ok ((b,l,n',k,v',fr),s') →
+        codeOf [b] = .ok (code,ys) → ∀ p ∈ code, P p.2) →
+      ∀ p ∈ d.body, P p.2 :=
+  (inputs hd).2
 
 end Lachesis.Realizable.Layout

@@ -190,6 +190,60 @@ A rendezvous (`meetStep`), a `tcgen05` instruction's (`tcStep`, `tcIssue`), an M
 off their definitions: the record and state where the checks hold, the failed meeting where they do not; and what an
 MMA's write carries: its packed words (`bits_pack`), D's element at a row and column (`Mma.outs_get`). -/
 
+section
+omit [DecidableEq R]
+
+variable {i : Instr R} {x : Nat} {mt : Meet} {P : Ev L → Prop}
+
+/-- To check the thread events of a meeting, check the synchronization
+and the remaining stages. A failed meeting keeps only its offer. -/
+theorem meetStep_own {ord ok : Bool} {rest : List (List (Ev L))} {so : Option (TState R)}
+    (h : meetStep env s i x ord mt rest so ok = some (r, s'))
+    (sync : ∀ e ∈ (syncEvs env s x ord mt).flatten, P e)
+    (tail : ∀ e ∈ rest.flatten, P e) : ∀ e ∈ r.own.flatten, P e := by
+  simp only [meetStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
+  obtain ⟨_, _, _, _, _, _, h⟩ := h
+  split at h <;> obtain ⟨rfl, _⟩ := Prod.mk.inj h
+  · intro e he
+    rw [List.flatten_append] at he
+    exact (List.mem_append.mp he).elim (sync e) (tail e)
+  · intro e he
+    simp at he
+    exact sync e (by simp [he, syncEvs])
+
+/-- The leader can add its allocator stages before the stages every lane takes. -/
+theorem tcStep_own {rest : Unit → Option (List (List (Ev L)))} {after : List (List (Ev L))}
+    (h : tcStep env s i x mt rest after = some (r, s'))
+    (sync : ∀ e ∈ (syncEvs env s x false mt).flatten, P e)
+    (leader : ∀ xs, rest () = some xs → ∀ e ∈ xs.flatten, P e)
+    (all : ∀ e ∈ after.flatten, P e) : ∀ e ∈ r.own.flatten, P e := by
+  simp only [tcStep] at h
+  split at h
+  · obtain ⟨xs, hx, h⟩ := Option.bind_eq_some_iff.mp h
+    apply meetStep_own h sync
+    intro e he
+    rw [List.flatten_append] at he
+    exact (List.mem_append.mp he).elim (leader xs hx e) (all e)
+  · simp only [Option.bind_eq_bind, Option.bind_some, List.nil_append] at h
+    exact meetStep_own h sync all
+
+/-- A Tensor Memory load or store issues one unit before the rendezvous. -/
+theorem tcIssue_events {c : AsyncOp} {bs : List (Access L Nat .unit)} {s0 : TState R}
+    (h : tcIssue env s i x mt c bs s0 = some (r, s'))
+    (sync : ∀ e ∈ (syncEvs env s x false mt).flatten, P e) (issue : P (.issue c)) :
+    (∀ e ∈ r.own.flatten, P e) ∧ r.unit = [bs] := by
+  unfold tcIssue at h
+  obtain ⟨⟨r', _⟩, hm, he⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj he)
+  refine ⟨?_, rfl⟩
+  intro e he
+  simp only [List.flatten_cons, List.cons_append, List.nil_append, List.mem_cons] at he
+  rcases he with rfl | he
+  · exact issue
+  · exact meetStep_own hm sync (by simp) e he
+
+end
+
 /-- **A rendezvous step, read**: the meeting's checks hold, the record the meeting's events then `rest` and the state
 `s0` one meeting on; or they fail, the meeting alone and a fault. -/
 theorem meetStep_cases {s s0 s' : TState R} {i : Instr R} {x : Nat} {ord ok : Bool} {mt : Meet}
@@ -452,9 +506,9 @@ theorem mem_zip_map {α β : Type} {l : List α} {g : α → β} {p : α} {v : �
 
 /-- An `f32` rounding gives a 32-bit word: a finite value's bits, or an infinity's. -/
 theorem roundD_f32 {s q : Int} {v : Nat} (h : Numerics.roundD Float.f32 s q = some v) : v < 2 ^ 32 := by
-  have hm : Float.f32.maxFin = 2139095039 := by native_decide
-  have hs : ∀ n, Float.f32.sign n ≤ 2147483648 := by intro n; cases n <;> native_decide
-  have hi : ∀ n, (Float.f32.inf n).all (· < 2 ^ 32) = true := by intro n; cases n <;> native_decide
+  have hm : Float.f32.maxFin = 2139095039 := by decide +kernel
+  have hs : ∀ n, Float.f32.sign n ≤ 2147483648 := by intro n; cases n <;> decide +kernel
+  have hi : ∀ n, (Float.f32.inf n).all (· < 2 ^ 32) = true := by intro n; cases n <;> decide +kernel
   unfold Numerics.roundD at h
   dsimp only at h
   rw [hm] at h
@@ -518,15 +572,43 @@ theorem arith_lt {x : Mma} {arch : Nat} {f : (a b : { xs : List Nat // xs.length
     obtain ⟨p, rfl⟩ := check_dot hk
     exact dot_lt rfl hc hv
 
-/-- **The multiply's D elements are 32-bit words**: every `f32` D element `Mma.outs` gives, without accumulation. -/
-theorem outs_lt {x : Mma} {arch : Nat} {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
-    (hf : x.arith arch = some f) (hacc : x.accumulate = false) {vs : List Val} {v : Nat}
-    (h : some v ∈ x.outs f vs) : v < 2 ^ 32 := by
+/-- A product result fits in a 32-bit word. When the multiply
+accumulates, its input is a 32-bit slice of the packed read. -/
+theorem Mma.word_of_out {x : Mma} {arch : Nat}
+    {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
+    (hf : x.arith arch = some f) {vs : List Val} {k v : Nat} (h : some v ∈ x.outs f vs k) :
+    v < 2 ^ 32 := by
   unfold Mma.outs at h
-  simp only [List.mem_flatMap, List.mem_map, List.mem_range] at h
-  obtain ⟨_, -, _, -, h⟩ := h
-  simp only [hacc, Bool.false_eq_true, ↓reduceIte, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at h
-  obtain ⟨_, -, _, -, _, -, _, -, _, rfl, h⟩ := h
-  exact arith_lt hf (by simp) h
+  simp only [List.mem_flatMap,List.mem_map,List.mem_range] at h
+  obtain ⟨_,_,_,_,h⟩ := h
+  cases ha : x.accumulate with
+  | false =>
+    simp only [ha,Bool.false_eq_true,ite_false,Option.bind_eq_bind,Option.bind_eq_some_iff,
+      Option.some.injEq] at h
+    obtain ⟨_,_,_,_,_,_,_,_,_,rfl,h⟩ := h
+    exact arith_lt hf (by simp) h
+  | true =>
+    simp only [ha,ite_true,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
+    obtain ⟨_,_,_,_,_,_,_,_,_,_,c,hc,h⟩ := h
+    refine arith_lt hf ?_ h
+    rename_i z hz
+    cases z
+    all_goals simp only [Val.part,Option.some.injEq,reduceCtorEq] at hc
+    all_goals subst c; exact Nat.mod_lt _ (Nat.two_pow_pos _)
+
+/-- Every product has legal result words, for any number of CTAs.
+Choose the measured value when it is defined and zero otherwise. -/
+theorem Mma.words {x : Mma} {arch : Nat}
+    {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
+    (hf : x.arith arch = some f) (vs : List Val) (k : Nat) :
+    ∀ p ∈ (x.outs f vs k).zip ((x.outs f vs k).map (·.getD 0)),
+      p.2 < 2 ^ 32 ∧ p.1.all (· == p.2) := by
+  rintro ⟨e,w⟩ hp
+  obtain rfl : w = e.getD 0 := mem_zip_map (g := fun v : Option Nat => v.getD 0) hp
+  cases e with
+  | none => simp
+  | some v => exact ⟨Mma.word_of_out hf (List.of_mem_zip hp).1, by simp⟩
+
+#print axioms Mma.words
 
 end Lachesis

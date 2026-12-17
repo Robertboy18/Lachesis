@@ -67,19 +67,6 @@ theorem obs_first_ms {x z : E} (h : G.Obs x z) (hx : G.obj x = false) : ∃ r l,
   · exact ⟨r, l, hrf, hm⟩
   · rw [hx] at ho; cases ho
 
-/-- With no unit's event, no event is a unit's: none has an issuer. -/
-theorem unitOf_none (hu : ∀ e i b, G.ev e ≠ .unit i b) (e : E) : G.issueOf e = none := by
-  rcases he : G.ev e with ⟨l, v⟩ | ⟨t, r, k, x⟩ | ⟨i, b⟩
-  · simp [Exec.issueOf, he]
-  · simp [Exec.issueOf, he]
-  · exact (hu e i b he).elim
-
-theorem not_access (hu : ∀ e i b, G.ev e ≠ .unit i b) (e : E) : ¬G.IsBodyAccess e := by
-  rcases he : G.ev e with ⟨l, v⟩ | ⟨t, r, k, x⟩ | ⟨i, b⟩
-  · simp [Exec.IsBodyAccess, Exec.operand?, he, Exec.acc?]
-  · simp [Exec.IsBodyAccess, Exec.operand?, he, Exec.acc?]
-  · exact (hu e i b he).elim
-
 /-- **Causality from a closed set.** Base causality never leaves a set of events closed under program order none of
 which releases, where no event is a unit's (no pipelined pair, no completion, no issue edge) and none is an
 `mbarrier.init` (no `fence.mbarrier_init` hop, no D-INIT signal), and the Fence-SC order relates only `fence.sc`s
@@ -130,10 +117,6 @@ theorem po_thread {t : I.Th} {a b : E} (ha : ∃ r k x, G.ev a = .own t r k x) (
   obtain ⟨t', r1, r2, k1, k2, x1, y, ha', hb, -⟩ := h
   rw [ha] at ha'; cases ha'
   exact ⟨_, _, _, hb⟩
-
-/-- Two events are distinct where their events differ. -/
-theorem ne_of_ev {a b : E} {x y : Event I E} (ha : G.ev a = x) (hb : G.ev b = y) (h : x ≠ y) : a ≠ b := by
-  rintro rfl; exact h (ha.symm.trans hb)
 
 end General
 

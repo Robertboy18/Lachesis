@@ -20,22 +20,9 @@ def Resolves (G : Exec I E) (D : E → Prop) :=
     ∃ b, G.WaitsAt D b ∧ G.AnswersLast H b
 
 theorem Resolves.excludes (h : G.Resolves D) : ¬G.HangAt D := by
-  rintro ⟨_,_,_,_,_,H,hp,ha,stuck⟩
-  obtain ⟨b,hb,v,ok,⟨w,l,inB,wr,inW,last⟩,value,ans⟩ := h H hp ha
-  rcases stuck b hb with ⟨a,why,nd⟩ | ⟨_,v',ret,fail⟩
-  · obtain ⟨_,_,_,o,ev⟩ := hb.1
-    cases o with
-    | acc _ =>
-      rcases why with ⟨_,po,_⟩ | unit | ⟨⟨_,⟨⟨_,_,unit⟩,_⟩ | ⟨_,_,_,_,arm⟩⟩,_⟩
-      · exact nd (hb.2.2.2 a po)
-      · simp [issueOf,ev] at unit
-      · simp [issueOf,ev] at unit
-      · simp [TrackedByArm,ev] at arm
-    | _ => simp [acc?,ev] at ans
-  obtain ⟨w',l',⟨hit,writes,here,latest⟩,_,rfl⟩ :=
-    ret.1 ⟨w,l,⟨inB,wr,inW,last⟩,by rw [value w l inB wr inW last]; exact ok⟩
-  rw [value w' l' hit writes here latest,ans] at fail
-  cases fail
+  rintro ⟨_,_,_,_,_,_,H,hp,ha,stuck⟩
+  obtain ⟨b,hb,answer⟩ := h H hp ha
+  exact answer.not_blocked hb (stuck b hb)
 
 end Lachesis.Exec
 

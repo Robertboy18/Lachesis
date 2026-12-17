@@ -1,6 +1,6 @@
 import Proofs.SealKV.Thread
 import Proofs.SealKV.Stores
-import Proofs.Kit.Realizable
+import Proofs.Exist.Decoded
 
 namespace Lachesis.SealKV
 
@@ -170,10 +170,7 @@ launch, all admitted prefixes are safe and bounded, and a complete
 admitted execution exists. -/
 theorem merge :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ sh, Contract ℓ d sh →
-      (ℓ.prog d).Safe ∧
-      ∃ runs, (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Runs runs ∧
-        ∃ (E : Type) (X : Exec (ids (Thread ℓ) Nat Nat Loc) E),
-          (ℓ.prog d).Executes runs X ∧ X.Admitted := by
+      (ℓ.prog d).Safe ∧ Realizable (ℓ.prog d) := by
   have decoded (r : Except String KDecoded) (h : r.toOption.any (fun d => d.warned.unfused == 34) = true) :
       ∃ d, r = .ok d := by
     cases r with
@@ -184,13 +181,11 @@ theorem merge :
   refine ⟨d,hdec,fun ℓ sh hc => ?_⟩
   have hs := safe hdec hc
   refine ⟨hs,?_⟩
-  have counts : Realizable.Counts ℓ d := by
-    intro j g b x w h
+  have counts : Exist.Counts (ℓ.prog d) := by
+    intro t u j g b x w _ h
     exact (Bool.false_ne_true (hd.calm _ (List.mem_of_getElem? h))).elim
-  obtain ⟨hu,⟨n,hn⟩,hh⟩ := hs
-  exact Realizable.realizable hdec hd.cluster hd.paired counts
-    (by simp [Realizable.Elements,hc.maps]) hu
-    ⟨n,fun rs hr E X hx ha => (hn rs hr E X hx ha).1⟩ hh
+  exact Exist.realizable_of_safe (Exist.fit_of_decoded hdec hd.cluster hd.paired counts
+    (by simp [Realizable.Elements,hc.maps])) hs
 
 #print axioms merge
 #print axioms non_split_preserved

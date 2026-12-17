@@ -130,7 +130,7 @@ theorem param_steps_hang (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true) (h : earlyInputs n d.body)
     (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D) :
     Inputs ℓ d runs := by
-  obtain ⟨_, hp, ha, -⟩ := hh.2.2.2.2.2
+  obtain ⟨_, hp, ha, -⟩ := hh.2.2.2.2.2.2
   exact fun hi hv hpre => param_step_hang hpd hℓ hn hpw h hr hx hh hp ha hi hv hpre
 
 end Lachesis.Warp

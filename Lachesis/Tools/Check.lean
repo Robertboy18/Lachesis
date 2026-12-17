@@ -1977,6 +1977,12 @@ def sub (D : List Bool) : Prog :=
   let keep := P.rng.filter fun i => D.getD i true
   ({ P.toLayout with evs := (keep.map fun i => (P.ev i).mapE keep.idxOf).toArray } : Layout).prog
 
+/-- The allocator updates of the same grant. For any other wait just the event itself. -/
+def waitGroup (b : Nat) : List Nat :=
+  match P.G.grant? b with
+  | some g => P.rng.filter fun a => (P.G.grant? a).map Prod.fst == some g.1
+  | none => [b]
+
 /-- `D` is closed under what waits for what (`waitsFor`, from the program's table), holds every issued unit's events
 and the read a done copy copies. -/
 def closed (S : Tabs) (D : List Bool) : Bool :=
@@ -1986,6 +1992,19 @@ def closed (S : Tabs) (D : List Bool) : Bool :=
     match Real.srcOf P e with
     | some a => D.getD a true
     | none => true
+
+/-- Each pending thread stops before its wait. Keep the issued units and any later events a wait does
+not hold that the candidate proposes to perform. -/
+def pending (waits : List (Nat × Nat)) (e : Nat) : Bool :=
+  waits.any fun (t, b) => P.th? e == some t && !P.po e b
+
+def atWaits (waits : List (Nat × Nat)) (extra : List Nat) : List Bool :=
+  let performed := fun e => !P.pending waits e || extra.contains e
+  P.rng.map fun e => performed e && (P.G.issueOf e).all performed
+
+/-- Do not let the first update take the range while the second still waits. -/
+def together (D : List Bool) : Bool :=
+  P.rng.all fun e => !D.getD e true || (P.G.grant? e).isNone || (P.waitGroup e).all (D.getD · true)
 
 /-- The candidate stalls, each a set `D` with its waiting events. Each thread ends or waits at one of its blocking
 events; a waiting thread's later events not held by the wait (`waitsFor`'s closure) may be done before it returns, or
@@ -1999,26 +2018,20 @@ def stalls : Option (List (List Bool × List (Nat × Nat))) :=
   let hs := (P.closuresOf S.waitsS).toArray
   let held : Nat → Nat → Bool := fun b e => inClosure (hs.getD b none) e
   let opts : List (List (Option Nat)) := P.threads.map fun t =>
-    (P.rng.filter fun b => P.th? b == some t && P.G.blocks b).map some ++ [none]
+    (P.rng.filter fun b => P.th? b == some t && P.G.blocks b &&
+      !(P.waitGroup b).any (P.po · b)).map some ++ [none]
   let waitsOf : List (Option Nat) → List (Nat × Nat) := fun ch =>
     (P.threads.zip ch).filterMap fun (t, o) => o.map (t, ·)
-  let undoneOf : List (Nat × Nat) → Nat → Bool := fun waits e =>
-    waits.any fun (t, b) => P.th? e == some t && !P.po e b
   let freeOf : List (Nat × Nat) → List Nat := fun waits =>
-    P.rng.filter fun e => undoneOf waits e && waits.all fun (_, b) => e != b && !held b e
+    P.rng.filter fun e => P.pending waits e && waits.all fun (_, b) => e != b && !held b e
   if 2 ^ 16 < (opts.map List.length).prod then none else
   let chs := List.sections opts
   if chs.any (fun ch => let waits := waitsOf ch; !waits.isEmpty && (freeOf waits).length > 14) then none else
   some (chs.flatMap fun ch =>
     let waits := waitsOf ch
-    let undone := undoneOf waits
     if waits.isEmpty then [] else
-    ((freeOf waits).sublists.map fun H => P.rng.map fun e =>
-      if P.isInit e || !undone e || H.contains e then
-        match P.G.issueOf e with
-        | some i => !undone i || H.contains i
-        | none => true
-      else false).filterMap fun D => if P.closed S D then some (D, waits) else none)
+    ((freeOf waits).sublists.map (P.atWaits waits)).filterMap fun D =>
+      if P.together D && P.closed S D then some (D, waits) else none)
 
 /-- Event `b` answers true on value `v` (`Op.answers` with `v` read). -/
 def answersOn (b : Nat) (v : Val) : Bool := ((P.G.acc? b).map fun a => (a.2.withVal v).answers).getD true
@@ -2031,13 +2044,16 @@ def lastVal (Q : Prog) (W : Wit) (b : Nat) : Option Val :=
 
 /-- The stall holds in realization `W` of the program `Q` performing only `D`: each waiting event waits for an event
 not done, or fails its exit condition on the coherence-last value of what it reads (`lastVal`); on leftover contents,
-where some number fails it (`someAnswers`). -/
+where some number fails it (`someAnswers`). A grant needs a common base on all its last values. -/
 def stuckIn (Q : Prog) (W : Wit) (D : List Bool) (waits : List (Nat × Nat)) : Bool :=
   waits.all fun (_, b) => (P.rng.any fun a => P.waitsFor a b && !D.getD a true) ||
-    match P.lastVal Q W b with
-    | some .leftover => ((P.G.acc? b).map fun a => someAnswers a.2 false).getD true
-    | some v => !P.answersOn b v
-    | none => false
+    match P.G.grant? b with
+    | some (_, k) =>
+      ((P.waitGroup b).mapM (P.lastVal Q W)).any fun vs => !Val.commonRoom vs k
+    | none => match P.lastVal Q W b with
+      | some .leftover => ((P.G.acc? b).map fun a => someAnswers a.2 false).getD true
+      | some v => !P.answersOn b v
+      | none => false
 
 /-- Find the first `Exec.HangAt` witness accepted by the caller's `Exec.RestrictsTo` check (`performs`).
 `runsFold_eq` preserves candidate order and the fold records actual sampling. The result is `none` for

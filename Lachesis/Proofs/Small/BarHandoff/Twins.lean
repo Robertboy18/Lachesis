@@ -1279,9 +1279,15 @@ theorem hang : (Real.X (launch.prog d) runs).HangAt (fun e => DN e.1) := by
   have hu : ∀ e i b, (Real.X (launch.prog d) runs).ev e ≠ .unit i b := Real.no_unit (units hr)
   have hsw := @sub_writes d runs hr
   have h1 : ((⟨1, by decide⟩ : Fin launch.nthreads) : Nat) ≠ 0 := by decide
+  have noGrant (e : Real.Node runs) : (Real.X (launch.prog d) runs).grant? e = none := by
+    rcases node_pos hr e with ⟨l, -, he⟩ | ⟨t, i, k, j, x, -, he, hp⟩
+    · simp [Exec.grant?,he]
+    unfold Pos Post at hp
+    cases_type* Or And Exists
+    all_goals subst_vars; simp [Exec.grant?,he]
   refine ⟨fun e ⟨l, v, h⟩ => ?_, fun a e he hw => ?_, fun u e _ h => ?_, fun e ht hd => ?_,
     ⟨⟨.own (⟨0, by decide⟩, ⟨1, by decide⟩) 3 1 0, good_bar hr h1 (by decide) (.inl rfl)⟩, ⟨_, _, 1, _, rfl⟩,
-      by simp [DN]⟩, 𝔻, (h_admitted hr).1, (h_admitted hr).2, fun b hb => .inr ?_⟩
+      by simp [DN]⟩, (fun _ e _ h => by simp [noGrant e] at h), 𝔻, (h_admitted hr).1, (h_admitted hr).2, fun b hb => .inr ?_⟩
   · -- the initial values are done
     rcases node_pos hr e with ⟨l', hn, -⟩ | ⟨t, i, k, j, x, -, he, -⟩
     · show DN e.1; rw [hn]; trivial
@@ -1349,6 +1355,8 @@ theorem hang : (Real.X (launch.prog d) runs).HangAt (fun e => DN e.1) := by
         · exact .inr ⟨t, (t, 3), (t, 3), 1, k, _, x, rfl, he, .inr ⟨rfl, hk1⟩⟩
       · exact .inr ⟨t, (t, 3), (t, i), 1, k, _, x, rfl, he, .inl ⟨rfl, hi⟩⟩
   · -- each waiting event's condition fails on what its own word's coherence-last write wrote
+    rw [noGrant b]
+    simp only [Option.elim]
     obtain ⟨⟨tb, rb, kb, xb, hbt⟩, hbD, hbb, hpre⟩ := hb
     rcases node_pos hr b with ⟨l, -, he⟩ | ⟨t, i, k, j, y, hn, he, hp⟩
     · rw [he] at hbt; cases hbt

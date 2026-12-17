@@ -378,7 +378,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
       · exact hlast wl0 hwl1 hwl2 h1
       · exact hwl3 w2 hw2 hwl2' h1
     · rw [hsl] at hp
-      simp [Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval, Val.phase, hsl] at hp ⊢
+      simp [Exec.grant?, Option.elim, Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval, Val.phase, hsl] at hp ⊢
       omega
   · -- thread 0's wait of round `m` on `empty[m % 2]`: every reader's arrivals of the earlier rounds are done
     obtain rfl := KLaunch.line_th_eq (ht.trans ht0.symm)
@@ -460,7 +460,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
     · have hl : l ∈ mb "empty" (m % 2) := by simpa [Exec.In, Exec.fp, hbe, Ev.fp] using hbl
       have hlE : H.In iE l := by simpa [Exec.In, Exec.fp, hiE, Ev.fp] using hl
       rw [(MbWord.last hHadm hR.empty hlE).2 w' hw' hwl' hlast, hcard]
-    · simp only [Exec.acc?, hbe, Option.map_some, Op.withVal, Op.answers, Op.mapR]
+    · simp only [Exec.grant?, Option.elim, Exec.acc?, hbe, Option.map_some, Op.withVal, Op.answers, Op.mapR]
       exact parity_after cE.2.1 (m / 2)
   · -- a reader's wait of round `m` on `full[m % 2]`: thread 0's arrivals of the rounds up to `m` are done
     have hw2 : m % 2 < 2 := Nat.mod_lt _ (by norm_num)
@@ -539,7 +539,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
     · have hl : l ∈ mb "full" (m % 2) := by simpa [Exec.In, Exec.fp, hbe, Ev.fp] using hbl
       have hlF : H.In iF l := by simpa [Exec.In, Exec.fp, hiF, Ev.fp] using hl
       rw [(MbWord.last hHadm hR.full hlF).2 w' hw' hwl' hlast, hcard]
-    · simp only [Exec.acc?, hbe, Option.map_some, Op.withVal, Op.answers, par1, Op.mapR]
+    · simp only [Exec.grant?, Option.elim, Exec.acc?, hbe, Option.map_some, Op.withVal, Op.answers, par1, Op.mapR]
       exact parity_after c1.2.1 (m / 2 + 1)
 
 end Hang

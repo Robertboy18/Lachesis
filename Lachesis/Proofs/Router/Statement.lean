@@ -3,7 +3,7 @@ import Proofs.Router.Explore
 import Proofs.Router.Stall
 import Proofs.Router.Safety
 import Proofs.Router.Sample
-import Proofs.Kit.Realizable
+import Proofs.Exist.Decoded
 
 /-!
 # From the lane proofs to every launch
@@ -50,21 +50,13 @@ theorem confined (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
 
 /-- Safety alone suffices for existence, even before imposing the count bound. -/
 theorem realizable_of_safe (hd : decodeKernelText text = .ok d) (hc : Launch ℓ d)
-    (hs : (ℓ.prog d).Safe) :
-    ∃ runs, (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Runs runs ∧
-      ∃ (E : Type) (G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E),
-        (ℓ.prog d).Executes runs G ∧ G.Admitted := by
+    (hs : (ℓ.prog d).Safe) : Realizable (ℓ.prog d) := by
   obtain ⟨h1,hp,_,_,_,_,_,_,_,hbar,_⟩ := Decoded.of hd
-  obtain ⟨hu,⟨n,hn⟩,hh⟩ := hs
-  exact Realizable.realizable hd h1 hp (Realizable.counts_of_immediate hbar)
-    (by simp [Realizable.Elements,hc.maps]) hu
-    ⟨n,fun rs hr E G he ha => (hn rs hr E G he ha).1⟩ hh
+  exact Exist.realizable_of_safe (Exist.fit_of_decoded hd h1 hp (Exist.counts_of_immediate hbar)
+    (by simp [Realizable.Elements,hc.maps])) hs
 
 /-- Each admitted launch has at least one complete execution. -/
-theorem realizable (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) :
-    ∃ runs, (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Runs runs ∧
-      ∃ (E : Type) (G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E),
-        (ℓ.prog d).Executes runs G ∧ G.Admitted :=
+theorem realizable (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) : Realizable (ℓ.prog d) :=
   realizable_of_safe hd hc.toLaunch (safe hd hc)
 
 #print axioms safe

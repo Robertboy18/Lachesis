@@ -1,7 +1,7 @@
 import Proofs.FA4.Elements
 import Proofs.FA4.Output.Statement
 import Proofs.FA4.Statement
-import Proofs.Kit.Realizable
+import Proofs.Exist.Decoded
 
 /-!
 # Realizability on the whole launch contract
@@ -21,18 +21,21 @@ theorem elements (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) :
     Realizable.Elements ℓ :=
   hc.toForward.elements (of_decode params_of hd) (by decide)
 
-theorem barrier_counts (hd : decodeKernelText text = .ok d) : Realizable.Counts ℓ d := by
+theorem barrier_counts (hd : decodeKernelText text = .ok d) : Exist.Counts (ℓ.prog d) := by
   have hi : (decodeKernelText text).toOption.map (fun d => d.body.all fun p => match p.2 with
       | .bar _ x _ => (x matches .imm _) | _ => true) = some true := by native_decide
   rw [hd] at hi
-  exact Realizable.counts_of_immediate (Option.some.inj hi)
+  exact Exist.counts_of_immediate (Option.some.inj hi)
+
+/-- The contract and the decoded body supply the same launch facts
+for an arbitrary execution and one with fixed approximation choices. -/
+theorem fit (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) :
+    Exist.Fit (ℓ.prog d) :=
+  Exist.fit_of_decoded hd (single_of hd).1 (single_of hd).2 (barrier_counts hd) (elements hd hc)
 
 theorem realizable (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) :
-    Out.realizable hd hc := by
-  obtain ⟨hu,⟨n,hn⟩,hh⟩ := safe hd hc
-  exact Realizable.realizable hd (single_of hd).1 (single_of hd).2
-    (barrier_counts hd) (elements hd hc) hu
-    ⟨n,fun rs hr E X hx ha => (hn rs hr E X hx ha).1⟩ hh
+    Out.realizable hd hc :=
+  Exist.realizable_of_safe (fit hd hc) (safe hd hc)
 
 #print axioms realizable
 

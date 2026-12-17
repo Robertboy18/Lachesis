@@ -1,17 +1,60 @@
-import Proofs.Kit.Realizable.Base
+import Proofs.Kit.Realizable.Units
 
 /-!
-# Ranked admission for a selection of events
+# Facts for admitting a prefix
 
-Use `Real.On.ranked` and `Ranked.admitted` for both whole runs and the done events of a stall.
-The only unit reads that have to precede a plain write by `Dep` are MMA operands. A unit
-may write and then report completion by a signal, itself a read.
+An admitted prefix of a defined program supplies a choice for each
+live thread. The serial construction also needs the source of each
+copy and the order of operand reads within an MMA issue.
 -/
 
 namespace Lachesis.Realizable
 
-open Front Exec List Lachesis.Real
-open Finish (Th)
+open Exec Lachesis.Real
+
+section Step
+
+variable {Th Cta Clu L R : Type} [DecidableEq Th] [DecidableEq Cta]
+  [DecidableEq Clu] [DecidableEq L] [DecidableEq R] [Inhabited Cta] [Inhabited Clu] [Inhabited L]
+  {P : Prog Th Cta Clu L R}
+
+/-- At a whole, admitted prefix, absence of undefined behavior supplies a
+choice. The returned values need not yet agree with the last writes. -/
+theorem enabled (hu : ¬P.Undefined) {rs : Th → List (StepOut L)} (hr : P.Runs rs)
+    {E : Type} {G : Exec (ids Th Cta Clu L) E} (hx : P.Executes rs G) (ha : G.Admitted)
+    {t : Th} {s : TState R} (h : Run (P.env t) (P.env t).start (rs t) s)
+    (live : ¬Exited (P.env t) s) : ∃ r s', Valid (P.env t) s r s' := by
+  by_contra hn
+  exact hu ⟨rs, hr, ⟨t, s, h, live, fun r s' hv => hn ⟨r,s',hv⟩⟩, E, G, hx, ha⟩
+
+end Step
+
+/-- The two input obligations shared by full and restricted admission.
+They concern values, so setting sc has no effect on them. -/
+structure Answers {I : Ids} {E : Type} (G : Exec I E) : Prop where
+  waits : G.WaitsSatisfied
+  reads : ∀ r, G.Reads r → ¬G.IsInit r → G.Returns (fun w l => G.rf w l r) (G.fp r) (G.rv r)
+
+/-- Instantiate the SC order allowed by Ranked. -/
+def byRank {I : Ids} {E : Type} (G : Exec I E) (ρ : E → Nat) : Exec I E :=
+  { G with sc := fun a b => G.ScFence a ∧ G.ScFence b ∧ ρ a < ρ b }
+
+theorem run_valid {R L : Type} [DecidableEq R] {env : Env R L}
+    {s t : TState R} {rs : List (StepOut L)} (h : Run env s rs t) {r} (hr : r ∈ rs) :
+    ∃ x y, Valid env x r y := by
+  induction rs generalizing s with
+  | nil => cases hr
+  | cons b bs ih =>
+    obtain ⟨_,h,h'⟩ := h
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact ⟨_,_,h⟩
+    · exact ih h' hr
+
+theorem closed {R L : Type} [DecidableEq R] {env : Env R L} :
+    ∀ {s t : TState R} {rs}, Run env s rs t → ∀ r ∈ rs, r.Closed := by
+  intro s t rs h r hr
+  obtain ⟨_,_,hv⟩ := run_valid h hr
+  exact ⟨hv.issueAlone,sourced hv⟩
 
 /-! ## An MMA's unit does not signal
 
@@ -32,68 +75,9 @@ theorem mma_tier {T : Type} {rs : T → List (StepOut L)} {s t : TState R}
   simp only [ownAt,hr,Option.bind_some,Option.bind_eq_some_iff] at asyncOp
   obtain ⟨st,hst,hi⟩ := asyncOp
   obtain ⟨y,z,hv⟩ := run_valid h (List.mem_of_getElem? hr)
-  exact (unit_facts hv (List.mem_of_getElem? hu)).2 d shape addr
+  exact (unit_facts hv (List.mem_of_getElem? hu)).2.1 d shape addr
     (by rw [hst]; exact List.mem_of_getElem? hi) a (List.mem_of_getElem? ha)
 
 end Mma
-
-/-! ## Admission on any union of complete units and their issues
-
-The rank of a unit event is its issuer's rank plus the digit recording
-its tier and position. The digit fits before every later stage, so
-reports across issues and pipeline pairs are ordered by the issues.
-Within one issue the tiers order copies, MMA writes and signals.
-Choosing a subset preserves these arguments by renaming each event
-reference, including a copy's source, into the full execution. -/
-
-variable {ℓ : KLaunch} {d : KDecoded}
-
-namespace Prefix
-
-variable (p : Prefix ℓ d)
-
-/-- Every initial event is selected. The embedding preserves the model's
-events, including references to the issuer and any copy source. -/
-theorem ranked_on {E : Type} (ι : E → Node p.rs) (inj : Function.Injective ι)
-    (init : ∀ l, ∃ e, ι e = ⟨.init l,trivial⟩)
-    (event : ∀ e, Event.mapE ι ((Real.On (ℓ.prog d) p.rs ι (p.rank ∘ ι)).ev e) = p.full.ev (ι e))
-    (ok : Answers (Real.On (ℓ.prog d) p.rs ι (p.rank ∘ ι))) :
-    Ranked.Ranked (byRank (Real.On (ℓ.prog d) p.rs ι (p.rank ∘ ι)) (p.rank ∘ ι)) (p.rank ∘ ι) := by
-  let H := byRank (Real.On (ℓ.prog d) p.rs ι (p.rank ∘ ι)) (p.rank ∘ ι)
-  have map (e) : p.full.ev (ι e) = Event.mapE ι (H.ev e) := (event e).symm
-  have hU : ∀ a b, UnitOrder H a b → (p.rank ∘ ι) a < (p.rank ∘ ι) b :=
-    keyRank_units_of_map (P := ℓ.prog d) (ι := ι) (ρ := p.rank) (σ := Finish.ord) p.mono
-      (fun t => closed (p.run t)) event rfl (fun h ha _ => mma_tier (p.run _) h ha)
-  have zero (e) (h : H.IsInit e) : (p.rank ∘ ι) e = 0 := by
-    obtain ⟨l,he⟩ := On.isInit (P := ℓ.prog d) (ι := ι) (σ := p.rank ∘ ι) h
-    rw [Function.comp_apply,he]
-    rfl
-  have ne : ∀ a b, H.Overlap a b → a ≠ b → (p.rank ∘ ι) a ≠ (p.rank ∘ ι) b := by
-    rintro a b ⟨l,ha,hb⟩ hn
-    have fp (e) : p.full.fp (ι e) = H.fp e := by
-      rw [Exec.fp,map,Exec.fp]
-      cases H.ev e <;> rfl
-    unfold full at fp
-    exact keyRank_ne (P := ℓ.prog d) (ρ := p.rank) Finish.ord_inj _ _
-      ⟨l,by rw [Exec.In,fp]; exact ha,by rw [Exec.In,fp]; exact hb⟩ (mt (@inj _ _) hn)
-  refine On.ranked (P := ℓ.prog d) (σ := p.rank ∘ ι) zero init H.sc (fun _ _ => Iff.rfl) ne
-    (fun a b h => keyRank_po p.mono _ _ (po_map (G := H) (ι := ι) (P := ℓ.prog d) (ρ := p.rank) event rfl a b h))
-    hU ?_ ok.waits ok.reads
-  · intro a b ha hb hn he
-    have own (e) (h : H.ScFence e) : ∃ t, thd (ι e).val = some t := by
-      apply thd_some
-      apply not_init (P := ℓ.prog d) (ρ := p.rank) (e := ι e)
-      obtain ⟨_,_,_,_,h⟩ := h
-      rintro ⟨l,v,hv⟩
-      change p.full.ev (ι e) = _ at hv
-      rw [map,h] at hv
-      cases hv
-    obtain ⟨_,ht⟩ := own a ha
-    obtain ⟨_,hu⟩ := own b hb
-    exact hn (inj (Subtype.ext (keyRank_inj (κ := p.key) Finish.ord_inj (ι a).2 (ι b).2 ht hu he)))
-
-#print axioms ranked_on
-
-end Prefix
 
 end Lachesis.Realizable

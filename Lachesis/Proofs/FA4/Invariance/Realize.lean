@@ -10,22 +10,22 @@ the maximal-cut proof to exclude a fault or a joint stop.
 
 namespace Lachesis.FA4.Out
 
-open Lachesis.Front Lachesis.Realizable
+open Lachesis.Front Lachesis.Exist
 
 variable {ℓ : KLaunch} {d : KDecoded} {φ : Nat → List Nat → Nat}
 
 namespace Witness
 
 /-- Keep the register tape and approximation choices for each prefix. -/
-def Traced (φ : Nat → List Nat → Nat) (a : Realizable.Prefix ℓ d) : Prop :=
+def Traced (φ : Nat → List Nat → Nat) (a : Exist.Prefix (ℓ.prog d)) : Prop :=
   ∀ t, ∃ x : ThreadTape d a.rs t, x.st (a.rs t).length = a.s t ∧ FixedApprox φ x
 
-private theorem empty : Traced φ (initial ℓ d).toPrefix := by
+private theorem empty (fit : Fit (ℓ.prog d)) : Traced φ (initial fit).toPrefix := by
   intro t
-  obtain ⟨x,hx⟩ := Flow.of_run ((initial ℓ d).run t)
+  obtain ⟨x,hx⟩ := Flow.of_run ((initial fit).run t)
   exact ⟨x,hx,fun i h => by change i < ([] : List (StepOut Loc)).length at h; simp at h⟩
 
-private theorem extend {a : Realizable.Cut ℓ d} (h : Traced φ a.toPrefix) (v : Wave a)
+private theorem extend {a : Exist.Cut (ℓ.prog d)} (h : Traced φ a.toPrefix) (v : Wave a)
     (sel : ∀ t ∈ v.group, ApproxStep φ ((ℓ.prog d).env t) (a.s t) (v.dest t)) :
     Traced φ v.extended := by
   intro t
@@ -66,9 +66,22 @@ private theorem extend {a : Realizable.Cut ℓ d} (h : Traced φ a.toPrefix) (v 
   exact ⟨⟨st,(old (Nat.zero_le _)).trans x.start,fun {i} => prior i,
     fun {i r} h => (steps i r h).1⟩,last,fun i h => (steps i _ (List.getElem?_eq_getElem h)).2⟩
 
+private theorem invariant (hφ : Legal d φ) :
+    Exist.Invariant (Traced (ℓ := ℓ) (d := d) φ) where
+  single a pa t g i line off r z valid := by
+    obtain ⟨r',z',hv,hs,hm,hc,hmeet,hfail,selected⟩ :=
+      replay (ℓ := ℓ) (c := t.1) (t := t.2) a.memory hφ line off valid
+    obtain ⟨v,ht,hz,whole⟩ := Exist.one (a := a) (t := t) a.fit hv hs hm hc hmeet
+      (a.fit.ordinary line off hv) (by intro n h; rw [hfail n h]; rfl)
+    refine ⟨v,⟨t,by rw [ht]; simp⟩,whole,extend pa v ?_⟩
+    intro u hu
+    obtain rfl := Finset.mem_singleton.mp (ht ▸ hu : u ∈ ({t} : Finset (Thread ℓ)))
+    rw [hz]
+    exact selected
+  group _ pa dep v := extend pa v fun t _ => dependent (dep t)
+
 end Witness
 
-open Witness in
 /-- Every legal approximation function, one that returns an allowed
 result wherever PTX allows one (`Witness.possible` builds one), has a
 complete admitted execution of every contract launch of this decoded
@@ -76,28 +89,9 @@ kernel using it throughout. -/
 theorem common_choices (hd : decodeKernelText text = .ok d) (hφ : Legal d φ)
     (hc : Contract ℓ d) :
     ∃ (E : Type) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E), RunsWith φ ℓ d G ∧ G.Admitted := by
-  obtain ⟨hu,⟨n,hn⟩,hh⟩ := safe hd hc
-  have h := maximal hd (single_of hd).1 (single_of hd).2 (Proof.barrier_counts hd)
-    (Proof.elements hd hc) hu ⟨n,fun rs hr E G hx ha => (hn rs hr E G hx ha).1⟩ hh (Traced φ) empty
-  have hcut : ∃ a : Realizable.Cut ℓ d, Traced φ a.toPrefix ∧
-      ∀ t, Exited ((ℓ.prog d).env t) (a.s t) := by
-    apply h
-    · intro a pa geo t g i line off r z valid
-      obtain ⟨r',z',hv,hs,hm,hc,hwrites,hfail,selected⟩ :=
-        replay (c:=t.1) (t:=t.2) geo (a.memory_ok geo) hφ line off valid
-      obtain ⟨v,b,hb,ht,hz⟩ := one (a:=a) (t:=t) geo hv hs hm hc
-        (fun _ _ _ h => hwrites.actions _ h) (fun x hx => (hwrites.actions x hx).data) hfail
-      refine ⟨b,?_,v.longer ⟨t,by rw [ht]; simp⟩ b hb⟩
-      rw [hb]
-      apply extend pa
-      intro u hu
-      obtain rfl := Finset.mem_singleton.mp (ht ▸ hu : u ∈ ({t} : Finset (Thread ℓ)))
-      rw [hz]
-      exact selected
-    · intro a pa dep v
-      exact extend pa v fun t _ => dependent (dep t)
-  obtain ⟨a,pa,hex⟩ := hcut
-  obtain ⟨hr,E,G,he,ha⟩ := a.sound a.ok
+  obtain ⟨a,pa,ok,hex⟩ :=
+    (Witness.invariant (ℓ := ℓ) hφ).complete (Proof.fit hd hc) (Witness.empty _) (safe hd hc)
+  obtain ⟨hr,E,G,he,ha⟩ := a.sound ok
   choose x hx using pa
   exact ⟨E,G,⟨a.rs,hr,he,fun t => ⟨x t,by rw [(hx t).1]; exact hex t,(hx t).2⟩⟩,ha⟩
 

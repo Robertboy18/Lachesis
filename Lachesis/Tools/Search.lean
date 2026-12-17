@@ -953,6 +953,11 @@ def Item.wait? : Item → Option (Op Empty .thread)
   | .inl (_, .acc ⟨_, a⟩) => if a.blocks then some a else none
   | _ => none
 
+/-- A grant in an unfinished record, before the program has named its events (`Exec.grant?`). -/
+def Item.grantUnits? (it : Item) : Option Nat := match Item.wait? it with
+  | some (.rmw _ (.alloc ..) (some (.wait (.room k))) _) => some k
+  | _ => none
+
 /-- The value the item writes, having read `v`, with `src` giving a copy's source reads (as `Check.wvOf`). -/
 def Item.wv (v : Val) (src : Nat → Val) : Item → Option Val
   | .inl (_, .acc ⟨_, .write _ n⟩) | .inr (_, ⟨_, .write _ n⟩) => some (.num n)
@@ -1039,6 +1044,8 @@ structure GS (R : Type) where
   /-- A meeting formed without all its lanes, passing a deadlock: the program is for the stall search alone, unless it
   is `ended` and its meetings read their instances (`Launch.met`). -/
   stall : Bool := false
+  /-- The threads waiting at a joint stop, before any read there is forced. -/
+  parked : List Nat := []
   /-- The speculated reads it was grown from (thread, record, item, value), which the replays of its realizations that
   only explore keep (`grow`). -/
   spec : List (Nat × Nat × Nat × Val) := []
@@ -1125,7 +1132,7 @@ def Found.hangRun (La : Launch R) (runs : List (List (StepOut Nat))) (finals : L
   let ev := P.rng.filter (D.getD · true)
   let Q := P.sub D
   let nameOf := fun e => nm.getD e (.init 0)
-  ([.hang (ev.map nameOf) (waits.flatMap fun (_, b) => match P.lastVal Q W b, P.G.acc? b with
+  ([.hang (ev.map nameOf) ((waits.flatMap fun (_, b) => P.waitGroup b).flatMap fun b => match P.lastVal Q W b, P.G.acc? b with
       | some .leftover, some a => (Check.probes a.2).map fun v => (nameOf b, .num v)
       | some v, _ => [(nameOf b, v)]
       | none, _ => [])],
@@ -1200,7 +1207,17 @@ def GS.attempt (rp : Option Replay) (g : GS R) (t : Nat) (force : Bool) : Att R 
       dirty := true
       match Item.wait? it with
       | some a =>
-        if (hint j).isNone && !(a.withVal v).answers then
+        -- Before the first allocator write, test every allocator of the grant.
+        -- Otherwise complementary holes would leave no proposal after both
+        -- local tests had answered.
+        let allocs : List Nat := match Item.grantUnits? it with
+          | some _ => (List.range' j (its.size - j)).filter fun q => (Item.grantUnits? its[q]!).isSome
+          | none => []
+        let value := fun q => (hint q).getD (h.look La (Item.fp its[q]!))
+        let answers := match Item.grantUnits? it with
+          | some k => Val.commonRoom (allocs.map value) k
+          | none => (a.withVal v).answers
+        if (hint j).isNone && !answers then
           if force then
             -- forced: the value is left to `choices` (one that answers), so the program holds the wait
             forced := some (j, v)
@@ -1210,6 +1227,15 @@ def GS.attempt (rp : Option Replay) (g : GS R) (t : Nat) (force : Bool) : Att R 
           let since := if gt.blocked.isSome then gt.since else h.ver
           let gt' := { gt with vals := vals, srcs := srcs, held := j, blocked := some h.ver, since := since, its := its }
           return .waits { h with th := h.th.set! t gt', known := known }
+        -- The first write also needs the base chosen on *both* inputs.
+        -- A later hand-over wait can leave these writes in memory.
+        if !allocs.isEmpty then
+          for q in allocs do
+            vals := vals.set! q (some (value q))
+            if (hint q).isSome then known := false else srcs := srcs.set! q (h.srcsOf (Item.fp its[q]!))
+          if let some (_, r, _) := (propsOn vals).1.head? then
+            its := r.items.toArray
+          dirty := false
       | none => pure ()
       vals := vals.set! j (some v)
     h := GS.commit La h t i its j (j + 1) vals
@@ -1319,7 +1345,7 @@ def GS.next (rp : Option Replay) (fuel : Nat) (warps : Array (List Nat)) (g : GS
       if gt.stuck || gt.blocked.isNone && gt.inst.isNone || gt.blocked == some g.ver then continue
       return some (g.attempt La dom rp t false)
     return none
-  if g.held then return none
+  if g.held || !g.parked.isEmpty then return none
   let rs := fun (t : Nat) => ((La.envs[t]?).map (codeRegs ·.code)).getD []
   let live := fun (t : Nat) (gt : GT R) => !g.exited La t && !gt.stuck && gt.at?.isNone
   let spins := fun (t : Nat) (gt : GT R) => gt.seenAt == g.news && gt.seen.any (TState.same (rs t) · gt.s)
@@ -1345,6 +1371,13 @@ def GS.next (rp : Option Replay) (fuel : Nat) (warps : Array (List Nat)) (g : GS
       if let some (m, _) := (g.th[t]!).at? then return (g.fire La (warps.getD t []) m).map ({ · with stall := true })
     return []
   if let some t := first ws then
+    -- Forcing a grant can leave no valid choice of the same base on both
+    -- allocators. Keep the stop we reached before attempting to pass it.
+    let atGrant := ws.any fun u =>
+      let gt := g.th[u]!
+      (gt.its[gt.held]?.bind Item.grantUnits?).isSome
+    let stops := if g.known && rp.isNone && atGrant &&
+        (List.range n).all (fun u => ws.contains u || g.exited La u) then [{ g with parked := ws }] else []
     -- the forced read, and as well the waiting meeting formed: a forced value may bring a lane to that meeting from
     -- another line, where it faults, while the lanes present wait there for good (`Exec.HangAt`)
     match g.attempt La dom rp t true with
@@ -1352,7 +1385,7 @@ def GS.next (rp : Option Replay) (fuel : Nat) (warps : Array (List Nat)) (g : GS
       if stalled.isEmpty then
         return some ((g'.ready La (warps.getD t []) t).elim (.waits g') fun m => .steps (g'.fire La (warps.getD t []) m))
       return some (.steps (((g'.ready La (warps.getD t []) t).elim [g'] fun m => g'.fire La (warps.getD t []) m) ++ stalled))
-    | .steps gs => return some (.steps (gs ++ stalled))
+    | .steps gs => return some (.steps (stops ++ gs ++ stalled))
     | a => return some a
   let held := fun (t : Nat) => let gt := g.th[t]!; live t gt && spins t gt
   if (List.range n).any held then
@@ -1623,6 +1656,38 @@ def GS.real (g : GS R) (P : Check.Prog) (abs : Nat → Nat → Nat → Nat) (ix 
     | none => rf) rf
   some { rf := rf, co := co, sc := (g.scs.toList.filter inP).map num }
 
+/-- A reached stop before forcing a grant. Supply a record for each pending wait, keeping only the
+sources of the items before it. The growth's writes already stop there. Judge their realization on that
+cut, with the same checks on the steps, enablers, grant groups and last values as in the enumeration.
+The ordinary search still runs, including where the candidate fails. -/
+def GS.atGrant (g : GS R) (La : Launch R) (dom : List Nat) (finals : List (List Nat × Nat))
+    (prem : Check.Prog → Bool) : Option (List Found.Claim × Found.Run R) := do
+  let mut th := g.th
+  for t in g.parked do
+    let gt ← g.th[t]?
+    let env ← La.envs[t]?
+    let (_,r,_) ← (propose env gt.s (gt.syncs env gt.recs.size) (fun j => (gt.vals[j]?).join)
+      (fun _ => gt.inst) (if dom.isEmpty then [0] else dom) La.leftoverWords (waits := La.waits)).1.head?
+    th := th.set! t { gt with
+      recs := gt.recs.push r
+      rvs := gt.rvs.push gt.vals
+      rfs := gt.rfs.push (gt.srcs.extract 0 gt.held) }
+  let h := { g with th }
+  let runs := th.toList.map (·.recs.toList)
+  guard (La.scheduled runs true && La.met runs)
+  let (P, abs, ix) := La.prog runs finals
+  guard (!P.refused && prem P)
+  let waits := g.parked.map fun t => (t, abs t g.th[t]!.recs.size g.th[t]!.held)
+  let D := P.atWaits waits []
+  guard (P.together D && P.closed P.tabs D && La.cancelsDone P D)
+  let keep := P.rng.filter (D.getD · true)
+  let Q := P.sub D
+  let real ← h.real Q (fun t i j => keep.idxOf (abs t i j)) ix
+  let (W,_) ← (Q.admitStep Q.tabs [] real).head?
+  guard (P.stuckIn Q W D waits)
+  let steps ← h.performs La dom P abs D W
+  pure (Found.hangRun La runs finals P D waits W steps)
+
 /-- A replay of realization `W` of the events done `D` (numbered as `Prog.sub D` numbers them; `[]`: all of it) of
 the grown program `g` (numbered `abs`, as `P` numbers it): each done read takes `W`'s value, each other read is free. -/
 def GS.replay (g : GS R) (P : Check.Prog) (abs : Nat → Nat → Nat → Nat) (D : List Bool) (W : Wit) : Replay :=
@@ -1816,7 +1881,8 @@ private def Check.Prog.tearCandidates (P : Check.Prog) (W : Wit) (limit : Nat) :
   return rs.reverse
 
 /-- **The grown search** (the section above). It grows programs from the initial state and judges each with
-`Check.lean`, in this order.
+`Check.lean`, in this order. Before forcing a pending grant, if the caller wants stalls, the search also tries
+the cut already reached (`GS.atGrant`). This cut does not count as an additional program toward `maxProgs`.
 
 1. The realization the growth took (`GS.real`), each CTA barrier's wait reading its phase's completing arrival as the
    enumeration has it, then the same realization with the outcome's reads pointed at writes that give their values
@@ -1911,6 +1977,13 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
           todo := gs ++ todo
           continue
         | .ok (.inl g) => pure g
+      if !g.parked.isEmpty then
+        pops := pops - 1
+        if progress res && !res.hangs then
+          if let some run := g.atGrant La dom finals prem then
+            res := { res with hangs := true, runs := res.runs ++ [run] }
+            if need res then return { res with stopped := true, programs := seen.length }
+        continue
       res := { res with opened := res.opened || g.opened, polled := res.polled || g.polled }
       if g.held then continue
       let runs := g.th.toList.map (·.recs.toList)

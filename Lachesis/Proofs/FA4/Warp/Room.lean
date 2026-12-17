@@ -99,8 +99,30 @@ theorem room (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     rw [hmem l' hl'] at hu'
     rw [only u hu hu']
     simp [Exec.wv,he0]
-  · have hroom : TmemState.init.room 16 = true := by decide
-    simp [Exec.acc?,hb,Op.withVal,Op.answers,Cond.eval,hroom]
+  · rw [show G.grant? b = some ((t,(t,i)),16) by simp [Exec.grant?,hb]]
+    refine ⟨0,by decide,?_⟩
+    intro e hg u m hem hu hum _
+    obtain ⟨m',key⟩ := Exec.grant_member (G := G) hg
+    obtain ⟨k,fp,s,y,n,o,he'⟩ := Exec.grant_event key
+    let r := (runs t)[i]
+    have hr : (runs t)[i]? = some r := List.getElem?_eq_getElem hi
+    obtain ⟨_,_,s',_,mt,v',z',v1,v2,v3,_,heq⟩ := hgr hr (by rw [hpos])
+    have hlead := performs (d := d) (full_warps hd hc) ht
+    obtain ⟨name,_,_,hn,_⟩ := hx
+    obtain ⟨j,p,hij,_,hp⟩ := Prog.own_name hn he'
+    obtain rfl : i = j := congrArg Prod.snd hij
+    have mem : Ev.acc ⟨fp,.rmw s (.alloc y n) (some (.wait (.room m'))) o⟩ ∈ r.own.flatten := by
+      simp only [ownAt,hr,Option.bind_some,Option.bind_eq_some_iff] at hp
+      obtain ⟨xs,hxs,ha⟩ := hp
+      exact List.mem_flatten.mpr ⟨_,List.mem_of_getElem? hxs,List.mem_of_getElem? ha⟩
+    rw [heq] at mem
+    simp [syncEvs,meetEv,grantStages,hlead] at mem
+    have hm : m = l := by
+      simp [Exec.In,Exec.fp,he',Ev.fp,mem.1] at hem
+      exact hem
+    subst m
+    rw [only u hu hum]
+    exact ⟨TmemState.init,by simp [Exec.wv,he0],(by decide : TmemState.init.fits 0 16)⟩
 
 end ProgressPoints
 end Lachesis.FA4

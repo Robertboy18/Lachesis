@@ -414,11 +414,38 @@ theorem returns_last (ls : List A) (v : Val) :
     rw [List.mem_map]
     exact ⟨fun ⟨l, hl, he⟩ => ⟨l, he.symm, hl⟩, fun ⟨l, he, hl⟩ => ⟨l, hl, he.symm⟩⟩) ls v
 
+/-- Adding initial values neither changes nor adds grant members. -/
+theorem grant_g (e : E) : G'.grant? (g e) = G.grant? e := by
+  unfold Exec.grant?
+  rw [h.ev]
+  cases G.ev e with
+  | own t r k y =>
+    cases y with
+    | acc a =>
+      obtain ⟨_,op⟩ := a
+      cases op with
+      | rmw s u a v =>
+        cases u <;> try rfl
+        cases a <;> try rfl
+        rename_i use
+        cases use <;> try rfl
+        rename_i cond
+        cases cond <;> rfl
+      | _ => rfl
+    | _ => rfl
+  | _ => rfl
+
+theorem grant_image {e : E'} (hg : (G'.grant? e).isSome) : ∃ a, e = g a := by
+  rcases img_or g e with in_g | outside
+  · exact in_g
+  obtain ⟨l, v, he, -⟩ := h.other e outside
+  simp [Exec.grant?, he] at hg
+
 /-- A stall at the events done `D` is one at `D'`, `D`'s image with every added initial value. -/
 theorem hangAt {D : E → Prop} {D' : E' → Prop} (hD : ∀ e, D' (g e) ↔ D e) (hx : ∀ x, (∀ e, g e ≠ x) → D' x)
     (hH : G.HangAt D) : G'.HangAt D' := by
   classical
-  obtain ⟨h₁, h₂, h₃, h₄, ⟨e₅, h₅t, h₅d⟩, H, hP, hA, hw⟩ := hH
+  obtain ⟨h₁, h₂, h₃, h₄, ⟨e₅, h₅t, h₅d⟩, htogether, H, hP, hA, hw⟩ := hH
   -- `H`'s events sent into `D'`, and `H` extended by the added initial values.
   obtain ⟨g', hg'v⟩ : ∃ g' : {e // D e} → {e' // D' e'}, ∀ y, (g' y).1 = g y.1 :=
     ⟨fun y => ⟨g y.1, (hD y.1).2 y.2⟩, fun _ => rfl⟩
@@ -468,7 +495,7 @@ theorem hangAt {D : E → Prop} {D' : E' → Prop} (hD : ∀ e, D' (g e) ↔ D e
     ⟨fun x => by rw [hHev]; exact hevv x, hHro.trans (hP.2.1.trans h.ro.symm),
       hHcta.trans (hP.2.2.1.trans h.cta.symm), hHclu.trans (hP.2.2.2.1.trans h.clu.symm), hHsp, hHho, hHan⟩
   refine ⟨fun e' hi => ?_, fun a' e' hd hwf => ?_, fun u' e' hd hu => ?_, fun e' ht hnd => ?_,
-    ⟨g e₅, (h.isThread_g e₅).2 h₅t, fun hd => h₅d ((hD e₅).1 hd)⟩, H', hP', hE.admitted hA, fun b' hb' => ?_⟩
+    ⟨g e₅, (h.isThread_g e₅).2 h₅t, fun hd => h₅d ((hD e₅).1 hd)⟩, ?_, H', hP', hE.admitted hA, fun b' hb' => ?_⟩
   · rcases img_or g e' with ⟨e, rfl⟩ | hx'
     · exact (hD e).2 (h₁ e ((h.isInit_g e).1 hi))
     · exact hx _ hx'
@@ -482,16 +509,51 @@ theorem hangAt {D : E → Prop} {D' : E' → Prop} (hD : ∀ e, D' (g e) ↔ D e
   · obtain ⟨e, rfl⟩ := h.of_thread ht
     obtain ⟨b, hb, hbe⟩ := h₄ e ((h.isThread_g e).1 ht) (fun hd => hnd ((hD e).2 hd))
     exact ⟨g b, (h.waitsAt_g hD b).2 hb, hbe.imp (congrArg g) (iff_g h.g_inj h.po_iff b e).2⟩
+  · intro a' e' hd he heq
+    obtain ⟨e, rfl⟩ := h.grant_image he
+    obtain ⟨a, rfl⟩ := h.grant_image (show (G'.grant? a').isSome by
+      simpa using (show ((G'.grant? a').map Prod.fst).isSome by rw [heq]; simpa using he))
+    rw [h.grant_g] at he
+    rw [h.grant_g, h.grant_g] at heq
+    exact (hD a).2 (htogether a e ((hD e).1 hd) he heq)
   · obtain ⟨b, rfl⟩ := h.of_thread hb'.1
-    rcases hw b ((h.waitsAt_g hD b).1 hb') with ⟨a, hwf, hna⟩ | ⟨⟨w, l, hw₁, hw₂, hw₃⟩, v, hv, hans⟩
+    rcases hw b ((h.waitsAt_g hD b).1 hb') with ⟨a, hwf, hna⟩ | test
     · exact .inl ⟨g a, (iff_g h.g_inj h.waitsFor_iff a b).2 hwf, fun hd => hna ((hD a).1 hd)⟩
-    · refine .inr ⟨⟨g' w, f l, (hE.writes_g w).2 hw₁, (hE.in_g w l).2 hw₂, (h.in_g b l).2 hw₃⟩, v, ?_, ?_⟩
-      · rw [h.fp_g]
+    right
+    rw [h.grant_g]
+    cases hg : G.grant? b <;> rw [hg] at test
+    · obtain ⟨⟨w, l, hw₁, hw₂, hw₃⟩, v, hv, hans⟩ := test
+      refine ⟨⟨g' w, f l, (hE.writes_g w).2 hw₁, (hE.in_g w l).2 hw₂, (h.in_g b l).2 hw₃⟩, v, ?_, ?_⟩
+      · simp only [h.fp_g]
         exact (hE.returns_iff (hE.last_iff (h.in_g_iff b)) _ _).2 hv
       · rw [h.acc_g]
         cases hc : G.acc? b with
         | none => rw [hc] at hans; cases hans
         | some a => rw [hc] at hans; simpa [Op.withVal_mapR, Op.answers_mapR] using hans
+    · rename_i key
+      obtain ⟨xs, members, values, no⟩ := test
+      refine ⟨xs.map (fun y => (g y.1, y.2)), ?_, ?_, ?_⟩
+      · intro e
+        rw [List.map_map]
+        constructor
+        · intro hmem
+          obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hmem
+          change (G'.grant? (g x.1)).map Prod.fst = some key.1
+          rw [h.grant_g]
+          exact (members _).mp (List.mem_map.mpr ⟨x,hx,rfl⟩)
+        · intro he
+          obtain ⟨a,rfl⟩ := h.grant_image (by simpa using congrArg Option.isSome he : (G'.grant? e).isSome)
+          rw [h.grant_g] at he
+          obtain ⟨x,hx,hxa⟩ := List.mem_map.mp ((members a).mpr he)
+          exact List.mem_map.mpr ⟨x,hx,congrArg g hxa⟩
+      · intro x hx
+        obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+        obtain ⟨⟨w,l,last⟩,ret⟩ := values y hy
+        simp only [h.fp_g]
+        exact ⟨⟨g' w,f l,(hE.last_iff (h.in_g_iff y.1) _ _).2 ⟨w,l,rfl,rfl,last⟩⟩,
+          (hE.returns_iff (hE.last_iff (h.in_g_iff y.1)) _ _).2 ret⟩
+      · rw [List.map_map]
+        exact no
 
 end Ext
 

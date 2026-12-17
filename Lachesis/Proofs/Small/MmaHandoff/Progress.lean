@@ -676,12 +676,7 @@ theorem mma_ok {b : Nat} (hb : b < 16) :
   have hr : rdOf d fill out b = rd := by simp [rdOf, hrd]
   have hw : wsOf d fill out b = ((xOf (32 * b)).outs f (opsV fill rd)).map (·.getD 0) := by simp [wsOf, hf, hr]
   rw [hr, hw]
-  refine ⟨xOf_ok hb, f, hf, hrd, cells_eq hb, by simp [opsV], by simp, fun p hp => ?_⟩
-  obtain ⟨o, w⟩ := p
-  obtain rfl : w = o.getD 0 := mem_zip_map (g := fun o : Option Nat => o.getD 0) hp
-  cases o with
-  | none => simp
-  | some v => exact ⟨outs_lt hf rfl (List.of_mem_zip hp).1, by simp⟩
+  exact ⟨xOf_ok hb, f, hf, hrd, cells_eq hb, by simp [opsV], List.length_map _, Mma.words hf _ 1⟩
 
 /-- The output pointer's bytes start as its argument's. -/
 theorem init_p8 : ∀ j l, p8[j]? = some l → (launch fill out).init d l = .num (out.base % 2 ^ 64 / 256 ^ j % 256) := by

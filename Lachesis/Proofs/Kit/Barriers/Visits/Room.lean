@@ -14,7 +14,7 @@ variable {a : Access Loc Empty .thread}
 def AtAllocator (e : Env Nat Loc) (c h : Nat) (z : Instr Nat)
     (k j : Nat) (a : Access Loc Empty .thread) :=
   e.leads ∧ h = c ∧ k = 2 ∧ j = 0 ∧ a.op.reads ∧ allocator z ∧
-    (a.op.blocks → ∃ x y b units v, z = .alloc x y ∧ TmemState.init.room units ∧
+    (a.op.blocks → ∃ x y b units v, z = .alloc x y ∧ Val.commonRoom [.tmem TmemState.init] units ∧
       a = ⟨[.alloc c],.rmw .weak (.alloc b units) (some (.wait (.room units))) v⟩)
 
 private theorem no_cells {n m x cs} (h : ((ℓ.prog d).env t).span x m n = some cs) :
@@ -137,7 +137,7 @@ theorem allocator_event (tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t))
       d.body[((tape t).st i).pc]? = some (g,z) ∧
       Guard.eval ((ℓ.prog d).env t) ((tape t).st i) g = some true ∧ allocator z ∧
       G.ev b = .own t (t,i) 2 (.acc a) ∧ G.Reads b ∧
-      (G.blocks b → ∃ x y l units v, z = .alloc x y ∧ TmemState.init.room units ∧
+      (G.blocks b → ∃ x y l units v, z = .alloc x y ∧ Val.commonRoom [.tmem TmemState.init] units ∧
         a = ⟨[.alloc c],.rmw .weak (.alloc l units) (some (.wait (.room units))) v⟩) := by
   cases ev : G.ev b with
   | init => exact (ni ⟨_,_,ev⟩).elim
@@ -234,7 +234,35 @@ theorem Allocations.room (control : Allocations issuer tape) (unpaired : d.paire
     obtain rfl : p = .alloc c := by simpa [Exec.In,Exec.fp,ev,Ev.fp] using key
     rw [only u wr mem]
     simp [Exec.wv,init]
-  simp [Exec.acc?,ev,Op.withVal,Op.answers,Cond.eval,good]
+  rw [show G.grant? b = some ((t,(t,i)),k) by simp [Exec.grant?,ev]]
+  obtain ⟨base,hbase,fit⟩ := List.any_eq_true.mp good
+  simp only [List.all_cons,List.all_nil,Bool.and_true] at fit
+  refine ⟨base,hbase,?_⟩
+  intro e group u l inE wr mem _
+  obtain ⟨size,key⟩ := Exec.grant_member (G := G) group
+  obtain ⟨stage,fp,op,b0,n,v0,other⟩ := Exec.grant_event key
+  obtain ⟨m,j,eq,_,ho⟩ := Prog.own_name hn other
+  have same : i = m := congrArg Prod.snd eq
+  subst m
+  obtain ⟨r,hr,hx⟩ := Option.bind_eq_some_iff.mp ho
+  have hv := (tape t).step hr
+  change ((ℓ.prog d).env t).code[((tape t).st i).pc]? = some (g,.alloc x y) at line
+  unfold Valid at hv
+  rw [line] at hv
+  rcases post_of_step hv with ⟨_,go⟩|⟨_,rfl,_⟩
+  swap
+  · simp at hx
+  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,shape⟩ :=
+    (grant_of unpaired go).2 (.inr ⟨_,_,_,hx⟩)
+  obtain ⟨ys,row,item⟩ := Option.bind_eq_some_iff.mp hx
+  have here : Ev.acc ⟨fp,.rmw op (.alloc b0 n) (some (.wait (.room size))) v0⟩ ∈ r.own.flatten :=
+    List.mem_flatten.mpr ⟨_,List.mem_of_getElem? row,List.mem_of_getElem? item⟩
+  rw [shape] at here
+  have leads := (full_leader (d := d) hw).mpr lead
+  simp [syncEvs,meetEv,leads] at here
+  obtain rfl : l = .alloc c := by simpa [Exec.In,Exec.fp,other,Ev.fp,here.1,home] using inE
+  rw [only u wr mem]
+  exact ⟨TmemState.init,by simp [Exec.wv,init],fit⟩
 
 end Lachesis.Flow.Barriers
 

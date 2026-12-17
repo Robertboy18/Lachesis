@@ -87,8 +87,8 @@ There is no separate rendezvous relation.
 A Tensor Memory access (`tcgen05.ld`, `st`, `cp`, `mma`) is its thread's unit work: a `ld` or `st` is one access per
 register's cell, a `cp` or `mma` one access per operand over its cells. Each CTA's Tensor Memory allocator is one
 location (`Env.alloc`) whose state is an object's (`TmemState`: each allocation's units and the bound on the next).
-`tcgen05.alloc` is a blocking read-modify-write of it: it waits for room and takes units the thread step chooses among
-the free size-aligned ranges (D-TA). `dealloc` and `relinquish_alloc_permit` are read-modify-writes too. The
+`tcgen05.alloc` makes a blocking read-modify-write of each allocator in the operation. They wait together for room
+at one base and take units the thread step chooses among the common free size-aligned ranges (D-TA). `dealloc` and `relinquish_alloc_permit` are read-modify-writes too. The
 allocator's state is no data and its operations are weak, so they order no memory; in program order they are ordinary
 events (`tcgen05`, D-TW). A grant and a free are also accesses of the cells they cover (`Step.tcStep`, `Env.span`): a
 cell no allocation holds is an object's state (`Val.unheld`), a grant leaves leftover contents, and a free leaves the
@@ -1168,6 +1168,26 @@ def RestrictsTo (D : E → Prop) (H : Exec I {e // D e}) : Prop :=
 before it in program order done. -/
 def WaitsAt (D : E → Prop) (b : E) : Prop := G.IsThread b ∧ ¬D b ∧ G.blocks b ∧ ∀ a, G.po a b → D a
 
+/-- The thread and record identify a grant. The wait gives its requested size (`Instr.step`, S:41000–41007,
+S:41445–41451). The cell update has no room test. -/
+def grant? (e : E) : Option ((I.Th × I.Rec) × Nat) := match G.ev e with
+  | .own t r _ (.acc ⟨_, .rmw _ (.alloc ..) (some (.wait (.room k))) _⟩) => some ((t, r), k)
+  | _ => none
+
+/-- What keeps a waiting event from returning (D-FAIR below). An enabler is missing, or the coherence-last
+values fail the wait. A grant waits for one base that fits every allocator (S:41445–41451, S:41000–41007).
+Each allocator must have a source. A value of the wrong sort fails the test. Testing the base the stopped step
+guessed would miss a different base that has become free. -/
+def Blocked (D : E → Prop) (H : Exec I {e // D e}) (b : E) : Prop :=
+  (∃ a, G.Enables a b ∧ ¬D a) ∨
+  let src := fun e w l => G.In e l ∧ H.Writes w ∧ H.In w l ∧ ∀ w', H.Writes w' → H.In w' l → ¬H.co w w'
+  (G.grant? b).elim
+    ((∃ w l, H.Writes w ∧ H.In w l ∧ G.In b l) ∧
+      ∃ v, H.Returns (src b) (G.fp b) v ∧ ((G.acc? b).map fun a => (a.2.withVal v).answers) = some false)
+    fun g => ∃ xs : List (E × Val), (∀ e, e ∈ xs.map Prod.fst ↔ (G.grant? e).map Prod.fst = some g.1) ∧
+      (∀ x ∈ xs, (∃ w l, src x.1 w l) ∧ H.Returns (src x.1) (G.fp x.1) x.2) ∧
+      Val.commonRoom (xs.map Prod.snd) g.2 = false
+
 /-- A stall at the done events `D`: the execution can stop there for good with some thread not ended. That each
 thread whose events are all done has ended is read off the runs (`Prog.Hangs`). The conditions:
 * `D` holds every initial value and every issued unit's events, as an asynchronous operation completes; the read a
@@ -1175,16 +1195,19 @@ thread whose events are all done has ended is read off the runs (`Prog.Hangs`). 
 * `D` is closed under what waits for what (time). That is never all of program order, so a plain store that a relaxed
   wait does not hold may be done before the wait returns, as ptxas issues it (T1201).
 * Every thread event not done lies at or after an event its thread waits at, and some thread event is not done.
+* A grant's allocator updates are all done together. A paired grant takes a single range in both CTAs
+  (S:41000–41007, S:41445–41451, T761, T765). The two CTAs have distinct allocator words (`Prog.Launch`,
+  S:41076–41095). No cut can count one CTA's new allocation against the other.
 * An execution of the events `D` alone is admitted, with its coherence orders rather than a sequentially consistent
   memory. In it, every waiting event waits for an event not done, or its condition fails on a value it returns from the
-  coherence-last writes of the bytes it reads. A location nothing writes holds no value to fail on.
+  coherence-last writes of the bytes it reads (`Blocked`). A location nothing writes holds no value to fail on.
 
-Under fairness (an enabled step eventually runs, and a waiting read eventually reads its location's coherence-last
-write), a run that never ends reaches such a state unless a thread loops forever without waiting. So a program with
-no such state has every run end or a thread loop. Only the program's events, runs, values read and layout bear on
-it, not `G`'s reads-from or coherence. A rendezvous whose participant never arrives, because it exited or waits
-elsewhere, hangs here: its wait's count fails on its word's last count (D-EX, `Step.syncEvs`). The checker searches
-for such states.
+For a program satisfying `Prog.Launch`, fairness rules out leaving an enabled step idle forever. If waits
+alone keep all unfinished threads from advancing, each wait must lack an enabler or fail on the last values
+above. This says nothing about whether a step is defined or whether its other guards can be met.
+Only the program's events, runs, values read and layout bear on a stall, independently of `G`'s reads-from
+or coherence. A rendezvous whose participant never arrives because it exited or waits elsewhere hangs here.
+Its wait's count fails on its word's last count (D-EX, `Step.syncEvs`). The checker searches for such states.
 
 Departure from PTX (premise, looser): D-FAIR. The launch fits the GPU: every CTA it starts (one whose cluster no
 `try_cancel` cancels, S:30336–30337) is resident at once, so every thread runs until it ends or waits, an enabled step
@@ -1202,11 +1225,8 @@ def HangAt (D : E → Prop) : Prop :=
   (∀ e, G.IsInit e → D e) ∧ (∀ a e, D e → G.Enables a e → D a) ∧
     (∀ u e, D e → G.issueOf u = some e → D u) ∧
     (∀ e, G.IsThread e → ¬D e → ∃ b, G.WaitsAt D b ∧ (b = e ∨ G.po b e)) ∧ (∃ e, G.IsThread e ∧ ¬D e) ∧
-    ∃ H : Exec I {e // D e}, G.RestrictsTo D H ∧ H.Admitted ∧
-      ∀ b, G.WaitsAt D b → (∃ a, G.Enables a b ∧ ¬D a) ∨
-        (∃ w l, H.Writes w ∧ H.In w l ∧ G.In b l) ∧
-        ∃ v, H.Returns (fun w l => G.In b l ∧ H.Writes w ∧ H.In w l ∧ ∀ w', H.Writes w' → H.In w' l → ¬H.co w w')
-            (G.fp b) v ∧ ((G.acc? b).map fun a => (a.2.withVal v).answers) = some false
+    (∀ a e, D e → (G.grant? e).isSome → (G.grant? a).map Prod.fst = (G.grant? e).map Prod.fst → D a) ∧
+    ∃ H : Exec I {e // D e}, G.RestrictsTo D H ∧ H.Admitted ∧ ∀ b, G.WaitsAt D b → G.Blocked D H b
 
 end Exec
 end Lachesis

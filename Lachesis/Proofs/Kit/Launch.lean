@@ -427,14 +427,6 @@ theorem Clusters.clu_corner (K : Clusters) (c : Nat) : K.clu c =
       (pos K.grid c).2.1 - (pos K.grid c).2.1 % K.shape.2.1, (pos K.grid c).2.2 - (pos K.grid c).2.2 % K.shape.2.2) := by
   simp [Clusters.clu, Clusters.cta_corner, pos]
 
-/-- A CTA's cluster's name, its first CTA, is numbered at most the CTA. -/
-theorem Clusters.clu_le (K : Clusters) (c : Nat) : K.clu c ≤ c := by
-  conv_rhs => rw [← linearIndex_pos K.grid c]
-  rw [Clusters.clu_corner]
-  simp only [linearIndex]
-  exact Nat.add_le_add (Nat.sub_le _ _) (Nat.mul_le_mul_left _
-    (Nat.add_le_add (Nat.sub_le _ _) (Nat.mul_le_mul_left _ (Nat.sub_le _ _))))
-
 /-- The CTA of rank `r` (below the cluster's size) of a CTA's cluster is in the grid, of rank `r`, in that cluster. -/
 theorem Clusters.cta_spec {K : Clusters} (hK : K.Tiles) {c r : Nat} (hc : c < PTX.vol K.grid)
     (hr : r < PTX.vol K.shape) :
@@ -567,15 +559,34 @@ theorem KLaunch.implicit {ℓ : KLaunch} {d : KDecoded} (hℓ : ℓ.cluster = no
   rw [hℓ, h1]
   exact h
 
+/-- Adjacent ranks in a pair belong to distinct CTAs. -/
+theorem Clusters.peer_ne {K : Clusters} (hK : K.Tiles) {c : Nat} (hc : c < PTX.vol K.grid) :
+    peerCta K c ≠ some c := by
+  unfold peerCta
+  split
+  · rename_i hr
+    intro he
+    have eq := (K.cta_spec hK hc hr).2.1.symm.trans (congrArg K.rank (Option.some.inj he))
+    have diff := congrArg (fun n => K.rank c ^^^ n) eq
+    simp only [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor, Nat.one_ne_zero] at diff
+  · simp
+
+/-- The peer map used by both readers cannot send an allocator to itself. -/
+theorem Clusters.allocator_peer {K : Clusters} (hK : K.Tiles) {c : Nat} (hc : c < PTX.vol K.grid) :
+    (pairOf K c).peer (.alloc c) ≠ some (.alloc c) := by
+  intro h
+  obtain ⟨u,e,hu⟩ := Option.map_eq_some_iff.mp h
+  exact peer_ne hK hc (Loc.alloc.inj hu ▸ e)
+
 /-- **A kernel launch's program meets the launch premise** (`Prog.Launch`), whatever its shape, where its clusters tile
 the grid (`KLaunch.Admits.tiles`): thread `i` of CTA `c` has 32 for each of the `⌈n / 32⌉` warps its CTA's `n` threads
 fill; its cluster's `KDecoded.cluster` CTAs' threads; and the threads `k` with `⌊i / 128⌋·128 + k` below the block's
 threads, those of its warpgroup. -/
-theorem KLaunch.prog_launch (ℓ : KLaunch) (d : KDecoded) (h : ℓ.Admits d) : (ℓ.prog d).Launch := by
-  have hK := h.tiles
+theorem KLaunch.prog_launch_of_tiles (ℓ : KLaunch) (d : KDecoded)
+    (hK : (ℓ.clusters d).Tiles) : (ℓ.prog d).Launch := by
   rintro ⟨c, i⟩
   have hi := i.isLt
-  refine ⟨?_, ?_, fun k => ?_⟩
+  refine ⟨?_, ?_, ?_, fun k => ?_⟩
   · have himg : ((Finset.univ.filter fun t' : Fin ℓ.nctas × Fin ℓ.nthreads => (t'.1 : Nat) = c).image
         fun t' => t'.2.val / 32) = Finset.range ((ℓ.nthreads + 31) / 32) := by
       ext q
@@ -600,6 +611,11 @@ theorem KLaunch.prog_launch (ℓ : KLaunch) (d : KDecoded) (h : ℓ.Admits d) : 
         (ℓ.clusters d).clu c' = (ℓ.clusters d).clu c).card = PTX.vol d.cluster := Clusters.card (K := ℓ.clusters d) hK c
     rw [hclu, Finset.card_product, hcard, Finset.card_univ, Fintype.card_fin]
     rfl
+  · change (if d.paired then some (pairOf (ℓ.clusters d) c) else none).elim True
+      (fun p => (some (Loc.alloc c)).elim True fun a => p.peer a ≠ some a)
+    split
+    · exact Clusters.allocator_peer hK c.isLt
+    · trivial
   · have hf : ((List.range 128).filter fun k => decide (i.val / 128 * 128 + k < ℓ.nthreads)) =
         (List.range 128).filter fun k => decide (k < ℓ.nthreads - i.val / 128 * 128) :=
       List.filter_congr fun k _ => by simp only [decide_eq_decide]; omega
@@ -611,6 +627,10 @@ theorem KLaunch.prog_launch (ℓ : KLaunch) (d : KDecoded) (h : ℓ.Admits d) : 
       have := i'.isLt
       simp only at h1 h2
       omega
+
+/-- An admitted launch tiles its grid. -/
+theorem KLaunch.prog_launch (ℓ : KLaunch) (d : KDecoded) (h : ℓ.Admits d) : (ℓ.prog d).Launch :=
+  ℓ.prog_launch_of_tiles d h.tiles
 
 end Lachesis.Front
 

@@ -11,42 +11,6 @@ and an explicit CTA-sized count have equal targets but different names.
 
 namespace Lachesis.Realizable.Batch
 
-open Front
-
-/-- Any warp the launch holds weighs exactly 32, including a short
-last warp. The order here is by lane index. -/
-theorem warp {ℓ : KLaunch} {d : KDecoded} {c q : Nat} (live : 32 * q < ℓ.nthreads) :
-    ((List.range (min 32 (ℓ.nthreads - 32 * q))).map
-      fun j => weight (ℓ.env d c (32 * q + j))).sum = 32 := by
-  let k := min 32 (ℓ.nthreads - 32 * q)
-  have hp : 0 < k := by unfold k; omega
-  have h (j : Nat) (hj : j < k) :
-      weight (ℓ.env d c (32 * q + j)) = if j = 0 then 33 - k else 1 := by
-    have hlt : j < 32 := by unfold k at hj; omega
-    have hl : 32 * q + j < (KLaunch.line 1 ℓ.nthreads 0 [] []).nthreads := by
-      have hn : (KLaunch.line 1 ℓ.nthreads 0 [] []).nthreads = ℓ.nthreads := by
-        simp [KLaunch.nthreads,KLaunch.line]
-      rw [hn]
-      unfold k at hj
-      omega
-    have hw := KLaunch.line_weight (d := d) c ⟨_,hl⟩
-    have hd : (32 * q + j) / 32 * 32 = 32 * q := by omega
-    have hm : (32 * q + j) % 32 = j := by omega
-    rw [hd,hm] at hw
-    unfold k
-    rw [← hw]
-    simp only [weight, Env.peers, Env.lane, KLaunch.env, Front.threadEnv, KLaunch.line, KLaunch.nthreads,
-      PTX.vol, Nat.mul_one]
-    rfl
-  obtain ⟨n,hn⟩ : ∃ n, k = n + 1 := ⟨k - 1,by omega⟩
-  have hn' : n < 32 := by unfold k at hn; omega
-  have eq : (List.range k).map (fun j => weight (ℓ.env d c (32 * q + j))) =
-      (List.range k).map (fun j => if j = 0 then 33 - k else 1) :=
-    List.map_congr_left fun j hj => h j (List.mem_range.mp hj)
-  rw [eq,hn,List.range_succ_eq_map]
-  simp [Function.comp_def]
-  omega
-
 /-- k = 0 names the implicit size. -/
 def target (cta k : Nat) := if k = 0 then cta else k
 
@@ -67,7 +31,7 @@ def same (cta p : Nat) : BarState → List (Nat × Nat) → Prop
 def credit (k : Nat) (ls : List (Nat × Nat)) : Nat :=
   (ls.map fun a => if a.1 = k then a.2 else 0).sum
 
-variable {cta : Nat} {s : BarState} {ls : List (Nat × Nat)}
+variable {cta k : Nat} {s : BarState} {ls : List (Nat × Nat)}
 
 /-- Even an incompatible arrival cannot change the phase if no eligible
 count has enough weight. -/
@@ -132,6 +96,61 @@ theorem exact_fill {k : Nat} (ok : s.arrived = 0 ∨ s.count = k)
     rw [he]
     have hh := ih (s := ⟨s.phase,s.arrived + a.2,k⟩) (.inr rfl) hp' hn h
     exact ⟨⟨rfl,hh.1⟩,hh.2⟩
+
+/-- All lanes name a count incompatible with the current phase. -/
+private theorem unchanged (incompatible : ¬ (s.arrived = 0 ∨ s.count = k))
+    (keys : ∀ a ∈ ls, a.1 = k) : ls.foldl (join cta) s = s := by
+  induction ls with
+  | nil => rfl
+  | cons a ls ih =>
+    obtain ⟨ha,h⟩ := List.forall_mem_cons.mp keys
+    have he : join cta s a = s := by simp [join,BarState.arrive,ha,incompatible]
+    rw [List.foldl_cons,he,ih h]
+
+/-- The arrivals all add to the same open phase. -/
+private theorem unfilled (ok : s.arrived = 0 ∨ s.count = k)
+    (keys : ∀ a ∈ ls, a.1 = k) (lt : s.arrived + credit k ls < target cta k) :
+    let z := ls.foldl (join cta) s
+    z.arrived = s.arrived + credit k ls ∧ (z.arrived = 0 ∨ z.count = k) := by
+  induction ls generalizing s with
+  | nil => exact ⟨rfl,ok⟩
+  | cons a ls ih =>
+    obtain ⟨ha,keys⟩ := List.forall_mem_cons.mp keys
+    have sum : credit k (a :: ls) = a.2 + credit k ls := by simp [credit,ha]
+    rw [sum] at lt
+    have he : join cta s a = ⟨s.phase,s.arrived + a.2,k⟩ := by
+      have h : ¬target cta k ≤ s.arrived + a.2 := by omega
+      simp [join,BarState.arrive,ha,ok,h]
+    rw [List.foldl_cons,he,sum,← Nat.add_assoc]
+    exact ih (.inr rfl) keys (by simpa only [Nat.add_assoc] using lt)
+
+/-- A warp arriving without a wait either completes the phase or
+leaves room for at least one more warp. If the count disagrees,
+every arrival leaves the word unchanged. -/
+theorem warp_credit (aligned : s.arrived % 32 = 0)
+    (openPhase : s.arrived = 0 ∨ s.arrived < target cta s.count)
+    (raw : 0 < k ∧ k % 32 = 0) (keys : ∀ a ∈ ls, a.1 = k ∧ 0 < a.2)
+    (sum : credit k ls = 32) :
+    let z := ls.foldl (join cta) s
+    z.arrived % 32 = 0 ∧ (z.arrived = 0 ∨ z.arrived < target cta z.count) := by
+  dsimp only
+  have count := fun a ha => (keys a ha).1
+  by_cases ok : s.arrived = 0 ∨ s.count = k
+  · have hk : target cta k = k := ite_eq_right (Nat.ne_of_gt raw.1)
+    have ht : s.arrived < target cta k := by
+      rcases ok with h | h
+      · rw [h,hk]; exact raw.1
+      · rw [h] at openPhase; omega
+    have le : s.arrived + credit k ls ≤ target cta k := by omega
+    rcases le.eq_or_lt with h | h
+    · rw [(exact_fill ok keys ht h).2]
+      exact ⟨rfl,.inl rfl⟩
+    · obtain ⟨he,zero | hc⟩ := unfilled ok count h
+      · exact ⟨by rw [zero],.inl zero⟩
+      · rw [he,hc]
+        exact ⟨by omega,.inr h⟩
+  · rw [unchanged ok count]
+    exact ⟨aligned,openPhase⟩
 
 variable {Q : Type} (key : Q → Nat) (weights : Q → List Nat)
 
@@ -201,7 +220,7 @@ theorem schedule (xs : List Q) (hcta : 0 < cta)
       List.filter_eq_self.mpr (fun q hq => decide_eq_true (he q hq))]
     omega
 
-#print axioms warp
+#print axioms warp_credit
 #print axioms schedule
 
 end Lachesis.Realizable.Batch

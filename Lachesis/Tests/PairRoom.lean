@@ -1,3 +1,5 @@
+import Tools.Runner
+import Tools.Cert
 import Front.Prog
 import Proofs.Kit.Flow.Tape
 import Proofs.Kit.Round
@@ -5,13 +7,14 @@ import Proofs.Kit.Step
 import Proofs.Kit.Warp.LaneStep
 import Proofs.Kit.Warp.Valid
 
-/-! The paired allocation's grant and its progress test on complementary holes: the witness of the open corner "A
-paired grant's room" (`SURFACE.md`, Open corners).
+/-! A paired allocation needs a common range, both in the step and at a stop.
 
 In the shortened litmus program (`text`, `prog`), every complete run contains the third request's step
 (`complete_reaches_third`). That step returns none if CTA 0's allocator input is full or has the low hole and CTA 1's
-is full or has the high hole (`third_site_cannot_take`). In an execution of the program's runs, a cut with the third
-request's first allocator update waiting and CTA 0's free of base 0 done fails `HangAt` (`paired_stall_not_hang`). -/
+is full or has the high hole (`third_site_cannot_take`). In `Tests.PairRoom.Hang`,
+`PairRoom.hangs` proves this program hangs and `Sample.full_stop` proves the full litmus hangs.
+Here we also check cuts with a different guessed base, a missing or malformed allocator
+value, a grant split in two, and two grants by the same lane. -/
 
 namespace Lachesis.PairRoom
 
@@ -60,6 +63,12 @@ thread 1 32
   tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sC], 256;
 "
 
+/-- The checker reaches the complementary stall with a one-program bound.
+The search trims unused cells, so this is a test of the search. The progress
+proofs below use the model directly. -/
+theorem finds_hang : (Runner.verdictOf text 1).toOption.any (fun v => v.1.faults.contains "hang") :=
+  by native_decide
+
 def decoded : LitmusRead :=
   (readLitmus text).toOption.get (by native_decide)
 
@@ -83,7 +92,7 @@ private theorem decode_ok : readLitmus text = .ok decoded := by
   revert h1
   cases readLitmus text <;> simp [Except.toOption]
 
-private theorem litmus_thread_layout {src : String} {d : LitmusRead} {t : Thr}
+theorem litmus_thread_layout {src : String} {d : LitmusRead} {t : Thr}
     (hd : readLitmus src = .ok d) (ht : t ∈ d.d.threads) :
     t.env.locate = d.V.locateIn d.d.clusters t.cta t.env.tid ∧
     t.env.meet = Loc.meet t.cta (t.env.tid / 32) ∧
@@ -191,8 +200,7 @@ theorem prefix_pc {t : Fin 4} {rs : List (StepOut Loc)}
     i < (script t).length ∧ (x.st i).pc = (prog.env t).entry + i := by
   induction i with
   | zero =>
-    refine ⟨?_, by simp [x.start, Env.start]⟩
-    exact (show ∀ t : Fin 4, 0 < (script t).length by native_decide) t
+    exact ⟨(show ∀ t : Fin 4, 0 < (script t).length by native_decide) t, congrArg TState.pc x.start⟩
   | succ i ih =>
     obtain ⟨hi, hp⟩ := ih (by omega)
     obtain ⟨l, hs⟩ : ∃ l, (script t)[i]? = some l := ⟨_, List.getElem?_eq_getElem hi⟩
@@ -333,6 +341,25 @@ theorem fits_eight {t : TmemState} {b : Nat} (h : t.fits b 8) : b = 0 ∨ b = 8 
   simp only [TmemState.fits, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq,
     allocUnits, tmemCols, unitCols] at h
   omega
+
+/-- A positive request has room exactly when the grant's step can choose a fitting base for all its allocators. -/
+theorem room_iff (xs : List TmemState) (k : Nat) (hne : xs ≠ []) (hk : 0 < k) :
+    Val.commonRoom (xs.map Val.tmem) k = true ↔ ∃ b, (xs.map Val.tmem).all (·.fits b k) = true := by
+  simp only [Val.commonRoom, List.any_eq_true, List.mem_range, List.all_map, Function.comp_def,
+    List.all_eq_true, Val.fits]
+  refine ⟨fun ⟨b, _, hb⟩ => ⟨b, hb⟩, ?_⟩
+  rintro ⟨b, hb⟩
+  obtain ⟨t, ht⟩ := List.exists_mem_of_ne_nil _ hne
+  have h := hb t ht
+  simp only [TmemState.fits, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact ⟨b, by omega, hb⟩
+
+/-- Guessing base zero would leave this request waiting. The upper half fits both allocators. -/
+theorem common_high :
+    highHole.fits 0 8 = false ∧ highHole.fits 8 8 = true ∧ TmemState.init.fits 8 8 = true ∧
+    Val.commonRoom [.tmem highHole, .tmem TmemState.init] 8 = true := by decide
+
+theorem disjoint_holes : Val.commonRoom [.tmem lowHole, .tmem highHole] 8 = false := by decide
 
 theorem complementary_rooms :
     Cond.eval (.room 8) (.tmem lowHole) = some true ∧
@@ -633,35 +660,87 @@ section Progress
 
 variable {I : Ids} {E : Type} {G : Exec I E} {D : E → Prop} {e : E}
 
-/-- A waiting allocator event with room on its coherence-last allocator value rules out this cut. -/
-theorem no_complementary_stop (hw : G.WaitsAt D e)
-    {t : I.Th} {q : I.Rec} {k b : Nat} {l : I.Loc} {old : Val}
-    (he : G.ev e = .own t q k (.acc ⟨[l], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) old⟩))
-    (last : ∀ H : Exec I {x // D x}, G.RestrictsTo D H → H.Admitted →
-      ∃ a, H.Writes a ∧ H.In a l ∧ (∀ a', H.Writes a' → H.In a' l → ¬H.co a a') ∧
-        (H.wv a = .tmem lowHole ∨ H.wv a = .tmem highHole)) :
-    ¬G.HangAt D := by
-  classical
-  apply G.no_hang_least (fun x => if x = e then 0 else 1)
-  intro H hp ha x hx hmin
-  have hs := hmin e hw
-  simp at hs
-  subst x
-  obtain ⟨a, haw, hai, hal, hav⟩ := last H hp ha
-  obtain ⟨v, hv, hroom⟩ : ∃ v, H.wv a = .tmem v ∧ v.room 8 = true := by
-    rcases hav with h | h
-    · exact ⟨lowHole, h, by decide⟩
-    · exact ⟨highHole, h, by decide⟩
-  have footprint : ∀ l', G.In e l' ↔ l' = l := by simp [Exec.In, Exec.fp, he, Ev.fp]
-  refine ⟨.tmem v, rfl, ⟨a, l, (footprint l).2 rfl, haw, hai, hal⟩, ?_, ?_⟩
-  · intro a' l' hei haw' hai' hal'
-    obtain rfl := (footprint l').1 hei
-    by_cases h : a' = a
-    · simpa [h] using hv
-    rcases ha.wf.co_total a' a haw' haw ⟨_, hai', hai⟩ h with h' | h'
-    · exact (hal' a haw hai h').elim
-    · exact (hal a' haw' hai' h').elim
-  · simp [Exec.acc?, he, Op.withVal, Op.answers, Cond.eval, hroom]
+/-- A cut cannot count just one allocator update of a grant as done. -/
+theorem split_not_hang {peer : E} (done : D e) (waiting : ¬D peer) (grant : (G.grant? e).isSome)
+    (same : G.grant? peer = G.grant? e) : ¬G.HangAt D := by
+  intro hh
+  exact waiting (hh.2.2.2.2.2.1 peer e done grant (by rw [same]))
+
+/-- With all enablers done, a missing allocator state cannot witness a failed room test. -/
+theorem missing_state {peer : E} {g : (I.Th × I.Rec) × Nat} {H : Exec I {x // D x}}
+    (grant : G.grant? e = some g) (same : G.grant? peer = some g)
+    (ready : ∀ a, G.Enables a e → D a)
+    (missing : ∀ w l, G.In peer l → H.Writes w → H.In w l →
+      ¬(∀ z, H.Writes z → H.In z l → ¬H.co w z)) :
+    ¬G.Blocked D H e := by
+  rintro (⟨a, ha, hna⟩ | h)
+  · exact hna (ready a ha)
+  simp only [grant, Option.elim] at h
+  obtain ⟨xs, cover, last, -⟩ := h
+  obtain ⟨⟨p, v⟩, hmem, hp⟩ := List.mem_map.mp ((cover peer).mpr (by rw [same]; rfl))
+  change p = peer at hp
+  subst p
+  obtain ⟨a, m, hm, hw, hi, hc⟩ := (last _ hmem).1
+  exact missing a m hm hw hi hc
+
+/-- A stopped step guessed base zero. If every allocator holds the upper half free, a grant may
+still take that half. This uses the progress test on the grant, including its alternative base. -/
+theorem guessed_zero {t : I.Th} {q : I.Rec} {i : Nat} {l : I.Loc} {v : Val} {H : Exec I {x // D x}}
+    (he : G.ev e = .own t q i (.acc ⟨[l], .rmw .weak (.alloc 0 8) (some (.wait (.room 8))) v⟩))
+    (ready : ∀ a, G.Enables a e → D a)
+    (free : ∀ x, (G.grant? x).map Prod.fst = some (t, q) → ∀ a l, G.In x l → H.Writes a → H.In a l →
+      (∀ w, H.Writes w → H.In w l → ¬H.co a w) → H.wv a = .tmem highHole ∨ H.wv a = .tmem TmemState.init) :
+    ¬G.Blocked D H e := by
+  have ge : G.grant? e = some ((t, q), 8) := by simp [Exec.grant?, he]
+  apply Exec.grant_not_blocked ge ready (show 8 ∈ List.range allocUnits by decide)
+  intro x hg a m hm hw hi hc
+  rcases free x hg a m hm hw hi hc with h | h
+  · exact ⟨_, h, common_high.2.1⟩
+  · exact ⟨_, h, common_high.2.2.1⟩
+
+/-- The two updates together fail the grant's room test. Either update witnesses the same failure,
+independent of the base and values guessed in the stopped step. -/
+theorem complementary_blocked {H : Exec I {x // D x}} {peer : E} {t : I.Th} {q : I.Rec}
+    {i j b : Nat} {l r : I.Loc} {v u : Val}
+    (he : G.ev e = .own t q i (.acc ⟨[l], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) v⟩))
+    (hp : G.ev peer = .own t q j (.acc ⟨[r], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) u⟩))
+    (cover : ∀ x, (G.grant? x).map Prod.fst = some (t, q) → x = e ∨ x = peer)
+    (leftLast : ∃ a, H.Writes a ∧ H.In a l ∧ (∀ w, H.Writes w → H.In w l → ¬H.co a w) ∧
+      H.wv a = .tmem lowHole)
+    (rightLast : ∃ a, H.Writes a ∧ H.In a r ∧ (∀ w, H.Writes w → H.In w r → ¬H.co a w) ∧
+      (H.wv a = .tmem fullState ∨ H.wv a = .tmem highHole)) :
+    G.Blocked D H e ∧ G.Blocked D H peer := by
+  have last {x : E} {loc : I.Loc} {a : {x // D x}} {s : TmemState}
+      (hx : G.In x loc) (hw : H.Writes a) (hi : H.In a loc)
+      (hc : ∀ w, H.Writes w → H.In w loc → ¬H.co a w) (hv : H.wv a = .tmem s) :
+      H.Returns (fun w l => G.In x l ∧ H.Writes w ∧ H.In w l ∧
+        ∀ w', H.Writes w' → H.In w' l → ¬H.co w w') (G.fp x) (.tmem s) := by
+    have ho : (H.wv a).obj = true := by rw [hv]; rfl
+    exact ⟨fun _ => ⟨a, loc, ⟨hx, hw, hi, hc⟩, ho, hv.symm⟩,
+      fun all => (Bool.false_ne_true ((all a loc ⟨hx, hw, hi, hc⟩).symm.trans ho)).elim⟩
+  obtain ⟨a, haw, hai, hac, hav⟩ := leftLast
+  obtain ⟨c, hcw, hci, hcc, hcv⟩ := rightLast
+  obtain ⟨s, hcv, noRoom⟩ : ∃ s, H.wv c = .tmem s ∧ Val.commonRoom [.tmem lowHole, .tmem s] 8 = false := by
+    rcases hcv with h | h
+    · exact ⟨fullState, h, by decide⟩
+    · exact ⟨highHole, h, disjoint_holes⟩
+  have ge : G.grant? e = some ((t, q), 8) := by simp [Exec.grant?, he]
+  have gp : G.grant? peer = some ((t, q), 8) := by simp [Exec.grant?, hp]
+  have blocked (x : E) (hx : G.grant? x = some ((t, q), 8)) : G.Blocked D H x := by
+    right
+    simp only [hx, Option.elim]
+    refine ⟨[(e, .tmem lowHole), (peer, .tmem s)], ?_, ?_, noRoom⟩
+    · intro y
+      simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
+      exact ⟨by rintro (rfl | rfl) <;> simp [ge, gp], cover y⟩
+    · intro y hy
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
+      rcases hy with rfl | rfl
+      · exact ⟨⟨a, l, by simp [Exec.In, Exec.fp, he, Ev.fp], haw, hai, hac⟩,
+          last (by simp [Exec.In, Exec.fp, he, Ev.fp]) haw hai hac hav⟩
+      · exact ⟨⟨c, r, by simp [Exec.In, Exec.fp, hp, Ev.fp], hcw, hci, hcc⟩,
+          last (by simp [Exec.In, Exec.fp, hp, Ev.fp]) hcw hci hcc hcv⟩
+  exact ⟨blocked e ge, blocked peer gp⟩
 
 end Progress
 
@@ -782,29 +861,28 @@ theorem free_last (hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {D : E → P
     · exact hH.wf.co_irrefl _ hco
   · rw [rF.value, hrf, hwb, crossed_free_states.1]; rfl
 
-/-- **No hang at the stall after the free**: at events done `D` where a thread waits at a grant's allocator update of
-256 columns at `l` (its first, which waits for room there), while one thread's two 256-column grants and its later free
-of base 0 at `l` are done and `l` has no other write done but its initial value, the execution does not stall for good
-(`Exec.HangAt`): in every execution of the events done the free is `l`'s coherence-last write and leaves 256 free
-columns, so the waiting update's condition answers, whatever the other CTA's allocator holds. -/
-theorem stall_not_hang (hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {D : E → Prop} {l : L} {z a b f c : E}
-    {t t' : Th} {q : Th × Nat} {ia ib iF ka kb kf kc ba bb bc : Nat} {va vb vf vc : Val}
-    (hw : X.WaitsAt D c)
+/-- The two successful grants and the free force the low hole. With the other allocator full or
+free only in the upper half, both updates of the next grant are blocked. -/
+theorem stall_blocked (hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {D : E → Prop}
+    {H : Exec (ids Th Cta Clu L) {e // D e}} (hp : X.RestrictsTo D H) (hH : H.Admitted)
+    {l r : L} {z a b f c peer : E} {t t' : Th} {q : Th × Nat}
+    {ia ib iF ka kb kf kc kp ba bb bc : Nat} {va vb vf vc vp : Val}
     (hc : X.ev c = .own t' q kc (.acc ⟨[l], .rmw .weak (.alloc bc 8) (some (.wait (.room 8))) vc⟩))
+    (hpeer : X.ev peer = .own t' q kp (.acc ⟨[r], .rmw .weak (.alloc bc 8) (some (.wait (.room 8))) vp⟩))
+    (cover : ∀ x, (X.grant? x).map Prod.fst = some (t', q) → x = c ∨ x = peer)
+    (rightLast : ∃ a, H.Writes a ∧ H.In a r ∧ (∀ w, H.Writes w → H.In w r → ¬H.co a w) ∧
+      (H.wv a = .tmem fullState ∨ H.wv a = .tmem highHole))
     (hz : X.ev z = .init l (.tmem TmemState.init))
     (ha : X.ev a = .own t (t, ia) ka (.acc ⟨[l], .rmw .weak (.alloc ba 8) (some (.wait (.room 8))) va⟩))
     (hfa : va.fits ba 8 = true)
     (hb : X.ev b = .own t (t, ib) kb (.acc ⟨[l], .rmw .weak (.alloc bb 8) (some (.wait (.room 8))) vb⟩))
     (hfb : vb.fits bb 8 = true)
     (hf : X.ev f = .own t (t, iF) kf (.acc ⟨[l], .rmw .weak (.dealloc 0 8) none vf⟩))
-    (hab : ia < ib) (hbf : ib < iF) (Da : D a) (Db : D b) (Df : D f)
+    (hab : ia < ib) (hbf : ib < iF) (Dz : D z) (Da : D a) (Db : D b) (Df : D f)
     (only : ∀ w, D w → X.Writes w → X.In w l → w = z ∨ w = a ∨ w = b ∨ w = f) :
-    ¬X.HangAt D := by
-  intro hh
-  have Dz : D z := hh.1 z ⟨_, _, hz⟩
-  refine no_complementary_stop hw hc (fun H hp hH => ?_) hh
-  obtain ⟨h1, h2, h3, h4⟩ := free_last hro hp hH hz ha hfa hb hfb hf hab hbf Dz Da Db Df only
-  exact ⟨_, h1, h2, fun w' hw hl => h3 w' hw hl, .inl h4⟩
+    X.Blocked D H c ∧ X.Blocked D H peer := by
+  exact complementary_blocked hc hpeer cover
+    ⟨_, free_last hro hp hH hz ha hfa hb hfb hf hab hbf Dz Da Db Df only⟩ rightLast
 
 end Stall
 
@@ -888,20 +966,22 @@ theorem clean_meetEv {env : Env Reg Loc} {s : TState Reg} {x : Nat} {o : Offers}
   subst hy
   rintro ⟨a, ha, -⟩; cases ha
 
-/-- **The leader's 256-column grant** writes CTA 0's allocator once, at its third stage, the update waiting for room
-whose value read fits the base it takes. -/
-theorem leader_w0 {env : Env Reg Loc} {s s' : TState Reg} {dst : Nat} {r : StepOut Loc}
+/-- The leader's write at CTA 0 and the positions of both updates waiting for room. -/
+private theorem leader_facts {env : Env Reg Loc} {s s' : TState Reg} {dst : Nat} {r : StepOut Loc}
     {c : Choice (.alloc (.shared dst) (.imm 256) : Instr Reg)}
     (h : Instr.step env s (.alloc (.shared dst) (.imm 256)) c = some (r, s'))
     (lead : env.leads = true) (hpair : env.pair = some (pairOf K 0)) (rank : env.rank env.window = some 0)
     (halloc : env.alloc = some (.alloc 0)) (hmeet : ∀ n, env.meet n ≠ .alloc 0)
     (hbytes : ∀ a ls, env.bytes (.sp .shared) 4 4 a = some ls → Loc.alloc 0 ∉ ls)
     (hloc : ∀ a l, env.locate (.sp .tmem) 1 a = some l → ∃ x y, l = .cell 0 x y) :
-    r.unit = [] ∧ (s'.fault = false → ∃ b v, (r.own[2]?).bind (·[0]?) =
+    (r.unit = [] ∧ (s'.fault = false → ∃ b v, (r.own[2]?).bind (·[0]?) =
         some (.acc ⟨[.alloc 0], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) v⟩) ∧ v.fits b 8 = true) ∧
     ∀ k j x, (r.own[k]?).bind (·[j]?) = some x → W0 x →
       k = 2 ∧ j = 0 ∧ ∃ b v, x = .acc ⟨[.alloc 0], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) v⟩ ∧
-        v.fits b 8 = true := by
+        v.fits b 8 = true) ∧
+    ∀ k j fp sem base n val,
+      (0, k, j, Ev.acc ⟨fp, .rmw sem (.alloc base n) (some (.wait (.room 8))) val⟩) ∈ positions [r] →
+        (k = 2 ∨ k = 3) ∧ j = 0 := by
   obtain ⟨mt, v, b, u, w, w', pv, blk⟩ := c
   simp only [Instr.step, TState.val, show nUnits 256 = some 8 by decide, halloc, hpair, rank,
     Option.bind_eq_bind, Option.bind_some, Option.bind_eq_some_iff] at h
@@ -961,7 +1041,7 @@ theorem leader_w0 {env : Env Reg Loc} {s s' : TState Reg} {dst : Nat} {r : StepO
     · exact Clean.cons (one hm) Clean.nil
     · exact Clean.cons (one hm) Clean.nil
   rcases h with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩
-  · refine ⟨rfl, ?_, ?_⟩
+  · refine ⟨⟨rfl, ?_, ?_⟩, ?_⟩
     · intro _
       exact ⟨b, v, by simp [syncEvs], hfit⟩
     · intro k j x hx hw
@@ -973,7 +1053,28 @@ theorem leader_w0 {env : Env Reg Loc} {s s' : TState Reg} {dst : Nat} {r : StepO
       rcases j with _ | j
       · exact ⟨hk.trans hlen, rfl, b, v, by simpa using hj.symm, hfit⟩
       · simp at hj
-  · exact ⟨rfl, fun h => (by simp at h), fun k j x hx hw => (clean_meetEv.none hx hw).elim⟩
+    · intro k j fp sem base n val hpos
+      cases blk <;> simp [positions, posFrom, List.zipIdx_cons, syncEvs, meetEv] at hpos <;>
+        rcases hpos with ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩ <;> decide
+  · refine ⟨⟨rfl, fun h => (by simp at h), fun k j x hx hw => (clean_meetEv.none hx hw).elim⟩, ?_⟩
+    intro k j fp sem base n val hpos
+    simp [positions, posFrom, List.zipIdx_cons, meetEv] at hpos
+
+/-- **The leader's 256-column grant** writes CTA 0's allocator once, at its third stage, the update waiting for room
+whose value read fits the base it takes. -/
+theorem leader_w0 {env : Env Reg Loc} {s s' : TState Reg} {dst : Nat} {r : StepOut Loc}
+    {c : Choice (.alloc (.shared dst) (.imm 256) : Instr Reg)}
+    (h : Instr.step env s (.alloc (.shared dst) (.imm 256)) c = some (r, s'))
+    (lead : env.leads = true) (hpair : env.pair = some (pairOf K 0)) (rank : env.rank env.window = some 0)
+    (halloc : env.alloc = some (.alloc 0)) (hmeet : ∀ n, env.meet n ≠ .alloc 0)
+    (hbytes : ∀ a ls, env.bytes (.sp .shared) 4 4 a = some ls → Loc.alloc 0 ∉ ls)
+    (hloc : ∀ a l, env.locate (.sp .tmem) 1 a = some l → ∃ x y, l = .cell 0 x y) :
+    r.unit = [] ∧ (s'.fault = false → ∃ b v, (r.own[2]?).bind (·[0]?) =
+        some (.acc ⟨[.alloc 0], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) v⟩) ∧ v.fits b 8 = true) ∧
+    ∀ k j x, (r.own[k]?).bind (·[j]?) = some x → W0 x →
+      k = 2 ∧ j = 0 ∧ ∃ b v, x = .acc ⟨[.alloc 0], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) v⟩ ∧
+        v.fits b 8 = true :=
+  (leader_facts h lead hpair rank halloc hmeet hbytes hloc).1
 
 /-- **The follower's 256-column call** writes no allocator: it waits for the hand-over byte, stores the address and
 empties the byte. -/
@@ -1092,7 +1193,7 @@ end Decode
 
 section Program
 
-/-! The stall on the program: the premises of `stall_not_hang` decoded from the runs. -/
+/-! The stall on the program: the premises of `stall_blocked` decoded from the runs. -/
 
 /-- No rendezvous word is an allocator. -/
 theorem meet_ne (t : Fin 4) (n : Nat) : (prog.env t).meet n ≠ .alloc 0 := by
@@ -1205,82 +1306,13 @@ theorem rec_facts {runs : Fin 4 → List (StepOut Loc)} (hr : prog.Runs runs) (t
        obtain ⟨hu, hex, hcl⟩ := hh
        exact ⟨hu, fun k j x hx hw => ⟨(hcl k j x hx hw).1, (hcl k j x hx hw).2.1, by decide⟩,
          fun _ _ hlen => hex (hff hlen)⟩)
-/-- In an execution `X` of `prog`'s runs, `¬X.HangAt D` if the third request's first allocator update waits at `D`
-and CTA 0's first warp's free of 256 columns at base 0 on CTA 0's allocator is done at `D`. -/
-theorem paired_stall_not_hang {runs : Fin 4 → List (StepOut Loc)} (hr : prog.Runs runs) {E : Type}
-    {X : Exec (ids (Fin 4) Nat Nat Loc) E} (hx : prog.Executes runs X) {D : E → Prop} {c f : E} {bc : Nat}
-    {vc vf : Val}
-    (hc : X.ev c = .own 1 (1, 4) 2 (.acc ⟨[.alloc 0], .rmw .weak (.alloc bc 8) (some (.wait (.room 8))) vc⟩))
-    (hw : X.WaitsAt D c)
-    (hf : X.ev f = .own 0 (0, 6) 2 (.acc ⟨[.alloc 0], .rmw .weak (.dealloc 0 8) none vf⟩)) (Df : D f) :
-    ¬X.HangAt D := by
-  classical
-  obtain ⟨name, hinj, hcov, hn, hro, -⟩ := hx
-  have hu : ∀ (t : Fin 4) (i : Nat) (r : StepOut Loc), (runs t)[i]? = some r → r.unit = [] :=
-    fun t i r h => (rec_facts hr t h).1
-  have pos {e : E} {t : Fin 4} {i k : Nat} {y : Ev Loc} (he : X.ev e = .own t (t, i) k y) (hy : W0 y) :
-      name e = .own t i 2 0 := by
-    obtain ⟨n, j, hq, hne, hj⟩ := Prog.own_name hn he
-    obtain rfl : i = n := congrArg Prod.snd hq
-    obtain ⟨r, hr', hy'⟩ := Option.bind_eq_some_iff.mp hj
-    obtain ⟨rfl, rfl, -⟩ := (rec_facts hr t hr').2.1 k j y hy' hy
-    exact hne
-  have hnc := pos hc ⟨_, rfl, rfl, by simp⟩
-  have hnf := pos hf ⟨_, rfl, rfl, by simp⟩
-  obtain ⟨r6, hr6⟩ : ∃ r, (runs 0)[6]? = some r := by
-    obtain ⟨n, j, hq, -, hj⟩ := Prog.own_name hn hf
-    obtain rfl : 6 = n := congrArg Prod.snd hq
-    obtain ⟨r, hr', -⟩ := Option.bind_eq_some_iff.mp hj
-    exact ⟨r, hr'⟩
-  have h6 : 6 < (runs 0).length := (List.getElem?_eq_some_iff.mp hr6).1
-  have grant {i : Nat} (hi : i = 2 ∨ i = 3) : ∃ e b v, X.ev e = .own 0 (0, i) 2
-      (.acc ⟨[.alloc 0], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) v⟩) ∧ v.fits b 8 = true := by
-    obtain ⟨r, hri⟩ : ∃ r, (runs 0)[i]? = some r := ⟨_, List.getElem?_eq_getElem (by omega)⟩
-    obtain ⟨b, v, ho, hfit⟩ := (rec_facts hr 0 hri).2.2 rfl hi (by omega)
-    have hm : ownAt runs 0 i 2 0 = some (.acc ⟨[.alloc 0], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) v⟩) := by
-      simp only [ownAt, hri, Option.bind_some]; exact ho
-    obtain ⟨e, he⟩ := hcov (.own 0 i 2 0) (by simp [Prog.evAt, hm])
-    exact ⟨e, b, v, Prog.ev_own hn he hm, hfit⟩
-  obtain ⟨a, ba, va, ha, hfa⟩ := grant (.inl rfl)
-  obtain ⟨b, bb, vb, hb, hfb⟩ := grant (.inr rfl)
-  have hna := pos ha ⟨_, rfl, rfl, by simp⟩
-  have hnb := pos hb ⟨_, rfl, rfl, by simp⟩
-  obtain ⟨z, hnz⟩ := hcov (.init (.alloc 0)) rfl
-  have hz : X.ev z = .init (.alloc 0) (.tmem TmemState.init) := by
-    rcases Prog.name_cases hn hu z with ⟨l, hl, he⟩ | ⟨t, i, k, j, y, hl, -, -⟩
-    · rw [hnz] at hl; cases hl; exact he
-    · rw [hnz] at hl; cases hl
-  have only : ∀ w, D w → X.Writes w → X.In w (.alloc 0) → w = z ∨ w = a ∨ w = b ∨ w = f := by
-    intro w Dw hwr hin
-    rcases Prog.name_cases hn hu w with ⟨l, hl, he⟩ | ⟨t, i, k, j, y, hl, hy, he⟩
-    · have : Loc.alloc 0 = l := by simpa [Exec.In, Exec.fp, he] using hin
-      subst this
-      exact .inl (hinj (hl.trans hnz.symm))
-    · have hacc : ∃ a0, y = .acc a0 := by
-        cases y
-        all_goals first | exact ⟨_, rfl⟩ | simp [Exec.Writes, Exec.acc?, he] at hwr
-      obtain ⟨a0, rfl⟩ := hacc
-      have hW : W0 (.acc a0) := ⟨a0, rfl, by simpa [Exec.Writes, Exec.acc?, he] using hwr,
-        by simpa [Exec.In, Exec.fp, Ev.fp, he] using hin⟩
-      obtain ⟨r, hr', hy'⟩ := Option.bind_eq_some_iff.mp hy
-      obtain ⟨rfl, rfl, hp⟩ := (rec_facts hr t hr').2.1 k j _ hy' hW
-      rcases hp with ⟨rfl, rfl | rfl | rfl⟩ | ⟨rfl, rfl⟩
-      · exact .inr (.inl (hinj (hl.trans hna.symm)))
-      · exact .inr (.inr (.inl (hinj (hl.trans hnb.symm))))
-      · exact .inr (.inr (.inr (hinj (hl.trans hnf.symm))))
-      · exact absurd ((hinj (hl.trans hnc.symm)) ▸ Dw) hw.2.1
-  have enab {e : E} {i bx : Nat} {vx : Val} (he : X.ev e = .own 0 (0, i) 2
-      (.acc ⟨[.alloc 0], .rmw .weak (.alloc bx 8) (some (.wait (.room 8))) vx⟩)) (hi : i < 6) : X.Enables e f :=
-    .inl ⟨.inl (by simp [Exec.blocks, Exec.acc?, he, Op.blocks]), Prog.po_own hro he hf (.inl hi),
-      .inr ⟨.inl (by simp [Exec.Writes, Exec.acc?, hf, Op.writes]),
-        .inr (.inl fun h => h.2 (by simp [Exec.Reads, Exec.acc?, hf, Op.reads]))⟩⟩
-  intro hh
-  have Da := hh.2.1 a f Df (enab ha (by decide))
-  have Db := hh.2.1 b f Df (enab hb (by decide))
-  exact stall_not_hang hro hw hc hz ha hfa hb hfb hf (by decide) (by decide) Da Db Df only hh
 
 end Program
 
+#print axioms room_iff
+#print axioms common_high
+#print axioms disjoint_holes
+#print axioms finds_hang
 #print axioms complementary_rooms
 #print axioms first_two_fill
 #print axioms crossed_free_states
@@ -1293,14 +1325,192 @@ end Program
 #print axioms read_predecessor
 #print axioms cluster_barrier_sync
 #print axioms third_site_cannot_take
-#print axioms no_complementary_stop
+#print axioms split_not_hang
+#print axioms missing_state
+#print axioms guessed_zero
+#print axioms complementary_blocked
 #print axioms free_last
-#print axioms stall_not_hang
+#print axioms stall_blocked
 #print axioms leader_w0
 #print axioms follower_clean
 #print axioms free_w0
 #print axioms barrier_clean
 #print axioms rec_facts
-#print axioms paired_stall_not_hang
 
 end Lachesis.PairRoom
+
+namespace Lachesis.PairRoom.Cut
+
+open Front
+
+/-! ## A paired request stopped after its rendezvous
+
+One lane in the even CTA requests 32 columns. In the first two tests the odd CTA has the upper
+half free, and the even CTA has the lower or upper half free. The stopped step guesses base
+zero on two empty allocators in both runs. -/
+
+def request : Instr Reg := .alloc (.imm 0) (.imm 32)
+
+/-- The address goes to four shared bytes. For this small check the cells of each CTA all name
+one place. The grant is pending in the paired cuts. In the unpaired example below the first
+grant reads the initial unheld value there. -/
+def lane : Env Reg Loc where
+  code := [(none, request)]
+  tid := 0
+  locate
+    | .sp .shared, _, a => some (.byte "dst" (some (0, none)) a)
+    | .sp .tmem, _, _ => some (.cell 0 0 0)
+    | _, _, _ => none
+  mapa a q := if q = 0 then some a else none
+  wgLanes := 1
+  ctaSize := 32
+  cluSize := 1
+  bar := Loc.bar 0
+  round := Loc.cround 0
+  meet := Loc.meet 0 0
+  alloc := some (.alloc 0)
+  pair := some (pairOf K 0)
+
+def P (left right : TmemState) : Prog (Fin 1) Nat Nat Loc Reg where
+  env _ := lane
+  cta _ := 0
+  clu := K.clu
+  init
+    | .alloc 0 => .tmem left
+    | .alloc 1 => .tmem right
+    | l => l.init (fun _ _ => .leftover) (fun _ _ => .leftover)
+  space := Vars.spaceOf ⟨[]⟩
+  home := Loc.home
+  answer _ := some none
+
+/-- Sending the peer update back to the local allocator violates the launch premise. -/
+theorem same_allocator :
+    ¬({ P highHole highHole with env := fun _ =>
+      { lane with pair := some { pairOf K 0 with peer := some } } }).Launch := by
+  intro h
+  have ne : some (Loc.alloc 0) ≠ some (Loc.alloc 0) := (h 0).2.2.1
+  exact ne rfl
+
+def ins : Offers := fun q => if q = 0 then some ⟨0, 32⟩ else none
+
+def pick (left : TmemState) : Pick Reg :=
+  ⟨request, ((ins, .arrived 0, .arrived 1), .tmem left, 0, .unheld,
+    .arrived 1, .arrived 2, .tmem TmemState.init, false)⟩
+
+/-- The lane arrives on the empty word and reads its own arrival. -/
+def w : Cert.Witness (Fin 1) Loc Reg where
+  steps _ := [pick TmemState.init]
+  rf := [(.init (.meet 0 0 0), .meet 0 0 0, .own 0 0 0 1),
+    (.own 0 0 0 1, .meet 0 0 0, .own 0 0 1 0)]
+  co := [(.init (.meet 0 0 0), .own 0 0 0 1)]
+  sc := []
+
+/-- All initial values, the meeting, the arrival and its wait. -/
+def done : List (Name (Fin 1) Loc) :=
+  (w.xs (Cert.runsIn (w.tab (P lowHole highHole)))).locs.map Name.init ++
+    [.own 0 0 0 0, .own 0 0 0 1, .own 0 0 1 0]
+
+def vals (left right : TmemState) : List (Name (Fin 1) Loc × Val) :=
+  [(.own 0 0 2 0, .tmem left), (.own 0 0 3 0, .tmem right)]
+
+/-- The request hangs despite each CTA having room for 32 columns. -/
+theorem hangs : (P lowHole highHole).Hangs :=
+  Cert.hangs_of (w := w) (done := done) (vals := vals lowHole highHole) (by native_decide)
+
+/-- If both upper halves are free the certificate fails. The guessed base still fails on both
+allocators, but base 8 fits both. -/
+theorem common : highHole.fits 0 1 = false ∧ highHole.fits 8 1 = true ∧
+    w.hangs (P highHole highHole) done (vals highHole highHole) = false := by native_decide
+
+/-- Each allocator has only its initial write done. It suffices to check a common base on
+all done writes, whatever coherence order the execution of the cut gives them. -/
+private theorem room_at_eight {I : Ids} {E : Type} {G : Exec I E} {D : E → Prop}
+    (g : (I.Th × I.Rec) × Nat)
+    (ready : ∀ b, G.WaitsAt D b → G.grant? b = some g ∧ ∀ a, G.Enables a b → D a)
+    (room : ∀ x, (G.grant? x).map Prod.fst = some g.1 → ∀ a l, D a → G.In x l → G.Writes a → G.In a l →
+      (match G.wv a with | .tmem s => s.fits 8 g.2 | _ => false) = true) : ¬G.HangAt D := by
+  rintro ⟨-, -, -, waiting, ⟨e, he, hn⟩, -, H, hr, -, blocked⟩
+  obtain ⟨b, hb, -⟩ := waiting e he hn
+  obtain ⟨hg, en⟩ := ready b hb
+  refine Exec.grant_not_blocked hg en (show 8 ∈ List.range allocUnits by decide) ?_ (blocked b hb)
+  intro x hx a l hm hw hi _
+  rw [hr.wv]
+  have fit := room x hx a.val l a.property hm ((hr.Writes a).mp hw) ((hr.In a l).mp hi)
+  cases hv : G.wv a.val <;> rw [hv] at fit <;> first | cases fit | exact ⟨_, rfl, fit⟩
+
+/-- The execution the checker tests cannot hang at this cut, for any candidate values.
+The step guesses zero and the two initial writes allow base 8. -/
+theorem common_cut : ¬(w.G (P highHole highHole)).HangAt (Cert.doneIn _ done) :=
+  room_at_eight ((0, (0, 0)), 1) (by native_decide) (by native_decide)
+
+/-- Even with the first CTA full, the checker needs a last value for the second update. -/
+theorem missing :
+    w.hangs (P fullState highHole) done (vals fullState highHole) = true ∧
+    w.hangs (P fullState highHole) done [(.own 0 0 2 0, .tmem fullState)] = false := by native_decide
+
+/-- The peer's last write is present, but an arrival count cannot answer a request for space. -/
+theorem malformed_peer : ({ P highHole highHole with
+    init := fun (l : Loc) => if l = Loc.alloc 1 then .arrived 0 else (P highHole highHole).init l }).Hangs :=
+  Cert.hangs_of (w := w) (done := done)
+    (vals := [(.own 0 0 2 0, .tmem highHole), (.own 0 0 3 0, .arrived 0)]) (by native_decide)
+
+/-- A proposed split grant. The first CTA takes unit zero from its low hole, reading the
+initial state. The second CTA is full. -/
+def half : Cert.Witness (Fin 1) Loc Reg where
+  steps _ := [pick lowHole]
+  rf := (.init (.alloc 0), .alloc 0, .own 0 0 2 0) :: w.rf
+  co := (.init (.alloc 0), .own 0 0 2 0) :: w.co
+  sc := []
+
+/-- The cut before the grant passes. The cut after only the first allocator update fails
+even though the second still has no room. -/
+theorem split_grant :
+    half.hangs (P lowHole fullState) done (vals lowHole fullState) = true ∧
+    half.hangs (P lowHole fullState) (.own 0 0 2 0 :: done)
+      [(.own 0 0 2 0, (Upd.eval (.alloc 0 1) (.tmem lowHole)).getD .leftover),
+       (.own 0 0 3 0, .tmem fullState)] = false := by native_decide
+
+#print axioms same_allocator
+#print axioms hangs
+#print axioms common
+#print axioms common_cut
+#print axioms missing
+#print axioms malformed_peer
+#print axioms split_grant
+
+/-! ## Two requests by one warp
+
+One unpaired lane allocates the last unit. Its next request of
+the very same size must be able to wait with the first one done.
+The two updates belong to different records of the same thread. -/
+
+private def lastFree : TmemState := ⟨0 :: List.replicate (allocUnits - 1) 1, 1⟩
+
+private def twice : Prog (Fin 1) Nat Nat Loc Reg := { P lastFree highHole with
+  env := fun _ => { lane with pair := none, code := [(none, request), (none, request)] } }
+
+private def repeatGrant : Cert.Witness (Fin 1) Loc Reg where
+  steps _ := [pick lastFree, ⟨request, ((fun q => if q = 0 then some ⟨1, 32⟩ else none,
+    .arrived 0, .arrived 1), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 2,
+    .tmem TmemState.init, false)⟩]
+  rf := w.rf ++ [(.init (.alloc 0), .alloc 0, .own 0 0 2 0),
+    (.init (.cell 0 0 0), .cell 0 0 0, .own 0 0 3 0),
+    (.own 0 0 0 1, .meet 0 0 0, .own 0 0 5 0), (.own 0 0 5 0, .meet 0 0 0, .own 0 0 6 0),
+    (.init (.meet 0 0 1), .meet 0 0 1, .own 0 1 0 1), (.own 0 1 0 1, .meet 0 0 1, .own 0 1 1 0)]
+  co := w.co ++ [(.init (.alloc 0), .own 0 0 2 0), (.init (.cell 0 0 0), .own 0 0 3 0),
+    (.init (.meet 0 0 0), .own 0 0 5 0), (.own 0 0 0 1, .own 0 0 5 0), (.init (.meet 0 0 1), .own 0 1 0 1)]
+    ++ (List.range 4).map fun i => (.init (.byte "dst" (some (0, none)) i), .own 0 0 4 0)
+  sc := []
+
+private def past : List (Name (Fin 1) Loc) :=
+  (repeatGrant.xs (Cert.runsIn (repeatGrant.tab twice))).locs.map Name.init ++
+    [.own 0 0 0 0, .own 0 0 0 1, .own 0 0 1 0, .own 0 0 2 0, .own 0 0 3 0, .own 0 0 4 0,
+     .own 0 0 5 0, .own 0 0 6 0, .own 0 1 0 0, .own 0 1 0 1, .own 0 1 1 0]
+
+theorem second_waits : twice.Hangs :=
+  Cert.hangs_of (w := repeatGrant) (done := past)
+    (vals := [(.own 0 1 2 0, (Upd.eval (.alloc 0 1) (.tmem lastFree)).getD .leftover)]) (by native_decide)
+
+#print axioms second_waits
+
+end Lachesis.PairRoom.Cut

@@ -5,7 +5,7 @@ import Proofs.Kit.Launch
 # Read values across growing runs
 
 Pack words of a common width. Preserve the sources of an earlier read when
-new writes follow it. The last two lemmas give choices for allocation and CAS retry.
+new writes follow it. A retrying CAS preserves the bits a poll tests.
 -/
 
 namespace Lachesis.Realizable
@@ -105,25 +105,6 @@ theorem keep {src' : F → I.Loc → Prop} {ls : List I.Loc} {v : Val}
 
 end Preserve
 
-open Front
-
-/-- Allocation can rechoose its base after reading the true allocator state.
-This includes the address guard on the cells, for every size and CTA. -/
-theorem grant {ℓ : KLaunch} {d : KDecoded} {v : Val} {k : Nat} (c t : Nat)
-    (ok : (Cond.room k).eval v = some true) :
-    ∃ b, v.fits b k ∧ ((ℓ.env d c t).span (32 * b) 128 (32 * k)).isSome := by
-  cases v <;> simp only [Cond.eval, reduceCtorEq, Option.some.injEq] at ok
-  obtain ⟨b,_,h⟩ := List.any_eq_true.mp ok
-  refine ⟨b,h,?_⟩
-  simp only [TmemState.fits, allocUnits, tmemCols, unitCols, Bool.and_eq_true, decide_eq_true_eq] at h
-  apply mapM_isSome
-  intro x hx
-  simp only [List.mem_flatMap, List.mem_range, List.mem_map] at hx
-  obtain ⟨r,hr,n,hn,rfl⟩ := hx
-  have h1 : tmemAt (32 * b) r n / 65536 < 128 := by simp only [tmemAt,Nat.reducePow]; omega
-  have h2 : tmemAt (32 * b) r n % 65536 < 512 := by simp only [tmemAt,Nat.reducePow]; omega
-  simp [KLaunch.env, threadEnv, KLaunch.locate, Vars.locateIn, tmemLane, tmemCol, tmemCols, h1, h2]
-
 /-- The first attempt of a folded CAS loop leaves every bit that can be
 tested unchanged. A value outside the comparator's width is truncated. -/
 theorem retry {b c x k : Nat} {e : Cond} (still : b = c ∨ e.eval (.num b) = some true) :
@@ -132,7 +113,6 @@ theorem retry {b c x k : Nat} {e : Cond} (still : b = c ∨ e.eval (.num b) = so
   · rcases still with rfl | he <;> simp_all [Upd.eval, AtomUpd.apply]
   · simp [Upd.eval, AtomUpd.apply, h]
 
-#print axioms grant
 #print axioms retry
 
 end Lachesis.Realizable

@@ -71,7 +71,7 @@ theorem answer (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
   obtain ⟨⟨z,hz,hl,hlast⟩,hval⟩ :=
     hC.last hp ha hi (by simp [Exec.In,Exec.fp,hw,l]) (hh.1 _ hi) hA
   refine ⟨.arrived A.card,rfl,⟨z,l,by simp [Exec.In,Exec.fp,hb,Ev.fp,l],hz,hl,hlast⟩,
-    ?_,by simp [Exec.acc?,hb,Op.withVal,Op.answers,Cond.eval,hle]⟩
+    ?_,by simp [Exec.grant?, Option.elim, Exec.acc?,hb,Op.withVal,Op.answers,Cond.eval,hle]⟩
   intro z l' hin hz hl hl'
   obtain rfl : l' = l := by simpa [Exec.In,Exec.fp,hb,Ev.fp,l] using hin
   exact hval z hz hl hl'

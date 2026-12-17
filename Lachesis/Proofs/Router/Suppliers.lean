@@ -77,7 +77,7 @@ theorem suppliers_live (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
     ∀ q, ∃ a, ins q = some a ∧ P q a := by
   classical
   intro q
-  obtain ⟨H,hp,ha,-⟩ := hh.2.2.2.2.2
+  obtain ⟨H,hp,ha,-⟩ := hh.2.2.2.2.2.2
   have hb' : H.ev ⟨b,hDb⟩ = .own t (t,i) k' (.acc ⟨[.meet c w m],.read sm (.wait (.reached 32)) v⟩) :=
     hp.own hb
   obtain ⟨_,_,_,u,hl,a,⟨l,k'',_,_,hev,j',o',ins',h'⟩,_⟩ :=

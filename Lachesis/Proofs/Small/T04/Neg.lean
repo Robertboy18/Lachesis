@@ -862,9 +862,15 @@ of its warp's two participants, since thread 1 left the loop and exited without 
 theorem hang (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) :
     (Real.X (launch.prog d) runs).HangAt (fun e => DN e.1) := by
   have hu : ∀ e i b, (Real.X (launch.prog d) runs).ev e ≠ .unit i b := Real.no_unit (units hr)
+  have noGrant (e : Real.Node runs) : (Real.X (launch.prog d) runs).grant? e = none := by
+    rcases node_pos hr e with ⟨l, -, he⟩ | ⟨t, i, k, j, x, -, he, hp⟩
+    · simp [Exec.grant?,he]
+    unfold evs evsL at hp
+    split_ifs at hp <;> simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at hp
+    all_goals casesm* _ ∨ _, _ ∧ _ <;> subst_vars <;> simp [Exec.grant?,he]
   refine ⟨fun e ⟨l, v, h⟩ => ?_, fun a e he hw => dn_po hr (g_waits_for hr hw).2 he,
     fun u e _ h => ?_, fun e ht hd => ?_, ⟨⟨.own T0 26 1 0, good_b hr⟩, ⟨_, _, 1, _, rfl⟩, by simp [DN, T0, i0]⟩,
-    𝔻, (h_admitted hr hD).1, (h_admitted hr hD).2, fun b hb => .inr ?_⟩
+    (fun _ e _ h => by simp [noGrant e] at h), 𝔻, (h_admitted hr hD).1, (h_admitted hr hD).2, fun b hb => .inr ?_⟩
   · -- the initial values are done
     rcases node_pos hr e with ⟨l', hn, -⟩ | ⟨t, i, k, j, x, -, he, -⟩
     · show DN e.1; rw [hn]; trivial
@@ -891,6 +897,8 @@ theorem hang (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) :
       | exact .inr ⟨T0, (T0, 26), (T0, 26), 1, _, _, _, rfl, he, .inr ⟨rfl, by decide⟩⟩
       | exact .inr ⟨T0, (T0, 26), (T0, _), 1, _, _, _, rfl, he, .inl ⟨rfl, by decide⟩⟩
   · -- the wait's condition fails on what its word's coherence-last write wrote: thread 0's own arrival
+    rw [noGrant b]
+    simp only [Option.elim]
     obtain ⟨⟨tb, rb, kb, xb, hbt⟩, hbD, hbb, hpre⟩ := hb
     rcases node_pos hr b with ⟨l, -, he⟩ | ⟨t, i, k, j, y, hn, he, hp⟩
     · rw [he] at hbt; cases hbt

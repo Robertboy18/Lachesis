@@ -82,10 +82,7 @@ open Front
 /-- Safety, a complete admitted execution, and `NumericClaim` for each launch in `Contract`. -/
 theorem narrow_merge :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ sh, Contract ℓ d sh →
-      (ℓ.prog d).Safe ∧
-      (∃ runs, (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Runs runs ∧
-        ∃ (E : Type) (X : Exec (ids (Thread ℓ) Nat Nat Loc) E),
-          (ℓ.prog d).Executes runs X ∧ X.Admitted) ∧
+      (ℓ.prog d).Safe ∧ Realizable (ℓ.prog d) ∧
       NumericClaim ℓ d := by
   obtain ⟨d, hdec, h⟩ := merge
   refine ⟨d, hdec, fun ℓ sh hc => ?_⟩

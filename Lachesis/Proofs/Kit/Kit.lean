@@ -200,6 +200,23 @@ theorem mapM_mem {α β : Type} {f : α → Option β} :
         · exact ⟨x, by simp, hfx⟩
         · obtain ⟨x', hx', h'⟩ := mapM_mem hfl z hz; exact ⟨x', by simp [hx'], h'⟩
 
+/-- Concatenating equal-length rows preserves a property of their entries. -/
+theorem flatMapM_info {α β : Type} {xs : List α} {ys : List β} {f : α → Option (List β)}
+    {P : β → Prop} {n : Nat} (h : xs.flatMapM f = some ys)
+    (hf : ∀ x ∈ xs, ∀ zs, f x = some zs → zs.length = n ∧ ∀ z ∈ zs, P z) :
+    ys.length = n * xs.length ∧ ∀ y ∈ ys, P y := by
+  induction xs generalizing ys with
+  | nil =>
+    have he : [] = ys := Option.some.inj h
+    subst ys; simp
+  | cons x xs ih =>
+    simp only [List.flatMapM_cons,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
+    obtain ⟨a,ha,b,hb,rfl⟩ := h
+    obtain ⟨la,ma⟩ := hf x List.mem_cons_self a ha
+    obtain ⟨lb,mb⟩ := ih hb (fun z hz => hf z (List.mem_cons_of_mem _ hz))
+    exact ⟨by rw [List.length_append,la,lb,List.length_cons,Nat.mul_succ,Nat.add_comm],
+      fun y hy => (List.mem_append.mp hy).elim (ma y) (mb y)⟩
+
 /-- **A `mapM`'s result, index by index.** -/
 theorem mapM_getElem? {α β : Type} {f : α → Option β} :
     ∀ {xs : List α} {ys : List β}, xs.mapM f = some ys → ys.length = xs.length ∧ ∀ i : Nat, (xs[i]?).bind f = ys[i]?

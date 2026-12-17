@@ -12,37 +12,13 @@ variable {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TState R} {r : Ste
   {k : MmaKind} {d a b i en : Src R} {o : Nat} {aT : Option Nat} {ms : List (Src R)}
   {x : Mma} {rd : List (List L × AsyncOperand)} {ds : List L}
 
-theorem Mma.word_of_out {arch : Nat} {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
-    (hf : x.arith arch = some f) {vs : List Val} {v : Nat} (h : some v ∈ x.outs f vs) : v < 2 ^ 32 := by
-  cases hacc : x.accumulate with
-  | false => exact outs_lt hf hacc h
-  | true =>
-    unfold Mma.outs at h
-    simp only [List.mem_flatMap, List.mem_map] at h
-    obtain ⟨_, -, _, -, h⟩ := h
-    simp only [hacc, ↓reduceIte, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-    obtain ⟨_, -, _, -, _, -, _, -, vc, -, c, hc, h⟩ := h
-    apply arith_lt hf _ h
-    cases vc <;> simp only [Val.part, Option.some.injEq, reduceCtorEq] at hc
-    subst c
-    exact Nat.mod_lt _ (by decide)
-
 theorem mma_progress (hp : env.pair = none) (hx : env.mmaOf s k d o a aT b i ms en = some x)
     (hok : x.ok = true) (har : (x.arith env.arch).isSome)
     (hrd : env.mmaReads x = some rd) (hds : env.mmaCells x = some ds)
     {vs : List Val} (hv : vs.length = rd.length) :
     ∃ ws r, Instr.step env s (.mma k d o a aT b i ms en) [(vs,ws)] = some (r,s.adv) := by
   obtain ⟨f, hf⟩ := Option.isSome_iff_exists.mp har
-  let ws := (x.outs f vs).map (·.getD 0)
-  have h : ∀ p ∈ (x.outs f vs).zip ws, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2) := by
-    rintro ⟨u,w⟩ hw
-    have he := mem_zip_map hw
-    have hm := (List.of_mem_zip hw).1
-    subst w
-    cases u with
-    | none => exact ⟨by decide, rfl⟩
-    | some v => exact ⟨Mma.word_of_out hf hm, by simp⟩
-  exact ⟨ws, _, mmaStep_some hp hx hok hf hrd hds hv (List.length_map _) h⟩
+  exact ⟨_, _, mmaStep_some hp hx hok hf hrd hds hv (List.length_map _) (Mma.words hf vs 1)⟩
 
 /-- The observable positions of the reads and write of a multiply with a nonempty destination. -/
 def Mma.Record (x : Mma) (rd : List (List L × AsyncOperand)) (ds : List L) (r : StepOut L) : Prop :=

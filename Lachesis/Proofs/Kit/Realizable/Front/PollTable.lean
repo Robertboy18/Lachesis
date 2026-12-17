@@ -2,11 +2,12 @@ import Proofs.Kit.Realizable.Front.PollForms
 import Lean.Elab.Tactic.Unfold
 
 /-!
-# Deriving poll operands from the instruction table
+# Deriving operands and windows from the instruction table
 
 Lookup in the qualifier bag limits the types and spaces. A floating
 atomic can only emit an exchange. An integer atomic that can be a CAS
 has width four or eight. A parameter store emits only register moves.
+A multicast copy goes from global to cluster shared memory.
 -/
 
 namespace Lachesis.Realizable.Reader
@@ -194,6 +195,36 @@ theorem store_safe : Emits st := by
     obtain rfl := gets_pure h
     exact True.intro
 
+private theorem masked {dw sw : Win} {mc : Bool} {d s sz mb g}
+    (ok : mc → dw = .cluster ∧ sw = .sp .global) :
+    Emits (do
+      let cm ← if mc then some <$> src (.b 16) else pure none
+      pure (.ins [.cpBulk dw sw d s sz mb cm g])) := by
+  dsimp only
+  split
+  · apply skip
+    intro cm
+    apply returns
+    simp [Output,Raw, (ok ‹_›).1, (ok ‹_›).2]
+  · apply bind
+    intro cm h
+    obtain rfl := gets_pure h
+    apply returns
+    simp [Output,Raw]
+
+/-- Both readers check the direction before they read the mask. -/
+private theorem copies : Emits cpBulk ∧ Emits cpTensor := by
+  constructor <;> [unfold cpBulk; unfold cpTensor]
+  all_goals
+    repeat' first
+    | with_reducible apply masked; intro h; simp_all
+    | with_reducible exact failed
+    | with_reducible exact abort
+    | with_reducible apply skip; intro _
+    | with_reducible apply returns; simp [Output,Raw]
+    | dsimp only
+    | split
+
 /-! ## The instruction table supplies no other source of a loop
 
 After the qualifier-sensitive entries have been checked, it suffices
@@ -222,7 +253,7 @@ private theorem runtime_raw {f : String} {is : List (Instr Reg)} (h : runtime.lo
 set_option maxHeartbeats 6000000 in
 theorem table_ok : ∀ p ∈ table, Emits p.2 := by
   simp only [table,List.map_cons,List.map_nil,List.cons_append,List.nil_append,List.forall_mem_cons,
-    load_safe,atom_safe,store_safe,refused,mov_safe,query_safe,true_and]
+    load_safe,atom_safe,store_safe,copies.1,copies.2,refused,mov_safe,query_safe,true_and]
   repeat' apply And.intro
   all_goals try with_reducible exact List.forall_mem_nil _
   all_goals try with_reducible apply checked_tc

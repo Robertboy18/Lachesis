@@ -407,7 +407,7 @@ theorem hang_free {D : E → Prop}
     have hbl0 : H.In b (.byte "flag" (some (0, none)) 0) := by simp [Exec.In, hb.2.2.2.1, hl0]
     refine ⟨.mbar ⟨1, 1, 1, 0⟩, rfl, ⟨b, _, by simp [Exec.In, Exec.fp, hqe, Ev.fp, f8], hb.2.1, hbl0,
       (hlast b _ hb.2.1 hbl0 hl0).2 rfl⟩, fun w' l' hql' hw'1 hw'2 hw'3 => ?_,
-      by simp [Exec.acc?, hqe, Op.withVal, Op.answers, Cond.eval]⟩
+      by simp [Exec.grant?, Option.elim, Exec.acc?, hqe, Op.withVal, Op.answers, Cond.eval]⟩
     have hl' : l' ∈ H.fp xi := by simpa [Exec.In, Exec.fp, hqe, Ev.fp, hiH] using hql'
     obtain rfl := (hlast w' l' hw'1 hw'2 hl').1 hw'3
     exact hwb

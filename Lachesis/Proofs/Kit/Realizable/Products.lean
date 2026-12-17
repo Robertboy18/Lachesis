@@ -1,49 +1,35 @@
 import Proofs.Kit.Kit
 
 /-!
-# Rechoosing product results
+# Matrix instructions at a warp meeting
 
-The input values change when we replace choices by actual memory reads or
-by the actual instance. Each of the two MMA instructions can still choose
-its result words. Keep MMA-Sim's value whenever it supplies one.
+A matrix load or store gets its cells from the addresses supplied at
+the meeting. For a synchronous multiply each lane can choose result
+words for the actual inputs, keeping MMA-Sim's value when defined.
 -/
 
 namespace Lachesis.Realizable
 
 open Front
 
-/-- In the accumulator case the input to MMA-Sim is a slice of the
-actual packed read. No numerical property of the program is needed. -/
-theorem result_lt {x : Mma} {arch : Nat} {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
-    (hf : x.arith arch = some f) {vs : List Val} {v : Nat} (h : some v ∈ x.outs f vs) :
-    v < 2 ^ 32 := by
-  cases ha : x.accumulate with
-  | false => exact outs_lt hf ha h
-  | true =>
-    unfold Mma.outs at h
-    simp only [List.mem_flatMap, List.mem_map, List.mem_range] at h
-    obtain ⟨_, -, _, -, h⟩ := h
-    simp only [ha,ite_true,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
-    obtain ⟨_,_,_,_,_,_,_,_,_,_,c,hc,h⟩ := h
-    refine arith_lt hf ?_ h
-    rename_i z hz
-    cases z
-    all_goals simp only [Val.part,Option.some.injEq,reduceCtorEq] at hc
-    all_goals subst c; exact Nat.mod_lt _ (Nat.two_pow_pos _)
-
-/-- The `Instr.step` result guard of tcgen05.mma on *any* reads. -/
-theorem words {x : Mma} {arch : Nat} {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
-    (hf : x.arith arch = some f) (vs : List Val) :
-    ∃ ws : List Nat, ws.length = (x.outs f vs).length ∧
-      ∀ p ∈ (x.outs f vs).zip ws, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2) := by
-  refine ⟨(x.outs f vs).map (·.getD 0), List.length_map _, ?_⟩
-  rintro ⟨e,w⟩ hp
-  have he := mem_zip_map hp
-  have hm := List.of_mem_zip hp
-  subst w
-  cases e with
-  | none => simp
-  | some v => exact ⟨result_lt hf hm.1,by simp⟩
+/-- Each register uses two cells. Both are two-byte accesses to shared
+memory, so any fact about those accesses holds for every cell. -/
+theorem matrixCells_info {R L : Type} {env : Env R L} {tr n i fps} {P : List L → Prop}
+    (e : env.matrixCells tr n i = some fps)
+    (cell : ∀ a fp, env.bytes (.sp .shared) 2 2 a = some fp → P fp) :
+    fps.length = 2 * n ∧ ∀ fp ∈ fps, P fp := by
+  unfold Env.matrixCells at e
+  suffices fps.length = 2 * (List.range n).length ∧ ∀ fp ∈ fps, P fp by
+    rwa [List.length_range] at this
+  refine flatMapM_info e ?_
+  intro m _ zs hz
+  refine ⟨(mapM_getElem? hz).1.trans List.length_finRange, fun fp hfp => ?_⟩
+  obtain ⟨_, _, hj⟩ := mapM_mem hz _ hfp
+  dsimp only at hj
+  split at hj
+  · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp hj
+    exact cell _ _ h
+  · cases hj
 
 theorem half_round_lt {s q : Int} {v : Nat} (h : Numerics.roundD Float.f16 s q = some v) : v < 2 ^ 16 := by
   have finite (n : Bool) : Float.f16.sign n + Float.f16.maxFin < 2 ^ 16 := by cases n <;> decide
@@ -131,7 +117,6 @@ theorem sync_words {L R : Type} (env : Env R L) (elt acc : Float.Fmt)
       subst v
       cases e <;> simp
 
-#print axioms words
 #print axioms sync_words
 
 end Lachesis.Realizable

@@ -3,11 +3,9 @@ import Proofs.Kit.Realizable.Front.LayoutBody
 import Proofs.Kit.Realizable.Front.LayoutSlots
 
 /-!
-# From a successful decode to the launch footprints
+# Decoding places the declared variables
 
-The declarations, numbers and slots come from the same decode. Dynamic
-shared memory changes a size alone. Only the tensor copy argument needs
-the additional hypothesis on elements.
+The declarations, numbers and slots come from the same decode.
 -/
 
 namespace Lachesis.Realizable.Layout
@@ -65,27 +63,5 @@ theorem source_placed {text : String} {V : Vars} (h : Source text V) : Placed V 
   have ha := numbered hh hv
   have ⟨hu,hq⟩ := slots ha hn hl
   exact of_slots hu hq hV
-
-private theorem dynamic {d : KDecoded} (h : Placed d.V) (n : Nat) : Placed (d.vars n) := by
-  have info {v : Var} (hv : v ∈ (d.vars n).vars) :
-      ∃ q ∈ d.V.vars, v.name = q.name ∧ v.space = q.space ∧ v.base = q.base ∧ v.align = q.align := by
-    obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hv
-    refine ⟨q,hq,?_⟩
-    split <;> exact ⟨rfl,rfl,rfl,rfl⟩
-  constructor
-  · intro v hv u hu he hs
-    obtain ⟨q,hq,h1,h2,h3,_⟩ := info hv
-    obtain ⟨r,hr,g1,g2,g3,_⟩ := info hu
-    rw [h3,g3]
-    exact h.base _ hq _ hr (h1.symm.trans (he.trans g1)) (h2.symm.trans (hs.trans g2))
-  · intro v hv k hk ha
-    obtain ⟨q,hq,_,_,he,ha'⟩ := info hv
-    rw [he]
-    exact h.aligned _ hq _ hk (ha' ▸ ha)
-
-theorem facts {text : String} {ℓ : KLaunch} {d : KDecoded}
-    (hd : decodeKernelText text = .ok d) (hm : Elements ℓ) (h1 : d.cluster = (1, 1, 1)) (hp : d.paired = false) :
-    Facts ℓ d :=
-  ⟨dynamic (source_placed (decoded hd).1) _,hm,h1,hp⟩
 
 end Lachesis.Realizable.Layout

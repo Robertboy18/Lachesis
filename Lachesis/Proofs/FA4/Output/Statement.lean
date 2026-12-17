@@ -1,6 +1,7 @@
 import Proofs.Kit.Value.Final
 import Proofs.FA4.Point
 import Proofs.FA4.Output
+import Proofs.Exist.Fit
 import Model.Approx
 
 /-!
@@ -260,11 +261,10 @@ def output {d : KDecoded} (_hd : decodeKernelText text = .ok d) {ℓ : KLaunch} 
     ∀ runs, (ℓ.prog d).Runs runs → (ℓ.prog d).Complete runs → ∀ (E : Type) (X : Exec (ids (Thread ℓ) Nat Nat Loc) E),
       (ℓ.prog d).Executes runs X → X.Admitted → OBound ℓ d X ∧ LBound ℓ d X
 
-/-- **A complete run with an admitted execution exists**, for every launch the contract admits: `Realizable.realizable`
-from `safe` (one CTA a cluster, unpaired: `single_of`; barrier counts immediate; the maps' elements two bytes wide). -/
+/-- Every launch satisfying the contract has complete runs of all its threads
+and an admitted execution of those runs. -/
 def realizable {d : KDecoded} (_hd : decodeKernelText text = .ok d) {ℓ : KLaunch} (_hc : Contract ℓ d) : Prop :=
-    ∃ runs, (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Runs runs ∧
-      ∃ (E : Type) (X : Exec (ids (Thread ℓ) Nat Nat Loc) E), (ℓ.prog d).Executes runs X ∧ X.Admitted
+  Realizable (ℓ.prog d)
 
 /-- Safety and realizability apply to the entire contract. The output estimate also assumes `TileInputs` and the host's
 `seqQ ℓ < 2^31` documented at `Contract.rows`. K:5444–5461 compares signed remaining counts before each

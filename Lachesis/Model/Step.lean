@@ -503,13 +503,10 @@ is full, writes `32·b` at its own destination and empties the byte. The byte's 
 so the hand-over orders nothing else: the B300 never showed an earlier store overtaken, but neither did its control,
 so no order is taken (T1545).
 
-Looser, an open corner (`SURFACE.md`, "A paired grant's room"): each of the grant's two allocator updates waits for
-room on its own CTA's allocator (`Cond.room`), not for one base free in both. So where each CTA has the columns free
-but no aligned range is free in both (complementary holes, left by crossed paired frees: T761, D-PB), the grant never
-comes, and the first update, where the lane waits, answers on its own CTA's state: no stall is found (`Exec.HangAt`).
-PTX blocks the allocation until "the requested amount of Tensor Memory becomes available for allocation"
-(S:41445–41451) for the pair together (S:41000–41007), and on hardware such grants were withheld until a rescue (T648,
-T658).
+At a stop the two allocator updates wait together (`Exec.HangAt`). The requested amount becomes available
+(S:41445–41451) for the pair (S:41000–41007) when a single base fits both allocators, as in the grant's guard
+below. Crossed frees can leave complementary holes (T761, D-PB). The B300 withheld the grant until a rescue
+opened a common range (T648, T658).
 
 A paired `dealloc` or `relinquish_alloc_permit` is each CTA's own, on its allocator and its cells. The peer's accesses
 of those cells, a paired MMA's included, are ordered before the free or race it: the two warps "must synchronize Tensor
@@ -1159,10 +1156,13 @@ def Stuck : Prop :=
 its cluster; and its `wgLanes` holds the program threads of its warpgroup by index modulo `wgThreads`. Its warpgroup is
 its CTA's `⌊tid / wgThreads⌋`th, `tid` being its index in its CTA (`Env.tid`). So its `lanes` are the lanes of the
 program's threads in its warp, a warp's threads being numbered in sequence (S:1656–1658). A litmus program's threads
-are the ones it lists; a judgment of a program built by hand assumes this premise where it reads the widths. -/
+are the ones it lists. A pair consists of two different CTAs (S:41076–41095), each with its own allocator
+(S:38618–38619). A judgment of a program built by hand assumes this premise where it reads the widths or
+takes the two allocator updates together (`Exec.HangAt`). -/
 def Launch [Fintype Th] : Prop :=
   ∀ t, (P.env t).ctaSize = 32 * ((Finset.univ.filter fun t' => P.cta t' = P.cta t).image fun t' => (P.env t').tid / 32).card ∧
     (P.env t).cluSize = (Finset.univ.filter fun t' => P.clu (P.cta t') = P.clu (P.cta t)).card ∧
+    ((P.env t).pair.elim True fun p => (P.env t).alloc.elim True fun a => p.peer a ≠ some a) ∧
     ∀ k : Fin wgThreads, (P.env t).wgLanes.testBit k.val ↔
       ∃ t', P.cta t' = P.cta t ∧ (P.env t').tid / wgThreads = (P.env t).tid / wgThreads ∧ (P.env t').tid % wgThreads = k.val
 

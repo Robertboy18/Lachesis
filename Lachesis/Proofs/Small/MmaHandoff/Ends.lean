@@ -1055,13 +1055,20 @@ theorem hang_free {D : E → Prop}
     (hF : ∀ t, (∀ e, X.thOf e = some t → D e) → Full ((launch fill out).env d t.1 t.2) t.2 (runs t))
     (hans : Answers d runs X) : ¬X.HangAt D := by
   classical
-  rintro ⟨hDi, hDc, hDu, hDt, ⟨e0, he0, hne0⟩, H, hperf, hHadm, hwait⟩
+  rintro ⟨hDi, hDc, hDu, hDt, ⟨e0, he0, hne0⟩, -, H, hperf, hHadm, hwait⟩
   -- a waiting event waits only for its thread's earlier events, all done: its condition fails in `H`
   have hret : ∀ b, X.WaitsAt D b → ∃ v, H.Returns (fun w l => X.In b l ∧ H.Writes w ∧ H.In w l ∧
       ∀ w', H.Writes w' → H.In w' l → ¬H.co w w') (X.fp b) v ∧
       ((X.acc? b).map fun a => (a.2.withVal v).answers) = some false := by
     intro b hb
-    rcases hwait b hb with ⟨a, hwf, hna⟩ | ⟨-, hr⟩
+    have one : ∀ a, (X.grant? a).isSome → X.fp a = [.alloc 0] := by
+      intro a ha
+      obtain ⟨⟨⟨t,q⟩,k⟩,hkey⟩ := Option.isSome_iff_exists.mp ha
+      obtain ⟨_,_,_,_,_,_,he⟩ := Exec.grant_event hkey
+      obtain ⟨w, ⟨_,h⟩ | ⟨_,_,h⟩ | ⟨_,h⟩ | ⟨_,_,h⟩ | ⟨_,_,_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩⟩ :=
+        block_kind hA hx he (by simp [Exec.blocks,Exec.acc?,he,Op.blocks])
+      all_goals first | (rw [he] at h; cases h; done) | simp [Exec.fp,h,Ev.fp]
+    rcases (hwait b hb).one_word hHadm (.alloc 0) one with ⟨a, hwf, hna⟩ | hr
     · exfalso
       obtain ⟨t, r, k, y, hbe⟩ := hb.1
       rcases hwf with ⟨-, hpo, -⟩ | hu | ⟨⟨-, ⟨⟨i, -, hu⟩, -⟩ | ⟨-, j, c, -, harm⟩⟩, -⟩

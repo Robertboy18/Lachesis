@@ -498,9 +498,10 @@ audit decides it at the checker's own sets and executions. -/
 /-- The conclusion of an implication, found by unification: a structure field's statement from its projection. -/
 abbrev concl {P T : Prop} (_ : P → T) : Prop := T
 
-/-- A conjunction of five propositions and an existential, split into the five and the existential's predicate. -/
-abbrev splitLast {β : Type} {A B C D F : Prop} {p : β → Prop} {P : Prop} (_ : P = (A ∧ B ∧ C ∧ D ∧ F ∧ Exists p)) :
-    Prop × (β → Prop) := (A ∧ B ∧ C ∧ D ∧ F, p)
+/-- A conjunction of six propositions and an existential, split into the six and the existential's predicate. -/
+abbrev splitLast {β : Type} {A B C D F J : Prop} {p : β → Prop} {P : Prop}
+    (_ : P = (A ∧ B ∧ C ∧ D ∧ F ∧ J ∧ Exists p)) :
+    Prop × (β → Prop) := (A ∧ B ∧ C ∧ D ∧ F ∧ J, p)
 
 section Decide3
 
@@ -692,7 +693,7 @@ abbrev hangParts (D : E → Prop) : Prop × (Exec I {e // D e} → Prop) :=
 /-- The parts are `HangAt`'s: a set and an execution meeting them make a hang. -/
 theorem hang_of (D : E → Prop) (H : Exec I {e // D e}) (h1 : (hangParts G D).1) (h2 : (hangParts G D).2 H) :
     G.HangAt D :=
-  ⟨h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2, H, h2⟩
+  ⟨h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2.1, h1.2.2.2.2.2, H, h2⟩
 
 variable [FinEnum E] [FinEnum I.Loc] [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co]
   [DecidableRel G.sc]
@@ -707,34 +708,55 @@ end Progress
 
 /-! ### The parts of a wait that does not return
 
-`HangAt`'s last conjunct asks, of each waiting event, for some value (`∃ v`) that the coherence-last writes of its bytes
-return (`Returns`) and that its condition fails on. The value is fixed except at locations read from leftover contents,
+With all enablers done, `HangAt` asks for values returned on coherence-last writes that fail the condition. A grant
+needs a last value for every allocator and a failed common room test. Values are fixed except on leftover contents,
 where each may give any slice (`Returns`: a number below the footprint's total width). These are too many to enumerate,
 so the audit tries candidates, the values the checker computes (`waits_of`: a candidate found is such a value). "None
 among them" is the checker's argument, not a proof. -/
 
-/-- A proposition `A ∧ B ∧ ∀ b, C b → E b ∨ F b ∧ ∃ v, R b v` split into its parts, by unification. -/
-abbrev splitWait {β γ : Type} {A B : Prop} {C E F : β → Prop} {R : β → γ → Prop} {P : Prop}
-    (_ : P = (A ∧ B ∧ ∀ b, C b → E b ∨ F b ∧ Exists (R b))) :
-    Prop × Prop × (β → Prop) × (β → Prop) × (β → Prop) × (β → γ → Prop) := (A, B, C, E, F, R)
+/-- Extract the enabler, source and value tests and the test of the whole grant from `Exec.Blocked`. -/
+abbrev splitWait {E K : Type} {M W : Prop} {F : Val → Prop} {A : K → List (E × Val) → Prop}
+    {P : Prop} (key : Option K) (_ : P = (M ∨ key.elim (W ∧ Exists F) fun g => Exists (A g))) :
+    Prop × Prop × (Val → Prop) × (K → List (E × Val) → Prop) := (M, W, F, A)
 
 section Waits
 
 variable {I : Ids} {E : Type} (G : Exec I E)
 
-/-- The parts of `HangAt`'s last conjunct at `D` and the execution `H` of `D`'s events: `RestrictsTo`, `Admitted`, and
-for each waiting event its wait, its alternative and its value's condition. -/
-abbrev waitParts (D : E → Prop) (H : Exec I {e // D e}) :=
-  splitWait (P := (hangParts G D).2 H) rfl
+/-- The parts of the blocked test, by unification. -/
+abbrev waitParts (D : E → Prop) (H : Exec I {e // D e}) (b : E) :=
+  splitWait (E := E) (P := G.Blocked D H b) (G.grant? b) rfl
+
+/-- One candidate per allocator, including values of the wrong sort. The model checks group
+membership, the existence of a last write and the value it returns. -/
+def states (es : List E) (vc : E → List Val) (g : (I.Th × I.Rec) × Nat) :=
+  (es.filter fun e => (G.grant? e).map Prod.fst == some g.1).filterMap fun e =>
+    (vc e).head?.map (e, ·)
+
+/-- An ordinary wait tries the candidate values. A grant tries the list of its members with their states. -/
+abbrev blockedAmong (D : E → Prop) (H : Exec I {e // D e}) (vc : E → List Val) (es : List E) (b : E) : Prop :=
+  let p := waitParts G D H b
+  p.1 ∨ (G.grant? b).elim (p.2.1 ∧ ∃ v ∈ vc b, p.2.2.1 v) fun g => p.2.2.2 g (states G es vc g)
 
 /-- `HangAt`'s last conjunct with each value found among candidates `vc`. -/
 abbrev WaitsAmong (D : E → Prop) (H : Exec I {e // D e}) (vc : E → List Val) : Prop :=
-  (waitParts G D H).1 ∧ (waitParts G D H).2.1 ∧ ∀ b, (waitParts G D H).2.2.1 b →
-    (waitParts G D H).2.2.2.1 b ∨ (waitParts G D H).2.2.2.2.1 b ∧ ∃ v ∈ vc b, (waitParts G D H).2.2.2.2.2 b v
+  G.RestrictsTo D H ∧ H.Admitted ∧ ∃ es, ∀ b, G.WaitsAt D b → blockedAmong G D H vc es b
 
 theorem waits_of (D : E → Prop) (H : Exec I {e // D e}) (vc : E → List Val) (h : WaitsAmong G D H vc) :
-    (hangParts G D).2 H :=
-  ⟨h.1, h.2.1, fun b hb => (h.2.2 b hb).imp id fun ⟨hf, v, _, hv⟩ => ⟨hf, v, hv⟩⟩
+    (hangParts G D).2 H := by
+  obtain ⟨hr, ha, es, hw⟩ := h
+  refine ⟨hr, ha, fun b hb => ?_⟩
+  rcases hw b hb with missing | test
+  · exact .inl missing
+  right
+  cases hk : G.grant? b with
+  | none =>
+    rw [hk] at test
+    obtain ⟨w, v, _, hv⟩ := test
+    exact ⟨w, v, hv⟩
+  | some g =>
+    rw [hk] at test
+    exact ⟨states G es vc g, test⟩
 
 /-- `RestrictsTo` of an execution with `G`'s runs and layout: its events are `G`'s. -/
 theorem performs_iff (D : E → Prop) (H : Exec I {e // D e}) (hro : H.ro = G.ro) (hcta : H.cta = G.cta)
@@ -953,10 +975,12 @@ variable {I : Ids} {E : Type} [FinEnum E] [FinEnum I.Loc] (G : Exec I E) [Decida
 audit decides apart. -/
 instance decWaits (D : E → Prop) [DecidablePred D] (H : Exec I {e // D e}) [DecidableRel H.ro]
     [∀ w l r, Decidable (H.rf w l r)] [DecidableRel H.co] [DecidableRel H.sc] [DecidableRel G.Enables]
-    (vc : E → List Val) :
-    Decidable (∀ b, (waitParts G D H).2.2.1 b →
-      (waitParts G D H).2.2.2.1 b ∨ (waitParts G D H).2.2.2.2.1 b ∧ ∃ v ∈ vc b, (waitParts G D H).2.2.2.2.2 b v) := by
-  simp only [waitParts, splitWait, hangParts, splitLast]; infer_instance
+    (vc : E → List Val) (es : List E) :
+    Decidable (∀ b, G.WaitsAt D b → blockedAmong G D H vc es b) := by
+  simp only [blockedAmong]
+  refine @decForallFE E _ _ ?_
+  intro b
+  cases hg : G.grant? b <;> simp only [hg, Option.elim] <;> infer_instance
 
 /-- A final condition read by the model: the coherence-last writes of bytes `ls` return `v` (`Returns`, as `HangAt`
 reads a waiting event's bytes). -/
@@ -1064,10 +1088,10 @@ def candsUpTo (P : Check.Prog) (k : Nat) : List Check.Real × Bool :=
 admitted realization of `Q` (`none` where a value read is leftover contents, as `auditCand`). It gives the comparisons
 that fail, and whether the model's "no hang" rests on the values tried alone (`waits_of` decides one direction). The
 model's side is `HangAt`'s body at `D` and the execution of `D`'s events that `W` is (`hangParts`, `subExec`), with
-`D`'s conditions on sets and that execution performing and admitted. Each waiting value is tried among the value the
+`D`'s conditions on sets and that execution performing and admitted. An ordinary wait tries the value the
 checker assembles from the bytes it reads and every value a done write holds (`waits_of`: any value of a write the
-source predicate admits, wherever it is, so a predicate that strays past the bytes read is seen). The checker's side is
-`stuckIn`. -/
+source predicate admits, wherever it is, so a predicate that strays past the bytes read is seen). A grant proposes the
+first value for each member, using zero for leftover contents, and checks them together. The checker's side is `stuckIn`. -/
 def auditStall (P : Check.Prog) (hn : 0 < P.n) (cap : Nat) (D : List Bool) (waits : List (Nat × Nat))
     (Q : Check.Prog) (W : Wit) : Option (List Dis × Bool) :=
   if W.vs.any (· == .leftover) then none else
@@ -1086,9 +1110,9 @@ def auditStall (P : Check.Prog) (hn : 0 < P.n) (cap : Nat) (D : List Bool) (wait
   let vals := (List.range Q.n).map (Wit.wval W)
   let vc : Fin P.n → List Val := fun b =>
     let src := (P.fp b.val).filterMap fun l => ((W.R.co.getD l []).getLast?).map (l, ·)
-    Check.Real.assembleOf Q src (Wit.wval W) :: vals
-  let wt := decide (∀ b, (waitParts G D' H).2.2.1 b →
-    (waitParts G D' H).2.2.2.1 b ∨ (waitParts G D' H).2.2.2.2.1 b ∧ ∃ v ∈ vc b, (waitParts G D' H).2.2.2.2.2 b v)
+    let v := Check.Real.assembleOf Q src (Wit.wval W)
+    (if v == .leftover then .num 0 else v) :: vals
+  let wt := decide (∀ b, G.WaitsAt D' b → blockedAmong G D' H vc (FinEnum.toList _) b)
   some (compare [(s!"HangAt's body (stuckIn; the events done's Admitted false: {failing jsH})",
       andO [some hd, some perf, admH, some wt], P.stuckIn Q W D waits)],
     hd && perf && admH == some true && !wt)

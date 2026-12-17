@@ -1,5 +1,5 @@
 import Proofs.AdamW.Thread
-import Proofs.Kit.Realizable
+import Proofs.Exist.Decoded
 
 /-!
 # Transformer Engine's FusedAdam (four FP32 lists, 32-bit indices): safe in AdamW and L2 modes
@@ -49,19 +49,27 @@ theorem safe {d : KDecoded} (hd : decodeKernelText text = .ok d) {ℓ : KLaunch}
 
 /-- Complete thread runs with an admitted execution of the launch. -/
 def HasCompleteExecution (ℓ : KLaunch) (d : KDecoded) : Prop :=
-  ∃ runs, (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Runs runs ∧
-    ∃ (E : Type) (X : Exec (ids (Finish.Th ℓ) Nat Nat Loc) E), (ℓ.prog d).Executes runs X ∧ X.Admitted
+  Realizable (ℓ.prog d)
+
+/-- No CTA barrier counts or tensor maps remain to check. -/
+private theorem fit {d : KDecoded} (hd : decodeKernelText text = .ok d)
+    {ℓ : KLaunch} (hc : Contract ℓ d) : Exist.Fit (ℓ.prog d) := by
+  obtain ⟨h1,hp,_,_,calm,_⟩ := Decoded.of hd
+  refine Exist.fit_of_decoded hd h1 hp ?_ ?_
+  · exact fun _ _ _ _ _ _ _ _ h => (Bool.false_ne_true (calm _ (List.mem_of_getElem? h))).elim
+  · simp [Realizable.Elements,hc.maps]
+
+/-- The contract admits a run in which each read takes the last write. -/
+theorem serial_of_contract {d : KDecoded} (hd : decodeKernelText text = .ok d)
+    {ℓ : KLaunch} (hc : Contract ℓ d) : Exist.SerialRealizable (ℓ.prog d) :=
+  Exist.serial_of_safe (fit hd hc) (safe hd hc)
 
 /-- Every launch the contract admits has a complete execution. -/
 theorem realizable {d : KDecoded} (hd : decodeKernelText text = .ok d) {ℓ : KLaunch} (hc : Contract ℓ d) :
-    HasCompleteExecution ℓ d := by
-  obtain ⟨h1,hp,_,_,calm,_⟩ := Decoded.of hd
-  have counts : Realizable.Counts ℓ d := by
-    intro j g b x w h
-    exact (Bool.false_ne_true (calm _ (List.mem_of_getElem? h))).elim
-  obtain ⟨hu,⟨n,hn⟩,hh⟩ := safe hd hc
-  exact Realizable.realizable hd h1 hp counts (by simp [Realizable.Elements,hc.maps]) hu
-    ⟨n,fun rs hr E X hx ha => (hn rs hr E X hx ha).1⟩ hh
+    HasCompleteExecution ℓ d :=
+  Exist.realizable_of_safe (fit hd hc) (safe hd hc)
+
+#print axioms serial_of_contract
 
 private theorem sample_sat (adamw : Bool) :
     ∃ d, decodeKernelText text = .ok d ∧ Contract (sample adamw) d := by

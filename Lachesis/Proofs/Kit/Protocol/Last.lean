@@ -101,7 +101,7 @@ theorem Last.answer (hl : T.Last Y w z s m S) (hw : T.Word Y w z)
     · exact hl.value
     exact (hmax _ hl.writes ((hl.same k).mpr hzk) has).elim
   · obtain ⟨t,r,k,fp,sc,v,hb⟩ := hb
-    simp [acc?, hb, Op.withVal, Op.answers,hc]
+    simp [Exec.grant?, Option.elim, acc?, hb, Op.withVal, Op.answers,hc]
 
 theorem Rules.parity_answer (H : T.Rules Y) (h : Y.Admitted) (hw : T.Word Y w z)
     (hn : (T.mode w).named = false) (hf : ∀ l, X.In b l ↔ Y.In z l)

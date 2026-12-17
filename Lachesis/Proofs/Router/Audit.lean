@@ -49,7 +49,7 @@ private theorem visible (hl : Live G D t i) :
   classical
   rcases a.done with ⟨ha,_⟩ | hh
   · exact ⟨_,G,a.he.upTo,ha,fun _ _ _ h _ => a.he.own_event h⟩
-  obtain ⟨H,hp,ha,_⟩ := hh.2.2.2.2.2
+  obtain ⟨H,hp,ha,_⟩ := hh.2.2.2.2.2.2
   refine ⟨_,H,a.he.performs hh.2.1 hp,ha,?_⟩
   intro j k x h hj
   obtain ⟨e,he⟩ := a.he.own_event h

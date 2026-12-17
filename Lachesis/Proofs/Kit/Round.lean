@@ -726,12 +726,16 @@ theorem Counted.rv_arrived (h : X.Admitted) {l : I.Loc} (hC : X.Counted l) {A : 
 
 /-- **A wait answers on its word's last write** in an execution `H` of some of `X`'s events (where a stall's wait fails,
 `Exec.HangAt`): some value `v`, an object's state, that every coherence-last write in `H` of a byte the wait reads
-holds, some such write existing, on which the wait answers. -/
+holds, some such write existing, on which the wait answers. A grant has one base fitting the last writes
+of every participating allocator. -/
 def AnswersLast (X : Exec I E) {D : E → Prop} (H : Exec I {e // D e}) (b : E) : Prop :=
   ∃ v : Val, v.obj = true ∧
     (∃ w l, X.In b l ∧ H.Writes w ∧ H.In w l ∧ ∀ w', H.Writes w' → H.In w' l → ¬H.co w w') ∧
     (∀ w l, X.In b l → H.Writes w → H.In w l → (∀ w', H.Writes w' → H.In w' l → ¬H.co w w') → H.wv w = v) ∧
-    ((X.acc? b).map fun a => (a.2.withVal v).answers) = some true
+    (X.grant? b).elim (((X.acc? b).map fun a => (a.2.withVal v).answers) = some true)
+      fun g => ∃ base ∈ List.range allocUnits, ∀ e, (X.grant? e).map Prod.fst = some g.1 →
+        ∀ w l, X.In e l → H.Writes w → H.In w l →
+          (∀ w', H.Writes w' → H.In w' l → ¬H.co w w') → ∃ s, H.wv w = .tmem s ∧ s.fits base g.2
 
 section RestrictsTo
 
@@ -892,7 +896,7 @@ theorem Counted.answer {l : I.Loc} (hC : X.Counted l) (hp : X.RestrictsTo D H) (
   obtain ⟨⟨wl, hwl1, hwl2, hwl3⟩, hval⟩ := hC.last hp hH hw0 hl0 hD0 (A := A)
     fun a => ⟨fun h => ⟨(hA a).1 h, hall a h⟩, fun h => (hA a).2 h.1⟩
   refine ⟨.arrived A.card, rfl, ⟨wl, l, by simp [Exec.In, Exec.fp, hbe, Ev.fp], hwl1, hwl2, hwl3⟩,
-    fun w' l' hbl' hw'1 hw'2 hw'3 => ?_, by simp [Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval, hle]⟩
+    fun w' l' hbl' hw'1 hw'2 hw'3 => ?_, by simp [Exec.grant?, Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval, hle]⟩
   obtain rfl : l' = l := by simpa [Exec.In, Exec.fp, hbe, Ev.fp] using hbl'
   exact hval w' hw'1 hw'2 hw'3
 
@@ -943,10 +947,65 @@ theorem BarWord.answer [Fintype I.Th] (hh : X.HangAt D) (hpo : ∀ a b e, X.po a
     rcases hH.wf.co_total w' wl hw'1 hwl1 ⟨l', hw'2, hwl2⟩ he with h | h
     · exact (hw'3 wl hwl1 hwl2 h).elim
     · exact (hwl3 w' hw'1 hw'2 h).elim
-  · simp [Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval, Val.phase] at hlast ⊢
+  · simp [Exec.grant?, Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval, Val.phase] at hlast ⊢
     omega
 
 end RestrictsTo
+
+/-- A common base rules out a stall even when the record guessed a different base. -/
+theorem grant_not_blocked {D : E → Prop} {H : Exec I {e // D e}} {b : E}
+    {g : (I.Th × I.Rec) × Nat} (hg : X.grant? b = some g)
+    (ready : ∀ a, X.Enables a b → D a) {base : Nat} (hbase : base ∈ List.range allocUnits)
+    (fit : ∀ e, (X.grant? e).map Prod.fst = some g.1 → ∀ w l, X.In e l → H.Writes w → H.In w l →
+      (∀ w', H.Writes w' → H.In w' l → ¬H.co w w') → ∃ s, H.wv w = .tmem s ∧ s.fits base g.2) :
+    ¬X.Blocked D H b := by
+  rintro (⟨a,ha,hn⟩ | test)
+  · exact hn (ready a ha)
+  rw [hg] at test
+  obtain ⟨xs, members, returns, no⟩ := test
+  refine Bool.noConfusion (no.symm.trans (List.any_eq_true.mpr ⟨base, hbase, ?_⟩))
+  apply List.all_eq_true.mpr
+  intro s hs
+  obtain ⟨⟨a, z⟩, ha, rfl⟩ := List.mem_map.mp hs
+  obtain ⟨⟨u,m,hu⟩,ret⟩ := returns _ ha
+  have hkey := (members a).mp (List.mem_map.mpr ⟨(a,z), ha, rfl⟩)
+  obtain ⟨s,hs,_⟩ := fit a hkey u m hu.1 hu.2.1 hu.2.2.1 hu.2.2.2
+  obtain ⟨w,l,⟨ha,hw,hit,hl⟩,_,he⟩ := ret.1 ⟨u,m,hu,by rw [hs]; rfl⟩
+  obtain ⟨s',hs',hf⟩ := fit a hkey w l ha hw hit hl
+  change z = H.wv w at he
+  rw [hs'] at he
+  subst z
+  exact hf
+
+/-- A waiting access with an answer on the last writes cannot be blocked at that cut. -/
+theorem AnswersLast.not_blocked {D : E → Prop} {H : Exec I {e // D e}} {b : E}
+    (h : X.AnswersLast H b) (hb : X.WaitsAt D b) : ¬X.Blocked D H b := by
+  intro stuck
+  obtain ⟨v, hvo, ⟨w, l, hbl, hw, hwl, hlast⟩, hval, hans'⟩ := h
+  -- A waiting access needs only its thread's earlier events, all done.
+  have ready : ∀ a, X.Enables a b → D a := by
+    intro a hwf
+    obtain ⟨t, r, k, x, hbe⟩ := hb.1
+    cases x with
+    | acc y =>
+      rcases hwf with ⟨-, hpo, -⟩ | hu | ⟨⟨-, ⟨⟨i, -, hu⟩, -⟩ | ⟨-, j, c, -, harm⟩⟩, -⟩
+      · exact hb.2.2.2 a hpo
+      · simp [Exec.issueOf, hbe] at hu
+      · simp [Exec.issueOf, hbe] at hu
+      · simp [Exec.TrackedByArm, hbe] at harm
+    | _ => have hw := hb.2.2.1; simp [Exec.blocks, Exec.acc?, hbe] at hw
+  cases hg : X.grant? b <;> rw [hg] at hans'
+  · rcases stuck with ⟨a,ha,hn⟩ | test
+    · exact hn (ready a ha)
+    rw [hg] at test
+    obtain ⟨-, v', hret, hfail⟩ := test
+    obtain ⟨w', l', ⟨hbl', hw', hwl', hlast'⟩, -, rfl⟩ :=
+      hret.1 ⟨w, l, ⟨hbl, hw, hwl, hlast⟩, by rw [hval w l hbl hw hwl hlast]; exact hvo⟩
+    simp only [Option.elim] at hans'
+    rw [hval w' l' hbl' hw' hwl' hlast', hans'] at hfail
+    cases hfail
+  · obtain ⟨base, hbase, fit⟩ := hans'
+    exact grant_not_blocked hg ready hbase fit stuck
 
 /-- **No stall at `D` where a least-ranked waiting event answers**: where at the events done `D` (`Exec.HangAt`) and in
 every execution `H` of them a waiting event of least rank `rk` answers on its word's last write (`AnswersLast`), no run
@@ -959,27 +1018,12 @@ theorem no_hang_least (rk : E → Nat) {D : E → Prop}
       ∀ b, X.WaitsAt D b → (∀ b', X.WaitsAt D b' → rk b ≤ rk b') → X.AnswersLast H b) :
     ¬X.HangAt D := by
   classical
-  rintro ⟨-, -, -, hDt, ⟨e0, he0, hne0⟩, H, hperf, hHadm, hwait⟩
+  rintro ⟨-, -, -, hDt, ⟨e0, he0, hne0⟩, -, H, hperf, hHadm, hwait⟩
   obtain ⟨b0, hb0, -⟩ := hDt e0 he0 hne0
   have hex : ∃ m b, X.WaitsAt D b ∧ rk b = m := ⟨_, b0, hb0, rfl⟩
   obtain ⟨b, hb, hm⟩ := Nat.find_spec hex
   have hmin : ∀ b', X.WaitsAt D b' → rk b ≤ rk b' := fun b' hb' => hm ▸ Nat.find_min' hex ⟨b', hb', rfl⟩
-  obtain ⟨v, hvo, ⟨w, l, hbl, hw, hwl, hlast⟩, hval, hans'⟩ := hans H hperf hHadm b hb hmin
-  rcases hwait b hb with ⟨a, hwf, hna⟩ | ⟨-, v', hret, hfail⟩
-  · -- the wait is an access (it answers), which waits only for its thread's earlier events, all done
-    obtain ⟨t, r, k, x, hbe⟩ := hb.1
-    cases x with
-    | acc y =>
-      rcases hwf with ⟨-, hpo, -⟩ | hu | ⟨⟨-, ⟨⟨i, -, hu⟩, -⟩ | ⟨-, j, c, -, harm⟩⟩, -⟩
-      · exact hna (hb.2.2.2 a hpo)
-      · simp [Exec.issueOf, hbe] at hu
-      · simp [Exec.issueOf, hbe] at hu
-      · simp [Exec.TrackedByArm, hbe] at harm
-    | _ => simp [Exec.acc?, hbe] at hans'
-  · obtain ⟨w', l', ⟨hbl', hw', hwl', hlast'⟩, -, rfl⟩ :=
-      hret.1 ⟨w, l, ⟨hbl, hw, hwl, hlast⟩, by rw [hval w l hbl hw hwl hlast]; exact hvo⟩
-    rw [hval w' l' hbl' hw' hwl' hlast', hans'] at hfail
-    cases hfail
+  exact (hans H hperf hHadm b hb hmin).not_blocked hb (hwait b hb)
 
 /-- **No stall where a least-ranked wait is ranked on what it waits for**: in an execution with a transitive program
 order, at events done `D` where every waiting event of least rank waits at a counted word for no more than the

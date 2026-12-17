@@ -740,6 +740,85 @@ theorem not_faulty (hr : ¬G.Race) (hl : ∀ i, ¬G.ReadsLeftover i) (hw : ¬G.U
   rintro ((h | ⟨i, h⟩ | h | h | h | h) | h | h)
   exacts [hr h, hl i h, hw h, hv h, hn h, hc h, hlt h, hlk h]
 
+/-- The allocator accesses selected by the progress test. -/
+theorem grant_event {e : E} {t : I.Th} {q : I.Rec} {k : Nat} (h : G.grant? e = some ((t,q),k)) :
+    ∃ i fp s b n v, G.ev e = .own t q i (.acc ⟨fp,.rmw s (.alloc b n) (some (.wait (.room k))) v⟩) := by
+  unfold grant? at h
+  split at h
+  · cases h
+    exact ⟨_,_,_,_,_,_,by assumption⟩
+  · cases h
+
+/-- Membership identifies the instruction. The size belongs to its wait. -/
+theorem grant_member {e : E} {t : I.Th} {q : I.Rec}
+    (h : (G.grant? e).map Prod.fst = some (t,q)) :
+    ∃ k, G.grant? e = some ((t,q),k) := by
+  obtain ⟨⟨a,k⟩,he,eq⟩ := Option.map_eq_some_iff.mp h
+  change a = _ at eq
+  subst a
+  exact ⟨k,he⟩
+
+/-- A returned object comes from one of the sources. -/
+theorem Returns.object_source {src : E → I.Loc → Prop} {fp : List I.Loc} {v : Val}
+    (h : G.Returns src fp v) (ho : v.obj) : ∃ w l, src w l ∧ G.wv w = v := by
+  by_cases hx : ∃ w l, src w l ∧ (G.wv w).obj
+  · obtain ⟨w,l,hw,_,he⟩ := h.1 hx
+    exact ⟨w,l,hw,he.symm⟩
+  obtain ⟨n,hn,_⟩ := (h.2 fun w l hw => Bool.eq_false_iff.mpr fun hc => hx ⟨w,l,hw,hc⟩).1
+  subst v
+  cases ho
+
+/-- On a single allocator word, every returned state is the same, so lack of a common range is
+exactly the failure of its local room test. -/
+theorem Blocked.one_word {D : E → Prop} {H : Exec I {e // D e}} (h : G.Blocked D H b)
+    (ha : H.Admitted) (l : I.Loc)
+    (single : ∀ e, (G.grant? e).isSome → G.fp e = [l]) :
+    (∃ a, G.Enables a b ∧ ¬D a) ∨
+      ∃ v, H.Returns (fun w m => G.In b m ∧ H.Writes w ∧ H.In w m ∧
+        ∀ z, H.Writes z → H.In z m → ¬H.co w z) (G.fp b) v ∧
+        ((G.acc? b).map fun a => (a.2.withVal v).answers) = some false := by
+  rcases h with h|test
+  · exact .inl h
+  right
+  cases hg : G.grant? b with
+  | none =>
+    rw [hg] at test
+    exact test.2
+  | some key =>
+    obtain ⟨⟨t,q⟩,k⟩ := key
+    rw [hg] at test
+    obtain ⟨xs,mem,vals,no⟩ := test
+    obtain ⟨⟨e,s⟩,hbs,he⟩ := List.mem_map.mp ((mem b).mpr (by rw [hg]; rfl))
+    change e = b at he
+    subst e
+    obtain ⟨_,_,_,_,_,_,ev⟩ := grant_event hg
+    refine ⟨s,(vals _ hbs).2,?_⟩
+    cases s <;> simp [Exec.acc?,ev,Op.withVal,Op.answers,Cond.eval]
+    rename_i s
+    apply Bool.eq_false_iff.mpr
+    intro room
+    obtain ⟨base,hb,yes⟩ := List.any_eq_true.mp room
+    simp only [List.all_cons,List.all_nil,Bool.and_true] at yes
+    obtain ⟨u,m,⟨hm,hu,hul,tu⟩,hs⟩ := (vals _ hbs).2.object_source rfl
+    obtain rfl : m = l := by simpa [Exec.In,single b (by rw [hg]; rfl)] using hm
+    refine Bool.noConfusion (no.symm.trans (List.any_eq_true.mpr ⟨base,hb,List.all_eq_true.mpr ?_⟩))
+    intro v hv
+    obtain ⟨⟨a,v'⟩,hav,rfl⟩ := List.mem_map.mp hv
+    obtain ⟨_,hkey⟩ := grant_member ((mem a).mp (List.mem_map.mpr ⟨_,hav,rfl⟩))
+    have eq := single a (by rw [hkey]; rfl)
+    obtain ⟨w,n,⟨hn,hw,hwl,tw⟩,_,val⟩ := (vals _ hav).2.1
+      ⟨u,_,⟨by simp [Exec.In,eq],hu,hul,tu⟩,by rw [hs]; rfl⟩
+    obtain rfl : n = m := by simpa [Exec.In,eq] using hn
+    by_cases h : w = u
+    · subst w
+      change v' = H.wv u at val
+      rw [hs] at val
+      subst v'
+      exact yes
+    rcases ha.wf.co_total w u hw hu ⟨_,hwl,hul⟩ h with h|h
+    · exact (tw u hu hul h).elim
+    · exact (tu w hw hwl h).elim
+
 /-- **At a hang, a thread none of whose events blocks has done them all** (`HangAt`): an event not done lies at or after
 one its thread waits at, which blocks. -/
 theorem HangAt.done {D : E → Prop} (hh : G.HangAt D) {e : E} (he : G.IsThread e)
@@ -767,6 +846,71 @@ theorem HangAt.done {D : E → Prop} (hh : G.HangAt D) {e : E} (he : G.IsThread 
 #print axioms HangAt.done
 
 end Exec
+
+namespace Decided
+
+variable {I : Ids} {E : Type} {G : Exec I E}
+
+/-- In an execution without unit events, no event has an issuer. -/
+theorem unitOf_none (hu : ∀ e i b, G.ev e ≠ .unit i b) (e : E) : G.issueOf e = none := by
+  rcases he : G.ev e with ⟨l, v⟩ | ⟨t, r, k, x⟩ | ⟨i, b⟩
+  · simp [Exec.issueOf, he]
+  · simp [Exec.issueOf, he]
+  · exact (hu e i b he).elim
+
+theorem not_access (hu : ∀ e i b, G.ev e ≠ .unit i b) (e : E) : ¬G.IsBodyAccess e := by
+  rcases he : G.ev e with ⟨l, v⟩ | ⟨t, r, k, x⟩ | ⟨i, b⟩
+  · simp [Exec.IsBodyAccess, Exec.operand?, he, Exec.acc?]
+  · simp [Exec.IsBodyAccess, Exec.operand?, he, Exec.acc?]
+  · exact (hu e i b he).elim
+
+/-- Events with different labels are distinct. -/
+theorem ne_of_ev {a b : E} {x y : Event I E} (ha : G.ev a = x) (hb : G.ev b = y) (h : x ≠ y) : a ≠ b := by
+  rintro rfl; exact h (ha.symm.trans hb)
+
+end Decided
+
+namespace Racer
+
+open Decided
+
+variable {I : Ids} {E : Type} {G : Exec I E}
+
+/-- Suppose each base edge into a set starts in that set and the
+execution has no unit events or barrier initializations. A causal
+path into the set starts there or observes a write from outside. -/
+theorem cause_into (T : E → Prop) (hback : ∀ u v, G.BaseEdge u v → T v → T u) (hu : ∀ e i b, G.ev e ≠ .unit i b)
+    (hf : ∀ e, ¬G.IsMbarInit e) {x y : E} (hy : T y) (h : G.Cause x y) : T x ∨ ∃ z, G.Obs x z ∧ T z := by
+  have base : ∀ {x y}, G.BasePath x y → T y → T x := fun h => by
+    induction h with
+    | single h => exact hback _ _ h
+    | tail _ h ih => exact fun hc => ih (hback _ _ h hc)
+  have reach : ∀ {x y}, G.BaseCause x y → T y → T x := fun h hy => by
+    obtain ⟨s, i, hs, hi, hb⟩ := h
+    have hi' : T i := by
+      rcases hi with _ | ⟨-, hu'⟩
+      · exact hy
+      · rw [unitOf_none hu] at hu'; cases hu'
+    have hs' : T s := by
+      rcases hb with _ | hb
+      · exact hi'
+      · exact base hb hi'
+    rcases hs with _ | (⟨ha, -⟩ | ⟨hfr, -⟩)
+    · exact hs'
+    · exact (not_access hu _ ha).elim
+    · exact (hf _ hfr).elim
+  rcases h with ⟨-, ⟨h, -⟩ | ⟨f, -, h1, h2⟩⟩ | ⟨z, ho, -, -, ⟨h, -⟩ | ⟨f, -, h1, h2⟩⟩ | ⟨hfr, -⟩
+  · exact .inl (reach h hy)
+  · exact .inl (reach h1 (reach h2 hy))
+  · exact .inr ⟨z, ho, reach h hy⟩
+  · exact .inr ⟨z, ho, reach h1 (reach h2 hy)⟩
+  · exact (hf _ hfr).elim
+
+/-- An acquiring access is strong. -/
+theorem acq_scope {a : Op Empty .thread} (h : a.acq = true) : a.scope?.isSome = true := by
+  unfold Op.acq at h; split at h <;> simp_all [Op.scope?]
+
+end Racer
 
 /-! ## Reading a run, one instruction at a time (over `Step.lean`'s `Valid`) -/
 

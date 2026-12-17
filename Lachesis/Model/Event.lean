@@ -19,10 +19,10 @@ fact of an access (`Op.reads`, `Op.writes`, …) is stated once, beside the type
 one lookup (`Exec.acc?`).
 
 Updates and conditions are first-order codes (`Upd`, `Cond`), each with one interpretation on the value read
-(`Upd.eval`, `Cond.eval`). So events have decidable equality, and the memory model's relations test codes, never the
-sort of a value. Only the validity rule and what a read returns look at a value's sort, since an object's state has no
-bytes (`Op.defined`, `Exec.Returns`, `Exec.Invalid`). Object states are values (`Val`), such as an mbarrier's state or
-a rendezvous word's arrivals.
+(`Upd.eval`, `Cond.eval`). So events have decidable equality. Object states are values (`Val`), such as an mbarrier's
+state or a rendezvous word's arrivals. An object's state has no bytes, which matters to validity and what a read
+returns (`Op.defined`, `Exec.Returns`, `Exec.Invalid`). A stopped grant tests room on the allocator states returned
+to its updates (`Exec.Blocked`).
 -/
 
 namespace Lachesis
@@ -143,9 +143,6 @@ T717, T735). -/
 def TmemState.fits (t : TmemState) (b k : Nat) : Bool :=
   b % k == 0 && b + k ≤ allocUnits && (t.free &&& tmemUnits b k) == tmemUnits b k
 
-/-- Some range of `k` units fits (`fits`): the requested amount is available (S:41448–41451). -/
-def TmemState.room (t : TmemState) (k : Nat) : Bool := (List.range allocUnits).any (t.fits · k)
-
 /-- The allocator holds an allocation of `k` units at address `c`, its first column at lane 0 (S:38627–38641), so that
 its first unit is `c / unitCols` (S:41467–41468). This is what a deallocation of `k` units at `c` frees ("taddr must
 point to a previous Tensor Memory allocation", S:41454–41455; `Upd.eval`). -/
@@ -198,6 +195,14 @@ state (D-TA). Where `v` is no allocator's state, any base is, since the allocati
 def Val.fits : Val → Nat → Nat → Bool
   | .tmem t, b, k => t.fits b k
   | _, _, _ => true
+
+/-- A grant can return when one base fits every allocator (S:41445–41451, S:41000–41007, T648, T658).
+A value of the wrong sort gives no room, just as it cannot answer the individual wait (`Cond.eval`).
+This tests progress. The step instead has to name a base even on an undefined access (`Val.fits`). -/
+def Val.commonRoom (vs : List Val) (k : Nat) : Bool :=
+  (List.range allocUnits).any fun b => vs.all fun
+    | .tmem t => t.fits b k
+    | _ => false
 
 /-- An mbarrier's or a CTA barrier's current phase (0 for any other value). -/
 def Val.phase : Val → Nat
@@ -282,7 +287,7 @@ def Cond.eval : Cond → Val → Option Bool
   | .reached k, .arrived n => some (decide (k ≤ n))
   | .past p, .bar s => some (decide (p < s.phase))
   | .cmp c w sg n back, .num x => some (c.on w sg x n != back)
-  | .room k, .tmem t => some (t.room k)
+  | .room k, .tmem t => some (Val.commonRoom [.tmem t] k)
   | .relinquished, .tmem t => some (decide (t.cap = 0))
   | .freed c k, .tmem t => some (!t.holds c k)
   | _, _ => none

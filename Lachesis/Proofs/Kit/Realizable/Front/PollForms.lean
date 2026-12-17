@@ -5,19 +5,20 @@ import Proofs.Kit.Realizable.Front.LayoutDecode
 
 Only the load and atomic forms can supply the poll of a numeric loop.
 Prove this on the actual table and derive the widths and windows of
-those two forms from the qualifier lookups. Other forms are checked by
-discarding the results of binds that have no bearing on a return.
+those two forms from the qualifier lookups. A multicast mask on a
+bulk copy also determines its source and destination windows.
 -/
 
 namespace Lachesis.Realizable.Reader
 
 open Front
 
-/-- The properties needed of a load or CAS before recognition. No form
-itself emits a recognized numeric loop. -/
+/-- Operands and windows before loop recognition. No form itself emits
+a recognized numeric loop. -/
 def Raw : Instr Reg → Prop
   | .ld _ w k .. => w ≠ .sp .tmem ∧ 0 < k
   | .atom _ w k .cas .. => w ≠ .sp .tmem ∧ (k = 4 ∨ k = 8)
+  | .cpBulk dw sw _ _ _ _ cm _ => cm.isSome → dw = .cluster ∧ sw = .sp .global
   | .spin .. | .casSpin .. => False
   | _ => True
 

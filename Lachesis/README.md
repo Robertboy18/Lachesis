@@ -19,7 +19,7 @@ For a kernel, the front end decodes the text once (`decodeKernelText`) and `KLau
 - [Model/](Model/README.md): the model: floating-point values, instructions, events, the memory model and the thread step.
 - [Front/](Front/README.md): the front end, from PTX text to a program.
 - [Tools/](Tools/README.md): the checker `evtchk`, the proved check of the runs it finds, and `frontcorpus`.
-- `Proofs/`: the kernel theorems, one folder per proved kernel with its headline in `Theorem.lean`: `FA4/`, `FA4Clc/`, `AdamW/`, `SealKV/`, `Router/`, and one per small kernel under `Small/`, beside the broken copies proved bad; `Kit/` holds the lemmas they share.
+- `Proofs/` holds the kernel theorems, one folder per kernel with its headline in `Theorem.lean`. The large kernels are in `FA4/`, `FA4Clc/`, `AdamW/`, `SealKV/` and `Router/`. The small kernels and their broken copies are in `Small/`. The proofs share lemmas in `Kit/`. In [Proofs/Exist/](Proofs/Exist/), [`realizable_of_safe`](Proofs/Exist/Theorem.lean) proves that every safe program satisfying [`Fit`](Proofs/Exist/Fit.lean) has complete thread runs with an admitted execution. Its serial form, `serial_of_safe`, orders the events so each read takes the last write to each of its locations.
 - `Tests/`: programs decided in Lean (small programs, and the toy kernels' broken copies as litmus files).
 - [SURFACE.md](SURFACE.md): every departure from PTX, premise and refusal by name in the trusted modules.
 - [trusted.txt](trusted.txt): the trusted modules.

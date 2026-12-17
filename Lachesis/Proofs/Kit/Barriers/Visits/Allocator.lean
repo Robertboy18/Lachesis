@@ -143,7 +143,7 @@ open Front Warp
 variable {ℓ : KLaunch} {d : KDecoded} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
   {r : StepOut Loc} {s s' : State} {z : Instr Nat} {c i j k n : Nat} {x y : Src Nat}
 
-theorem room_for {x k : Nat} (h : nUnits x = some k) : TmemState.init.room k := by
+theorem room_for {x k : Nat} (h : nUnits x = some k) : Val.commonRoom [.tmem TmemState.init] k := by
   unfold nUnits at h
   split at h
   next sizes =>
