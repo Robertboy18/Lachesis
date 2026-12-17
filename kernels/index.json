@@ -94,7 +94,7 @@
    "edits": [
     {
      "edit": "bra-uni",
-     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the design refuses .uni by name; every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
+     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the front end reads bra.uni as bra only with a warning, a guarded one under the premise D-UNI (Front/Table.lean); every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
      "sites": 1
     }
    ],
@@ -112,7 +112,7 @@
    "edits": [
     {
      "edit": "bra-uni",
-     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the design refuses .uni by name; every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
+     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the front end reads bra.uni as bra only with a warning, a guarded one under the premise D-UNI (Front/Table.lean); every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
      "sites": 1
     }
    ],
@@ -134,7 +134,7 @@
    "edits": [
     {
      "edit": "bra-uni",
-     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the design refuses .uni by name; every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
+     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the front end reads bra.uni as bra only with a warning, a guarded one under the premise D-UNI (Front/Table.lean); every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
      "sites": 1
     },
     {
@@ -163,7 +163,7 @@
    "edits": [
     {
      "edit": "bra-uni",
-     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the design refuses .uni by name; every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
+     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the front end reads bra.uni as bra only with a warning, a guarded one under the premise D-UNI (Front/Table.lean); every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
      "sites": 1
     },
     {
@@ -210,7 +210,7 @@
    "edits": [
     {
      "edit": "bra-uni",
-     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the design refuses .uni by name; every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
+     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the front end reads bra.uni as bra only with a warning, a guarded one under the premise D-UNI (Front/Table.lean); every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
      "sites": 70
     },
     {
@@ -601,7 +601,7 @@
    "edits": [
     {
      "edit": "bra-uni",
-     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the design refuses .uni by name; every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
+     "reason": "bra.uni promises a non-divergent branch (S:26346\u201326347) that ptxas exploits with a uniform counter and no reconvergence when the guard diverges (T1286), so the front end reads bra.uni as bra only with a warning, a guarded one under the premise D-UNI (Front/Table.lean); every in-scope bra.uni compiles to the same cubin as bra under ptxas 12.9\u201313.4 (T1286 Part 3: 867 byte-identical), so the edit is free (approved)",
      "sites": 98,
      "class": "carried-over"
     },
