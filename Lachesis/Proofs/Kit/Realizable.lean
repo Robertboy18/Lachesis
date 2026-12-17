@@ -21,7 +21,7 @@ theorem of_safe {text : String} (hd : decodeKernelText text = .ok d) {G B D : Na
     (hi : code.all fun p => match p.2 with | .bar _ x _ => (x matches .imm _) | _ => true) :
     Realizable ((KLaunch.line G B D args allocs).prog d) := by
   have hI := KDecoded.is_of hb hd
-  refine Exist.realizable_of_safe (Exist.fit_of_decoded hd hI.cluster hI.paired
+  refine Exist.realizable_of_safe (Exist.fit_of_decoded hd hI.cluster
     (Exist.counts_of_immediate ?_) (by simp [Elements,KLaunch.line])) hs
   rwa [hI.body]
 

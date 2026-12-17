@@ -84,7 +84,7 @@ def Paused (P : Prog Th Cta Clu L R) (M : Mem L) (slot : L) (us : List Th)
   ∃ xs : Timeline Th L,
     let N := (Timeline.events xs).foldl Effect.advance M
     Scan P.space M (Timeline.events xs) ∧ Consumes P M N ∧
-    (∀ l, ¬MayWrite P N l → N l = M l) ∧
+    (∀ l, ¬Mutable P l → N l = M l) ∧
     (∀ u ∈ us, ∃ ys i, accept u ys ∧ Timeline.column xs u = (rows ys).take i ∧
       ∀ Z, Retains P {slot} N Z → Stalled P.space Z ⟨ys,[]⟩ i) ∧
     (∀ u ∉ us, Timeline.column xs u = [])
@@ -156,7 +156,7 @@ theorem tails (geo : Fit P) {M : Mem L} (typed : Typed P M)
       let N := (rows ys).flatten.foldl Effect.advance M
       have he : (N (a.slot t)).2 = .arrived us.length := by
         have word := geo.words.1 t (a.s t).meets
-        exact (congrArg Prod.snd (keep _ word.1 (fun h => (geo.meeting t _).1 (.inr (.inl h))))).trans arr
+        exact (congrArg Prod.snd (keep _ word.1 (fun h => (geo.meeting t _).1 (.inr h)))).trans arr
       let increment := [Ev.acc ⟨[a.slot t],.rmw .weak .rendezvousArrive none (.arrived us.length)⟩]
       let first := ys ++ [increment]
       have step : Scan P.space M (rows first).flatten := by
@@ -172,7 +172,7 @@ theorem tails (geo : Fit P) {M : Mem L} (typed : Typed P M)
         have word := geo.words.2.1 c b
         have ne : (P.env c).bar b ≠ a.slot t := Ne.symm (geo.meet_bar t _ c b)
         rw [after,Mem.put,ite_eq_right (by simpa using ne)]
-        exact keep _ word.1 (fun h => (geo.bar c b).1 (.inr (.inl h)))
+        exact keep _ word.1 (fun h => (geo.bar c b).1 (.inr h))
       · simpa [first,increment,List.append_assoc,announce,last,eq,peers _ hl] using
           post (.arrived us.length) (.arrived (us.length+1))
       · exact fun u hu ne => follower u hu ne _
@@ -197,7 +197,7 @@ theorem tails (geo : Fit P) {M : Mem L} (typed : Typed P M)
           refine ⟨_,0,follower _ hu e (.arrived us.length),rfl,?_⟩
           intro Z ret
           have he : Z (a.slot t) = M (a.slot t) :=
-            (ret.keep _ (.inl rfl)).trans (keep _ (fun e => (geo.meeting t _).1 e.mutable))
+            (ret.keep _ (.inl rfl)).trans (keep _ (geo.meeting t _).1)
           refine ⟨[],_,rfl,rfl,.test (.inl clean_nil) (by simp [Clean]) rfl (by simp)
             (arrived ((congrArg Prod.snd he).trans arr)) ?_⟩
           simp [Op.withVal,Op.answers,Cond.eval]

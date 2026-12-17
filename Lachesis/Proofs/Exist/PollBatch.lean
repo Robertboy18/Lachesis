@@ -72,13 +72,12 @@ private theorem wait {o sc d' a ph u body p pos hint} {q}
   simp only [Instr.step,ha,hb,hh,hz,hx,hy,Option.bind_eq_bind,Option.bind_some,Option.pure_def]
 
 private theorem spin {sem w k d' a cmp sg u p pos} {q}
-    (geo : Fit P) (run : ∃ rs, Run (P.env t) (P.env t).start rs s)
+    (geo : Fit P)
     (line : (P.env t).code[s.pc]? = some (g,.spin sem w k d' a cmp sg u p pos))
     (guard : g.eval (P.env t) s = some true) (hf : s.fault = false)
     (ok : PollLine P.space (P.env t) (.spin sem w k d' a cmp sg u p pos))
     (h : Instr.step (P.env t) s (.spin sem w k d' a cmp sg u p pos) q = some (r,z)) :
     Action P (P.env t) s M N := by
-  have fresh := geo.polling t s g _ ⟨run,line,guard⟩ trivial q _ _ h
   obtain ⟨_,_,_⟩ := q
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,Prod.mk.injEq] at h
   obtain ⟨y,ha,fp,hb,n,hn,_,_,rfl,rfl⟩ := h
@@ -88,7 +87,7 @@ private theorem spin {sem w k d' a cmp sg u p pos} {q}
     ⟨(data l hl).1,hw _ _ hb l hl,(data l hl).2⟩
   have ne : fp ≠ [] := by intro h; simp [h] at len; omega
   refine reads (a := sem) (b := sem) (use := .ret) (e := .cmp cmp (8*k) sg n pos)
-    ne bytes (.inl ⟨cmp,sg,n,pos,by rw [len],fresh _ List.mem_cons_self⟩) (fun _ => rfl) ?_
+    ne bytes (.inl ⟨cmp,sg,n,pos,by rw [len]⟩) (fun _ => rfl) ?_
   intro v u
   obtain ⟨x,hx⟩ := Loaded.exists k u
   let z' := ((s.set d' x).set p (AluOp.apply (.setp cmp (8*k) sg) [x,n])).adv
@@ -97,13 +96,12 @@ private theorem spin {sem w k d' a cmp sg u p pos} {q}
   simp only [Instr.step,ha,hb,hn,hguard,Option.bind_eq_bind,Option.bind_some,Option.pure_def,z']
 
 private theorem atomic {sem w k d' a xs cmp sg u p pos} {q}
-    (geo : Fit P) (run : ∃ rs, Run (P.env t) (P.env t).start rs s)
+    (geo : Fit P)
     (line : (P.env t).code[s.pc]? = some (g,.casSpin sem w k d' a xs cmp sg u p pos))
     (guard : g.eval (P.env t) s = some true) (hf : s.fault = false)
     (ok : PollLine P.space (P.env t) (.casSpin sem w k d' a xs cmp sg u p pos))
     (h : Instr.step (P.env t) s (.casSpin sem w k d' a xs cmp sg u p pos) q = some (r,z)) :
     Action P (P.env t) s M N := by
-  have fresh := geo.polling t s g _ ⟨run,line,guard⟩ trivial q _ _ h
   have proper := (geo.nodup t s r z (by
     unfold Valid
     rw [line]
@@ -121,7 +119,7 @@ private theorem atomic {sem w k d' a xs cmp sg u p pos} {q}
     ⟨(data l hl).1,hw _ _ hb l hl,(data l hl).2⟩
   have nd : fp.Nodup := proper _ List.mem_cons_self rfl
   have inside := geo.aligned t _ _ _ _ _ _ _ _ _ _ _ _ (List.mem_of_getElem? line) _ _ hb
-  refine cas (sem := sem) nd len bytes (fresh _ List.mem_cons_self) inside hk (stable _ _ _ _ _ hs pair hn) ?_
+  refine cas (sem := sem) nd len bytes inside hk (stable _ _ _ _ _ hs pair hn) ?_
   intro v u
   obtain ⟨m,hm⟩ := Loaded.exists k u
   let z' := ((s.set d' m).set p (AluOp.apply (.setp cmp (8*k) sg) [m,n])).adv
@@ -129,7 +127,7 @@ private theorem atomic {sem w k d' a xs cmp sg u p pos} {q}
   have hguard := (Option.guard_eq_some' ()).mpr hm
   simp only [Instr.step,ha,hb,hs,pair,hn,hguard,Option.bind_eq_bind,Option.bind_some,Option.pure_def,z']
 
-theorem act (geo : Fit P) (run : ∃ rs, Run (P.env t) (P.env t).start rs s)
+theorem act (geo : Fit P)
     (active : PollAt (P.env t) s) : Action P (P.env t) s M N := by
   obtain ⟨g,i,line,guard,mask,dep,r,z,h⟩ := active
   have ok := geo.polls t g i (List.mem_of_getElem? line)
@@ -143,8 +141,8 @@ theorem act (geo : Fit P) (run : ∃ rs, Run (P.env t) (P.env t).start rs s)
   rw [mask] at dep
   split at dep
   · exact wait geo line guard hf ok h
-  · exact spin geo run line guard hf ok h
-  · exact atomic geo run line guard hf ok h
+  · exact spin geo line guard hf ok h
+  · exact atomic geo line guard hf ok h
   · cases dep
 
 end Poll
@@ -210,7 +208,7 @@ theorem poll_batch (geo : Fit P)
         ∀ Z, Poll.Published P N Z → Stalled P.space Z (r t) 1 := by
   have choices (t) (ht : t ∈ xs) (N : Mem L)  :
       Poll.Action P (P.env t) (a.s t) M N := by
-    exact Poll.act (t := t) geo ⟨_,a.run t⟩ (active _ ht)
+    exact Poll.act (t := t) geo (active _ ht)
   rcases schedule Poll.Keeps.refl a xs nd choices with h | ⟨r,z,scan,keep,all⟩
   · exact .inl h
   · exact .inr ⟨r,z,scan,keep.other,all⟩

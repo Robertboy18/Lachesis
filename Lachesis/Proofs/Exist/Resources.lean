@@ -4,11 +4,11 @@ import Proofs.Exist.Occupancy
 /-!
 # Words that matter at a stop
 
-Units, cells, the output of a grant and the hand-over byte have
-different roles. In particular, a leader may take the units, mark the
-cells and write its destination before it waits for the other CTA.
-While assembling one joint stop, further grants can only take away
-possible bases. Other warps can keep waiting on the new free sets.
+Units, cells and the hand-over byte have different roles. In
+particular, a leader may take the units and mark the cells before it
+waits for the other CTA; it writes its destination only after. While
+assembling one joint stop, further grants can only take away possible
+bases. Other warps can keep waiting on the new free sets.
 -/
 
 namespace Lachesis.Exist
@@ -24,16 +24,10 @@ def Byte (P : Prog Th Cta Clu L R) (l : L) :=
 
 def Stable (P : Prog Th Cta Clu L R) (l : L) := Round P l ∨ Hand P l
 
-def Mutable (P : Prog Th Cta Clu L R) (l : L) :=
-  Cell P l ∨ Allocator P l ∨ Output P l
-
 /-- A grant that waits to hand over its base can change cells and
-allocators. Its only other store leaves a number at the destination. -/
-def MayWrite (P : Prog Th Cta Clu L R) (N : Mem L) (l : L) :=
-  Cell P l ∨ Allocator P l ∨ Output P l ∧ (N l).2.obj = false
-
-theorem MayWrite.mutable {N : Mem L} {l : L} (h : MayWrite P N l) : Mutable P l :=
-  h.imp_right (fun x => x.imp_right And.left)
+allocators, and nothing else. -/
+def Mutable (P : Prog Th Cta Clu L R) (l : L) :=
+  Cell P l ∨ Allocator P l
 
 namespace Fit
 
@@ -64,16 +58,12 @@ theorem bytes {t w a k n ls} (h : (P.env t).bytes w a k n = some ls) :
   obtain ⟨i,_,hi⟩ := Front.mapM_mem h _ hl
   exact ⟨(fit.locate _ _ _ _ hi).1,fit.found hi⟩
 
-theorem output {l} (h : Output P l) : P.space l ≠ .res ∧ ¬Hand P l := by
-  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,hb,hl⟩ := h
-  exact (fit.bytes hb).2 _ hl
-
 theorem cell {t b m n ls} (h : (P.env t).span b m n = some ls) (l) (hl : l ∈ ls) : Cell P l := by
   obtain ⟨_,_,hx⟩ := Front.mapM_mem h _ hl
   exact (fit.locate _ _ _ _ hx).2 rfl
 
 theorem separate {l} (h : Stable P l) : ¬Mutable P l := by
-  rintro (c|alloc|out)
+  rintro (c|alloc)
   · unfold Cell at c
     rcases h with r|b
     · rw [fit.round r] at c; contradiction
@@ -81,7 +71,6 @@ theorem separate {l} (h : Stable P l) : ¬Mutable P l := by
   · rcases h with r|b
     · exact (fit.allocators l alloc).2 r
     · exact Space.noConfusion ((fit.alloc alloc).symm.trans (fit.hand b))
-  · exact h.elim (fun r => (fit.output out).1 (fit.round r)) (fit.output out).2
 
 theorem clean {l} (h : P.space l = .res) (r : ¬Round P l)
     (other : ∀ s, P.init l ≠ .tmem s) :
@@ -91,9 +80,8 @@ theorem clean {l} (h : P.space l = .res) (r : ¬Round P l)
     intro x
     obtain ⟨s,e⟩ := (fit.allocators l x).1
     exact other s e
-  have o : ¬Output P l := fun x => (fit.output x).1 h
   have b : ¬Hand P l := fun x => Space.noConfusion (h.symm.trans (fit.hand x))
-  exact ⟨fun x => x.elim c (fun z => z.elim a o),fun x => x.elim r b⟩
+  exact ⟨fun x => x.elim c a,fun x => x.elim r b⟩
 
 theorem meeting (t n) : ¬Mutable P ((P.env t).meet n) ∧ ¬Stable P ((P.env t).meet n) :=
   fit.clean (fit.words.1 t n).1 (fit.words.1 t n).2 (by simp [fit.fresh])

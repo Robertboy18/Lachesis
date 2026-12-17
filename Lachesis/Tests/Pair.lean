@@ -208,14 +208,15 @@ def handWait (c : Cmp) (x : Nat) : List (Ev Nat) :=
   [.acc ⟨[Z + 300], .read (.strong .relaxed .cluster) (.wait (.cmp c 8 false 0 false)) (.num x)⟩]
 def handPut (x : Nat) : List (Ev Nat) := [.acc ⟨[Z + 300], .write (.strong .relaxed .cluster) x⟩]
 
-/-- The even lane: its own allocator, the peer's, both CTAs' cells (128 lanes by 32 columns each), its address, the
-hand-over byte's wait until empty and its put of base + 1, relaxed at cluster scope, then its arrival and wait at the
-warp's word. Wrong readings separated: the peer's allocator or cells left out; the base put before the grants; the
-hand-over weak (a race, `alloc_weak_races`) or a release (D-PA). -/
+/-- The even lane: its own allocator, the peer's, both CTAs' cells (128 lanes by 32 columns each), the hand-over
+byte's wait until empty and its put of base + 1, relaxed at cluster scope, its address, then its arrival and wait at
+the warp's word. Wrong readings separated: the peer's allocator or cells left out; the base put before the grants; the
+address before the hand-over wait (every stall there would show an address its allocation never returns:
+`Tests/PollGap.lean`); the hand-over weak (a race, `alloc_weak_races`) or a release (D-PA). -/
 theorem alloc_even :
-    stages (allocRec 2 0 4 0) = some [[(1, [9])], [(1, [9])], [(8192, [0, 1])], [(4, [0])], [(1, [9])], [(1, [9])],
+    stages (allocRec 2 0 4 0) = some [[(1, [9])], [(1, [9])], [(8192, [0, 1])], [(1, [9])], [(1, [9])], [(4, [0])],
       [(1, [9])], [(1, [9])]] ∧
-    (allocRec 2 0 4 0).map (fun r => ((r.own.drop 2)[4]?, (r.own.drop 2)[5]?)) =
+    (allocRec 2 0 4 0).map (fun r => ((r.own.drop 2)[3]?, (r.own.drop 2)[4]?)) =
       some (some (handWait .eq 0), some (handPut 1)) := by native_decide
 
 /-- PTX's "could block" (S:40995–41007), a choice: blocking, the even lane waits again until the byte is empty, the

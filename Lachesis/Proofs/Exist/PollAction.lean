@@ -90,11 +90,9 @@ theorem keeps_put {k : Nat}
       cases ho
     · exact ⟨l,hl,by rw [Mem.put,ite_eq_right hi]⟩
 
-variable [DecidableEq R]
-
 /-- The two sorts of exit tests the front end puts in a loop. -/
 def Test (P : Prog Th Cta Clu L R) (fp : List L) (e : Cond) : Prop :=
-  (∃ c sg n rep, e = .cmp c (8 * fp.length) sg n rep ∧ ∀ l ∈ fp, ¬Output P l) ∨
+  (∃ c sg n rep, e = .cmp c (8 * fp.length) sg n rep) ∨
   (∃ p t n, e = .parity p ∧ (P.env t).bytes (.sp .shared) 8 8 n = some fp)
 
 def Ready (P : Prog Th Cta Clu L R) (M : Mem L) (fp : List L) (e : Cond) : Prop :=
@@ -112,20 +110,19 @@ private theorem low {x y : Nat} (same : ∀ i l, fp[i]? = some l →
     simpa only [bits,pow_mul,Nat.reducePow] using bits_mod v (8 * fp.length) (8 * i) 8 (by omega)
   rw [cut x,cut y,same i _ (List.getElem?_eq_getElem hi)]
 
-/-- The only change to a poll byte a pending meeting can make is
-to publish an allocation address. It leaves no object at that byte. -/
+/-- A pending meeting changes no poll byte. -/
 def Published (P : Prog Th Cta Clu L R) (M F : Mem L) : Prop :=
-  ∀ l, Byte P l → F l = M l ∨ Output P l ∧ (F l).2.obj = false
+  ∀ l, Byte P l → F l = M l
 
 theorem Keeps.back {F : Mem L} (h : Keeps P M N) (post : Published P N F)
     (bytes : ∀ l ∈ fp, Byte P l)
     {e : Cond} (test : Test P fp e) (r : Ready P F fp e) : Ready P M fp e := by
   obtain ⟨v,_,hv,yes⟩ := r
-  rcases test with ⟨c,sg,n,rep,rfl,away⟩ | ⟨p,t,n,rfl,hb⟩
+  rcases test with ⟨c,sg,n,rep,rfl⟩ | ⟨p,t,n,rfl,hb⟩
   · rcases hv with ⟨l,_,ho,rfl⟩ | ⟨no,y,rfl,hy⟩
     · cases he : (F l).2 <;> simp [he,Val.obj,Cond.eval] at ho yes
     have plain (l) (hl : l ∈ fp) : (M l).2.obj = false ∧ M.digit 8 l = F.digit 8 l := by
-      have eq := (post l (bytes l hl)).resolve_right fun e => away l hl e.1
+      have eq := post l (bytes l hl)
       have hn := Bool.eq_false_iff.mpr fun ho => no ⟨l,hl,ho⟩
       rw [eq] at hn
       simpa only [Mem.digit,eq] using h.digits l hn
@@ -138,7 +135,7 @@ theorem Keeps.back {F : Mem L} (h : Keeps P M N) (post : Published P N F)
       (hbits i l hi).symm.trans ((plain l (List.mem_of_getElem? hi)).2.trans (hy i l hi)))
     exact ⟨_,hx,.inr ⟨none,x,rfl,hbits⟩,by simpa only [Cond.eval,Cmp.on,toInt,he] using yes⟩
   · rcases hv with ⟨l,hl,ho,rfl⟩ | ⟨_,_,rfl,_⟩
-    · have eq := (post l (bytes l hl)).resolve_right fun e => by rw [e.2] at ho; cases ho
+    · have eq := post l (bytes l hl)
       rw [eq] at ho yes
       obtain ⟨m,hm,he⟩ := h.objects hb l hl ho
       have hm' : (M m).2.obj := he ▸ ho
@@ -182,6 +179,7 @@ def Action (P : Prog Th Cta Clu L R) (env : Env R L) (s : TState R) (M N : Mem L
     Scan P.space N es ∧ Keeps P N O ∧
       ∀ F, Keeps P M F → ∀ Z, Published P F Z → Stalled P.space Z r 1
 
+omit [DecidableEq R] in
 private theorem stuck (bytes : ∀ l ∈ fp, Byte P l)
     (test : Test P fp e) (no : ¬ Ready P M fp e)
     (pres : Keeps P M N) {F} (post : Published P N F) :
@@ -223,7 +221,6 @@ theorem reads {a b : Strength Rd} {use : Use .thread}
 
 theorem cas {sem : Strength (Rd × Wr)} {b x k n : Nat} {t : Cmp} {sg rep : Bool}
     (nd : fp.Nodup) (len : fp.length = k) (bytes : ∀ l ∈ fp, Byte P l)
-    (away : ∀ l ∈ fp, ¬Output P l)
     (inside : ∀ t n ls, (P.env t).mbar (.sp .shared) n = some ls → ∀ l ∈ ls, l ∈ fp → fp ⊆ ls)
     (hk : 0 < k)
     (still : b = x ∨ (Cond.cmp t (8*k) sg n rep).eval (.num b) = some true)
@@ -235,7 +232,7 @@ theorem cas {sem : Strength (Rd × Wr)} {b x k n : Nat} {t : Cmp} {sg rep : Bool
   let first (v) : Access L Empty .thread := ⟨fp,.rmw sem (.cas b x k cond) (some .ret) v⟩
   let last (v) : Access L Empty .thread := ⟨fp,.rmw sem (.atom (.cas b x) k) (some (.wait cond)) v⟩
   have ne : fp ≠ [] := by intro he; simp [he] at len; omega
-  have test : Test P fp cond := .inl ⟨t,sg,n,rep,by rw [len],away⟩
+  have test : Test P fp cond := .inl ⟨t,sg,n,rep,by rw [len]⟩
   by_cases yes : Ready P M fp cond
   · obtain ⟨v,hv,_,hy⟩ := yes
     obtain ⟨y,rfl⟩ : ∃ y, v = .num y := by cases v <;> simp [cond,Cond.eval] at hy ⊢

@@ -92,11 +92,11 @@ inductive Lead (P : Prog Th Cta Clu L R) (env : Env R L) (k : Nat)
         ∀ v u : Val, v.fits b k → use [[grantWord la b k v], mark cs b k u, publish ld b])
   | even {la la' ld p} (alloc : env.alloc = some la) (pair : env.pair = some p)
       (even : (env.rank env.window).any (· % 2 == 1) = false)
-      (peer : p.peer la = some la') (dest : ∀ l ∈ ld, Output P l)
+      (peer : p.peer la = some la') (data : ∀ l ∈ ld, P.space l ≠ .res)
       (choose : ∀ b, b + k ≤ allocUnits → ∃ cs, (∀ l ∈ cs, Cell P l) ∧
         ∀ v v' u : Val, v.fits b k → v'.fits b k →
-          use [[grantWord la b k v], [grantWord la' b k v'], mark cs b k u, publish ld b,
-            test p.hand .eq 0, put p.hand (b+1)])
+          use [[grantWord la b k v], [grantWord la' b k v'], mark cs b k u,
+            test p.hand .eq 0, put p.hand (b+1), publish ld b])
   | odd {p ld} (pair : env.pair = some p)
       (odd : (env.rank env.window).any (· % 2 == 1))
       (dest : ∀ l ∈ ld, P.space l ≠ .res)
@@ -135,6 +135,7 @@ def Prepared (P : Prog Th Cta Clu L R) (env : Env R L) (s : TState R) (i : Instr
 variable {env : Env R L} {i : Instr R} {s : TState R}
   {x : Nat} {ins : Offers} {ord : Bool} {a w : Val} {ys : List (List (Ev L))} {M : Mem L}
 
+omit [DecidableEq R] in
 /-- Even where the meeting fails its checks, the choice must pass the
 operand guards. Such a choice exists for every tail. -/
 theorem Tail.some {A : List (List (Ev L)) → Prop} {j : Duty}
@@ -231,10 +232,12 @@ theorem reply (line : Live env s i) (mask : Mask env s i)
     · simp [meetEv]
     · simp [meetEv]
 
+omit [DecidableEq R] in
 theorem instant {A : List (List (Ev L)) → Prop} (h : A []) :
     Tail P env s A .immediate := by
   exact fun _ => ⟨[],h,trivial,fun _ _ _ h => h⟩
 
+omit [DecidableEq R] in
 theorem update (A : List (List (Ev L)) → Prop) (l : L) (sem : Strength (Rd × Wr))
     (u : Upd) (no : ∀ v, u.eval (.bar v) = none)
     (use : ∀ v, A [[.acc ⟨[l],.rmw sem u none v⟩]]) : Tail P env s A .immediate := by

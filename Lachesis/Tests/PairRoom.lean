@@ -1021,9 +1021,10 @@ private theorem leader_facts {env : Env Reg Loc} {s s' : TState Reg} {dst : Nat}
     List.map_nil, Option.toList_some, List.cons_append, List.nil_append, List.singleton_append] at hrs
   subst hrs
   let M : List (List (Ev Loc)) := [[.acc ⟨[.alloc 1], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) pv⟩],
-      [.acc ⟨cs.flatten, .rmw .weak (.alloc b 8) none u⟩], [.acc ⟨by', .write .weak (unitCols * b)⟩],
+      [.acc ⟨cs.flatten, .rmw .weak (.alloc b 8) none u⟩],
       [.acc ⟨[(pairOf K 0).hand], .read (.strong .relaxed .cluster) (.wait (.cmp .eq 8 false 0 false)) (.num 0)⟩],
-      [.acc ⟨[(pairOf K 0).hand], .write (.strong .relaxed .cluster) (b + 1)⟩]] ++
+      [.acc ⟨[(pairOf K 0).hand], .write (.strong .relaxed .cluster) (b + 1)⟩],
+      [.acc ⟨by', .write .weak (unitCols * b)⟩]] ++
       ((if blk = true then
         [[.acc ⟨[(pairOf K 0).hand], .read (.strong .relaxed .cluster) (.wait (.cmp .eq 8 false 0 false)) (.num 0)⟩]]
         else []) ++
@@ -1033,8 +1034,8 @@ private theorem leader_facts {env : Env Reg Loc} {s s' : TState Reg} {dst : Nat}
     have one {fp : List Loc} {o : Op Empty .thread} (hf : Loc.alloc 0 ∉ fp) : ∀ y ∈ [Ev.acc ⟨fp, o⟩], ¬W0 y := by
       intro y hy; simp only [List.mem_singleton] at hy; subst hy; exact not_w0_acc hf
     refine Clean.append (Clean.append ?_ (Clean.append ?_ ?_)) ?_
-    · exact Clean.cons (one (by simp)) (Clean.cons (one hcells) (Clean.cons (one hmine)
-        (Clean.cons (one hh) (Clean.cons (one hh) Clean.nil))))
+    · exact Clean.cons (one (by simp)) (Clean.cons (one hcells) (Clean.cons (one hh)
+        (Clean.cons (one hh) (Clean.cons (one hmine) Clean.nil))))
     · split
       · exact Clean.cons (one hh) Clean.nil
       · exact Clean.nil

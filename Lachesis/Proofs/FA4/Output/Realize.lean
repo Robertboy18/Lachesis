@@ -31,7 +31,7 @@ theorem barrier_counts (hd : decodeKernelText text = .ok d) : Exist.Counts (ℓ.
 for an arbitrary execution and one with fixed approximation choices. -/
 theorem fit (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) :
     Exist.Fit (ℓ.prog d) :=
-  Exist.fit_of_decoded hd (single_of hd).1 (single_of hd).2 (barrier_counts hd) (elements hd hc)
+  Exist.fit_of_decoded hd (single_of hd).1 (barrier_counts hd) (elements hd hc)
 
 theorem realizable (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) :
     Out.realizable hd hc :=

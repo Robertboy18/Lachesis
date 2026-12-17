@@ -46,9 +46,8 @@ private theorem polled (geo : Fit P) {a : Cut P} {t : Th} {r : StepOut L} {z : T
   obtain ⟨w,hg,_,whole⟩ := single
   exact ⟨w,⟨t,by rw [hg]; simp⟩,whole⟩
 
-/-- Issue the polls first. A later grant may publish a number, which
-cannot turn a failed parity test into a successful one. Numeric polls
-stay clear of the grant addresses. -/
+/-- Issue the polls first. A grant we leave waiting for its hand-over
+has done nothing past that wait, so no byte a poll reads has changed. -/
 private theorem joint (geo : Fit P) {a : Cut P} (no : ¬Grows a)
     {offers : Th → Option Offer} {S T : Set Th} {zone : Set L}
     (meet : Parked a offers T zone) (words : ∀ l ∈ zone, ¬Byte P l)
@@ -77,12 +76,11 @@ private theorem joint (geo : Fit P) {a : Cut P} (no : ¬Grows a)
   let Z := (Timeline.events ys).foldl Effect.advance N
   have post : Poll.Published P N Z := by
     intro l hb
-    by_cases hc : MayWrite P Z l
-    · rcases hc with cell|alloc|addr
+    by_cases hc : Mutable P l
+    · rcases hc with cell|alloc
       · exact (hb.2.1 cell).elim
       · exact (hb.1 (geo.alloc alloc)).elim
-      · exact .inr addr
-    · exact .inl (fixY l (fun h => words l h hb) hc)
+    · exact fixY l (fun h => words l h hb) hc
   have offX (t) (ht : t ∉ S) : Timeline.column xs t = [] := by
     unfold xs
     rw [Timeline.column_each _ _ nd t,ite_eq_right (mt (mem t).mp ht)]

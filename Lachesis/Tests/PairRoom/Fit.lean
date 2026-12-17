@@ -61,8 +61,7 @@ theorem fit (test : Sample) : Fit test.core := by
     aligned := ?_
     allocators := ?_
     cells := fun t _ _ _ _ _ _ h => room_cells test h t
-    pairs := ?_
-    polling := ?_ }
+    pairs := ?_ }
   · intro t u n m
     rw [(layout test t).2.1,(layout test u).2.1,Loc.meet.injEq,warp]
     tauto
@@ -105,9 +104,6 @@ theorem fit (test : Sample) : Fit test.core := by
     rw [(layout test t).2.2.2.2] at hp
     cases hp
     exact ⟨rfl,fun _ _ _ h => (mapped_loc h).2 _ rfl⟩
-  · rintro t s g i ⟨_,line,_⟩
-    obtain ⟨l,eq,_⟩ := checked (List.mem_of_getElem? line)
-    cases eq; cases l <;> intro h <;> cases h
 
 theorem protected_words (test : Sample) : Protection test.core := by
   intro p _ t i r hr

@@ -135,17 +135,19 @@ def Held (P : Prog Th Cta Clu L R) (M : Mem L) (use : List (List (Ev L)) → Pro
   ∃ ys i, use ys ∧ i < ys.length ∧
     let es := ((rows ys).take i).flatten
     let N := es.foldl Effect.advance M
-    Scan P.space M es ∧ Consumes P M N ∧ (∀ l, ¬MayWrite P N l → N l = M l) ∧
+    Scan P.space M es ∧ Consumes P M N ∧ (∀ l, ¬Mutable P l → N l = M l) ∧
       ∀ Z, Retains P ∅ N Z → ∀ zs, Clean zs → Stalled P.space Z ⟨ys ++ zs,[]⟩ i
 
 variable {use : List (List (Ev L)) → Prop}
 
+omit [DecidableEq R] in
 private theorem Held.now {ys : List (List (Ev L))} (hy : use ys) (ne : ys ≠ [])
     (wait : ∀ Z, Retains P ∅ M Z → ∀ zs, Clean zs → Stalled P.space Z ⟨ys ++ zs,[]⟩ 0) :
     Held P M use := by
   exact ⟨ys,0,hy,List.length_pos_iff.mpr ne,trivial,Consumes.same (fun _ _ => rfl),
     fun _ _ => rfl,wait⟩
 
+omit [DecidableEq R] in
 private theorem one (typed : Typed P M) {ld : List L}
     (word : Allocator P l) (size : 0 < k ∧ k ≤ allocUnits)
     (data : ∀ x ∈ ld, P.space x ≠ .res)
@@ -211,53 +213,46 @@ private theorem serve_odd (fit : Fit P) (word : Hand P l) {ld : List L}
       read.congr (by simpa using (ret.keep _ (.inr (.inr word))).symm)
     exact ⟨[],_,rfl,rfl,.test (.inl clean_nil) (by simp [Clean]) rfl (by simp) h fail⟩
 
-private def issued (l r : L) (cs ld : List L) (b k : Nat) (s q : TmemState) (v : Val) :=
-  [[grantWord l b k (.tmem s)],[grantWord r b k (.tmem q)], mark cs b k v, publish ld b]
+private def issued (l r : L) (cs : List L) (b k : Nat) (s q : TmemState) (v : Val) :=
+  [[grantWord l b k (.tmem s)],[grantWord r b k (.tmem q)], mark cs b k v]
 
 /-- The two updates use the same base. Their order in the serial
 schedule is harmless because they update distinct words. -/
-private theorem issue (fit : Fit P) {r : L} {ld cs : List L} {s q : TmemState}
+private theorem issue (fit : Fit P) {r : L} {cs : List L} {s q : TmemState}
     (left : Allocator P l) (right : Allocator P r) (ne : r ≠ l) (pos : 0 < k)
-    (dest : ∀ x ∈ ld, Output P x) (cell : ∀ x ∈ cs, Cell P x)
+    (cell : ∀ x ∈ cs, Cell P x)
     (hs : (M l).2 = .tmem s) (hq : (M r).2 = .tmem q) (f : s.fits b k) (g : q.fits b k) :
-    ∃ v, let es := (rows (issued l r cs ld b k s q v)).flatten
+    ∃ v, let es := (rows (issued l r cs b k s q v)).flatten
          let N := es.foldl Effect.advance M
-         Scan P.space M es ∧ Consumes P M N ∧ (∀ x, ¬MayWrite P N x → N x = M x) := by
+         Scan P.space M es ∧ Consumes P M N ∧ (∀ x, ¬Mutable P x → N x = M x) := by
   let A := take M l s b k
   let B := take A r q b k
   have hr : (A r).2 = .tmem q := by simp [A,take,Mem.put,ne,hq]
   obtain ⟨hu,less⟩ := update_word (P := P) pos hs f
   obtain ⟨hu',less'⟩ := update_word (P := P) pos hr g
   obtain ⟨v,read⟩ := Mem.read_exists P.space B cs
-  let D := (B.put cs (((Upd.alloc b k).eval v).getD v)).put ld (.num (unitCols*b))
-  have keep (x) (nc : x ∉ cs) (nd : x ∉ ld) : D x = B x := by
-    simp [D,Mem.put,nc,nd]
-  refine ⟨v,⟨hu,hu',Single.okRead read rfl rfl,Single.okWrite rfl rfl,trivial⟩,
+  let D := B.put cs (((Upd.alloc b k).eval v).getD v)
+  have keep (x) (nc : x ∉ cs) : D x = B x := by
+    simp [D,Mem.put,nc]
+  refine ⟨v,⟨hu,hu',Single.okRead read rfl rfl,trivial⟩,
     (less.trans less').trans (Consumes.same ?_),?_⟩
   · intro x hx
     exact keep x (fun i => Space.noConfusion ((fit.alloc hx).symm.trans (cell x i)))
-      (fun i => (fit.output (dest _ i)).1 (fit.alloc hx))
   · intro x hn
-    have nl : x ≠ l := by rintro rfl; exact hn (.inr (.inl left))
-    have nr : x ≠ r := by rintro rfl; exact hn (.inr (.inl right))
+    have nl : x ≠ l := by rintro rfl; exact hn (.inr left)
+    have nr : x ≠ r := by rintro rfl; exact hn (.inr right)
     change D x = M x
-    have nd (i : x ∈ ld) : False := by
-      apply hn
-      refine .inr (.inr ⟨dest _ i,?_⟩)
-      change (D x).2.obj = false
-      rw [show D x = (ld,.num (unitCols*b)) from ite_eq_left i]
-      rfl
-    rw [keep _ (fun i => hn (.inl (cell _ i))) nd]
+    rw [keep _ (fun i => hn (.inl (cell _ i)))]
     simp [B,A,take,Mem.put,nl,nr]
 
 private theorem serve_even (fit : Fit P) (typed : Typed P M) {r h : L} {ld : List L}
     (word : Hand P h) (left : Allocator P l) (right : Allocator P r)
     (ne : r ≠ l) (size : 0 < k ∧ k ≤ allocUnits)
-    (dest : ∀ x ∈ ld, Output P x)
+    (data : ∀ x ∈ ld, P.space x ≠ .res)
     (choose : ∀ b, b + k ≤ allocUnits → ∃ cs, (∀ x ∈ cs, Cell P x) ∧
       ∀ v v' u : Val, v.fits b k → v'.fits b k →
-        use [[grantWord l b k v],[grantWord r b k v'],mark cs b k u,publish ld b,
-          test h .eq 0,put h (b+1)]) :
+        use [[grantWord l b k v],[grantWord r b k v'],mark cs b k u,
+          test h .eq 0,put h (b+1),publish ld b]) :
     let ready := Mem.Read P.space M [h] (.num 0) ∧
       ∃ b, Available M l b k ∧ Available M r b k
     (ready → Filled P M use) ∧ (¬ready → Held P M use) := by
@@ -265,40 +260,41 @@ private theorem serve_even (fit : Fit P) (typed : Typed P M) {r h : L} {ld : Lis
   by_cases room : ∃ b, Available M l b k ∧ Available M r b k
   · obtain ⟨b,⟨s,hs,f⟩,q,hq,g⟩ := room
     obtain ⟨cs,cell,make⟩ := choose b (in_range f)
-    obtain ⟨v,scan,less,keep⟩ := issue fit left right ne size.1 dest cell hs hq f g
-    let ys := issued l r cs ld b k s q v
+    obtain ⟨v,scan,less,keep⟩ := issue fit left right ne size.1 cell hs hq f g
+    let ys := issued l r cs b k s q v
     let N := (rows ys).flatten.foldl Effect.advance M
-    have body : use (ys ++ [test h .eq 0,put h (b+1)]) :=
+    have body : use (ys ++ [test h .eq 0,put h (b+1),publish ld b]) :=
       make (.tmem s) (.tmem q) v f g
     constructor
     · rintro ⟨read,_⟩
       have read' : Mem.Read P.space N [h] (.num 0) :=
-        read.congr (by simpa using (keep h (fun e => steady e.mutable)).symm)
+        read.congr (by simpa using (keep h steady).symm)
       refine ⟨_,body,?_,?_⟩
       · rw [rows,List.map_append,List.flatten_append]
         exact scan.append ⟨⟨by
           intro z hz
           obtain rfl : Val.num 0 = z := Option.some.inj hz
-          exact read',fun _ => rfl⟩,Single.okWrite rfl rfl,trivial⟩
+          exact read',fun _ => rfl⟩,Single.okWrite rfl rfl,Single.okWrite rfl rfl,trivial⟩
       · intro _ x res no
         have nh : x ≠ h := by rintro rfl; exact Space.noConfusion (res.symm.trans (fit.hand word))
-        change (N.put [h] _ x) = M x
-        rw [Mem.put,ite_eq_right (by simpa using nh)]
+        have nd : x ∉ ld := fun hx => data x hx res
+        change ((N.put [h] _).put ld _ x) = M x
+        rw [Mem.put,ite_eq_right nd,Mem.put,ite_eq_right (by simpa using nh)]
         apply keep
-        rintro (hc|ha|ho)
+        rintro (hc|ha)
         · exact Space.noConfusion (res.symm.trans hc)
         · exact no ha
-        · exact (fit.output ho.1).1 res
     · intro no
       have deny : ¬Mem.Read P.space M [h] (.num 0) :=
         fun read => no ⟨read,b,⟨s,hs,f⟩,q,hq,g⟩
       obtain ⟨w,read,fail⟩ := (hand_read fit word M).1.resolve_left deny
-      refine ⟨_,4,body,by simp [ys,issued],scan,less,keep,?_⟩
+      refine ⟨_,3,body,by simp [ys,issued],scan,less,keep,?_⟩
       intro Z ret zs clean
-      have eq : Z h = M h := (ret.keep _ (.inr (.inr word))).trans (keep _ (fun e => steady e.mutable))
+      have eq : Z h = M h := (ret.keep _ (.inr (.inr word))).trans (keep _ steady)
       have read' : Mem.Read P.space Z [h] w := read.congr (by simpa using eq.symm)
       refine ⟨ys,_,rfl,rfl,.test (.inr ?_) (by simp [Clean]) rfl (by simp) read' fail⟩
-      exact Clean.append (xs := [test h .eq 0,put h (b+1)]) (by simp [test,put,Clean]) clean
+      exact Clean.append (xs := [test h .eq 0,put h (b+1),publish ld b])
+        (by simp [test,put,publish,Clean]) clean
   · refine ⟨fun h => (room h.2).elim,fun _ => ?_⟩
     obtain ⟨cs,_,make⟩ := choose 0 (by simpa using size.2)
     refine Held.now (make .leftover .leftover .leftover rfl rfl) (by simp) ?_
@@ -314,7 +310,7 @@ private theorem serve_even (fit : Fit P) (typed : Typed P M) {r h : L} {ld : Lis
       exact room ⟨b,Available.before typed ret.less left ⟨s,hs,hb.1⟩,
         Available.before typed ret.less right ⟨q,hq,hb.2⟩⟩
     refine ⟨[],_,rfl,rfl,.both clean_nil ?_ (allocator_read hs) (allocator_read hq) deny⟩
-    exact Clean.append (xs := [mark cs 0 k .leftover,publish ld 0,test h .eq 0,put h (0+1)])
+    exact Clean.append (xs := [mark cs 0 k .leftover,test h .eq 0,put h (0+1),publish ld 0])
       (by simp [Clean,mark,publish,test,put]) clean
 
 /-- The lead lane returns exactly when the current states permit it.
@@ -326,11 +322,11 @@ theorem Lead.decideGrant (fit : Fit P) (typed : Typed P M) (size : 0 < k ∧ k �
   | @single l ld alloc pair data choose =>
     simpa [CanGrant,pair,alloc] using
       one typed (l := l) ⟨t,l,alloc,.inl rfl⟩ size data choose
-  | @even l r ld p alloc pair he peer dest choose =>
+  | @even l r ld p alloc pair he peer data choose =>
     have ne : r ≠ l := by intro eq; exact fit.peer_ne pair alloc (eq ▸ peer)
     simpa [CanGrant,pair,he,alloc,peer] using
       serve_even fit typed (h := p.hand) ⟨t,p,pair,rfl⟩ ⟨t,l,alloc,.inl rfl⟩
-        ⟨t,l,alloc,.inr ⟨p,pair,peer⟩⟩ ne size dest choose
+        ⟨t,l,alloc,.inr ⟨p,pair,peer⟩⟩ ne size data choose
   | @odd p ld pair ho dest choose =>
     simpa [CanGrant,pair,ho] using
       serve_odd (M := M) fit (l := p.hand) ⟨t,p,pair,rfl⟩ dest choose

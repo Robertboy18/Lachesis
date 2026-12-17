@@ -26,7 +26,7 @@ private theorem preserved {M N : Mem L} {us : List Th}
       · unfold Cell; simp [a.fit.alloc alloc]
     intro u _ e
     subst l
-    exact h.elim (a.fit.meeting u _).2 (fun h => (a.fit.meeting u _).1 (.inr (.inl h)))
+    exact h.elim (a.fit.meeting u _).2 (fun h => (a.fit.meeting u _).1 (.inr h))
   exact ⟨⟨fun l hl => eq l (.inl (hl.resolve_left id)),
           .same fun l h => eq l (.inr h)⟩,
          ⟨fun l hl => (eq l (.inl (hl.resolve_left id))).symm,

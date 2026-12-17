@@ -70,16 +70,14 @@ theorem allocate (fit : Fit P) {addr n mt v b u w w' pv blk g}
               subst ss
               simp [lead,pair,rank,even,e] at hop
           obtain ⟨la',mapped⟩ := Option.isSome_iff_exists.mp peer
-          have output (l) (m : l ∈ ld) : Output P l :=
-            ⟨t,(by rw [pair]; rfl),lead,(by simp [rank,even]),s,g,addr,n,site,y,ld,ha,hd,m⟩
-          apply Lead.even hl pair (by simp [rank,even]) mapped output
+          apply Lead.even hl pair (by simp [rank,even]) mapped (fun _ m => ((fit.bytes hd).2 _ m).1)
           intro j hj
           obtain ⟨cs,hcs,both⟩ := fit.cells _ _ _ _ code j k hj
           obtain ⟨ds,hds⟩ := Option.isSome_iff_exists.mp (both p pair)
           have make (ins : Offers) (v v' u : Val) (f : v.fits j k) (f' : v'.fits j k) (w w' : Val) :
               Response (P.env t) s (.alloc addr n) x ins false a z
-                ([[grantWord la j k v],[grantWord la' j k v'],mark (cs ++ ds) j k u,publish ld j,
-                  test p.hand .eq 0,put p.hand (j+1)] ++ [announce (P.env t) s w,last (P.env t) s w']) := by
+                ([[grantWord la j k v],[grantWord la' j k v'],mark (cs ++ ds) j k u,
+                  test p.hand .eq 0,put p.hand (j+1),publish ld j] ++ [announce (P.env t) s w,last (P.env t) s w']) := by
             refine reply line (fullMask rfl) ((ins,a,z),v,j,u,w,w',v',false) (s' := some s) ?_ ?_ ?_
             · simp [Instr.step,hx,hk,hl,ha,hd,Env.sides,pair,rank,even,tcStep,lead,f,f',mapped,hcs,hds,
                 check,grantWord,mark,publish,test,put,announce,last]
@@ -122,7 +120,7 @@ omit [DecidableEq L] in
 private theorem separate (fit : Fit P) {la : L} (hl : (P.env t).alloc = some la) :
     ∀ u j, (P.env u).bar j ≠ la := by
   intro u j h
-  exact (fit.bar u j).1 (.inr (.inl ⟨t,la,hl,.inl h⟩))
+  exact (fit.bar u j).1 (.inr ⟨t,la,hl,.inl h⟩)
 
 theorem free (geo : Fit P) {addr n mt v u v₁ blk}
     (line : Live (P.env t) s (.dealloc addr n))

@@ -9,15 +9,14 @@ code and initial values. A step alone cannot check that two lanes' views of
 a meeting agree, or that a read can assemble a number from its writes.
 `Fit` gives these hypotheses on the program. There is no execution in them.
 
-Two checks use paths through the code. A CTA barrier count and a shared
-address may come from registers. We compare counts between lanes and
-check for overlap between polls and earlier address stores on individual
-thread runs, without requiring a joint run or checking the memory model.
+One check uses paths through the code. A CTA barrier count may come from
+registers. We compare counts between lanes on individual thread runs,
+without requiring a joint run or checking the memory model.
 
 For tiled decoded launches see `fit_of_tiled` and its one-CTA corollary
-`fit_of_decoded`. For paired kernels with immediate counts and no numeric
-polls, both checks can be discharged by inspecting the code.
-`Tests/PairRoom.lean` checks the rule for grants at a stop.
+`fit_of_decoded`. With immediate counts, `counts_of_immediate` discharges
+the check by inspecting the code. `Tests/PairRoom.lean` checks the rule
+for grants at a stop.
 -/
 
 namespace Lachesis
@@ -78,14 +77,6 @@ variable [DecidableEq R]
 def Active (env : Env R L) (s : TState R) (g : Guard R) (i : Instr R) : Prop :=
   (∃ rs, Run env env.start rs s) ∧ env.code[s.pc]? = some (g,i) ∧ g.eval env s = some true
 
-/-- The even leader can write the address before it stops waiting for
-the hand-over byte. The odd leader can write only after picking up. -/
-def Output (l : L) : Prop :=
-  ∃ t, (P.env t).pair.isSome ∧ (P.env t).leads ∧
-    ((P.env t).rank (P.env t).window).any (· % 2 == 1) = false ∧
-    ∃ s g a n, Active (P.env t) s g (.alloc a n) ∧
-      ∃ x fp, s.val (P.env t) a = some x ∧ (P.env t).bytes (.sp .shared) 4 4 x = some fp ∧ l ∈ fp
-
 /-- A poll tests bytes, separate from a grant's cell writes. -/
 def PollBytes (d : L → Space) (env : Env R L) (w : Win) (k : Nat) : Prop :=
   ∀ x fp, env.bytes w k k x = some fp → ∀ l ∈ fp, d l ≠ .tmem
@@ -107,15 +98,6 @@ def PollLayout : Prop :=
   ∀ t g sem w k d a xs cmp sg x p pos, (g, Instr.casSpin sem w k d a xs cmp sg x p pos) ∈ (P.env t).code →
     ∀ m fp, (P.env t).bytes w k k m = some fp →
       ∀ u n ls, (P.env u).mbar (.sp .shared) n = some ls → ∀ l ∈ ls, l ∈ fp → fp ⊆ ls
-
-/-- Numeric polls do not overlap an address store before a stalled
-hand-over. For a parity wait the store can only remove an answer.
-This check is vacuous without paired allocation. -/
-def PollsApart : Prop :=
-  ∀ t s g i, Active (P.env t) s g i →
-    (match i with | .spin .. | .casSpin .. => True | _ => False) →
-    ∀ q r z, Instr.step (P.env t) s i q = some (r,z) →
-      ∀ e ∈ r.own.flatten, ∀ l ∈ e.fp, ¬Output P l
 
 /-- Only the lanes joining this instance, on this visit, need to agree.
 An omitted count is distinct from an explicit one of the same size. -/
@@ -188,9 +170,6 @@ structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
   /-- Data stores must leave the hand-over byte to the two leaders. -/
   pairs : ∀ t p, (P.env t).pair = some p → P.space p.hand = .shared ∧
     ∀ u w n, (P.env u).locate w 1 n ≠ some p.hand
-  /-- A paired grant that stops at the hand-over byte has already
-  published its address. That write must leave failed numeric polls unanswered. -/
-  polling : PollsApart P
 
 namespace Fit
 

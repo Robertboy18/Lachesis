@@ -184,7 +184,7 @@ theorem merge :
   have counts : Exist.Counts (ℓ.prog d) := by
     intro t u j g b x w _ h
     exact (Bool.false_ne_true (hd.calm _ (List.mem_of_getElem? h))).elim
-  exact Exist.realizable_of_safe (Exist.fit_of_decoded hdec hd.cluster hd.paired counts
+  exact Exist.realizable_of_safe (Exist.fit_of_decoded hdec hd.cluster counts
     (by simp [Realizable.Elements,hc.maps])) hs
 
 #print axioms merge

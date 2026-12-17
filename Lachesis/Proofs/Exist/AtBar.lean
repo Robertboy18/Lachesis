@@ -201,9 +201,9 @@ theorem at_word (geo : Fit P) (hc : Counts P) (good : ∀ u ∈ F.crew, F.Good u
   rw [Timeline.events_append,List.foldl_append]
   refine ⟨scan.append read,Consumes.same ?_,?_,?_,?_⟩
   · intro l hl
-    rw [away _ (fun h => (geo.bar c b).1 (.inr (.inl (h ▸ hl))))]
+    rw [away _ (fun h => (geo.bar c b).1 (.inr (h ▸ hl)))]
     exact keep l (fun h => Space.noConfusion ((geo.alloc hl).symm.trans h))
-      (fun u _ h => (geo.meeting u _).1 (.inr (.inl (h ▸ hl))))
+      (fun u _ h => (geo.meeting u _).1 (.inr (h ▸ hl)))
   · intro l hl cell
     rw [away l (fun h => hl (.inl h))]
     refine keep l (fun h => cell (.inl h)) ?_

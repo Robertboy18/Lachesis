@@ -498,8 +498,12 @@ first (T696, T710, T753). Its performing lane takes one base free in both CTAs' 
 cells (`Side.tm`). It then hands the base to the odd CTA through the pair's hand-over byte in the even CTA's shared
 memory (`Pair.hand`): a reading too, since PTX names no channel; ptxas uses a hidden mbarrier there (T294), and a
 blocked call chose its base before returning (T872). The even CTA's lane waits until the byte is empty, puts `b + 1`
-(at most 16) and, as a choice, waits until the byte is empty again. The odd CTA's performing lane waits until the byte
-is full, writes `32·b` at its own destination and empties the byte. The byte's accesses are relaxed at cluster scope,
+(at most 16), writes `32·b` at its destination and, as a choice, waits until the byte is empty again. The odd CTA's
+performing lane waits until the byte is full, writes `32·b` at its own destination and empties the byte. Each lane
+writes the address after its wait for the hand-over, a reading: PTX says only that the instruction writes it
+(S:41445–41448), and ptxas stores it after the wait on the hidden mbarrier (T1448's SASS, `cta2-pair-d_hsh`, ptxas 12.9
+and 13.3). So no run of whole steps has the address without the hand-over, and a stall need not have it. The byte's
+accesses are relaxed at cluster scope,
 so the hand-over orders nothing else: the B300 never showed an earlier store overtaken, but neither did its control,
 so no order is taken (T1545).
 
@@ -964,7 +968,7 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
         let ls ← ss.mapM (·.tm la)
         let cs ← ss.mapM fun c => do (← env.span (unitCols * b) tmemLanes (unitCols * k)).mapM c.tm
         pure ((ls.zip vs).map (fun (l, x) => [.acc ⟨[l], .rmw .weak (.alloc b k) (some (.wait (.room k))) x⟩]) ++
-          [[.acc ⟨cs.flatten, .rmw .weak (.alloc b k) none u⟩], mine] ++ hand .eq 0 ++ put (b + 1) ++
+          [[.acc ⟨cs.flatten, .rmw .weak (.alloc b k) none u⟩]] ++ hand .eq 0 ++ put (b + 1) ++ [mine] ++
           (if blk then hand .eq 0 else []) ++ [[.acc ⟨[l], .rmw .weak .rendezvousArrive none w⟩]]))
       [[.acc ⟨[l], .read .weak (.wait (.reached (env.peers + 1))) w'⟩]]
   | i@(.dealloc t n), (mt, v, u, w, blk) => do

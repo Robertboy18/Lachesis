@@ -363,7 +363,7 @@ theorem instr_fp (hp : env.pair = none) {c : Choice i} (h : Instr.step env s i c
     obtain ⟨_, -, ls, hls, cs, hcs, rfl⟩ := hrs
     simp only [Option.toList_none, List.map_nil, List.append_nil, ite_self, List.mem_append,
       List.mem_cons, List.not_mem_nil, or_false] at hst
-    rcases hst with (hst | rfl | rfl) | rfl
+    rcases hst with ((hst | rfl) | rfl) | rfl
     · obtain ⟨⟨l', _⟩, hm, rfl⟩ := List.mem_map.1 hst
       simp only [List.mem_singleton] at he; subst he
       obtain ⟨c, hc, he⟩ := mapM_mem hls _ (List.of_mem_zip hm).1

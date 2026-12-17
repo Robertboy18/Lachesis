@@ -54,8 +54,8 @@ def HasCompleteExecution (ℓ : KLaunch) (d : KDecoded) : Prop :=
 /-- No CTA barrier counts or tensor maps remain to check. -/
 private theorem fit {d : KDecoded} (hd : decodeKernelText text = .ok d)
     {ℓ : KLaunch} (hc : Contract ℓ d) : Exist.Fit (ℓ.prog d) := by
-  obtain ⟨h1,hp,_,_,calm,_⟩ := Decoded.of hd
-  refine Exist.fit_of_decoded hd h1 hp ?_ ?_
+  obtain ⟨h1,_,_,_,calm,_⟩ := Decoded.of hd
+  refine Exist.fit_of_decoded hd h1 ?_ ?_
   · exact fun _ _ _ _ _ _ _ _ h => (Bool.false_ne_true (calm _ (List.mem_of_getElem? h))).elim
   · simp [Realizable.Elements,hc.maps]
 

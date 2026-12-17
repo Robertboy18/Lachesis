@@ -6,9 +6,7 @@ import Proofs.Exist.Cluster.Record
 
 The launch supplies the lanes, words and initial values. Decoding
 gives the properties of addresses and retry loops used below. The
-grid may tile with clusters of any size. A paired allocation can
-publish an address while waiting for the peer, so numeric polls
-must avoid those destinations.
+grid may tile with clusters of any size.
 -/
 
 namespace Lachesis.Exist
@@ -139,10 +137,10 @@ theorem counts_of_immediate
 
 /-- Fitness on any grid tiled by the decoded cluster shape. Decoding
 ensures that if a CTA needs a peer, the cluster contains one. The
-remaining checks concern counts, map widths and numeric polls. -/
+remaining checks concern counts and map widths. -/
 theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
-    (tiles : (ℓ.clusters d).Tiles) (hc : Counts (ℓ.prog d)) (hm : Realizable.Elements ℓ)
-    (apart : PollsApart (ℓ.prog d)) : Fit (ℓ.prog d) := by
+    (tiles : (ℓ.clusters d).Tiles) (hc : Counts (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
+    Fit (ℓ.prog d) := by
   have geo := Cluster.frame hd tiles hm
   have record (t : Th ℓ) (s r z) (hv : Valid ((ℓ.prog d).env t) s r z) :=
     Cluster.record hd geo (t := t.2) t.1.isLt hv
@@ -163,8 +161,7 @@ theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
     aligned := geo.polls hd
     allocators := ?_
     cells := ?_
-    pairs := ?_
-    polling := apart }
+    pairs := ?_ }
   · intro t u n m
     change Loc.meet t.1 (t.2.val/32) n = Loc.meet u.1 (u.2.val/32) m ↔
       n = m ∧ t.1.val = u.1.val ∧ t.2.val/32 = u.2.val/32
@@ -216,22 +213,11 @@ theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
       (w := w) (al := 1) (n := n) hit
     simp [Realizable.Layout.Data,Realizable.Cell,Realizable.Byte,pairOf] at h
 
-/-- Unpaired CTAs publish no address before a hand-over. This also
-covers unpaired kernels with several CTAs in each cluster. -/
-theorem pollsApart_of_unpaired (hp : d.paired = false) : PollsApart (ℓ.prog d) := by
-  intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ ho
-  obtain ⟨u,hu,_⟩ := ho
-  have single : ((ℓ.prog d).env u).pair = none := ℓ.pair_none d hp _ _
-  rw [single] at hu
-  cases hu
-
-/-- A one-CTA cluster tiles any grid. An unpaired launch needs just
-the count and map checks. -/
+/-- A one-CTA cluster tiles any grid. -/
 theorem fit_of_decoded {text : String} (hd : decodeKernelText text = .ok d)
-    (h1 : d.cluster = (1,1,1)) (hp : d.paired = false)
-    (hc : Counts (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
+    (h1 : d.cluster = (1,1,1)) (hc : Counts (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
     Fit (ℓ.prog d) :=
-  fit_of_tiled hd (by simp [Clusters.Tiles,h1,Nat.mod_one]) hc hm (pollsApart_of_unpaired hp)
+  fit_of_tiled hd (by simp [Clusters.Tiles,h1,Nat.mod_one]) hc hm
 
 #print axioms fit_of_tiled
 #print axioms fit_of_decoded

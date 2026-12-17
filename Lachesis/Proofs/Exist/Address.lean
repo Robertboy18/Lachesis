@@ -138,7 +138,7 @@ private theorem alloc (fit : Fit P) (h : Allocator P l) (fp : x.fp = [l]) (only 
     Placed P slot x := by
   apply point fp _ only
   rintro u n rfl
-  exact ((fit.meeting u n).1 (.inr (.inl h))).elim
+  exact ((fit.meeting u n).1 (.inr h)).elim
 
 private theorem peer (fit : Fit P) {flag cond v} (hl : (P.env t).alloc = some l) :
     ∀ x ∈ ((P.env t).peerWait l flag cond v).flatten, Placed P slot x := by
@@ -280,18 +280,18 @@ private theorem dependent (fit : Fit P) (hi : ¬ independent i)
         obtain ⟨_,_,ls,hm,cs,hc,rfl⟩ := h
         intro x hx
         simp only [List.flatten_append,List.mem_append] at hx
-        rcases hx with ((((grant|core)|rd)|put)|opt)|endAt
+        rcases hx with (((((grant|core)|rd)|put)|out)|opt)|endAt
         · exact grants fit hss hl hm grant
-        · simp at core
-          rcases core with rfl|rfl
-          · exact mark fit hss hc
-          · exact Data.placed (bytes fit hd)
+        · obtain rfl : x = _ := by simpa using core
+          exact mark fit hss hc
         · cases hp : (P.env t).pair <;> simp [hp] at rd
           subst x
           exact hand fit hp rfl
         · cases hp : (P.env t).pair <;> simp [hp] at put
           subst x
           exact hand fit hp rfl
+        · obtain rfl : x = _ := by simpa using out
+          exact Data.placed (bytes fit hd)
         · split at opt <;> cases hp : (P.env t).pair <;> simp [hp] at opt
           subst x
           exact hand fit hp rfl

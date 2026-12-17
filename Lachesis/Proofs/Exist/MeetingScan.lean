@@ -14,7 +14,7 @@ namespace Lachesis.Exist
 
 variable {Th Cta Clu L R : Type} [DecidableEq L] [DecidableEq R] {P : Prog Th Cta Clu L R}
 
-omit [DecidableEq L] in
+omit [DecidableEq L] [DecidableEq R] in
 theorem Lane.Lead.mono {env : Env R L} {k : Nat}
     {A B : List (List (Ev L)) → Prop} (h : Lane.Lead P env k A)
     (f : ∀ ys, A ys → B ys) : Lane.Lead P env k B := by
@@ -30,6 +30,7 @@ theorem Lane.Lead.mono {env : Env R L} {k : Nat}
   | odd hp ho data choose =>
     exact .odd hp ho data fun b => f _ (choose b)
 
+omit [DecidableEq R] in
 theorem Lane.Tail.mono {env : Env R L} {s : TState R} {j : Lane.Duty}
     {A B : List (List (Ev L)) → Prop} (h : Lane.Tail P env s A j)
     (f : ∀ ys, A ys → B ys) : Lane.Tail P env s B j := by
@@ -57,7 +58,7 @@ theorem Cut.slot_not_cell (a : Cut P) (t : Th) : ¬Cell P (a.slot t) :=
   fun h => (a.fit.meeting t _).1 (.inl h)
 
 theorem Cut.slot_not_alloc (a : Cut P) (t : Th) {l} (hl : Allocator P l) : l ≠ a.slot t :=
-  fun eq => (a.fit.meeting t _).1 (.inr (.inl (eq ▸ hl)))
+  fun eq => (a.fit.meeting t _).1 (.inr (eq ▸ hl))
 
 namespace Frontier
 

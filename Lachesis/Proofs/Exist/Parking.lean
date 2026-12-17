@@ -22,7 +22,7 @@ structure Parked (a : Cut P) (offers : Th → Option Offer)
   run : ∀ M : Mem L, Retains P zone a.memory M →
     ∃ xs : Timeline Th L,
       let N := (Timeline.events xs).foldl Effect.advance M
-      Scan P.space M (Timeline.events xs) ∧ Consumes P M N ∧ (∀ l ∉ zone, ¬MayWrite P N l → N l = M l) ∧
+      Scan P.space M (Timeline.events xs) ∧ Consumes P M N ∧ (∀ l ∉ zone, ¬Mutable P l → N l = M l) ∧
       (∀ t ∈ S, ∃ r z, Posted a offers t r z ∧ Timeline.column xs t <+: stages r ∧
         ∀ Z : Mem L, Retains P zone N Z → Stalled P.space Z r (Timeline.column xs t).length) ∧
       (∀ t ∉ S, Timeline.column xs t = [])
@@ -40,11 +40,11 @@ variable {a : Cut P} {offers : Th → Option Offer}
 
 private theorem preserved {M N : Mem L} (x : Parked a offers S zone) (y : Parked a offers T Q)
     (rq : Disjoint zone Q) (less : Consumes P M N)
-    (same : ∀ l ∉ zone, ¬MayWrite P N l → N l = M l) : Retains P Q M N := by
+    (same : ∀ l ∉ zone, ¬Mutable P l → N l = M l) : Retains P Q M N := by
   refine ⟨?_,less⟩
   rintro l (hl|hl)
-  · exact same l (fun hr => Set.disjoint_left.mp rq hr hl) (fun e => (y.reserved l hl).1 e.mutable)
-  · exact same l (fun hr => (x.reserved l hr).2 hl) (fun e => a.fit.separate hl e.mutable)
+  · exact same l (fun hr => Set.disjoint_left.mp rq hr hl) (y.reserved l hl).1
+  · exact same l (fun hr => (x.reserved l hr).2 hl) (a.fit.separate hl)
 
 theorem union (x : Parked a offers S zone) (y : Parked a offers T Q)
     (st : Disjoint S T) (rq : Disjoint zone Q) : Parked a offers (S ∪ T) (zone ∪ Q) := by
@@ -60,11 +60,7 @@ theorem union (x : Parked a offers S zone) (y : Parked a offers T Q)
   rw [Timeline.events_append,List.foldl_append]
   refine ⟨scanX.append scanY,lessX.trans lessY,?_,?_,?_⟩
   · intro l hl hc
-    have eq := fixY l (fun h => hl (.inr h)) hc
-    refine eq.trans (fixX l (fun h => hl (.inl h)) ?_)
-    unfold MayWrite at hc
-    rw [eq] at hc
-    exact hc
+    exact (fixY l (fun h => hl (.inr h)) hc).trans (fixX l (fun h => hl (.inl h)) hc)
   · intro t ht
     rw [Timeline.column_append]
     rcases ht with ht|ht

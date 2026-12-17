@@ -51,8 +51,8 @@ theorem confined (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
 /-- Safety alone suffices for existence, even before imposing the count bound. -/
 theorem realizable_of_safe (hd : decodeKernelText text = .ok d) (hc : Launch ℓ d)
     (hs : (ℓ.prog d).Safe) : Realizable (ℓ.prog d) := by
-  obtain ⟨h1,hp,_,_,_,_,_,_,_,hbar,_⟩ := Decoded.of hd
-  exact Exist.realizable_of_safe (Exist.fit_of_decoded hd h1 hp (Exist.counts_of_immediate hbar)
+  obtain ⟨h1,_,_,_,_,_,_,_,_,hbar,_⟩ := Decoded.of hd
+  exact Exist.realizable_of_safe (Exist.fit_of_decoded hd h1 (Exist.counts_of_immediate hbar)
     (by simp [Realizable.Elements,hc.maps])) hs
 
 /-- Each admitted launch has at least one complete execution. -/

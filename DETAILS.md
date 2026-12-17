@@ -103,7 +103,7 @@ The last seven are proved safe in the same sense as FlashAttention-4 (`Prog.Safe
 
 ### Safe programs run
 
-A claim about every complete run would hold vacuously if no run completed. `Exist.realizable_of_safe` (`Lachesis/Proofs/Exist/Theorem.lean`) rules this out: every safe program meeting `Fit` has complete runs of all its threads with an admitted execution. Its serial form, `serial_of_safe`, orders the events so that each read takes the last write to each of its locations. `Fit` (`Lachesis/Proofs/Exist/Fit.lean`) covers what a single step cannot check, such as the lanes of one warp agreeing on a CTA barrier's count, or no numeric poll touching the bytes where a paired allocation may store its address before the hand-over. Every kernel proved safe here meets it by `fit_of_decoded` (`Decoded.lean`).
+A claim about every complete run would hold vacuously if no run completed. `Exist.realizable_of_safe` (`Lachesis/Proofs/Exist/Theorem.lean`) rules this out: every safe program meeting `Fit` has complete runs of all its threads with an admitted execution. Its serial form, `serial_of_safe`, orders the events so that each read takes the last write to each of its locations. `Fit` (`Lachesis/Proofs/Exist/Fit.lean`) covers what a single step cannot check, such as the lanes of one warp agreeing on a CTA barrier's count. Every kernel proved safe here meets it by `fit_of_decoded` (`Decoded.lean`).
 
 ## Build and run
 
