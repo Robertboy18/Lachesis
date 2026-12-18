@@ -39,8 +39,8 @@ the runner's mark and verdict). The programs separate the rule from plausible wr
   to high, a sign replicated). `prmt` with a mode is not covered.
 * **`lop3`** (S:16359–16603): `lop3_table` (the table applied to `0xF0, 0xCC, 0xAA` gives itself: `0xF0` selects `a`,
   not `c`).
-* **Pack and unpack** (S:17082–17166): `pack_unpack` (`a.x` the low half; swapped halves not admitted), and over
-  `Valid`, `unpack_b16` (16-bit elements).
+* **Pack and unpack** (S:17082–17166): `pack_unpack` (`a.x` the low half; swapped halves not admitted), four elements
+  `pack_quarters`, and over `Valid`, `unpack_b16` (16-bit elements).
 * **`selp` on `.f32`** copies bits (S:15785–15807): `selp_f32`.
 * **An approximate floating-point result is bounded** (`Instr.approx`): `approx_exact` and `approx_near`
   (`ex2.approx.f32` of 1.0: 2.0 and values within PTX's 2 ulp admitted, a far value not), `tanh_near`
@@ -406,6 +406,28 @@ def packUnpack (v : Nat) : String :=
 theorem pack_unpack : summary (packUnpack 0x2211) = some ([], true) ∧ summary (packUnpack 0x1122) = some ([], false) := by
   constructor <;> native_decide
 
+/-- `prog` with 16-bit registers `%rs0`–`%rs8`. -/
+def prog16 (body : String) (v : Nat) : String :=
+  (prog body v).replace "thread 0 0\n" "local .reg .b16 %rs<9>;\nthread 0 0\n"
+
+/-- Four 16-bit quarters packed into `.b64` (`d = a.x | (a.y << 16) | (a.z << 32) | (a.w << 48)`, S:17111–17112): its
+low word is `{x, y}`. -/
+def packQuarters (v : Nat) : String :=
+  prog16 ("  mov.u16 %rs1, 0x11;\n  mov.u16 %rs2, 0x22;\n  mov.u16 %rs3, 0x33;\n  mov.u16 %rs4, 0x44;\n" ++
+    "  mov.b64 %rd1, {%rs1, %rs2, %rs3, %rs4};\n  mov.b64 {%r9, %r8}, %rd1;\n") v
+
+/-- Four 16-bit quarters unpacked from `.b64` (S:17131–17134), the middle two packed again. -/
+def unpackQuarters (v : Nat) : String :=
+  prog16 ("  mov.u32 %r1, 0x22221111;\n  mov.u32 %r2, 0x44443333;\n  mov.b64 %rd1, {%r1, %r2};\n" ++
+    "  mov.b64 {%rs5, %rs6, %rs7, %rs8}, %rd1;\n  mov.b32 %r9, {%rs6, %rs7};\n") v
+
+/-- `mov`'s four-element pack and unpack keep PTX's element order. Wrong readings separated: the quarters reversed in
+the pack (low word `0x00330044`) or in the unpack (`0x22223333`). -/
+theorem pack_quarters :
+    summary (packQuarters 0x00220011) = some ([], true) ∧ summary (packQuarters 0x00330044) = some ([], false) ∧
+    summary (unpackQuarters 0x33332222) = some ([], true) ∧ summary (unpackQuarters 0x22223333) = some ([], false) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
 def selpF32 (v : Nat) : String :=
   prog ("  mov.f32 %f1, 0f3F800000;\n  mov.f32 %f2, 0f40000000;\n  mov.u32 %r1, 0;\n  setp.eq.u32 %p1, %r1, 0;\n" ++
     "  selp.f32 %f3, %f1, %f2, %p1;\n  mov.b32 %r9, %f3;\n") v
@@ -629,6 +651,7 @@ theorem havoc_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.h
 #print axioms bfind_s32_neg
 #print axioms lop3_table
 #print axioms pack_unpack
+#print axioms pack_quarters
 #print axioms selp_f32
 #print axioms approx_exact
 #print axioms tanh_near

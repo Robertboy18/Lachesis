@@ -59,7 +59,7 @@ def Snapshot {E : Type} (G : Exec (ids Th Cta Clu L) E)
 
 def Cut.Credit (P : Prog Th Cta Clu L R) (M : Mem L) :=
   ∀ t b, ∃ s, (M ((P.env t).bar b)).2 = .bar s ∧ s.arrived % 32 = 0 ∧
-    (s.arrived = 0 ∨ s.arrived < Realizable.Batch.target (P.env t).ctaSize s.count)
+    (s.arrived = 0 ∨ s.arrived < Realizable.Batch.target (P.env t).ctaSize s.form.1)
 
 /-- An attempt to update a register budget leaves a word holding
 an arrival count unchanged, even if given that word by mistake. -/
@@ -164,7 +164,7 @@ def initial (fit : Fit P) : Cut P := by
     | init l => exact ⟨l,rfl⟩
     | own | unit => simp [Good,p,ownAt,unitAt] at hn
   refine ⟨p, ⟨?_,?_⟩, by simp [Prefix.Intact,p], fun _ _ _ => ⟨rfl,rfl⟩, ?_, fun l => ([l],P.init l), ?_,
-    fun t b => ⟨⟨0,0,0⟩,(fit.barriers t b).1,rfl,.inl rfl⟩⟩
+    fun t b => ⟨⟨[],0,(0,none),0⟩,(fit.barriers t b).1,rfl,.inl rfl⟩⟩
   · intro r y hy
     obtain ⟨l,rfl⟩ := hi r
     cases hy

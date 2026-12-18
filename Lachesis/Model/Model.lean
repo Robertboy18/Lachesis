@@ -170,8 +170,9 @@ of the bytes included (`ProxyPreserved`). Global memory has no CTA, so an access
 A signal carries its unit's own accesses or the work it reports (`CarriedBy`), never its issuer's earlier instructions
 (S:7240–7244), which reach no signal in base causality. The CTA a unit acts for, which lifetimes read, is
 `originCta`. A unit's read, write or copy is never strong (`strong`); a bulk reduction's strong read-modify-writes are
-global, so they stay their issuer's. Of a unit's shared-memory events, only its signal's place matters to moral
-strength.
+global, so they stay their issuer's, as does a `red.async`'s `.release` one, while its `.relaxed.cluster` one, at
+cluster scope, has the same cluster wherever it is performed. Of a unit's shared-memory events, only its signal's
+place matters to moral strength.
 
 On the B300 the records agree with this reading. A peer's bulk copy read after the receiver's `.acquire.cta` or default
 wait loop was never stale, where a read after the issue alone was stale in nearly every tile (T1475). Paired MMAs and
@@ -179,14 +180,17 @@ wait loop was never stale, where a read after the issue alone was stale in nearl
 `tcgen05.commit.cta_group::1` routed to a peer CTA's barrier was seen by an `.acquire.cta` wait there (T1479, D-CR).
 
 Departure from PTX (looser): D-PLACE. A peer CTA's bulk copy into this CTA's shared memory counts as performed by this
-CTA. Proxy preservation's same-block clause (S:7350–7351) then orders the copy after this CTA's own asynchronous read
-of the same bytes that base causality orders before it (`ProxyPreserved`). PTX states this order for a read after a
+CTA, as does a paired MMA's read of this CTA's bytes issued in its peer. Proxy preservation's same-block clause
+(S:7350–7351) then orders the copy after this CTA's own asynchronous read of the same bytes, or the paired read, that
+base causality orders before it (`ProxyPreserved`). PTX states this order for a read after a
 write (S:20688–20691), not for a write after a read: if "the same thread block" means the issuing CTA, the two
 accesses race (S:7116–7119). Global and Tensor Memory accesses stay with the issuing CTA. PTX: S:7350–7351. Basis:
 hardware. On the B300 and the H200, a peer's bulk copy that overwrote bytes this CTA's bulk store had read, after
 `cp.async.bulk.wait_group.read 0` and a cluster-scope release the peer acquired, with no proxy fence between, never
 reached the stored data (0 of 24,576 and 0 of 23,040 trials, T5015). With `.read 1`, which waits for no group there,
-it reached the stored data in every trial. Tests:
+it reached the stored data in every trial. On the B300, after a paired MMA's multicast commit was waited for, a
+multicast bulk refill by a CTA outside the pair (T1032) and the odd CTA's own bulk refill (T676) never reached the
+operand the MMAs read, where refills started at the MMAs' issue did. Tests:
 `litmus/async/bulk-store-read-0-handback-dsmem-overwrite-not-in-copy`,
 `litmus/async/bulk-store-read-1-handback-dsmem-overwrite-reaches`. -/
 def ctaOf (e : E) : I.Cta := match G.ev e, G.thOf e with
@@ -452,12 +456,12 @@ def CompletedBy (a s : E) : Prop := G.IsBodyAccess a ∧ ((G.SameUnit a s ∧ G.
 one's, keyed by each unit's issue and access (`some o` for a read of operand `o`, `none` for a write), with the premise
 PTX states of the two instructions, read off their issues (`AsyncOp.mma`, `AsyncOp.tcCp`). A kernel's `.cta_group` is
 one (S:41557; `Env.pair`, `Front.kernelGroup`), so "same N" always holds. The pairs:
-* an MMA's Tensor Memory A read (`AsyncOperand.tmem`) before a later MMA's D write or a copy's write (S:41171,
-  S:41173), with no premise;
+* an MMA's A and metadata reads (`AsyncOperand.tmem`: an A in Tensor Memory, a block-scaled MMA's scale factors)
+  before a later MMA's D write or a copy's write (S:41171, S:41173), with no premise;
 * an MMA's C read (`AsyncOperand.acc`) before a later MMA's D write, and an MMA's D write before a later MMA's D write
   or C read, with the same accumulator address and shape (S:41177–41181);
-* a copy's write before a later MMA's Tensor Memory A read at the copy's address (S:41183; `.4x256b`, S:41185, is not
-  decoded);
+* a copy's write before a later MMA's A and metadata reads where the copy's address is one of theirs (S:41183,
+  "same N and address"; `AsyncOp.mma`; `.4x256b`, S:41185, is not decoded);
 * `tcgen05.st` before `tcgen05.ld` or `st`, and `ld` before `st` (S:41191–41195), with no premise.
 
 An MMA's or copy's shared-memory reads (`AsyncOperand.src`) are in no pair (S:41411–41413). `pipes` has no shift
@@ -467,7 +471,7 @@ def pipes : AsyncOp × Option AsyncOperand → AsyncOp × Option AsyncOperand �
   | (.tcSt, none), (.tcLd, some .tmem) | (.tcSt, none), (.tcSt, none) | (.tcLd, some .tmem), (.tcSt, none) => true
   | (.mma d s _, some .acc), (.mma d' s' _, none) | (.mma d s _, none), (.mma d' s' _, some .acc)
   | (.mma d s _, none), (.mma d' s' _, none) => d == d' && s == s'
-  | (.tcCp d, none), (.mma _ _ a, some .tmem) => a == some d
+  | (.tcCp d, none), (.mma _ _ as, some .tmem) => as.contains d
   | _, _ => false
 
 /-- PTX's pipelined pairs, within one thread (D-C4): the pair orders the two operations' accesses of their Tensor
@@ -514,10 +518,10 @@ def HeadsAcquire (r : E) : Prop := ∃ a ∈ G.acc? r, a.2.readOp ∧ a.2.answer
 
 Departure from PTX (choice, stricter): D-ACQ. PTX's acquire pattern through an observed completion of an asynchronous
 operation's strong read, followed by an acquire fence (S:7188–7194), is not stated. A unit's read is no read operation
-(`Op.readOp`): its value feeds an operand. And the step makes every unit read and write `.weak`, the strong bulk forms
-being refused by name, so an arm stating the pattern could never fire. PTX: S:7188–7194. Basis: no program the front
-end takes reaches the pattern, as `cp.reduce.async.bulk`'s `.sem.scope` forms and `cp.async.bulk.relaxed.scope` are
-refused (`Front/Async.lean`). -/
+(`Op.readOp`): its value feeds an operand. Its only strong reads are reductions' (`cp.reduce.async.bulk`'s element
+updates, `red.async`'s), which head no acquire pattern (S:7199–7202), so an arm stating the pattern could never fire.
+PTX: S:7188–7194. Basis: no program the front end takes reaches the pattern, as the strong bulk copies
+(`cp.async.bulk.relaxed.scope`) are refused (`Front/Async.lean`). -/
 def AcqPattern (r y : E) : Prop :=
   G.HeadsAcquire r ∧ G.acq y ∧
   (r = y ∨ G.strong r ∧ G.po r y ∧ (G.IsMemFence y ∨ G.HeadsAcquire y ∧ G.SameFp y r))
@@ -620,14 +624,10 @@ def startsTcgen05 (e : E) : Bool := match G.ev e with
   | _ => false
 
 /-- `tcgen05.fence::before_thread_sync`. -/
-def tcBeforeFence (e : E) : Bool := match G.ev e with
-  | .own _ _ _ (.fence .tcBefore) => true
-  | _ => false
+def tcBeforeFence (e : E) : Bool := G.ev e matches .own _ _ _ (.fence .tcBefore)
 
 /-- `tcgen05.fence::after_thread_sync`. -/
-def tcAfterFence (e : E) : Bool := match G.ev e with
-  | .own _ _ _ (.fence .tcAfter) => true
-  | _ => false
+def tcAfterFence (e : E) : Bool := G.ev e matches .own _ _ _ (.fence .tcAfter)
 
 /-- **Program order that causality counts**: a thread's event `u` before its event `v`, unless
 * `u` starts an asynchronous `tcgen05` operation, which is ordered with none of its thread's later ones
@@ -690,7 +690,18 @@ def IssueEdge (i a : E) : Prop := G.IsBodyAccess a ∧ G.issueOf a = some i
 
 def IsMbarInitFence (f : E) : Prop := ∃ t r k, G.ev f = .own t r k (.fence .mbarInit)
 
-def BaseEdge (u v : E) : Prop := G.CausalPo u v ∨ (G.Sync u v ∧ ¬G.IsMbarInitFence u) ∨ G.Pipe u v
+/-- A step of base causality (S:7325–7341): program order as causality counts it, synchronization (an
+`mbarrier.init`'s fence apart, `MbarInitSync`), a pipelined pair, or an issue before its unit's release write.
+
+That last step is PTX's release pattern "a release asynchronous operation that performs a strong write on M"
+(S:7167–7170), which, as every release pattern does, "makes prior operations from the current thread visible"
+(S:7143–7145): the operation is "ordered after prior instructions in the same thread" (S:7229–7230), so the path
+from the issuer's earlier instructions runs through the issue to the write that heads the pattern (`RelPattern`, its
+`x = w` case) and on through `Sync`. Only such a write continues a path: a relaxed or weak unit access, or a signal
+(no body access, `IssueEdge`), is reached only as a path's last step (`BaseCause`), as an asynchronous operation's
+completion carries none of its issuer's instructions (S:7240–7244). -/
+def BaseEdge (u v : E) : Prop :=
+  G.CausalPo u v ∨ (G.Sync u v ∧ ¬G.IsMbarInitFence u) ∨ G.Pipe u v ∨ (G.IssueEdge u v ∧ G.rel v)
 
 def BasePath : E → E → Prop := Relation.TransGen G.BaseEdge
 
@@ -710,7 +721,8 @@ def CarriedBy (x s : E) : Prop := G.CompletedBy x s ∨ G.MbarInitSync x s
 
 /-- `x` reaches `y` in base causality order (S:7325–7341): a base path runs from `x`, or from what carries it on, to
 `y` or to the issue of the asynchronous operation `y` belongs to, which is "ordered after prior instructions in the
-same thread" (S:7229–7230). The two ends are not steps a path runs through. An asynchronous operation is ordered after
+same thread" (S:7229–7230). The two ends are not steps a path runs through, except a release asynchronous operation's
+write, which heads its own release pattern (`BaseEdge`, S:7167–7170). An asynchronous operation is ordered after
 its issue's predecessors and observed through its completion, but it "does not transitively establish ordering with
 respect to prior instructions from the issuing thread" (S:7240–7244). A `tcgen05` operation after
 `tcgen05.fence::after_thread_sync` is ordered after what reaches the fence (S:41264–41265, `CausalPo`) the same way,

@@ -70,7 +70,7 @@ variable {I : Ids} {E : Type} {X : Exec I E}
 /-- Thread `t`'s arrival at the barrier word `l` (`Step.barEvs`' first stage): a releasing read-modify-write adding its
 weight `w` toward the count `n`, naming the count `q` (`Upd.bar`). -/
 def Arrives (X : Exec I E) (l : I.Loc) (q n w : Nat) (t : I.Th) (a : E) : Prop :=
-  ∃ r k u, X.ev a = .own t r k (.acc ⟨[l], .rmw (.strong (.relaxed, .release) .cta) (.bar q n w) none u⟩)
+  ∃ r k u, X.ev a = .own t r k (.acc ⟨[l], .rmw (.strong (.relaxed, .release) .cta) (.bar (q, none) 0 n w) none u⟩)
 
 /-- Thread `t`'s wait at the barrier word `l` for phase `p` to complete (`Step.barEvs`' second stage): an acquiring
 blocking read. -/
@@ -84,7 +84,7 @@ phase. A thread's arrivals are told apart by their index `ι` (its `ι a`-th bar
 after its first follows its wait for its previous one's phase. -/
 structure BarWord [Fintype I.Th] (X : Exec I E) (l : I.Loc) (c : I.Cta) (q n : Nat) (wt : I.Th → Nat) (ι : E → Nat) :
     Prop where
-  init : ∀ w, X.IsInit w → X.In w l → X.wv w = .bar ⟨0, 0, 0⟩
+  init : ∀ w, X.IsInit w → X.In w l → X.wv w = .bar ⟨[], 0, (0, none), 0⟩
   acc : ∀ e, X.In e l → ¬X.IsInit e → ∃ t, X.cta t = c ∧ (X.Arrives l q n (wt t) t e ∨ ∃ p, X.WaitsOn l p t e)
   bound : ∃ M, ∀ t a, X.Arrives l q n (wt t) t a → ι a < M
   one : ∀ t a a', X.Arrives l q n (wt t) t a → X.Arrives l q n (wt t) t a' → ι a = ι a' → a = a'
@@ -101,7 +101,7 @@ def BarWord.Inv [Fintype I.Th] (X : Exec I E) (l : I.Loc) (c : I.Cta) (q n : Nat
   ∃ s : BarState, X.rv a = .bar s ∧ s.phase = ι a ∧
     s.arrived = ∑ t ∈ Finset.univ.filter (fun t => X.cta t = c ∧ ∃ b, X.Arrives l q n (wt t) t b ∧ ι b = s.phase ∧
       X.co b a), wt t ∧
-    (s.arrived = 0 ∨ s.count = q) ∧
+    (s.arrived = 0 ∨ s.form = (q, none)) ∧
     (∀ t b, X.Arrives l q n (wt t) t b → X.co b a → (X.wv b).phase ≤ s.phase) ∧
     ∀ j < s.phase, ∀ t, X.cta t = c → ∃ b, X.Arrives l q n (wt t) t b ∧ ι b = j ∧ X.co b a
 
@@ -210,12 +210,13 @@ theorem finset (hw : X.BarWord l c q n wt ι) : ∃ A : Finset E, ∀ a, a ∈ A
 
 /-- An arrival's write: the next phase with no arrival where its weight completes the count, else its weight added. -/
 theorem wv_cases {w : Nat} {t : I.Th} {a : E} (ha : X.Arrives l q n w t a) {s : BarState} (hs : X.rv a = .bar s)
-    (hc : s.arrived = 0 ∨ s.count = q) :
-    (n ≤ s.arrived + w ∧ X.wv a = .bar ⟨s.phase + 1, 0, 0⟩) ∨ (s.arrived + w < n ∧ X.wv a = .bar ⟨s.phase, s.arrived + w, q⟩) := by
+    (hc : s.arrived = 0 ∨ s.form = (q, none)) :
+    (n ≤ s.arrived + w ∧ X.wv a = .bar ⟨s.done ++ [0], 0, (0, none), 0⟩) ∨ (s.arrived + w < n ∧ X.wv a = .bar ⟨s.done, s.arrived + w, (q, none), 0⟩) := by
   obtain ⟨r, k, u, he⟩ := ha
-  have hwv : X.wv a = ((Upd.bar q n w).eval (X.rv a)).getD (X.rv a) := by simp [Exec.wv, Exec.rv, he, Op.rv?, Exec.acc?]
+  have hwv : X.wv a = ((Upd.bar (q, none) 0 n w).eval (X.rv a)).getD (X.rv a) := by simp [Exec.wv, Exec.rv, he, Op.rv?, Exec.acc?]
   rw [hwv, hs]
-  simp only [Upd.eval, BarState.arrive, ite_eq_left_of_eq_true _ _ (eq_true hc), Option.map_some, Option.getD_some]
+  simp only [Upd.eval, BarState.arrive, ite_eq_left_of_eq_true _ _ (eq_true hc), Option.elim_none, ite_self, Option.map_some,
+    Option.getD_some]
   by_cases hle : n ≤ s.arrived + w
   · exact .inl ⟨hle, by rw [ite_eq_left_of_eq_true _ _ (eq_true hle)]⟩
   · exact .inr ⟨by omega, by rw [ite_eq_right_of_eq_false _ _ (eq_false hle)]⟩
@@ -248,6 +249,7 @@ theorem out (h : X.Admitted) (hw : X.BarWord l c q n wt ι) {t : I.Th} {w : E} (
   rcases wv_cases hwa hs hc with ⟨hfull, hv⟩ | ⟨-, hv⟩
   · rw [hv]
     intro j hj t' ht'
+    simp only [Val.phase, BarState.phase_next] at hj
     rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
     · exact low j hj t' ht'
     by_contra hno
@@ -343,7 +345,7 @@ theorem inv (h : X.Admitted) (hw : X.BarWord l c q n wt ι) : ∀ t a, X.Arrives
         omega
   rcases hw.writes hww hlw with hwi | ⟨tw, hwa⟩
   · -- `a` reads the initial value: no arrival is coherence-before it
-    have hrv : X.rv a = .bar ⟨0, 0, 0⟩ := by
+    have hrv : X.rv a = .bar ⟨[], 0, (0, none), 0⟩ := by
       rw [h.rv_one hw.fp_one hrf hia (by simp [hw.init w hwi hlw, Val.obj]), hw.init w hwi hlw]
     have hnone : ∀ t' b, X.Arrives l q n (wt t') t' b → ¬X.co b a := by
       intro t' b hb hco
@@ -351,9 +353,9 @@ theorem inv (h : X.Admitted) (hw : X.BarWord l c q n wt ι) : ∀ t a, X.Arrives
       rcases hbtw t' b hb hco with rfl | h1
       · exact hbi hwi
       · exact h.co_cycle h1 (h.wf.co_init w b hwi hww hbw ⟨l, hlw, hbl⟩ (fun e => hbi (e ▸ hwi)))
-    have hvi : ∀ t' b, X.Arrives l q n (wt t') t' b → X.co b a → (X.wv b).phase ≤ (⟨0, 0, 0⟩ : BarState).phase :=
+    have hvi : ∀ t' b, X.Arrives l q n (wt t') t' b → X.co b a → (X.wv b).phase ≤ (⟨[], 0, (0, none), 0⟩ : BarState).phase :=
       fun t' b hb hco => (hnone t' b hb hco).elim
-    refine ⟨⟨0, 0, 0⟩, hrv, (Nat.le_zero.1 (hlo _ hrv hvi)).symm, ?_, .inl rfl, hvi,
+    refine ⟨⟨[], 0, (0, none), 0⟩, hrv, (Nat.le_zero.1 (hlo _ hrv hvi)).symm, ?_, .inl rfl, hvi,
       fun j hj => absurd hj (Nat.not_lt_zero j)⟩
     symm
     apply Finset.sum_eq_zero
@@ -397,11 +399,11 @@ theorem inv (h : X.Admitted) (hw : X.BarWord l c q n wt ι) : ∀ t a, X.Arrives
       obtain ⟨-, b, hb, hbj, hco⟩ := (Finset.mem_filter.1 hx).2
       exfalso
       rcases hbtw x b hb hco with rfl | h1
-      · simp only at hbj; omega
+      · simp only [BarState.phase_next] at hbj; omega
       · obtain ⟨sb, hsb, hphb, -, hcb, -, -⟩ := IH x b hb hco
         have h2 := hviw x b hb h1
-        simp only at hbj
-        rcases wv_cases hb hsb hcb with ⟨-, hvb⟩ | ⟨-, hvb⟩ <;> rw [hvb] at h2 <;> simp only [Val.phase] at h2 <;>
+        simp only [BarState.phase_next] at hbj
+        rcases wv_cases hb hsb hcb with ⟨-, hvb⟩ | ⟨-, hvb⟩ <;> rw [hvb] at h2 <;> simp only [Val.phase, BarState.phase_next, BarState.phase_same] at h2 <;>
           omega
     · -- `w` added its weight: the threads before `a` in the phase are `w`'s and those before `w`
       have hrva := hrvw _ hv
@@ -434,7 +436,7 @@ theorem inv (h : X.Admitted) (hw : X.BarWord l c q n wt ι) : ∀ t a, X.Arrives
 
 /-- **A write of the word holds a state an arrival is defined on**: the initial one, or one an arrival wrote. -/
 theorem wv_bar (h : X.Admitted) (hw : X.BarWord l c q n wt ι) {w : E} (hww : X.Writes w) (hlw : X.In w l) :
-    ∃ s : BarState, X.wv w = .bar s ∧ (s.arrived = 0 ∨ s.count = q) := by
+    ∃ s : BarState, X.wv w = .bar s ∧ (s.arrived = 0 ∨ s.form = (q, none)) := by
   rcases hw.writes hww hlw with hwi | ⟨t, hwa⟩
   · exact ⟨_, hw.init w hwi hlw, .inl rfl⟩
   · obtain ⟨s, hs, -, -, hc, -, -⟩ := hw.inv h t w hwa
@@ -444,7 +446,7 @@ theorem wv_bar (h : X.Admitted) (hw : X.BarWord l c q n wt ι) {w : E} (hww : X.
 
 /-- **A read of the word returns a state an arrival is defined on** (`wv_bar`). -/
 theorem rv_bar (h : X.Admitted) (hw : X.BarWord l c q n wt ι) {b : E} (hb : X.Reads b) (hi : ¬X.IsInit b)
-    (hl : X.In b l) : ∃ s : BarState, X.rv b = .bar s ∧ (s.arrived = 0 ∨ s.count = q) := by
+    (hl : X.In b l) : ∃ s : BarState, X.rv b = .bar s ∧ (s.arrived = 0 ∨ s.form = (q, none)) := by
   obtain ⟨w, hrf⟩ := h.wf.rf_total b l hb hi hl
   obtain ⟨hww, -, hlw, -⟩ := h.wf.rf_wf w l b hrf
   obtain ⟨s, hs, hc⟩ := hw.wv_bar h hww hlw
@@ -533,7 +535,7 @@ theorem last (h : X.Admitted) (hw : X.BarWord l c q n wt ι) {p : Nat}
     · rcases h.wf.co_total a L haw hLw ⟨l, hal, hLl⟩ he with h1 | h1
       · exact .inr h1
       · exact (hlast a haw hal h1).elim
-  have hge : ∀ t a (s : BarState), X.Arrives l q n (wt t) t a → X.rv a = .bar s → (s.arrived = 0 ∨ s.count = q) →
+  have hge : ∀ t a (s : BarState), X.Arrives l q n (wt t) t a → X.rv a = .bar s → (s.arrived = 0 ∨ s.form = (q, none)) →
       s.phase ≤ (X.wv a).phase := fun t a s ha hs hc => by
     rcases wv_cases ha hs hc with ⟨-, hv⟩ | ⟨-, hv⟩ <;> rw [hv] <;> simp [Val.phase]
   obtain ⟨a0, ha0, -⟩ := hall t0 ht0
@@ -565,7 +567,7 @@ theorem last (h : X.Admitted) (hw : X.BarWord l c q n wt ι) {p : Nat}
       (Finset.mem_filter.2 ⟨Finset.mem_univ _, hw.cta_of hLa⟩)
     rw [hw.sum] at h2
     rcases wv_cases hLa hs hc with ⟨-, hv⟩ | ⟨hlt, -⟩
-    · rw [hv]; simp only [Val.phase]; omega
+    · rw [hv]; simp only [Val.phase, BarState.phase_next]; omega
     · omega
   · exact lt_of_lt_of_le hgt (hge tL L s hLa hs hc)
 

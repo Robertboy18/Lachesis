@@ -1,5 +1,7 @@
 import Proofs.Kit.Finish
 import Proofs.Kit.Realizable
+import Proofs.Kit.Warp.Later
+import Proofs.Kit.Warp.Sites
 
 /-!
 # A hand-off between two warps through `bar.sync`
@@ -86,7 +88,7 @@ $L__BB0_4:
 def body : List (Guard Reg × Instr Reg) :=
   [(none, .alu .mov 1 [.reg 0]), (none, .alu (.setp .ne 32 true) 2 [.reg 1, .imm 0]), (some (2, true), .bra 5),
    (none, .alu .mov 3 [.imm 1]), (none, .st .weak (.sp .shared) 4 (.shared 1024) [.reg 3]),
-   (none, .bar (.imm 0) (.imm 0) true), (none, .alu (.setp .ne 32 true) 4 [.reg 1, .imm 32]), (some (4, true), .bra 12),
+   (none, .bar (.imm 0) (.imm 0) .sync), (none, .alu (.setp .ne 32 true) 4 [.reg 1, .imm 32]), (some (4, true), .bra 12),
    (none, .ld .weak (.sp .shared) 4 [5] (.shared 1024)),
    (none, .ld .weak (.sp .param) 8 [6] (.imm (2 ^ 18))), (none, .alu .mov 7 [.reg 6]),
    (none, .st .weak (.sp .global) 4 (.disp 7 64 0) [.reg 5]), (none, .exit), (none, .exit)]
@@ -103,6 +105,10 @@ theorem decoded : checkText text body [.tid .x] params = true := by native_decid
 theorem decoded_s : (decodeKernelText text).toOption.map (fun d =>
     (d.ext, (d.V.locateIn ⟨(1, 1, 1), (1, 1, 1)⟩ 0 0 (.sp .shared) 4 1024).isSome,
       (List.range 4).mapM fun j => d.V.locateIn ⟨(1, 1, 1), (1, 1, 1)⟩ 0 0 (.sp .shared) 1 (1024 + j))) = some (none, true, some s4) := by
+  native_decide
+
+/-- The decode's variables have distinct names (`Warp.param_reads`' premise). -/
+theorem names : (decodeKernelText text).toOption.map (fun d => decide (d.V.vars.map (·.name)).Nodup) = some true := by
   native_decide
 
 /-! ## A thread -/
@@ -393,6 +399,27 @@ theorem init_p8 : ∀ j l, p8[j]? = some l → (launch B p allocs).init d l = .n
   KLaunch.init_locs (q := params[0]) (k := 8)
     (by rw [(KDecoded.is_of decoded hd).params]; simp [params, launch, KLaunch.line])
 
+/-- **A parameter load returns the pointer**, in an admitted execution of records issued past failed lines too
+(`Prog.Later`): no step writes a parameter's byte (`Warp.param_reads`), so its bytes' only writes are their initial
+values. -/
+theorem param_read (hp64 : p < 2 ^ 64) {rs : Th B p allocs → List (StepOut Loc)}
+    (hL : ∀ t, Prog.Later (((launch B p allocs).prog d).env t) (((launch B p allocs).prog d).env t).start (rs t))
+    {E : Type} {X : Exec (ids (Th B p allocs) Nat Nat Loc) E} (hx : ((launch B p allocs).prog d).Executes rs X)
+    (hadm : X.Admitted) {r : E} {t : Th B p allocs} {i : Nat} {q : Val}
+    (hr : X.ev r = .own t (t, i) 0 (.acc ⟨p8, .read .weak .ret q⟩)) : ∃ y, q = .num y ∧ y % 2 ^ 64 = p := by
+  have hD := KDecoded.is_of decoded hd
+  have hsrc : ∀ w l, X.rf w l r → X.IsInit w := fun w l hrf => by
+    obtain ⟨j, -, rfl⟩ := List.mem_map.1
+      (show l ∈ p8 by simpa [Exec.In, Exec.fp, Ev.fp, hr] using (hadm.wf.rf_wf w l r hrf).2.2.2)
+    refine Warp.param_reads hD.paired (by simpa [hd, Except.toOption] using names)
+      (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
+    rw [hx.space]
+    exact Warp.param_space (v := params[0]) (by rw [hD.params]; simp [params]) j
+  obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr (by simp [p8]) (init_p8 hd) hsrc
+  refine ⟨y, hy1, ?_⟩
+  have h8 : (256 : Nat) ^ p8.length = 2 ^ 64 := by simp [p8]
+  rw [h8, Nat.mod_eq_of_lt hp64] at hy2; exact hy2
+
 /-! ## Executions of the runs -/
 
 section Exec
@@ -479,27 +506,6 @@ theorem publish {y : E} {t : Th B p allocs} {v : Val} (hy : X.ev y = .own t (t, 
       (by obtain ⟨-, -, -, -, -, hcta, -⟩ := hx; rw [hcta]; rfl) (by simp [round, hst, hy, h0, h1])⟩
   · simp [t0] at h32
 
-/-- **Thread 32's parameter load returns the pointer**: its bytes' only writes are their initial values (`write`:
-thread 0's store is of `s`, thread 32's after the load). -/
-theorem param_read (hp64 : p < 2 ^ 64) {r : E} {t : Th B p allocs} {q : Val}
-    (hr : X.ev r = .own t (t, 7) 0 (.acc ⟨p8, .read .weak .ret q⟩)) : ∃ y, q = .num y ∧ y % 2 ^ 64 = p := by
-  have hsrc : ∀ w l, X.rf w l r → X.IsInit w := fun w l hrf => by
-    by_contra hwi
-    obtain ⟨hw, -, hwl, hrl⟩ := hadm.wf.rf_wf w l r hrf
-    obtain ⟨j, -, rfl⟩ := List.mem_map.1 (show l ∈ p8 by simpa [Exec.In, Exec.fp, Ev.fp, hr] using hrl)
-    rcases write hd hB hrun hx hw hwi hwl ⟨_, rfl⟩ with ⟨t', ⟨-, h'⟩ | ⟨h32', fp, n, h'⟩⟩
-    · simp [Exec.In, Exec.fp, h', Ev.fp, s4] at hwl
-    obtain ⟨-, -, -, -, -, ⟨-, h5, -⟩ | ⟨h32, -⟩⟩ :=
-      at_byte hd hB hrun hx hr (l := .byte "toy_bar_param_0" none 0) ⟨none, rfl⟩ (by simp [Ev.fp, p8])
-    · exact absurd h5 (by decide)
-    obtain rfl := KLaunch.line_th_eq (h32'.trans h32.symm)
-    obtain ⟨-, -, -, -, hro, -⟩ := hx
-    exact hadm.not_cause_rf hrf (not_nc_acc hr) (cause_of_po hro hr h' (.inl (by norm_num)))
-  obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr (by simp [p8]) (init_p8 hd) hsrc
-  refine ⟨y, hy1, ?_⟩
-  have h8 : (256 : Nat) ^ p8.length = 2 ^ 64 := by simp [p8]
-  rw [h8, Nat.mod_eq_of_lt hp64] at hy2; exact hy2
-
 /-- **Thread 32's store writes the word the pointer names**, for a launch the contract admits whose pointer names a
 4-byte-aligned word inside an allocation: its address is what the parameter load returned (`param_read`). -/
 theorem store_word (hℓ : (launch B p allocs).Admits d) {a off : Nat} {A' : Alloc} (hA : allocs[a]? = some A')
@@ -517,7 +523,7 @@ theorem store_word (hℓ : (launch B p allocs).Admits d) {a off : Nat} {A' : All
   all_goals try (first | omega | (cases h'; done) | (cases h'; simp [Op.obj] at ho'))
   obtain ⟨rfl, -⟩ := Ev.acc.inj hfa
   obtain ⟨r, hr⟩ := hx.own_event <| ownAt_of_mem (mem_positions (x := .acc ⟨p8, .read .weak .ret q⟩) (by simpa [ldP] using h8))
-  obtain ⟨y, rfl, hy⟩ := param_read hd hB hrun hx hadm hp64 hr
+  obtain ⟨y, rfl, hy⟩ := param_read hd hp64 (Prog.runs_later hrun) hx hadm hr
   obtain rfl : m = p := by simp [Loaded] at hq; omega
   rw [Nat.mod_eq_of_lt hp64, KLaunch.elem_bytes (KDecoded.is_of decoded hd) hℓ hA hp ho hal (by decide) t.1 t.2] at hb
   exact (Option.some.inj hb).symm
@@ -589,19 +595,25 @@ theorem no_fault {runs : Th B p allocs → List (StepOut Loc)}
   · exact hq.2.2.2 h
 
 /-- **Nothing is stuck**, for every launch the contract admits whose pointer names a 4-byte-aligned word inside an
-allocation: no admitted execution of runs of its threads, their meetings reading
-the instances read off them (`Prog.Met`), leaves a thread where no step is valid (`¬Prog.Undefined`). At the barrier a
-failed meeting needs an offer at another line, which `Met` excludes (`Prog.Met.all`); the store's address is the
-pointer the parameter load returned (`param_read`), whose word has bytes. -/
+allocation: no admitted execution of runs of its threads, with records issued past failed lines, their meetings reading
+the instances read off them (`Prog.Met`), leaves a thread where no step is valid (`¬Prog.Undefined`). Take the stuck lane
+with the fewest meetings: its meetings' instances hold only the runs' records (`Prog.Stuck.prefix_meetings`). At the
+barrier a failed meeting needs an offer at another line, which `Met` excludes (`Lachesis.sites`); the store's address is
+the pointer the parameter load returned (`param_read`), whose word has bytes. -/
 theorem defined : ¬((launch B p allocs).prog d).Undefined := by
-  rintro ⟨runs, ⟨hrun, hmet, -⟩, hstuck, E, X, hx, hadm⟩
+  rintro ⟨runs, hstuck, issued, hb, hmet, -, E, X, hx, hadm⟩
   have hB := (KLaunch.line_shape hℓ).2.2.2
   have hp64 : p < 2 ^ 64 := by
     obtain ⟨-, -, -, -, hbelow, -, -⟩ := hℓ
     have := hbelow A' (List.mem_of_getElem? hA); omega
-  refine Prog.not_stuck (fun th => (th_annot hd hB th).inv) (fun th s hAs hxs => ?_) hstuck
+  have hrun : ∀ th, ∃ s, Run (((launch B p allocs).prog d).env th) (((launch B p allocs).prog d).env th).start
+      (runs th) s := fun th => let ⟨s, _, h, _⟩ := hb th; ⟨s, h⟩
+  have hpre : ∀ th, runs th <+: issued th := fun th => let ⟨_, tl, _, he, _⟩ := hb th; ⟨tl, he.symm⟩
+  -- the lowest stuck lane meets only the runs' records (`Prog.Stuck.prefix_meetings`)
+  obtain ⟨th, s, hs, ⟨hxs, hns⟩, hmin⟩ := hstuck.prefix_meetings hb fun _ _ _ _ h => (Loc.meet.inj h).2.2
+  have hAs := (th_annot hd hB th).inv.run hs
   have hins : (Offers.all (fun _ => some ({ site := 5, arg := 0 } : Offer)) (·.site == 5) = true ∧ Offers.all (fun _ => some ({ site := 5, arg := 0 } : Offer)) (·.arg == 0) = true) := by decide
-  refine (fun ⟨r, s', hv, _⟩ => ⟨r, s', hv⟩) (th_progress hd hB th (fun _ => .num 0) _ hins (.num 0) (.num 0)
+  refine (fun ⟨r, s', hv, _⟩ => hns r s' hv) (th_progress hd hB th (fun _ => .num 0) _ hins (.num 0) (.num 0)
     (.num 0) (.num 0) hAs hxs (fun hpc => ?_) (fun hpc => ?_))
   · -- a failed meeting's instance offers line 5 everywhere (`sites`)
     obtain ⟨-, hA6⟩ := hAs
@@ -609,19 +621,21 @@ theorem defined : ¬((launch B p allocs).prog d).Undefined := by
     simp only [ann] at hA6
     obtain ⟨-, -, ⟨hf, -⟩ | ⟨-, i, hi, hrs⟩⟩ := hA6
     · exact hf
-    · have := Lachesis.sites hmet (phases hd hB hrun) (ownAt_of_mem (mem_positions (rs := runs th)
+    · have hm := ownAt_of_mem (mem_positions (rs := runs th)
         (i := (pre th.2).length) (x := .meet (((launch B p allocs).env d th.1 th.2).meet 0)
-          { site := 5, arg := 0 } i) (by rw [hrs]; simp [badRec])))
-      have h6 : (i.all (·.site == 5) && i.all (·.arg == 0)) = true := this
+          { site := 5, arg := 0 } i) (by rw [hrs]; simp [badRec]))
+      have h6 : (i.all (·.site == 5) && i.all (·.arg == 0)) = true :=
+        Lachesis.sites hmet (phases hd hB hrun) hpre hm (hmin _ _ _ _ _ _ hm)
       rw [hi] at h6; cases h6
   · -- the store's address: the pointer
     obtain ⟨-, hA12⟩ := hAs
     rw [hpc] at hA12
     simp only [ann] at hA12
     obtain ⟨-, h32, i, u0, w0, u, w, v, n, q, m, -, hq, -, h7, hrs⟩ := hA12
-    obtain ⟨r, hr⟩ := hx.own_event <| ownAt_of_mem (mem_positions (i := 7) (x := .acc ⟨p8, .read .weak .ret q⟩)
-      (by rw [hrs]; simp [pre, ldP, h32]))
-    obtain ⟨y, rfl, hy⟩ := param_read hd hB hrun hx hadm hp64 hr
+    obtain ⟨r, hr⟩ := hx.own_event <| (ownAt_prefix hpre).1 <| ownAt_of_mem (mem_positions (rs := runs th) (i := 7)
+      (x := .acc ⟨p8, .read .weak .ret q⟩) (by rw [hrs]; simp [pre, ldP, h32]))
+    obtain ⟨y, rfl, hy⟩ := param_read hd hp64 (fun th => let ⟨_, _, h, he, ht⟩ := hb th; Prog.issued_later h he ht)
+      hx hadm hr
     have hm : m = p := by simp [Loaded] at hq; omega
     rw [num_disp h7, hm, Nat.mod_eq_of_lt hp64, KLaunch.elem_bytes (KDecoded.is_of decoded hd) hℓ hA hp ho hal (by decide)
       th.1 th.2]

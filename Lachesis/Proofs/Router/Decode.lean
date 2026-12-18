@@ -44,7 +44,7 @@ def Decoded (d : KDecoded) : Prop :=
   d.body.length = 691 ∧ (d.warned.unfused = 10 ∧ d.warned.guardedUni = 0) ∧
   d.body[113]? = some (none, .approx .tanh false 89 [.reg 80]) ∧
   (d.body.all fun p => !Warp.writesParam p.2) ∧
-  (d.body.all fun p => match p.2 with | .bar _ x _ => (x matches .imm _) | _ => true) ∧
+  (d.body.all fun p => match p.2 with | .bar _ x f => (x matches .imm _) && (f matches .sync | .arrive) | _ => true) ∧
   (d.body.all fun p => match p.2 with | .tryCancel .. | .ldNc .. => false | _ => true)
 
 instance (d : KDecoded) : Decidable (Decoded d) := by unfold Decoded; infer_instance

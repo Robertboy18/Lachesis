@@ -39,12 +39,12 @@ theorem SavedIds.get {xs : List Nat} (h : SavedIds y j xs) (hi : i < xs.length) 
 private theorem Point.save (h : Point y pc (m+2) (6+(j+i)) δ bs) (off : Int)
     (hc : instruction pc = (none,.st .weak (.sp .local) 4 (.disp 303 64 off) [.reg r]))
     (ha : bs.lookup 303 = some (524296+4*j))
-    (hv : bs.lookup r = some (Key.index (reduxOf (.max 32 false) (y.u (m+1)))))
+    (hv : bs.lookup r = some (Key.index (reduxOf (.max 32 false) 0 (y.u (m+1)))))
     (hp : pc < 691) (hb : pc+δ ≤ 800) (hi : j+i < 8) (ho : off = 4*(i : Int)-8)
     (hg : Gathered y.u (y.t.2.val/32) (m+1)) (hm : expertLow (m+1)) :
     Stored y.rs y.rs.length (localWord y.t (j+i)) (selected y.u m) ∧
       Point y (pc+1) (m+2) (6+(j+i)+1) δ bs := by
-  have he : selected y.u m = Key.index (reduxOf (.max 32 false) (y.u (m+1))) :=
+  have he : selected y.u m = Key.index (reduxOf (.max 32 false) 0 (y.u (m+1))) :=
     Key.index_winner (pair y.u m)
   have hval : selected y.u m ≤ 287 := by
     obtain ⟨hl,hr⟩ := hg.experts hm

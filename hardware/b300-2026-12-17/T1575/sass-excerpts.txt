@@ -1,0 +1,17 @@
+T1575 SASS excerpts. T1575 adds host code only (two vectors in edges_of, two candidates in f4_pred): each build's full test.sass is byte-identical to T1570's and T1574's of the same ptxas (sha256 67a8104b… under 13.3.73, ccf915fe… under 12.9.86, in sha256.txt), so their excerpts cover this run. The two instantiations the edges mode launches: probe<1, 0, 0, 0> (f8-1cta: one CTA, kind::mxf8f6f4.block_scale) and probe<1, 1, 1, 0> (f4-1cta: one CTA, kind::mxf4nvf4.block_scale.block16.collector::a::discard), scales written directly into Tensor Memory.
+
+== ptxas 13.3
+		Function : _Z5probeILi1ELi1ELi1ELi0EEvPKhS1_PKjS3_PjS4_6Params
+ /*0e50*/ UTCOMMA.BLOCK16 gdesc[UR6], gdesc[UR8], tmem[UR21], tmem[UR4], idesc[UR5], tmem[UR14], UP0 ; /* 0x800e0408060075ea */
+ /*0ed0*/ UTCBAR [UR4], URZ ; /* 0x000000ff040073e9 */
+		Function : _Z5probeILi1ELi0ELi0ELi0EEvPKhS1_PKjS3_PjS4_6Params
+ /*0e50*/ UTCQMMA gdesc[UR6], gdesc[UR8], tmem[UR21], tmem[UR4], idesc[UR5], tmem[UR14], UP0 ; /* 0x000e040806007dea */
+ /*0ed0*/ UTCBAR [UR4], URZ ; /* 0x000000ff040073e9 */
+
+== ptxas 12.9
+		Function : _Z5probeILi1ELi1ELi1ELi0EEvPKhS1_PKjS3_PjS4_6Params
+ /*1040*/ UTCOMMA.BLOCK16 gdesc[UR6], gdesc[UR8], tmem[UR15], tmem[UR4], idesc[UR5], tmem[UR12], UP0 ; /* 0x800c0408060075ea */
+ /*10c0*/ UTCBAR [UR4], URZ ; /* 0x000000ff040073e9 */
+		Function : _Z5probeILi1ELi0ELi0ELi0EEvPKhS1_PKjS3_PjS4_6Params
+ /*1040*/ UTCQMMA gdesc[UR6], gdesc[UR8], tmem[UR15], tmem[UR4], idesc[UR5], tmem[UR12], UP0 ; /* 0x000c040806007dea */
+ /*10c0*/ UTCBAR [UR4], URZ ; /* 0x000000ff040073e9 */

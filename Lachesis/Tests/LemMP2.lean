@@ -55,15 +55,15 @@ def bar8 : List Loc := [.bar 0, .bar 1, .bar 2, .bar 3, .bar 4, .bar 5, .bar 6, 
 abbrev Reg := Fin 3
 
 def code0 : List (Instr Reg) :=
-  [.mbInit (.imm 8) (.imm 2), .bar (.imm 0) (.imm 0) true, .st .weak (.sp .shared) 4 (.imm 0) [.imm 1],
+  [.mbInit (.imm 8) (.imm 2), .bar (.imm 0) (.imm 0) .sync, .st .weak (.sp .shared) 4 (.imm 0) [.imm 1],
    .arrive (.strong (.relaxed, .release) .cta) (.sp .shared) 0 (.imm 8) (.imm 1) (.imm 0), .exit]
 
 def code1 : List (Instr Reg) :=
-  [.bar (.imm 0) (.imm 0) true, .st .weak (.sp .shared) 4 (.imm 4) [.imm 1],
+  [.bar (.imm 0) (.imm 0) .sync, .st .weak (.sp .shared) 4 (.imm 4) [.imm 1],
    .arrive (.strong (.relaxed, .release) .cta) (.sp .shared) 0 (.imm 8) (.imm 1) (.imm 0), .exit]
 
 def code2 : List (Instr Reg) :=
-  [.bar (.imm 0) (.imm 0) true, .waitLoop .acquire .cta 0 (.imm 8) .parity (.imm 0) [] 0 false,
+  [.bar (.imm 0) (.imm 0) .sync, .waitLoop .acquire .cta 0 (.imm 8) .parity (.imm 0) [] 0 false,
    .ld .weak (.sp .shared) 4 [1] (.imm 0), .ld .weak (.sp .shared) 4 [2] (.imm 4), .exit]
 
 def env (t : Fin 3) : Env Reg Loc :=
@@ -75,7 +75,7 @@ def env (t : Fin 3) : Env Reg Loc :=
 meeting instance, no arrivals. -/
 def init : Loc → Val
   | .d _ _ | .bar _ => .leftover
-  | .barrier _ => .bar ⟨0, 0, 0⟩
+  | .barrier _ => .bar ⟨[], 0, (0, none), 0⟩
   | .meet .. => .arrived 0
 
 def P : Prog (Fin 3) Unit Unit Loc Reg :=
@@ -92,7 +92,7 @@ def bar (pc : Nat) (mt : Meet) (u w : Val) (wt : Nat) : StepOut Loc :=
   ⟨[[.meet (.meet 0) { site := pc } mt.1,
       .acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none mt.2.1⟩],
      [.acc ⟨[.meet 0], .read .weak (.wait (.reached 3)) mt.2.2⟩],
-     [.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 32 wt) none u⟩],
+     [.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 wt) none u⟩],
      [.acc ⟨[.barrier 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩]], []⟩
 
 def recs0 (i : Meet) (u w v : Val) : List (StepOut Loc) :=
@@ -350,7 +350,7 @@ theorem round_sync {a0 bw : E} (ha0 : name a0 = .own 0 1 2 0) (hb : name bw = .o
     · exact .inr (by rw [hinj (h3.trans ha1.symm)]; simp)
     · exact .inr (by rw [hinj (h3.trans ha2.symm)]; simp)
   have harr : ∀ e ∈ ({a0, a1, a2} : Finset E), ∃ t r k s u, G.ev e = .own t r k
-      (.acc ⟨[.barrier 0], .rmw s (.bar 0 32 ((fun a => if a = a0 then 30 else 1) e)) none u⟩) := by
+      (.acc ⟨[.barrier 0], .rmw s (.bar (0, none) 0 32 ((fun a => if a = a0 then 30 else 1) e)) none u⟩) := by
     intro e he
     rcases mem e he with rfl | rfl | rfl
     · exact ⟨0, (0, 1), 2, .strong (.relaxed, .release) .cta, u0, by rw [ea0]; simp⟩

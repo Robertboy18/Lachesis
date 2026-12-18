@@ -1,0 +1,36 @@
+T1572 SASS excerpts: the copy (UTCCP), its ELECT guards and the commit (UTCBAR) of cpk<1> (.cta_group::1) and cpk<2> (.cta_group::2), from cuobjdump of the binaries that ran. Full cpwarpx4.sass of each build kept on the node, hashed in sha256.txt.
+
+== ptxas 13.3.73
+		Function : _Z3cpkILi1EEvjmjjjPjS0_
+ /*0930*/ ELECT P1, URZ, PT ; /* 0x0000000000ff782f */
+ /*0ac0*/ ELECT P1, URZ, PT ; /* 0x0000000000ff782f */
+ /*1350*/ @P0 ELECT P2, URZ, PT ; /* 0x0000000000ff082f */
+ /*1360*/ UTCCP.T.S.4x32dp128bit tmem[UR9], gdesc[UR4] ; /* 0x00000004090079e7 */
+ /*13b0*/ @P0 ELECT P2, URZ, PT ; /* 0x0000000000ff082f */
+ /*13c0*/ UTCBAR [UR8], URZ ; /* 0x000000ff080073e9 */
+		Function : _Z3cpkILi2EEvjmjjjPjS0_
+ /*0950*/ ELECT P0, URZ, PT ; /* 0x0000000000ff782f */
+ /*0c20*/ ELECT P0, URZ, PT ; /* 0x0000000000ff782f */
+ /*0da0*/ ELECT P0, URZ, PT ; /* 0x0000000000ff782f */
+ /*1610*/ @P0 ELECT P1, URZ, PT ; /* 0x0000000000ff082f */
+ /*1620*/ UTCCP.T.S.2CTA.4x32dp128bit tmem[UR9], gdesc[UR4] ; /* 0x00000004090079e7 */
+ /*1680*/ @P0 ELECT P1, URZ, PT ; /* 0x0000000000ff082f */
+ /*1690*/ UTCBAR.2CTA.MULTICAST [UR8], URZ, UR4 ; /* 0x000000ff080073e9 */
+
+== ptxas 12.9.86
+		Function : _Z3cpkILi1EEvjmjjjPjS0_
+ /*0870*/ ELECT P0, URZ, PT ; /* 0x0000000000ff782f */
+ /*0b00*/ ELECT P0, URZ, PT ; /* 0x0000000000ff782f */
+ /*13f0*/ @P1 ELECT P3, URZ, PT ; /* 0x0000000000ff182f */
+ /*1400*/ UTCCP.T.S.4x32dp128bit tmem[UR10], gdesc[UR4] ; /* 0x000000040a0079e7 */
+ /*1450*/ @P1 ELECT P3, URZ, PT ; /* 0x0000000000ff182f */
+ /*1460*/ UTCBAR [UR9], URZ ; /* 0x000000ff090073e9 */
+		Function : _Z3cpkILi2EEvjmjjjPjS0_
+ /*08b0*/ ELECT P0, URZ, PT ; /* 0x0000000000ff782f */
+ /*0c40*/ ELECT P0, URZ, PT ; /* 0x0000000000ff782f */
+ /*0ec0*/ ELECT P0, URZ, PT ; /* 0x0000000000ff782f */
+ /*17b0*/ @P1 ELECT P2, URZ, PT ; /* 0x0000000000ff182f */
+ /*17c0*/ UTCCP.T.S.2CTA.4x32dp128bit tmem[UR10], gdesc[UR4] ; /* 0x000000040a0079e7 */
+ /*1820*/ @P1 ELECT P2, URZ, PT ; /* 0x0000000000ff182f */
+ /*1830*/ UTCBAR.2CTA.MULTICAST [UR9], URZ, UR4 ; /* 0x000000ff090073e9 */
+

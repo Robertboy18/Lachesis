@@ -21,11 +21,11 @@ theorem range_flatMap_at {α : Type} {f : Nat → List α} {m n i j : Nat}
 
 /-- The byte at `(r,k,b)` in the MMA's shared operand footprint. -/
 theorem Desc.offsets_byte (d : Desc) (kind : MmaKind) (tr : Bool) {m r k b : Nat}
-    (hr : r < m) (hk : k < kind.k) (hb : b < kind.bytes) :
-    (d.offsets kind tr m)[kind.k * kind.bytes * r + kind.bytes * k + b]? =
+    (hr : r < m) (hk : k < kind.k * kind.bits / 8 / kind.bytes) (hb : b < kind.bytes) :
+    (d.offsets kind tr m)[kind.k * kind.bits / 8 / kind.bytes * kind.bytes * r + kind.bytes * k + b]? =
       some (d.address tr kind.bytes r k + b) := by
   have hj := Nat.mul_le_mul_left kind.bytes hk
-  rw [Nat.mul_succ, Nat.mul_comm kind.bytes kind.k] at hj
+  rw [Nat.mul_succ, Nat.mul_comm kind.bytes (kind.k * kind.bits / 8 / kind.bytes)] at hj
   rw [Desc.offsets, Nat.add_assoc, range_flatMap_at _ hr (by omega),
     range_flatMap_at _ hk hb, List.getElem?_map, List.getElem?_range hb]
   · rfl

@@ -48,7 +48,7 @@ variable {R : Type}
 def writesOf : Instr R → List R
   | .ld _ _ _ ds _ | .ldNc _ ds _ | .unpack _ ds _ | .tcLd _ ds .. | .ldmatrix _ ds _ | .mmaSync _ _ ds .. => ds
   | .alu _ d _ | .havoc _ d _ | .approx _ _ d _ | .clcQuery d .. | .atom _ _ _ _ d .. | .arrive _ _ d .. | .test _ d ..
-  | .vote _ d .. | .redux _ d .. | .activemask d | .mapa d .. => [d]
+  | .vote _ d .. | .redux _ _ d .. | .activemask d | .mapa d .. | .createPolicy d _ | .bar _ _ (.red _ d _ _) => [d]
   | .waitLoop _ _ d _ _ _ body _ _ _ => d :: body.map (·.2.1)
   | .spin _ _ _ d _ _ _ _ p _ | .casSpin _ _ _ d _ _ _ _ _ p _ => [d, p]
   | .shfl _ d p .. | .elect d p _ => [d, p]

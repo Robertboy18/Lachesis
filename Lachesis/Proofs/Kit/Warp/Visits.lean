@@ -57,7 +57,9 @@ theorem Visit.location (hr : (ℓ.prog d).Runs runs) (h : Visit (runs t) i (.mee
   simp only [env_meet, Loc.meet.injEq] at hl
   exact ⟨hl.1.symm, hl.2.1.symm⟩
 
-private theorem earlier (hinj : Function.Injective env.meet)
+/-- **A run visits its counts' words in order**: before a visit to the word of count `m`, its records meet only at lower
+counts, and they visit the word of every count from the run's first state's up to `m`. -/
+theorem earlier (hinj : Function.Injective env.meet)
     {s sf : TState Reg} (hr : Run env s rs sf) (h : Visit rs i (env.meet m)) :
     (∀ j < i, ∀ l, Visit rs j l → ∃ n < m, l = env.meet n) ∧
     (∀ n, s.meets ≤ n → n < m → ∃ j < i, Visit rs j (env.meet n)) := by

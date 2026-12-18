@@ -36,7 +36,7 @@ def barRec (env : Env Reg Loc) (m c : Nat) (ins : Offers) (u0 w0 u w : Val) : St
   ⟨[[.meet (env.meet m) { site := c, arg := 0 } ins,
       .acc ⟨[env.meet m], .rmw .weak .rendezvousArrive none u0⟩],
     [.acc ⟨[env.meet m], .read .weak (.wait (.reached (env.peers))) w0⟩],
-    [.acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 env.ctaSize (weight env)) none u⟩],
+    [.acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩],
     [.acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩]], []⟩
 
 /-- The record of a failed meeting there (`MeetOk`): the meeting alone, after which no step is valid. -/
@@ -47,7 +47,7 @@ def badRec (env : Env Reg Loc) (m c : Nat) (ins : Offers) : StepOut Loc :=
 instance at the line and naming barrier 0, the thread one meeting on; or `badRec`, an offer elsewhere, the meeting
 failed. -/
 theorem barSync_step {env : Env Reg Loc} {s s' : TState Reg} {r : StepOut Loc} {m : Nat}
-    (hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) true)) (hm : s.meets = m)
+    (hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) .sync)) (hm : s.meets = m)
     (hv : Valid env s r s') :
     (∃ ins u0 w0 u w, (ins.all (·.site == s.pc) && ins.all (·.arg == 0)) = true ∧ r = barRec env m s.pc ins u0 w0 u w ∧
       s' = { s with meets := s.meets + 1 }.adv) ∨
@@ -56,9 +56,10 @@ theorem barSync_step {env : Env Reg Loc} {s s' : TState Reg} {r : StepOut Loc} {
   subst hm
   obtain ⟨⟨⟨ins, u0, w0⟩, u, w⟩, h⟩ := valid_line hc hv
   have hid : s.barId env (.imm 0) = some 0 := by simp [TState.barId, TState.val]
-  have hcnt : env.barCount (0 % 2 ^ 32) true = some env.ctaSize := by
+  have hcnt : env.barCount 0 true = some env.ctaSize := by
     simp [Env.barCount]
-  simp only [Instr.step, hid, TState.val, hcnt, Option.bind_eq_bind, Option.bind_some] at h
+  simp only [Instr.step, hid, TState.val, Nat.zero_mod, BarForm.sync_waits, hcnt, Option.bind_eq_bind, Option.bind_some,
+    Option.pure_def] at h
   simp only [meetStep, Option.bind_eq_bind, Option.pure_def] at h
   obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
@@ -75,13 +76,14 @@ theorem barSync_step {env : Env Reg Loc} {s s' : TState Reg} {r : StepOut Loc} {
 /-- **A `bar.sync 0` line's step, given**: at the thread's `m + 1`-th meeting, every offer of the instance at the line
 and naming barrier 0, the record `barRec` of any values read, the thread one meeting on. -/
 theorem bar_valid {env : Env Reg Loc} {s : TState Reg} {c m : Nat}
-    (hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) true)) (hf : s.fault = false) (hpc : s.pc = c)
+    (hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) .sync)) (hf : s.fault = false) (hpc : s.pc = c)
     (hm : s.meets = m) {ins : Offers} (hok : ins.all (·.site == c) = true) (harg : ArgOk 0 ins = true)
     (u0 w0 u w : Val) : Valid env s (barRec env m c ins u0 w0 u w) { s with meets := s.meets + 1 }.adv := by
   refine valid_of hc hf (c := ((ins, u0, w0), u, w)) ?_
   have hid : s.barId env (.imm 0) = some 0 := by simp [TState.barId, TState.val]
   have hcnt : env.barCount 0 true = some env.ctaSize := by simp [Env.barCount]
-  simp only [Instr.step, hid, TState.val, Nat.zero_mod, hcnt, Option.bind_eq_bind, Option.bind_some]
+  simp only [Instr.step, hid, TState.val, Nat.zero_mod, BarForm.sync_waits, hcnt, Option.bind_eq_bind, Option.bind_some,
+    Option.pure_def]
   rw [meetStep_some (m := .imm full) rfl rfl (by simp [MeetOk, hpc, hok, harg])]
   simp [barRec, syncEvs, meetEv, barEvs, hm, hpc]
 
@@ -308,7 +310,7 @@ theorem PhasedUpTo.at_pos {env : Env Reg Loc} {c : Nat} {site : Nat → Nat} {rs
        (k = 1 ∧ j = 0 ∧
          x = .acc ⟨[env.meet (rnd rs i)], .read .weak (.wait (.reached (env.peers))) w0⟩) ∨
        (k = 2 ∧ j = 0 ∧
-         x = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 env.ctaSize (weight env)) none u⟩) ∨
+         x = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩) ∨
        (k = 3 ∧ j = 0 ∧ x = .acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩))) ∨
     (∃ ins, r = badRec env (rnd rs i) (site (rnd rs i)) ins ∧ k = 0 ∧ j = 0 ∧
       x = .meet (env.meet (rnd rs i)) { site := site (rnd rs i), arg := 0 } ins) := by
@@ -415,7 +417,7 @@ theorem own_shape {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
           { site := site (rnd (runs t) i), arg := 0 } ins) ∨
        (k = 0 ∧ j = 1 ∧ x = .acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) i)], .rmw .weak .rendezvousArrive none u0⟩) ∨
        (k = 1 ∧ j = 0 ∧ x = .acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) i)], .read .weak (.wait (.reached ((ℓ.env d t.1 t.2).peers))) w0⟩) ∨
-       (k = 2 ∧ j = 0 ∧ x = .acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) ∨
+       (k = 2 ∧ j = 0 ∧ x = .acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) ∨
        (k = 3 ∧ j = 0 ∧ x = .acc ⟨[.bar t.1 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩))) ∨
     (∃ ins, rr = badRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site (rnd (runs t) i)) ins ∧ k = 0 ∧ j = 0 ∧
       x = .meet (.meet t.1 (t.2 / 32) (rnd (runs t) i))
@@ -491,7 +493,7 @@ theorem bar_pos {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((X.ev e).mapE name))
     (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
     {r : (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat} {k : Nat} {l : Loc} {s : Strength (Rd × Wr)} {q n w : Nat} {u : Val}
-    (he : X.ev e = .own t r k (.acc ⟨[l], .rmw s (.bar q n w) none u⟩)) :
+    (he : X.ev e = .own t r k (.acc ⟨[l], .rmw s (.bar (q, none) 0 n w) none u⟩)) :
     ∃ i rr, r = (t, i) ∧ name e = .own t i 2 0 ∧ (runs t)[i]? = some rr ∧ rr.isBar = true ∧ k = 2 ∧ l = .bar t.1 0 := by
   obtain ⟨i, j, rr, rfl, hnm, hrr, hsh⟩ := own_shape hn hph he
   rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u', w', rfl, ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨rfl, rfl, h⟩ |
@@ -569,7 +571,7 @@ theorem rounds (hx : (ℓ.prog d).Executes runs X)
     rcases (hph t).recs (fun m ins u0 w0 u w => launch_bar _ _ _ _ _ _ _ _ _) hrr' with hd | ⟨ins, u0, w0, u', w', rfl⟩ |
       ⟨ins, rfl⟩
     · rw [hd.isBar] at hb'; cases hb'
-    · have m2 : ownAt runs t j 2 0 = some (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u'⟩) := by
+    · have m2 : ownAt runs t j 2 0 = some (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u'⟩) := by
         simp [ownAt, hrr', barRec, KLaunch.env, Front.threadEnv]
       have m3 : ownAt runs t j 3 0 = some (.acc ⟨[.bar t.1 0], .read (.strong .acquire .cta) (.wait (.past u'.phase)) w'⟩) := by
         simp [ownAt, hrr', barRec, KLaunch.env, Front.threadEnv]
@@ -614,7 +616,7 @@ theorem rounds (hx : (ℓ.prog d).Executes runs X)
     rcases (hph t).recs (fun m ins u0 w0 u w => launch_bar _ _ _ _ _ _ _ _ _) hrr' with hd | ⟨ins, u0, w0, u, w, rfl⟩ |
       ⟨ins, rfl⟩
     · rw [hd.isBar] at hb'; cases hb'
-    · have m2 : ownAt runs t j' 2 0 = some (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) := by
+    · have m2 : ownAt runs t j' 2 0 = some (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) := by
         simp [ownAt, hrr', barRec, KLaunch.env, Front.threadEnv]
       have m3 : ownAt runs t j' 3 0 = some (.acc ⟨[.bar t.1 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩) := by
         simp [ownAt, hrr', barRec, KLaunch.env, Front.threadEnv]
@@ -653,14 +655,14 @@ theorem arrives_all (hx : (ℓ.prog d).Executes runs X)
     (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) (t : Fin ℓ.nctas × Fin ℓ.nthreads) {m : Nat}
     (hm : m < ((runs t).filter StepOut.isBar).length) :
     (∃ a r k u, X.ev a = .own t r k (.acc ⟨[.meet t.1 (t.2 / 32) m], .rmw .weak .rendezvousArrive none u⟩)) ∧
-    ∃ a r k u, X.ev a = .own t r k (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) ∧ round runs X a = m := by
+    ∃ a r k u, X.ev a = .own t r k (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) ∧ round runs X a = m := by
   have hb := fun m ins u0 w0 u w => launch_bar (ℓ := ℓ) (d := d) t.1 t.2 m (site m) ins u0 w0 u w
   rw [← rnd_length] at hm
   obtain ⟨j, -, rr, hrr, hbar, rfl⟩ := bar_of_lt hm
   rcases (hph t).recs hb hrr with hd | ⟨ins, u0, w0, u, w, rfl⟩ | ⟨ins, rfl⟩
   · rw [hd.isBar] at hbar; cases hbar
   · have h1 : ownAt runs t j 0 1 = some (.acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) j)], .rmw .weak .rendezvousArrive none u0⟩) := by simp [ownAt, hrr, barRec, KLaunch.env, Front.threadEnv]
-    have h2 : ownAt runs t j 2 0 = some (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) := by
+    have h2 : ownAt runs t j 2 0 = some (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) := by
       simp [ownAt, hrr, barRec, KLaunch.env, Front.threadEnv]
     obtain ⟨a1, e1⟩ := hx.own_event h1
     obtain ⟨a2, e2⟩ := hx.own_event h2
@@ -952,7 +954,7 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
     fun {b t r k l a} he hl hr => word_rv h hx hph (l := l) hl hr
       (not_init_own he) (by simp [Exec.In, Exec.fp, he, Ev.fp])
   have hbr : ∀ {b : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads} {r k} {a : Op Empty .thread}, X.ev b = .own t r k (.acc ⟨[.bar t.1 0], a⟩) →
-      X.Reads b → ∃ s : BarState, X.rv b = .bar s ∧ (s.arrived = 0 ∨ s.count = 0) :=
+      X.Reads b → ∃ s : BarState, X.rv b = .bar s ∧ (s.arrived = 0 ∨ s.form = (0, none)) :=
     fun {b t r k a} he hr => by
       have hw := (rounds hx hph).word t
       rw [hct] at hw
@@ -1161,7 +1163,7 @@ theorem no_hang_at (hx : (ℓ.prog d).Executes runs X)
       rw [hrb]
       omega
   · -- at its CTA's barrier word: every thread arrives there with its record's index
-    have h2 : ownAt runs t i 2 0 = some (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) := by
+    have h2 : ownAt runs t i 2 0 = some (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) := by
       simp [ownAt, hrr, barRec, KLaunch.env, Front.threadEnv]
     obtain ⟨a, hae⟩ := hx.own_event h2
     have hw : X.BarWord (.bar t.1 0) t.1 0 (32 * ((ℓ.nthreads + 31) / 32)) (fun t => weight (ℓ.env d t.1 t.2))
@@ -1235,10 +1237,13 @@ theorem not_hangs {M : Nat} (hn : ∀ th, ((ℓ.prog d).env th).NoCancel)
 
 open Phased in
 /-- **A barrier's meeting reads its line's offers** under `Prog.Met` (`Prog.Met.all`): every meeting at instance
-`m`'s word, in phased runs stopped anywhere, offers line `site m` and barrier 0. -/
-theorem sites (hmet : (ℓ.prog d).Met runs) (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th))
+`m`'s word, in phased runs stopped anywhere, offers line `site m` and barrier 0. The records met (`rs`) may extend the
+runs past failed lines, where every meeting at the word is within the runs (`hin`, `Prog.Stuck.prefix_meetings`). -/
+theorem sites {rs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)} (hmet : (ℓ.prog d).Met rs)
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) (hpre : ∀ t, runs t <+: rs t)
     {th : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j : Nat} {l : Loc} {o : Offer} {ins : Offers}
-    (hm : ownAt runs th i k j = some (.meet l o ins)) :
+    (hm : ownAt runs th i k j = some (.meet l o ins))
+    (hin : ∀ u i' k' j' o' y, ownAt rs u i' k' j' = some (.meet l o' y) → i' < (runs u).length) :
     (ins.all (·.site == o.site) && ins.all (·.arg == 0)) = true := by
   -- a meeting of phased runs is at its barrier's instance `m`, offering line `site m` and barrier 0
   have hshape : ∀ {t i k j l o y}, ownAt runs t i k j = some (.meet l o y) →
@@ -1252,13 +1257,14 @@ theorem sites (hmet : (ℓ.prog d).Met runs) (hph : ∀ th, PhasedUpTo (ℓ.env 
     · cases h; exact ⟨_, rfl, rfl⟩
     all_goals first | (cases h; exact ⟨_, rfl, rfl⟩) | cases h
   obtain ⟨m, rfl, ho⟩ := hshape hm
-  have hc : ∀ {t' i' k' j' o' y}, ownAt runs t' i' k' j' = some (.meet (.meet th.1 (th.2 / 32) m) o' y) → o' = o := by
+  have hm' := (ownAt_prefix hpre).1 hm
+  have hc : ∀ {t' i' k' j' o' y}, ownAt rs t' i' k' j' = some (.meet (.meet th.1 (th.2 / 32) m) o' y) → o' = o := by
     intro t' i' k' j' o' y h'
-    obtain ⟨m', hl', ho'⟩ := hshape h'
+    obtain ⟨m', hl', ho'⟩ := hshape ((ownAt_prefix hpre).2 (hin _ _ _ _ _ _ h') h')
     obtain ⟨-, -, rfl⟩ := Loc.meet.inj hl'
     rw [ho', ho]
-  have h1 := Prog.Met.all hmet hm (p := (·.site == o.site)) fun _ _ _ _ _ _ h => by simp [hc h]
-  have h2 := Prog.Met.all hmet hm (p := (·.arg == 0)) fun _ _ _ _ _ _ h => by simp [hc h, ho]
+  have h1 := Prog.Met.all hmet hm' (p := (·.site == o.site)) fun _ _ _ _ _ _ h => by simp [hc h]
+  have h2 := Prog.Met.all hmet hm' (p := (·.arg == 0)) fun _ _ _ _ _ _ h => by simp [hc h, ho]
   simp only [h1, h2, Bool.and_self]
 
 end Launch

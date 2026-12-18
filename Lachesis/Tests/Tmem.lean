@@ -401,7 +401,7 @@ def envM (i : Instr (Fin 3)) : Env (Fin 3) Nat :=
 
 /-- `tcgen05.mma.cta_group::1.kind::f16 [0], descA, descB, idesc64x8, {ms}, en`. -/
 def mma64 (ms : List Nat) (en : Nat) : Instr (Fin 3) :=
-  .mma .f16 (.imm 0) 0 (.imm descA) none (.imm descB) (.imm idesc64x8) (ms.map .imm) (.imm en)
+  .mma .f16 (.imm 0) 0 (.imm descA) none (.imm descB) (.imm idesc64x8) (ms.map .imm) none (.imm en)
 
 /-- A's row 0 holds 1.0 (f16 `0x3C00`) at K = 0, B's column 0 holds 2.0 (`0x4000`) at K = 0, the rest 0: one packed
 little-endian number per operand (`Env.mmaReads`). -/
@@ -409,7 +409,7 @@ def vs64 : List Val := [.num 0x3C00, .num 0x4000]
 
 /-- D's values MMA-Sim gives (`Mma.outs`) on `vs`. -/
 def outs64 (ms : List Nat) (en : Nat) (vs : List Val) : List (Option Nat) :=
-  match (envM (mma64 ms en)).mmaOf {} .f16 (.imm 0) 0 (.imm descA) none (.imm descB) (.imm idesc64x8) (ms.map .imm)
+  match (envM (mma64 ms en)).mmaOf {} .f16 (.imm 0) 0 (.imm descA) none (.imm descB) (.imm idesc64x8) (ms.map .imm) none
       (.imm en) with
   | some x => match x.arith 103 with
     | some f => x.outs f vs
@@ -446,25 +446,123 @@ theorem mma_mask :
     mmaStep [0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF] 1 vs64 [] = some (2, 0, 0, 0) ∧
     (IDesc.of idesc64x8).map (fun i =>
         ({ toIDesc := i, kind := .f16, aTmem := false, d := 0, a := descA, b := descB, accumulate := false,
-           masks := [0, 2, 0, 0] } : Mma).rows) = some ((List.range 64).filter (· ≠ 17)) := by native_decide
+           masks := [0, 2, 0, 0] } : Mma).cells.map Prod.fst |>.eraseDups) = some ((List.range 64).filter (· ≠ 17)) := by
+      native_decide
 
-/-- An unmeasured path (A's type E5M2, code 1 under `kind::f8f6f4`) has no step (D15). -/
+/-- Paths without arithmetic have no step (D15): under `kind::f8f6f4`, A E5M2 (code 1) with B E4M3, mixed types no record
+measures, and A and B E2M3 (code 3), whose packed layout is not read (`MmaKind.elt`, T1576). Wrong reading separated:
+E5M2 refused as before T1576 (A and B E5M2 have arithmetic). -/
 theorem mma_unmeasured :
-    (IDesc.of (idesc64x8 + 2 ^ 7)).map (fun i =>
+    [(2 ^ 7, true), (3 * 2 ^ 7 + 3 * 2 ^ 10, true), (2 ^ 7 + 2 ^ 10, false)].all fun (t, refused) =>
+      (IDesc.of (idesc64x8 + t)).map (fun i =>
         (({ toIDesc := i, kind := .f8f6f4, aTmem := false, d := 0, a := descA, b := descB, accumulate := false,
-            masks := [] } : Mma).arith 103).isNone) = some true := by native_decide
+            masks := [] } : Mma).arith 103).isNone) == some refused := by native_decide
+
+/-! ### Block-scaled MMAs -/
+
+/-- A one-CTA block-scaled instruction descriptor (Tables 52 and 53): M = 128 (bits 27–28), N = 8 (bits 17–22), A's
+and B's type code `t` (bits 7–9 and 10–12), the scale factors' type code `sc` (bits 23–24), and the bytes at which
+scale_A's and scale_B's factors start in their cells, `ia` (bits 29–30) and `ib` (bits 4–5). -/
+def idescMx (t sc ia ib : Nat) : Nat := 2 ^ 27 + 2 ^ 17 + t * (2 ^ 7 + 2 ^ 10) + sc * 2 ^ 23 + ia * 2 ^ 29 + ib * 2 ^ 4
+
+/-- The block-scaled instruction descriptor's forms (`IDesc.scaled`): T1570's `-id12` (scale_A's byte 1, scale_B's 2);
+DeepGEMM's four (`deepgemm-fp8-gemm-1d1d.ptx:789`, `:920`, `:1051`, `:1182`: M 256, N 128, UE8M0, bytes 0 to 3);
+FlashInfer's (`fi-mm-fp4-cutedsl.ptx:689`: M 256, N 256, E2M1, UE4M3); each of bits 0–3, 6, 13, 14, 25, 26 and 31 set
+gives none (reserved, sparsity, negation, `sm_107f`'s fields; D182). Wrong readings separated: the two bytes' fields
+swapped (2, 1); bit 3, 26 or 31 not judged. -/
+theorem idesc_scaled_forms :
+    (IDesc.scaled (idescMx 0 1 1 2)).map (fun (i, c, a, b) => (i.m, i.n, c, a, b)) = some (128, 8, 1, 1, 2) ∧
+    [0x10A00000, 0x30A00010, 0x50A00020, 0x70A00030].map (fun v => (IDesc.scaled v).map fun (i, c, a, b) =>
+      (i.m, i.n, c, a, b)) = [0, 1, 2, 3].map (fun j => some (256, 128, 1, j, j)) ∧
+    (IDesc.scaled 0x10400480).map (fun (i, c, a, b) => (i.m, i.n, c, a, b)) = some (256, 256, 0, 0, 0) ∧
+    (IDesc.scaled 0x10400480).map (fun (i, _) => (i.atype, i.btype)) = some (1, 1) ∧
+    [0, 1, 2, 3, 6, 13, 14, 25, 26, 31].all (fun b => (IDesc.scaled (idescMx 0 1 0 0 + 2 ^ b)).isNone) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide
+
+/-- A one-CTA block-scaled MMA of kind `k` on `idescMx t sc ia ib`: D at column 0, scale_A at column 256 and scale_B
+at 260, A and B through `descA` and `descB`. -/
+def mxMma (k : MmaKind) (t sc ia ib : Nat) : Option Mma :=
+  (IDesc.scaled (idescMx t sc ia ib)).map fun (i, c, a, b) =>
+    { toIDesc := i, kind := k, aTmem := false, d := 0, a := descA, b := descB, accumulate := false, masks := [],
+      scales := some ⟨256, 260, c, a, b⟩ }
+
+/-- D's values (`Mma.outs`) of `x` under the B300's arithmetic from the values `vs` read; none where it has none. -/
+def mxOuts (x : Option Mma) (vs : List Val) : Option (List (Option Nat)) := do
+  let x ← x
+  let f ← x.arith 103
+  pure (x.outs f vs)
+
+/-- `n` bytes `b`, and the 32-bit cells `cs` in order, packed little-endian as `Env.mmaReads`' values are. -/
+def bytesOf (n b : Nat) : Nat := b * ((2 ^ (8 * n) - 1) / 255)
+def cellsOf (cs : List Nat) : Nat := cs.foldr (fun c acc => c + 2 ^ 32 * acc) 0
+
+/-- A `.kind::mxf8f6f4` MMA's scale factors, scale_A's from byte 1 and scale_B's from byte 2 (T1570's `-id12`): A and B
+all 1.0 (E4M3 `0x38`), every scale_A cell `0x8281807F` (byte 1 is 2^1), and scale_B's cells for sub-partition `p` with
+byte 2 `0x7F + p` (2^p), so D's row `r` is 32 · 2 · 2^(r/32): 64, 128, 256 and 512 at rows 0, 32, 64 and 127. Wrong
+readings separated: the two bytes' fields swapped (128 in every row); scale_B indexed by its column alone (64 in every
+row). -/
+theorem mma_scaled_ids :
+    (mxOuts (mxMma .mxf8f6f4 0 1 1 2) [.num (bytesOf 4096 0x38), .num (bytesOf 256 0x38),
+      .num (cellsOf (List.replicate 128 0x8281807F)),
+      .num (cellsOf ((List.range 32).map fun i => 0x7F7F7F7F + i / 8 * 2 ^ 16))]).map
+      (fun os => [0, 7, 256, 263, 512, 1023].map (os[·]?)) =
+    some ([0x42800000, 0x42800000, 0x43000000, 0x43000000, 0x43800000, 0x44000000].map fun v => some (some v)) := by
+  native_decide
+
+/-- A `.kind::mxf4nvf4.block16` MMA's four factors per row, block `q`'s from byte `q` (T1570's 4X campaign): A's rows
+1.0 (E2M1 `2`) in K's first 16 elements and 0 beyond, B all 1.0, scale_A's cells with bytes 1, 2, 4 and 8 (UE4M3
+`0x38`, `0x40`, `0x48`, `0x50`) and scale_B's all 1.0, so every element of D is 16, the first block's. Under type code
+1 (UE8M0, which no record measures at a block of 16) the MMA has no arithmetic. Wrong readings separated: the blocks
+read from the top byte down (128); the two type codes swapped (no arithmetic for FlashInfer's code 0). -/
+theorem mma_scaled_blocks :
+    (mxOuts (mxMma .mxf4nvf4 1 0 0 0) [.num (0x2222222222222222 * ((2 ^ 32768 - 1) / (2 ^ 256 - 1))),
+      .num (2 * ((2 ^ 2048 - 1) / 15)), .num (cellsOf (List.replicate 128 0x50484038)),
+      .num (cellsOf (List.replicate 32 0x38383838))]).map
+      (fun os => os.length == 1024 && os.all (· == some 0x41800000)) = some true ∧
+    (mxMma .mxf4nvf4 1 1 0 0).map (fun x => (x.arith 103).isNone) = some true := by
+  native_decide
+
+/-- A factor's first byte is a multiple of the factors a row takes, so that they lie in its cell ("The SFA_ID value
+must be 0", S:43454; S:43571): any of 0–3 under `.kind::mxf8f6f4` (one factor), only 0 for scale_A and scale_B under
+`.kind::mxf4nvf4.block16` (four). Wrong reading separated: the byte unchecked, byte 2's last two factors read past the
+cell as zero. -/
+theorem mma_scaled_id_forms :
+    ([(0, 0), (3, 3), (1, 2)].all fun (a, b) => (mxMma .mxf8f6f4 0 1 a b).map (·.ok) == some true) &&
+    (mxMma .mxf4nvf4 1 0 0 0).map (·.ok) == some true &&
+    ([(1, 0), (2, 0), (3, 0), (0, 1), (0, 2)].all fun (a, b) => (mxMma .mxf4nvf4 1 0 a b).map (·.ok) == some false) := by
+  decide
 
 /-- `tcgen05.cp.cta_group::1.128x256b [0], descA`: one shared read of 4096 bytes through the descriptor, then one copy
 into 1024 Tensor Memory cells, row `r`'s word `j` from byte `16r + ...` to lane `r`, column `j`: word (1, 0) at bytes
 32..35 of the footprint holds addresses `[16, 17, 18, 19]` (rows 16 bytes apart in a core matrix) and maps to cell 8 at
 lane 1, column 0. Wrong readings separated: words along the lane (word 1 to lane 1), rows as consecutive 32-byte runs
 (byte 32). -/
-theorem cp_words : (Instr.step (envM (.tcCp (.imm 0) 0 (.imm descA))) {} (.tcCp (.imm 0) 0 (.imm descA))
+theorem cp_words : (Instr.step (envM (.tcCp .s128x256b (.imm 0) 0 (.imm descA))) {} (.tcCp .s128x256b (.imm 0) 0 (.imm descA))
     [.num 0]).map (fun (r, _) => match r.unit.flatten with
       | [⟨ls, .read .weak (.feed .src) (.num 0)⟩, ⟨cs, .copy 0⟩] =>
         some (ls.length, (ls.drop 32).take 4, cs.length, cs[8]?)
       | _ => none) =
     some (some (4096, [16, 17, 18, 19], 1024, some (cellAt (2 ^ 16)))) := by native_decide
+
+/-- A copy's units (`Instr.tcCp` of shape `sh`), each as its read's byte count, its copy's cell count, its copy's first
+cell and the cell of row 1's word 0. -/
+def cpUnits (sh : CpShape) (vs : List Val) : Option (List (Nat × Nat × Option Nat × Option Nat)) :=
+  (Instr.step (envM (.tcCp sh (.imm 0) 0 (.imm descA))) {} (.tcCp sh (.imm 0) 0 (.imm descA)) vs).bind fun (r, _) =>
+    r.unit.mapM fun u => match u with
+      | [⟨ls, .read .weak (.feed .src) _⟩, ⟨cs, .copy 0⟩] => some (ls.length, cs.length, cs[0]?, cs[sh.cols]?)
+      | _ => none
+
+/-- `tcgen05.cp.cta_group::1.32x128b.warpx4 [0], descA` (S:42300–42301, S:41649–41670): four units, one per warp's 32
+lanes, each reading the 32 rows of four words (512 bytes) and copying them to 128 cells, row 1's word 0 to lane
+`32·w + 1`, column 0; one value read is no step. `.128x128b`: one unit, 128 rows of four words (2048 bytes) to 512
+cells, row 1's word 0 at lane 1. Wrong readings separated: `.warpx4` copying to lanes 0–31 alone (one unit), or each row
+to four consecutive lanes (row 1 at lane 4); `.32x128b` reading 128 rows. -/
+theorem cp_shapes :
+    cpUnits .s32x128b (List.replicate 4 (.num 0)) = some ((List.range 4).map fun w =>
+      (512, 128, some (cellAt (2 ^ 16 * (32 * w))), some (cellAt (2 ^ 16 * (32 * w + 1))))) ∧
+    cpUnits .s32x128b [.num 0] = none ∧
+    cpUnits .s128x128b [.num 0] = some [(2048, 512, some (cellAt 0), some (cellAt (2 ^ 16)))] := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
 
 /-! ## PTX's pipelined pairs (`Exec.pipes`, `Exec.Pipe`) -/
 
@@ -478,8 +576,8 @@ def pipePair (a b : AsyncOp) (x y : Access Nat Nat .unit) (t : Nat := 0) : Check
 /-- Whether the first operation's access is pipelined before the second's. -/
 def piped (a b : AsyncOp) (x y : Access Nat Nat .unit) (t : Nat := 0) : Bool := (pipePair a b x y t).prog.pipe 3 5
 
-/-- An M128 N16 MMA's issue with D at `d` (A by descriptor, or in Tensor Memory at `a`), and other shapes. -/
-def m128 (d : Nat) (a : Option Nat := none) : AsyncOp := .mma d (128, 16) a
+/-- An M128 N16 MMA's issue with D at `d` (A by descriptor, or its A and metadata at `as`), and other shapes. -/
+def m128 (d : Nat) (as : List Nat := []) : AsyncOp := .mma d (128, 16) as
 def aRd : Access Nat Nat .unit := ⟨[0], .read .weak (.feed .tmem) (.num 0)⟩
 def shRd : Access Nat Nat .unit := ⟨[0], .read .weak (.feed .src) (.num 0)⟩
 def cRd : Access Nat Nat .unit := ⟨[0], .read .weak (.feed .acc) (.num 0)⟩
@@ -490,9 +588,9 @@ no premise); the other way round no pair (T934: a later A read reads the old val
 `pipe-mma-d-write-then-later-mma-tmem-a-read-reorders`), and an MMA's shared-memory read (`AsyncOperand.src`) is in no pair
 (S:41411–41413). Wrong readings separated: a premise of equal accumulators; a D → A pair; shared A or B reads paired
 when `Pipe` drops its footprint check. -/
-theorem pipe_a_then_d : piped (m128 64 (some 0)) (m128 0) aRd dWr = true ∧
-    piped (m128 0) (m128 64 (some 0)) dWr aRd = false ∧
-    piped (m128 64 (some 0)) (m128 0) shRd dWr = false := by decide
+theorem pipe_a_then_d : piped (m128 64 [0]) (m128 0) aRd dWr = true ∧
+    piped (m128 0) (m128 64 [0]) dWr aRd = false ∧
+    piped (m128 64 [0]) (m128 0) shRd dWr = false := by decide
 
 /-- D writes and C reads pair only at the same accumulator address and shape, D's M × N (S:41177–41181), even when
 `disable-output-lane` masks give them different footprints (no `SameFp` or `Overlap` premise on `Pipe`): an accumulating
@@ -503,9 +601,9 @@ per-cell footprints or footprint overlap as the premise; the address alone. -/
 theorem pipe_accumulator : piped (m128 0) (m128 0) dWr dWr = true ∧ piped (m128 0) (m128 0) dWr cRd = true ∧
     piped (m128 0) (m128 0) cRd dWr = true ∧
     piped (m128 0) (m128 0) (⟨[0], .write .weak 7⟩) (⟨[1], .write .weak 8⟩) = true ∧
-    piped (.mma 0 (64, 16) none) (m128 0) dWr dWr = false ∧
-    piped (.mma 16 (128, 32) none) (.mma 32 (128, 32) none) dWr dWr = false ∧
-    piped (m128 0) (.mma 0 (128, 32) none) dWr cRd = false := by decide
+    piped (.mma 0 (64, 16) []) (m128 0) dWr dWr = false ∧
+    piped (.mma 16 (128, 32) []) (.mma 32 (128, 32) []) dWr dWr = false ∧
+    piped (m128 0) (.mma 0 (128, 32) []) dWr cRd = false := by decide
 
 /-- D-C4: the same two MMAs at one accumulator, the second issued by another lane of the warp (thread 1), are no
 pipelined pair, where PTX pipelines a pair "from the same warp" (S:41165–41168, S:41179–41181), across threads of the
@@ -516,9 +614,17 @@ theorem pipe_accumulator_other_lane : piped (m128 0) (m128 0) dWr dWr 1 = false 
 /-- A copy's write before a later MMA's A read only with A at the copy's address (S:41183); a copy at column 1 meeting
 A at 0 in a cell (`copyToMmaOverlap`; T950 open) is no pair; an MMA's A read before a later copy's write,
 no premise (S:41173). Wrong reading separated: per-cell footprints as the premise. -/
-theorem pipe_copy : piped (.tcCp 0) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd = true ∧
-    piped (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd = false ∧
-    piped (m128 64 (some 0)) (.tcCp 1) aRd (⟨[0], .copy 0⟩) = true := by decide
+theorem pipe_copy : piped (.tcCp 0) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd = true ∧
+    piped (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd = false ∧
+    piped (m128 64 [0]) (.tcCp 1) aRd (⟨[0], .copy 0⟩) = true := by decide
+
+/-- A copy's write before a later block-scaled MMA's scale factor reads, PTX's "metadata" (S:34215–34216), where the
+copy's address is scale_A's or scale_B's (S:41183): DeepGEMM's copies to columns 256 and 260 before its MMA reading
+them there (T1570's copy route); a copy four columns past scale_B's address, FlashInfer's second scale_B copy, is no
+pair. Wrong reading separated: A's address alone as a copy's partner. -/
+theorem pipe_copy_scales : piped (.tcCp 256) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = true ∧
+    piped (.tcCp 260) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = true ∧
+    piped (.tcCp 264) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = false := by decide
 
 /-- `tcgen05.st` before `ld` or `st`, `ld` before `st`, no premise (S:41191–41195); within one thread (D-C4: another
 thread of the warp, here 16, is no pair, `first_head_pipe_requires_same_tmem_lane_issuer`). -/
@@ -528,13 +634,13 @@ theorem pipe_ld_st : piped .tcSt .tcLd (⟨[0], .write .weak 7⟩) (⟨[0], .rea
 
 /-- The model's relation itself on the shifted copy: no pipelined pair (S:41183), where per-cell rule gave one. -/
 theorem pipe_copy_shift_model :
-    ¬(pipePair (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd).exec.Pipe 3 5 := by
+    ¬(pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.Pipe 3 5 := by
   rintro ⟨-, -, i, j, a, b, ⟨hu, hi⟩, ⟨hu', hj⟩, -, hp⟩
-  have e2 : (pipePair (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd).exec.ev 2 = .own 0 0 0 (.issue (.tcCp 1)) := rfl
-  have e3 : (pipePair (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd).exec.ev 3 = .unit 2 ⟨[0], .copy 0⟩ := rfl
-  have e4 : (pipePair (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd).exec.ev 4 =
-      .own 0 1 0 (.issue (m128 64 (some 0))) := rfl
-  have e5 : (pipePair (.tcCp 1) (m128 64 (some 0)) (⟨[0], .copy 0⟩) aRd).exec.ev 5 = .unit 4 aRd := rfl
+  have e2 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 2 = .own 0 0 0 (.issue (.tcCp 1)) := rfl
+  have e3 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 3 = .unit 2 ⟨[0], .copy 0⟩ := rfl
+  have e4 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 4 =
+      .own 0 1 0 (.issue (m128 64 [0])) := rfl
+  have e5 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 5 = .unit 4 aRd := rfl
   simp only [Exec.issueOf, e3, e5, Option.some.injEq] at hu hu'
   subst hu hu'
   simp only [Exec.asyncOp, e2, e4, Option.some.injEq] at hi hj
@@ -549,8 +655,8 @@ front end decodes `[%r+-8]`) is 0, and so is A in Tensor Memory at 8 with offset
 Wrong reading separated: A's sum modulo `2^64` (a check's: `2^32`). -/
 theorem mma_addr_wraps :
     let x := (envM (mma64 [] 0)).mmaOf {} .f16 (.imm 8) (2 ^ 32 - 8) (.imm 8) (some (2 ^ 32 - 8)) (.imm descB)
-      (.imm idesc64x8) [] (.imm 0)
-    let y := (envM (mma64 [] 0)).mmaOf {} .f16 (.imm 8) 0 (.imm descA) none (.imm descB) (.imm idesc64x8) [] (.imm 0)
+      (.imm idesc64x8) [] none (.imm 0)
+    let y := (envM (mma64 [] 0)).mmaOf {} .f16 (.imm 8) 0 (.imm descA) none (.imm descB) (.imm idesc64x8) [] none (.imm 0)
     (x.map fun x => (x.d, x.a), y.map (·.a)) = (some (0, 0), some descA) := by decide
 
 /-- An MMA unit (its issue event 1) reading its accumulator cell (event 2) and writing D there (event 3). -/
@@ -589,7 +695,7 @@ theorem pipe_accumulator_model : (pipePair (m128 0) (m128 0) dWr dWr).exec.Pipe 
 theorem mma_self_feed_model :
     ¬({ selfFeed.exec with rf := fun w l r => w = 3 ∧ l = 0 ∧ r = 2 } : Exec Check.NatIds Nat).NoThinAir := fun h =>
   h 3 rfl (by rintro ⟨l, v, hv⟩; cases hv)
-    (.tail (.single (.inr (.inr ⟨0, rfl, rfl, rfl⟩))) (.inr (.inl ⟨rfl, 1, 0, (128, 16), none, [0], _, 0x3F800000, ⟨rfl, rfl⟩, rfl⟩)))
+    (.tail (.single (.inr (.inr ⟨0, rfl, rfl, rfl⟩))) (.inr (.inl ⟨rfl, 1, 0, (128, 16), [], [0], _, 0x3F800000, ⟨rfl, rfl⟩, rfl⟩)))
 
 theorem zero_fill_model :
     ¬({ zeroFill.exec with rf := fun w l r => (w = 7 ∧ l = 0 ∧ r = 3) ∨ (w = 4 ∧ l = 1 ∧ r = 6) } :
@@ -701,7 +807,7 @@ at `m = 128` both share accumulator `(0, (128, 16))` with varying `disable-outpu
 def overlapMma (m : Nat) : Check.Layout :=
   { locs := 2, tmem := [0, 1], answer := fun _ => none,
     evs := #[.init 0 (.num 0), .init 1 (.num 0),
-      .own 0 0 0 (.issue (.mma 0 (m, 16) none)), .unit 2 ⟨[0], .write .weak 1⟩,
+      .own 0 0 0 (.issue (.mma 0 (m, 16) [])), .unit 2 ⟨[0], .write .weak 1⟩,
       .own 0 0 1 (.issue (m128 0)), .unit 4 ⟨[0, 1], .write .weak 2⟩] }
 
 /-- Varying `disable-output-lane` masks at one `(d, shape)` (`m = 128`, footprints `[0]` and `[0, 1]`) are ordered by
@@ -769,10 +875,16 @@ end Lachesis.Tmem
 #print axioms Lachesis.Tmem.mma_mask
 #print axioms Lachesis.Tmem.mma_unmeasured
 #print axioms Lachesis.Tmem.cp_words
+#print axioms Lachesis.Tmem.cp_shapes
 #print axioms Lachesis.Tmem.pipe_a_then_d
 #print axioms Lachesis.Tmem.pipe_accumulator
 #print axioms Lachesis.Tmem.pipe_accumulator_other_lane
 #print axioms Lachesis.Tmem.pipe_copy
+#print axioms Lachesis.Tmem.pipe_copy_scales
+#print axioms Lachesis.Tmem.idesc_scaled_forms
+#print axioms Lachesis.Tmem.mma_scaled_ids
+#print axioms Lachesis.Tmem.mma_scaled_blocks
+#print axioms Lachesis.Tmem.mma_scaled_id_forms
 #print axioms Lachesis.Tmem.pipe_ld_st
 #print axioms Lachesis.Tmem.pipe_copy_shift_model
 #print axioms Lachesis.Tmem.mma_addr_wraps

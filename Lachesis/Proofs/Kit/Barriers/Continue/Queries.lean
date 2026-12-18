@@ -76,7 +76,7 @@ private theorem start (ok : Operands.Holds sites s) : ∃ ρ, Holds ρ (base sit
   obtain ⟨n,ha⟩ := Option.isSome_iff_exists.mp (ok a (by simpa using mem))
   exact ⟨n,ha,fits_term.mpr (by simp [Term.eval,ha])⟩
 
-private theorem ignores (h : Holds ρ b s) (pres : ∀ d ∉ Warp.writesOf i, s'.regs d = s.regs d) :
+theorem ignores (h : Holds ρ b s) (pres : ∀ d ∉ Warp.writesOf i, s'.regs d = s.regs d) :
     Holds ρ (forget b i) s' := by
   intro d v hv
   rw [forget,Std.HashMap.getElem?_filter',Option.filter_eq_some_iff] at hv

@@ -25,6 +25,30 @@ def StepOut.IssueAlone {L : Type} (r : StepOut L) : Prop :=
 
 variable {R L : Type} [DecidableEq R]
 
+/-! ## A CTA barrier: whether its form waits, and its phase, the count of its results (`BarState.phase`) -/
+
+/-- Whether a barrier form waits, as the step reads it (`f != .arrive`). -/
+@[simp] theorem BarForm.sync_waits : ((BarForm.sync : BarForm R) != .arrive) = true := rfl
+
+@[simp] theorem BarForm.arrive_waits : ((BarForm.arrive : BarForm R) != .arrive) = false := rfl
+
+@[simp] theorem BarForm.red_waits (o : AluOp) (d : R) (c : Src R) (neg : Bool) :
+    ((BarForm.red o d c neg : BarForm R) != .arrive) = true := rfl
+
+@[simp] theorem BarState.phase_nil (a : Nat) (f : Nat × Option AluOp) (x : Nat) :
+    (BarState.mk [] a f x).phase = 0 := rfl
+
+@[simp] theorem BarState.phase_same (s : BarState) (a : Nat) (f : Nat × Option AluOp) (x : Nat) :
+    (BarState.mk s.done a f x).phase = s.phase := rfl
+
+@[simp] theorem BarState.phase_next (s : BarState) (r a : Nat) (f : Nat × Option AluOp) (x : Nat) :
+    (BarState.mk (s.done ++ [r]) a f x).phase = s.phase + 1 := by
+  simp [BarState.phase]
+
+@[simp] theorem BarState.phase_replicate (m r a : Nat) (f : Nat × Option AluOp) (x : Nat) :
+    (BarState.mk (List.replicate m r) a f x).phase = m := by
+  simp [BarState.phase]
+
 /-! ## A scalar access's footprint -/
 
 /-- A scalar access is the one-element case: its footprint is its bytes. -/
@@ -157,11 +181,10 @@ theorem Instr.step_issueAlone {env : Env R L} {s : TState R} {i : Instr R} {c : 
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     cases_type* Exists And
     exact fun hu => absurd (meetStep_unit (by assumption)) hu
-  case bar =>
+  case bar f =>
     obtain ⟨_, _⟩ := c
-    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-    cases_type* Exists And
-    exact fun hu => absurd (meetStep_unit (by assumption)) hu
+    cases f <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.bind_some] at h <;> cases_type* Exists And <;> exact fun hu => absurd (meetStep_unit (by assumption)) hu
   case alloc =>
     obtain ⟨_, _, _, _, _⟩ := c
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
@@ -297,12 +320,10 @@ theorem Instr.step_noCancel {env : Env R L} {s : TState R} {i : Instr R} {c : Ch
     cases_type* Exists And
     refine meetStep_noCancel ?_ (by assumption)
     simp
-  case bar =>
+  case bar f =>
     obtain ⟨_, _⟩ := c
-    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-    cases_type* Exists And
-    refine meetStep_noCancel ?_ (by assumption)
-    simp [barEvs]
+    cases f <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.bind_some] at h <;> cases_type* Exists And <;> refine meetStep_noCancel ?_ (by assumption) <;> simp [barEvs]
   case alloc =>
     obtain ⟨_, _, _, _, _, _, _, blk⟩ := c
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h

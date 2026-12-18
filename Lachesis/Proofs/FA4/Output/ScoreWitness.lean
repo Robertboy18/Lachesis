@@ -20,7 +20,7 @@ private def key (i : Nat) := if i = 0 then 0x3c00 else if i < 16 then 0x100 else
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1600000 in
 private theorem padded (j : Nat) :
-    Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300⟩ Numerics.blackwell)
+    Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
       (fun _ => 1) key 0 (j+1) = some 0x33800000 := by
   induction j with
   | zero => rfl
@@ -51,12 +51,12 @@ set_option maxRecDepth 8192 in
 /-- One product of size 2⁻²⁴ sets a 2⁻³⁹ grid. Fifteen products of
 size 2⁻⁴⁰ disappear, violating S1 at an admissible scaled size. -/
 theorem subnormal_score :
-    let x : Numerics.Key := ⟨.tc,f16,f16,f32,f32,16,Env.b300⟩
+    let x : Numerics.Key := ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩
     let k := fun i : Nat => if i = 0 then 0x3c00 else if i < 16 then 0x100 else 0
     let s := ∑ i ∈ Finset.range 128, val f16 1 * val f16 (k i)
     let A := ∑ i ∈ Finset.range 128, |val f16 1 * val f16 (k i)|
     let c := val f32 0x50000000
-    Numerics.chain (Numerics.dot x Numerics.blackwell) (fun _ => 1) k 0 8 = some 0x33800000 ∧
+    Numerics.chain (Numerics.dot x Numerics.blackwell [] []) (fun _ => 1) k 0 8 = some 0x33800000 ∧
     (f32.ex false 0x50000000).pos ∧ (f16.ex false 1).fin ∧
     (∀ i, (f16.ex false (k i)).fin = true) ∧ c * A ≤ 513 ∧
     c * |val f32 0x33800000 - s| = 15 / 128 ∧

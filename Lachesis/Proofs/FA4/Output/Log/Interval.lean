@@ -101,7 +101,7 @@ private theorem locate (H : History d f G) (ht : Matrix.Correction c u)
     ∃ k, target.Ready (f.wins u) x k ∧ Before f u g target k := by
   by_cases h : s = target
   · subst s; exact ⟨n,hr,hb⟩
-  obtain ⟨p,he,ho,-,hx,hend⟩ := Slice.interval (Cut.checked H.book.input.decode)
+  obtain ⟨p,he,ho,-,hx,_,hend⟩ := Slice.interval (Cut.checked H.book.input.decode)
     H.book.input x hs hzero hr
   have hnext := hvalid.next_le hle h
   have hlo : s.o ≤ passes ℓ u.1 := by

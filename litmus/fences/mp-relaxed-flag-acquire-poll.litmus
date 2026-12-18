@@ -1,0 +1,22 @@
+name MP across SMs, no writer fence: st x; st.relaxed.gpu flag, read by an ld.acquire.gpu poll; the weak load of x after the loop reads 0
+records T1577; hardware/index/fences.md:19; PTX S:7147-7160, S:7116-7119
+status HW+ · B
+note T1577's relaxed_acquire, the release half's control: stale in 1,748,760 (ptxas 13.3), 1,755,643 (12.9) and 2,730,186 (the driver JIT) of 545,587,200, all under levers 9 and 25 (helper warps storing to other bytes of x's line), none under lever 0.
+note Program bad (PTX): a relaxed flag store heads no release pattern (S:7147-7160), so the weak store and load of x conflict unordered: a data race (S:7116-7119).
+note T1577's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
+expect allowed
+program bad
+grid 2
+decl .global .align 128 .u64 x;
+decl .global .align 128 .u32 flag;
+thread 0 0
+  mov.u64 %rd1, 0x5566778811223344;
+  st.global.u64 [x], %rd1;
+  st.relaxed.gpu.global.u32 [flag], 1;
+thread 1 0
+  LP:
+  ld.acquire.gpu.global.u32 %r0, [flag];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u64 %rd0, [x];
+reads 1 1 0

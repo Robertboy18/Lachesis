@@ -25,7 +25,7 @@ theorem signals {ℓ : KLaunch} {d : KDecoded} (hd : decodeKernelText text = .ok
       SignalStep e s c (.commit a none) [] (.commit b)) ∧
     (∀ b n id k w, s.val e b = some id → id < 16 → s.val e n = some k → k < 2^32 →
       k % 32 = 0 → (k = 0 → w = true) → e.peers = 32 →
-        SignalStep e s c (.bar b n w) [] (.bar id k w)) := by
+        SignalStep e s c (.bar b n (if w then .sync else .arrive)) [] (.bar id k w)) := by
   intro e
   constructor
   · intro a b ha hal hb
@@ -102,14 +102,14 @@ theorem signals {ℓ : KLaunch} {d : KDecoded} (hd : decodeKernelText text = .ok
     have hcount : e.barCount k w = some (if k = 0 then 512 else k) := by
       by_cases he : k = 0 <;> simp [Env.barCount, he, hw, hcta, hal]
     have hweight : weight e = 1 := by simp [weight, hpeers]
-    have hstep (mt : Meet) (u v : Val) : Instr.step e s (.bar b n w) (mt,u,v) =
-        meetStep e s (.bar b n w) id false mt
-          (barEvs (.bar c bid) k (if k = 0 then 512 else k) 1 w u v) (some s) (ArgOk id mt.1) := by
-      simp [-Nat.reducePow, Instr.step, Option.bind_eq_bind, hbid, hn, Nat.mod_eq_of_lt hk, hcount, hweight, bid]
-      rfl
+    have hstep (mt : Meet) (u v : Val) : Instr.step e s (.bar b n (if w then .sync else .arrive)) (mt,u,v) =
+        meetStep e s (.bar b n (if w then .sync else .arrive)) id false mt
+          (barEvs (.bar c bid) (k, none) 0 (if k = 0 then 512 else k) 1 w u v) (some s) (ArgOk id mt.1) := by
+      cases w <;> simp [-Nat.reducePow, Instr.step, Option.bind_eq_bind, hbid, hn, Nat.mod_eq_of_lt hk, hcount, hweight,
+        bid] <;> rfl
     constructor
     · let mt : Meet := (fun _ => none, .num 0, .num 0)
-      have hs : (Instr.step e s (.bar b n w) (mt, .num 0, .num 0)).isSome := by
+      have hs : (Instr.step e s (.bar b n (if w then .sync else .arrive)) (mt, .num 0, .num 0)).isSome := by
         rw [hstep]
         simp [meetStep, Instr.mask, TState.val, full, MeetOk, ArgOk, Offers.all, mt,
           Option.bind_eq_bind, Option.pure_def]

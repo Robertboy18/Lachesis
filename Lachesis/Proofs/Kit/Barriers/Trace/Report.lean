@@ -54,7 +54,7 @@ structure ReadsAt (r : StepOut L) (fp : List L) (t : Option Bool) (z : Entry) (v
     (r.own[k]?).bind (·[j]?) = some (.acc ⟨fp,.read (.strong .relaxed sc) (.test (.parity b)) u⟩)
   ifNamed : t = none → ∃ k j sc m size weight u, z = ⟨.thread,k,j⟩ ∧ k < v.stage ∧
     (r.own[k]?).bind (·[j]?) = some (.acc ⟨fp,
-      .rmw (.strong (.relaxed,.release) sc) (.bar m size weight) none u⟩) ∧ v.test = .past u.phase
+      .rmw (.strong (.relaxed,.release) sc) (.bar (m, none) 0 size weight) none u⟩) ∧ v.test = .past u.phase
 
 /-- The single-destination class has at most one arrival or completion
 per instruction. An entry or read not used by the record is immaterial. -/
@@ -263,7 +263,7 @@ theorem namedPost (hm : (n,.wait w none) ∈ f.marks t)
   obtain ⟨_,hr,hw,rec⟩ := checked hf hm
   obtain ⟨k,j,sc,m,size,weight,v,_,lt,hv,ht⟩ := (rec.reads _ _ hw).ifNamed rfl
   have hit : ownAt runs t n k j = some (.acc ⟨f.atWord t w,
-      .rmw (.strong (.relaxed,.release) sc) (.bar m size weight) none v⟩) := by
+      .rmw (.strong (.relaxed,.release) sc) (.bar (m, none) 0 size weight) none v⟩) := by
     rw [ownAt,hr,Option.bind_some]; exact hv
   obtain ⟨a,ha'⟩ := earlier ht lt hit
   obtain ⟨n',j',eq,hn',hr'⟩ := Prog.own_name hn ha'

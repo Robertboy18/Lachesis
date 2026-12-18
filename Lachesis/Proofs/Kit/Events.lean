@@ -101,6 +101,21 @@ theorem ownAt_of_mem {runs : Th → List (StepOut L)} {t : Th} {i k j : Nat} {x 
   simp only [List.mem_zipIdx_iff_getElem?, zero_add] at hr hst hx
   simp [ownAt, hr, hst, hx]
 
+/-- **Prefixes' events**: where each thread's runs are a prefix of its records (issued records extending them past a
+failed line, `Prog.Later`), the records hold the runs' events at the same positions, and the runs hold the records'
+events at positions within them. -/
+theorem ownAt_prefix {pre rs : Th → List (StepOut L)} (hpre : ∀ t, pre t <+: rs t) {t : Th} {i k j : Nat} {x : Ev L} :
+    (ownAt pre t i k j = some x → ownAt rs t i k j = some x) ∧
+      (i < (pre t).length → ownAt rs t i k j = some x → ownAt pre t i k j = some x) := by
+  obtain ⟨tl, htl⟩ := hpre t
+  refine ⟨fun h => ?_, fun hi h => ?_⟩
+  · have hi : i < (pre t).length := by
+      simp only [ownAt, Option.bind_eq_some_iff] at h
+      obtain ⟨r, hr, -⟩ := h
+      exact (List.getElem?_eq_some_iff.1 hr).1
+    simpa only [ownAt, ← htl, List.getElem?_append_left hi] using h
+  · simpa only [ownAt, ← htl, List.getElem?_append_left hi] using h
+
 variable {Cta Clu R : Type} [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [Inhabited Cta] [Inhabited Clu]
   [Inhabited L] {P : Prog Th Cta Clu L R} {runs : Th → List (StepOut L)} {E : Type} {G : Exec (ids Th Cta Clu L) E}
   {name : E → Name Th L}

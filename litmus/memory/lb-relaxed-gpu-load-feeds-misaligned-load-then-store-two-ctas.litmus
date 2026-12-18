@@ -1,0 +1,25 @@
+name The load of x addresses a second load whose result is copied back to x through another CTA
+records none (a check c3, no hardware run). PTX S:7474-7504, S:5611-5614.
+status PTX
+note T0 loads a word from g + x and stores its low byte to y. T1 copies y to x. With x = 0, T0 reads 1 from g. Reading x = 1 instead would misalign the load that must supply that 1. Under the dependent-cycle reading of No Thin Air this is forbidden. Otherwise the accesses are aligned and both CTAs use relaxed.gpu on x and y.
+note D-NTA omits the address and data dependencies. Under D-UB the destination of the failed load may hold 1, closing the cycle. Tests/LoadBuffering.lean checks the execution.
+expect forbidden departs D-UB
+program clean
+grid 2
+decl .global .align 4 .u32 g = 1;
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r2, [x];
+  cvt.u64.u32 %rd2, %r2;
+  mov.u64 %rd3, g;
+  add.u64 %rd4, %rd3, %rd2;
+  ld.global.u32 %r5, [%rd4];
+  st.relaxed.gpu.global.u8 [y], %r5;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r2, [y];
+  st.relaxed.gpu.global.u8 [x], %r2;
+  exit;
+reads 0 1 _
+values 0 1

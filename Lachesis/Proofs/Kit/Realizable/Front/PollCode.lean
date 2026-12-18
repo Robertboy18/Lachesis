@@ -99,14 +99,35 @@ private theorem got_catch {u : DM α} {msg : String → String} {x}
     rw [hu] at h
     exact ⟨s,t,hu.trans h⟩
 
-private theorem reader_ok {f : Form} {env s o r}
+/-- A statement's reading, its cache policy's line put first when hinted (`readStmt`): the policy line is raw. -/
+private theorem reader_ok {f : Form} {hinted : Bool} {last : Option Opd} {env s o r}
     (hf : Emits f)
-    (h : Got (((do let a ← f; done; pure a : Form).run env).run s) (o,r)) : Output o := by
+    (h : Got (((do
+        let o ← f
+        done
+        if !hinted then return o
+        let .ins is := o | throw "a cache_policy on an instruction that lowers to no line of its own"
+        let some p := last | throw "a cache_policy expected"
+        pure (.ins (.policy (← srcOf (.b 64) p) :: is)) : Form).run env).run s) (o,r)) : Output o := by
   obtain ⟨u,v,h⟩ := h
-  have h' : Gets (do let a ← f; done; pure a : Form) o := ⟨env,s,u,r,v,h⟩
+  have h' : Gets _ o := ⟨env,s,u,r,v,h⟩
   obtain ⟨a,ha,h⟩ := gets_bind h'
-  obtain ⟨_,_,he⟩ := gets_bind h
-  exact gets_pure he ▸ hf a ha
+  obtain ⟨_,_,h⟩ := gets_bind h
+  have ho := hf a ha
+  cases hinted
+  · exact gets_pure h ▸ ho
+  · cases a with
+    | ins is =>
+      cases last with
+      | none => exact (gets_throw h).elim
+      | some p =>
+        obtain ⟨_,_,h⟩ := gets_bind h
+        cases gets_pure h
+        intro i hi
+        rcases List.mem_cons.mp hi with rfl | hi
+        · trivial
+        · exact ho i hi
+    | _ => exact (gets_throw h).elim
 
 private theorem stmt_ok {E st g o r} (h : Got (readStmt table E st) (g,o,r)) : Output o := by
   unfold readStmt at h
@@ -116,9 +137,6 @@ private theorem stmt_ok {E st g o r} (h : Got (readStmt table E st) (g,o,r)) : O
   rename_i f qs he
   have hf := lookup_ok he
   dsimp only at h
-  split at h
-  · obtain ⟨_,hz,_⟩ := got_bind h
-    exact (got_throw hz).elim
   split at h
   · obtain ⟨_,_,h⟩ := got_bind h
     obtain ⟨_,_,h⟩ := got_bind h

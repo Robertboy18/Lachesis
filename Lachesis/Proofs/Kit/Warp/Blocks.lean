@@ -87,6 +87,7 @@ private theorem instr_blocks (hp : env.pair = none) {c : Choice i}
     obtain ⟨_,_,_,_,_,_,_,_,_,_,h⟩ := h
     split at h <;> simp only [Option.bind_eq_some_iff,Option.some.injEq,Prod.mk.injEq] at h <;>
       cases_type* Exists And <;> subst_vars <;> simp [Classified,classified]
+  case' bar f => cases f
   all_goals
     simp only [Instr.step,loadStep,Env.peerWait_unpaired hp,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
       Option.some.injEq,Prod.mk.injEq] at h

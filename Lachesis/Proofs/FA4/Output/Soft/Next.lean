@@ -21,14 +21,14 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {i j w : Nat} {inspect : Cut.Inspection} {rows : List Cut.Row}
 
 private theorem labeled (tr : Protocol.Trace d f) (hj : j+1 < (runs t).length)
-    (hc : d.body[(x.st j).pc]? = some (none,.bar (.reg 786) (.imm 64) false)) :
+    (hc : d.body[(x.st j).pc]? = some (none,.bar (.reg 786) (.imm 64) .arrive)) :
     role ℓ t.1 t.2 (f.wins t) (f.pos t j) ≠ none := by
   intro hn
   have hr := List.getElem?_eq_getElem (show j < (runs t).length by omega)
   have he := tr.records hr
   rw [hn] at he
   obtain ⟨⟨mt,u,v⟩,hg⟩ := took hc rfl (x.fault_free (by omega)) (x.step hr)
-  simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at hg
+  simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.bind_some] at hg
   obtain ⟨id,_,k,_,n,_,hstep⟩ := hg
   rcases meetStep_cases hstep with ⟨_,ha,_⟩ | ⟨_,_,ha⟩
   · rw [ha] at he
@@ -47,7 +47,7 @@ private def bracket (d : KDecoded) (tail : Bool) : Bool :=
   let q := barrier tail
   d.body[p]?.any (fun l => !Warp.isBranch l.2) &&
   Tape.straight d.body (p+1) (q-(p+1)) &&
-  d.body[q]? == some (none,.bar (.reg 786) (.imm 64) false)
+  d.body[q]? == some (none,.bar (.reg 786) (.imm 64) .arrive)
 
 private theorem bracketed (hd : decodeKernelText text = .ok d) (p : Bool) : bracket d p := by
   have h : (decodeKernelText text).toOption.map (fun d => [false,true].all (bracket d)) =

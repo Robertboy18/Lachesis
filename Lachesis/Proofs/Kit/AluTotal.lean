@@ -28,6 +28,8 @@ private theorem round_fits {f : Fmt} (hf : bounded f)
   cases x with
   | nan c =>
     cases c <;> simp [Fmt.round] at h
+    · obtain ⟨-, rfl⟩ := h
+      simpa [Fmt.sign] using (sign false).1
     exact h ▸ (works hf).1
   | inf neg =>
     simp only [Fmt.round] at h

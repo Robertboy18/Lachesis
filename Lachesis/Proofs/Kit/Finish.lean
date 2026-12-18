@@ -62,17 +62,17 @@ namespace Finish
 /-- The CTA barrier's state thread `t`'s arrival reads in a one-CTA line launch whose arrivals come in `%tid.x`
 order: phase 0, the weights of the threads before it, at the count named 0, the omitted one (`BarState.arrive`). -/
 def barRead (d : KDecoded) (B D : Nat) (args : List Nat) (allocs : List Alloc) (t : Nat) : Val :=
-  .bar ⟨0, ∑ t' ∈ Finset.univ.filter
+  .bar ⟨[], ∑ t' ∈ Finset.univ.filter
       (fun t' : Fin (KLaunch.line 1 B D args allocs).nctas × Fin (KLaunch.line 1 B D args allocs).nthreads => (t'.2 : Nat) < t),
-    weight ((KLaunch.line 1 B D args allocs).env d t'.1 t'.2), 0⟩
+    weight ((KLaunch.line 1 B D args allocs).env d t'.1 t'.2), (0, none), 0⟩
 
 /-- **The barrier's state along its arrivals** (`barRead`): thread `t`'s arrival takes the state it reads to
 the next thread's, or, the last, completes phase 0, the CTA's weights summing to its count
 (`KLaunch.line_one_weight_sum`). -/
 theorem bar_next {d : KDecoded} {B D : Nat} {args : List Nat} {allocs : List Alloc}
     (t : Fin (KLaunch.line 1 B D args allocs).nctas × Fin (KLaunch.line 1 B D args allocs).nthreads) :
-    (Upd.bar 0 (32 * ((B + 31) / 32)) (weight ((KLaunch.line 1 B D args allocs).env d t.1 t.2))).eval (barRead d B D args allocs t.2) =
-      some (if (t.2 : Nat) + 1 = B then .bar ⟨1, 0, 0⟩ else barRead d B D args allocs (t.2 + 1)) := by
+    (Upd.bar (0, none) 0 (32 * ((B + 31) / 32)) (weight ((KLaunch.line 1 B D args allocs).env d t.1 t.2))).eval (barRead d B D args allocs t.2) =
+      some (if (t.2 : Nat) + 1 = B then .bar ⟨[0], 0, (0, none), 0⟩ else barRead d B D args allocs (t.2 + 1)) := by
   have ht := KLaunch.tid_lt t.2
   -- the weights below `t' + 1`: those below `t'` and `t'`'s; all of them at most the count
   have hsucc : ∀ t' : Fin (KLaunch.line 1 B D args allocs).nctas × Fin (KLaunch.line 1 B D args allocs).nthreads,
@@ -99,7 +99,8 @@ theorem bar_next {d : KDecoded} {B D : Nat} {args : List Nat} {allocs : List All
         (x.2 : Nat) < t'.2 + 1), weight ((KLaunch.line 1 B D args allocs).env d x.1 x.2) ≤ 32 * ((B + 31) / 32) := fun t' =>
     (Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)).trans KLaunch.line_one_weight_sum.le
   have hst := hsucc t
-  simp only [barRead, Upd.eval, BarState.arrive, or_true, ↓reduceIte, Option.map_some, Nat.zero_add, Option.some.injEq]
+  simp only [barRead, Upd.eval, BarState.arrive, eq_self_iff_true, or_true, ↓reduceIte, Option.elim_none, ite_self,
+    List.nil_append, Option.map_some, Nat.zero_add, Option.some.injEq]
   by_cases hlast : (t.2 : Nat) + 1 = B
   · have hall : ∑ x ∈ Finset.univ.filter (fun x : Fin (KLaunch.line 1 B D args allocs).nctas × Fin (KLaunch.line 1 B D args allocs).nthreads =>
         (x.2 : Nat) < t.2 + 1), weight ((KLaunch.line 1 B D args allocs).env d x.1 x.2) = 32 * ((B + 31) / 32) := by
@@ -367,8 +368,8 @@ def below (c q : Nat) : Nat := ∑ q' ∈ Finset.range q, weight (ℓ.env d c q'
 
 /-- **The CTA's barrier word as the round order reads it**: its state once round `m`'s arrivals of CTA `c`'s threads
 below `q` are made, in `%tid` order (`BarState.arrive`, the count omitted, 0, at the CTA's threads, `Phased.weight_sum`):
-phase `m`, and none yet, or their weights toward the count. -/
-def pre (c m q : Nat) : BarState := if q = 0 then ⟨m, 0, 0⟩ else ⟨m, below ℓ d c q, 0⟩
+phase `m`, each result 0 (a `bar.sync`'s), and their weights toward the count. -/
+def pre (c m q : Nat) : BarState := ⟨List.replicate m 0, below ℓ d c q, (0, none), 0⟩
 
 /-- **Thread `th`'s barrier record of round `m` as the round order reads it**: at its warp's line of the round
 (`site` of its CTA, its warp and the round), its warp's instance, the arrivals of its lower lanes at its warp's word,
@@ -377,7 +378,7 @@ CTA's word, round `m`'s phase completed. -/
 def bar (th : Th ℓ) (m : Nat) : StepOut Loc :=
   barRec (ℓ.env d th.1 th.2) m (site th.1 (th.2 / 32) m) (KLaunch.lineIns (site th.1 (th.2 / 32) m) ℓ.nthreads (th.2 / 32))
     (.arrived (th.2 % 32))
-    (.arrived ((ℓ.env d th.1 th.2).peers)) (.bar (pre ℓ d th.1 m th.2)) (.bar ⟨m + 1, 0, 0⟩)
+    (.arrived ((ℓ.env d th.1 th.2).peers)) (.bar (pre ℓ d th.1 m th.2)) (.bar ⟨List.replicate (m + 1) 0, 0, (0, none), 0⟩)
 
 /-- **The runs' barrier records read what the round order gives.** -/
 def Canon (runs : Th ℓ → List (StepOut Loc)) : Prop :=
@@ -386,7 +387,7 @@ def Canon (runs : Th ℓ → List (StepOut Loc)) : Prop :=
 
 variable {ℓ d site}
 
-theorem pre_phase {c m q : Nat} : (pre ℓ d c m q).phase = m := by unfold pre; split <;> rfl
+theorem pre_phase {c m q : Nat} : (pre ℓ d c m q).phase = m := by simp [pre, BarState.phase]
 
 theorem below_succ {c q : Nat} : below ℓ d c (q + 1) = below ℓ d c q + weight (ℓ.env d c q) :=
   Finset.sum_range_succ _ _
@@ -403,26 +404,20 @@ theorem below_all (c : Nat) : below ℓ d c ℓ.nthreads = 32 * ((ℓ.nthreads +
 /-- **An arrival in the round order**: thread `q`'s of round `m` takes the CTA's word from `pre … m q` to the state at
 the next index (`m * nthreads + q + 1`): the next thread's of the round, or, its last, the next round's start. -/
 theorem arrive_pre {c m q : Nat} (hq : q < ℓ.nthreads) :
-    (pre ℓ d c m q).arrive 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d c q)) =
+    (pre ℓ d c m q).arrive (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d c q)) =
       some (pre ℓ d c ((m * ℓ.nthreads + q + 1) / ℓ.nthreads) ((m * ℓ.nthreads + q + 1) % ℓ.nthreads)) := by
   have hall := below_all (ℓ := ℓ) (d := d) c
-  have hcond : (pre ℓ d c m q).arrived = 0 ∨ (pre ℓ d c m q).count = 0 := by
-    unfold pre; split <;> simp
-  have hsum : (pre ℓ d c m q).arrived + weight (ℓ.env d c q) = below ℓ d c (q + 1) := by
-    rw [below_succ]; unfold pre; split
-    · next h => subst h; simp [below]
-    · rfl
-  unfold BarState.arrive
-  rw [ite_eq_left_of_eq_true _ _ (eq_true hcond), hsum]
+  simp only [BarState.arrive, pre, eq_self_iff_true, or_true, ite_true, Option.elim_none, ite_self, ← below_succ]
   rcases Nat.lt_or_ge (q + 1) ℓ.nthreads with hlt | hge
   · rw [show m * ℓ.nthreads + q + 1 = m * ℓ.nthreads + (q + 1) by omega, key_div hlt, key_mod hlt,
-      ite_eq_right_of_eq_false _ _ (eq_false (by have := below_lt (ℓ := ℓ) (d := d) (c := c) hlt; omega)), pre_phase]
-    simp [pre]
+      if_neg (by have := below_lt (ℓ := ℓ) (d := d) (c := c) hlt; omega)]
+    simp only [Option.some.injEq, BarState.mk.injEq, true_and]
+    by_cases h : below ℓ d c q = 0 <;> simp [h]
   · have he : q + 1 = ℓ.nthreads := by omega
     have hT : 0 < ℓ.nthreads := by omega
     rw [show m * ℓ.nthreads + q + 1 = (m + 1) * ℓ.nthreads + 0 by rw [Nat.succ_mul]; omega, key_div hT, key_mod hT,
-      ite_eq_left_of_eq_true _ _ (eq_true (by simp only [he, hall, le_refl])), pre_phase]
-    simp [pre]
+      if_pos (by simp only [he, hall, le_refl])]
+    simp [below, List.replicate_succ']
 
 /-- **What an event of phased runs is**: a data event, or one of its round's barrier record's five. -/
 theorem ev_cases {M : Nat → Nat} {runs : Th ℓ → List (StepOut Loc)}
@@ -436,8 +431,8 @@ theorem ev_cases {M : Nat → Nat} {runs : Th ℓ → List (StepOut Loc)}
        (k = 0 ∧ j = 1 ∧ x = .acc ⟨[W ℓ t (rnd (runs t) i)], .rmw .weak .rendezvousArrive none (.arrived (t.2 % 32))⟩) ∨
        (k = 1 ∧ j = 0 ∧ x = .acc ⟨[W ℓ t (rnd (runs t) i)], .read .weak (.wait (.reached ((ℓ.env d t.1 t.2).peers)))
           (.arrived ((ℓ.env d t.1 t.2).peers))⟩) ∨
-       (k = 2 ∧ j = 0 ∧ x = .acc ⟨[R ℓ t], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none (.bar (pre ℓ d t.1 (rnd (runs t) i) t.2))⟩) ∨
-       (k = 3 ∧ j = 0 ∧ x = .acc ⟨[R ℓ t], .read (.strong .acquire .cta) (.wait (.past (rnd (runs t) i))) (.bar ⟨rnd (runs t) i + 1, 0, 0⟩)⟩))) := by
+       (k = 2 ∧ j = 0 ∧ x = .acc ⟨[R ℓ t], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none (.bar (pre ℓ d t.1 (rnd (runs t) i) t.2))⟩) ∨
+       (k = 3 ∧ j = 0 ∧ x = .acc ⟨[R ℓ t], .read (.strong .acquire .cta) (.wait (.past (rnd (runs t) i))) (.bar ⟨List.replicate (rnd (runs t) i + 1) 0, 0, (0, none), 0⟩)⟩))) := by
   unfold ownAt at hx
   cases hr : (runs t)[i]? with
   | none => simp [hr] at hx
@@ -684,7 +679,7 @@ theorem warr {t : Th ℓ} {i m : Nat} (hr : (runs t)[i]? = some (bar ℓ d site 
   simp [ownAt, hr, bar, barRec, W, KLaunch.env, Front.threadEnv]
 
 theorem rarr {t : Th ℓ} {i m : Nat} (hr : (runs t)[i]? = some (bar ℓ d site t m)) :
-    ownAt runs t i 2 0 = some (.acc ⟨[R ℓ t], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none (.bar (pre ℓ d t.1 m t.2))⟩) := by
+    ownAt runs t i 2 0 = some (.acc ⟨[R ℓ t], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none (.bar (pre ℓ d t.1 m t.2))⟩) := by
   simp [ownAt, hr, bar, barRec, R, KLaunch.env, Front.threadEnv]
 
 /-- Every thread's barrier record of every round below its CTA's `M`. -/
@@ -722,7 +717,7 @@ theorem write_W {t : Th ℓ} {m : Nat} {w : Real.Node runs} (hw : (𝕏).Writes 
 
 /-- **What writes the CTA's word**: its initial value, or a thread's arrival there, at some round. -/
 theorem write_R {t : Th ℓ} {w : Real.Node runs} (hw : (𝕏).Writes w) (hl : (𝕏).In w (R ℓ t)) :
-    ((𝕏).IsInit w ∧ rank runs w = 0 ∧ (𝕏).wv w = .bar ⟨0, 0, 0⟩) ∨
+    ((𝕏).IsInit w ∧ rank runs w = 0 ∧ (𝕏).wv w = .bar ⟨[], 0, (0, none), 0⟩) ∨
     ∃ t' i' h, w = ⟨.own t' i' 2 0, h⟩ ∧ (t'.1 : Nat) = t.1 ∧
       (runs t')[i']? = some (bar ℓ d site t' (rnd (runs t') i')) ∧ rnd (runs t') i' < M t'.1 := by
   obtain ⟨n, hn⟩ := w
@@ -877,7 +872,7 @@ theorem returns
     refine count_src (n0 := m * ℓ.nthreads + t.2) (fun k => .bar (pre ℓ d t.1 (k / ℓ.nthreads) (k % ℓ.nthreads))) idxR
       hrf (fun w hw hwl => ?_) (fun q hq => R_hex hph hcan (by have := key_bound ht hm; omega)) (R_mono hph hcan)
     rcases write_R hph hcan hw hwl with h0 | ⟨t', i', h', rfl, h1, hr', -⟩
-    · exact .inl ⟨h0.1, h0.2.1, by rw [h0.2.2]; simp [pre]⟩
+    · exact .inl ⟨h0.1, h0.2.1, by rw [h0.2.2]; simp [pre, below]⟩
     have hev' := Real.ev_own (P := ℓ.prog d) (ρ := rank runs) h' (rarr hph hcan hr')
     refine .inr ⟨not_init_own hev', by simp [Exec.wv, hev', Upd.eval, arrive_pre t'.2.isLt, idxR, h1, Exec.acc?], ?_,
       rank_pos _ (not_init_own hev')⟩
@@ -892,21 +887,21 @@ theorem returns
     exact Phased.bar_unique hr' hr (Phased.launch_bar ..) (Phased.launch_bar ..) (ha.trans hmdef)
   · -- a wait at the CTA's word: its round's phase completed, every thread's arrival of the round ranked before it
     have hfp : (𝕏).fp ⟨.own t i 3 0, h⟩ = [R ℓ t] := by simp [Exec.fp, hev, Ev.fp]
-    rw [hfp, show (𝕏).rv ⟨.own t i 3 0, h⟩ = .bar ⟨m + 1, 0, 0⟩ by simp [Exec.rv, hev, Op.rv?, Exec.acc?]]
+    rw [hfp, show (𝕏).rv ⟨.own t i 3 0, h⟩ = .bar ⟨List.replicate (m + 1) 0, 0, (0, none), 0⟩ by simp [Exec.rv, hev, Op.rv?, Exec.acc?]]
     refine returns_obj (l₀ := R ℓ t) (fun w l hrf => ?_) rfl (htot _ _ hrd hi (by simp [Exec.In, hfp]))
     have hl : l = R ℓ t := by
       have : (𝕏).In ⟨.own t i 3 0, h⟩ l := hrf.2.2.1; simpa [Exec.In, hfp] using this
     subst hl
     have hT : 0 < ℓ.nthreads := by omega
-    rw [show (⟨m + 1, 0, 0⟩ : BarState) = pre ℓ d t.1 (((m + 1) * ℓ.nthreads + 0) / ℓ.nthreads)
-      (((m + 1) * ℓ.nthreads + 0) % ℓ.nthreads) by rw [key_div hT, key_mod hT]; simp [pre]]
+    rw [show (⟨List.replicate (m + 1) 0, 0, (0, none), 0⟩ : BarState) = pre ℓ d t.1 (((m + 1) * ℓ.nthreads + 0) / ℓ.nthreads)
+      (((m + 1) * ℓ.nthreads + 0) % ℓ.nthreads) by rw [key_div hT, key_mod hT]; simp [pre, below]]
     refine count_src (n0 := (m + 1) * ℓ.nthreads + 0) (fun k => .bar (pre ℓ d t.1 (k / ℓ.nthreads) (k % ℓ.nthreads)))
       idxR hrf (fun w hw hwl => ?_) (fun q hq => R_hex hph hcan (by
         have : (m + 1) * ℓ.nthreads ≤ M t.1 * ℓ.nthreads := Nat.mul_le_mul_right _ hm
         omega))
       (R_mono hph hcan)
     rcases write_R hph hcan hw hwl with h0 | ⟨t', i', h', rfl, h1, hr', -⟩
-    · exact .inl ⟨h0.1, h0.2.1, by rw [h0.2.2]; simp [pre]⟩
+    · exact .inl ⟨h0.1, h0.2.1, by rw [h0.2.2]; simp [pre, below]⟩
     have hev' := Real.ev_own (P := ℓ.prog d) (ρ := rank runs) h' (rarr hph hcan hr')
     refine .inr ⟨not_init_own hev', by simp [Exec.wv, hev', Upd.eval, arrive_pre t'.2.isLt, idxR, h1, Exec.acc?], ?_,
       rank_pos _ (not_init_own hev')⟩
@@ -1006,7 +1001,7 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
         · exact (Nat.lt_or_ge _ _).imp (fun h3 => ⟨congrArg Prod.fst h0, h3⟩) fun h3 => ⟨h0, by omega, by omega⟩
   have hu := Real.no_unit (P := ℓ.prog d) (runs := runs) (ρ := rank runs) (units hph hcan)
   have hback : ∀ u v, (𝕏).BaseEdge u v → T v → T u := by
-    rintro u v (hp | ⟨⟨hs | ⟨w, r, hrel, hobs, hacq⟩, -⟩, -⟩ | ⟨i, j, a', b', kx, ky, ⟨hi, -⟩, -⟩) hT
+    rintro u v (hp | ⟨⟨hs | ⟨w, r, hrel, hobs, hacq⟩, -⟩, -⟩ | ⟨i, j, a', b', kx, ky, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩) hT
     · exact hpo u v hp.1 hT
     · exact hs.elim
     · -- `v` acquires: a round's wait, of an earlier round; `w` writes its word: an arrival ranked before it
@@ -1061,6 +1056,7 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
           · exact hTw
           · exact hpo _ _ hpo' hTw
           · rw [Decided.unitOf_none hu] at hi; cases hi
+    · rw [Decided.unitOf_none hu] at hi; cases hi
     · rw [Decided.unitOf_none hu] at hi; cases hi
   -- an observation from `a` stays in `ta`'s data, ranked after `a`
   have hda' : ∀ l ∈ (𝕏).fp ⟨.own ta ia ka ja, hga⟩, ∃ p, l.ByteAt p := by

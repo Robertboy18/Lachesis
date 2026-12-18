@@ -15,8 +15,8 @@ private theorem bit (b : Bool) : (b.toNat != 0) = b := by cases b <;> rfl
 
 private theorem product_inst (ht : multiplyAt ℓ t w (s.pos pc))
     (hm : Matches e v i ((productCall (s.frame (passes ℓ t.1) (keys ℓ) t.2 w) pc).eval ρ) ds) :
-    ∃ u a aT b q en, i = .mma .f16 u 0 a aT b q [] en ∧
-      e.mmaOf v .f16 u 0 a aT b q [] en = some (product (keys ℓ) (s.pos pc)) := by
+    ∃ u a aT b q en, i = .mma .f16 u 0 a aT b q [] none en ∧
+      e.mmaOf v .f16 u 0 a aT b q [] none en = some (product (keys ℓ) (s.pos pc)) := by
   obtain ⟨_,ht,_,_,hg,hj,_,hp⟩ := ht
   dsimp only [Slice.pos] at hg hj
   have hper : Cut.period t.2 = 6 := by unfold Cut.period; split_ifs <;> omega
@@ -60,7 +60,7 @@ theorem product_step (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
   apply Seen.yields hf hs
   intro i ds hm
   obtain ⟨u,a,aT,b,q,en,rfl,hx⟩ := product_inst ht hm
-  change (ℓ.env d t.1 t.2).mmaOf v _ _ _ _ _ _ _ _ _ = _ at hx
+  change (ℓ.env d t.1 t.2).mmaOf v _ _ _ _ _ _ _ _ _ _ = _ at hx
   refine ⟨ht.2.2.2.some hd hc hx,?_⟩
   rintro _ _ ⟨cs,he⟩ _
   exact .inl ⟨ht,(ht.2.2.2.record hd hc hx he).2⟩

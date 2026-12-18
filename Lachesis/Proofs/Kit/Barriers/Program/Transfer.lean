@@ -102,7 +102,7 @@ def Reply (e : Env Nat L) (inp : Inputs) (s : State) (i : Instr Nat) (s' : State
     ∃ x, s.val e a = some x ∧ s'.regs = ((s.set d (bits x 0 32)).set q 1).regs
   | _ => True
 
-private theorem erased (ds : List Nat) {d v} (hit : (ds.foldl (fun t x => t.erase x) b)[d]? = some v) :
+theorem erased (ds : List Nat) {d v} (hit : (ds.foldl (fun t x => t.erase x) b)[d]? = some v) :
     d ∉ ds ∧ b[d]? = some v := by
   induction ds generalizing b with
   | nil => exact ⟨by simp,hit⟩

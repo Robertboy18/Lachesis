@@ -13,10 +13,8 @@ lines 0–19, 21 and 20–36 apart; `progress_th` for a launch's thread), where 
 bytes. They do where the parameters' loads left the arguments (`progress_par`): the indices are the CTA's and the
 loop's, below `G`, and a word of an allocation has its bytes (`bytes_w`, `bytes_1`). In an admitted execution the
 parameters' loads return the arguments (`par_eq`; in `Theorem.lean`'s runs they picked them). A parameter's
-load returns its argument because no thread writes a parameter: each of the kernel's records has no event or one, a
-write's bytes a global access's (`Glob`, `ann_glob`); a global address names an allocation's byte (`global_alloc`: the decode declares no
-global, and a `.param` variable is no global's, D-PWIN); an allocation's byte is distinct from a parameter's. So a
-parameter byte's only writes are initial values (`write_alloc`), and its load reads them (`param_read`, through
+load returns its argument because no step writes a parameter's byte (`Warp.param_reads`, records issued past failed
+lines included), so a parameter byte's only writes are initial values, and its load reads them (`param_read`, through
 `rv_of_inits`), in every launch however many CTAs store, where the kit's `Solo.read` needs one working thread.
 -/
 
@@ -321,38 +319,26 @@ variable {E : Type} {X : Exec (ids (Th G B D pin ppart pctr pout allocs) Nat Nat
   (hx : ((launch G B D pin ppart pctr pout allocs).prog d).Executes runs X)
 include hx
 
-/-- **A write is of an allocation's bytes**, or an initial value: no thread writes a parameter (D-PWIN). -/
-theorem write_alloc {w : E} {l : Loc} (hw : X.Writes w) (hi : ¬X.IsInit w) (hl : X.In w l) :
-    ∃ a o : Nat, l = .heap a o := by
-  rcases (glob_shape hd hG hB hrun).ev_cases hx.upTo (th_units hd hG hB hrun) w with ⟨l0, hi0⟩ | ⟨t, i, _, _, x, h, rfl, rfl, -, hg⟩
-  · exact absurd ⟨l0, _, hi0⟩ hi
-  cases x with
-  | acc a =>
-    obtain ⟨fp, a⟩ := a
-    have hwa : a.writes = true := by simpa [Exec.Writes, Exec.acc?, h] using hw
-    have hlf : l ∈ fp := by simpa [Exec.In, Exec.fp, Ev.fp, h] using hl
-    obtain ⟨al, k, n, hb⟩ := hg fp a rfl hwa
-    exact global_alloc (KDecoded.is_of decoded hd) _ _ _ hb hlf
-  | _ => simp [Exec.Writes, Exec.acc?, h] at hw
-
-/-- **A parameter's load returns its argument** (`load_of_inits`): its bytes' only writes are their initial values
-(`write_alloc`). -/
-theorem param_read (hadm : X.Admitted) {r : E} {t : Th G B D pin ppart pctr pout allocs} {i : Nat} {nm : String}
+omit hrun in
+/-- **A parameter's load returns its argument** (`load_of_inits`), in an admitted execution of records issued past
+failed lines too (`Prog.Later`): its bytes' only writes are their initial values (`Warp.param_reads`). -/
+theorem param_read (hL : ∀ th, Prog.Later (((launch G B D pin ppart pctr pout allocs).prog d).env th)
+      (((launch G B D pin ppart pctr pout allocs).prog d).env th).start (runs th))
+    (hadm : X.Admitted) {r : E} {t : Th G B D pin ppart pctr pout allocs} {i : Nat}
     {fp : List Loc} {q : Val} {arg : Nat} (hr : X.ev r = .own t (t, i) 0 (.acc ⟨fp, .read .weak .ret q⟩))
-    (hfp : ∀ l ∈ fp, ∃ j, l = .byte nm none j) (hlen : fp.length = 8)
+    (hsp : ∀ l ∈ fp, d.V.spaceOf l = .param) (hlen : fp.length = 8)
     (hinit : ∀ j l, fp[j]? = some l → (launch G B D pin ppart pctr pout allocs).init d l = .num (arg / 256 ^ j % 256))
     (harg : arg < 2 ^ 64) : ∃ y, q = .num y ∧ y % 2 ^ 64 = arg := by
+  have hD := KDecoded.is_of decoded hd
   have hsrc : ∀ w l, X.rf w l r → X.IsInit w := fun w l hrf => by
-    by_contra hwi
-    obtain ⟨hw, -, hwl, hrl⟩ := hadm.wf.rf_wf w l r hrf
-    have hl : l ∈ fp := by simpa [Exec.In, Exec.fp, Ev.fp, hr] using hrl
-    obtain ⟨j, rfl⟩ := hfp l hl
-    obtain ⟨a, o, he⟩ := write_alloc hd hG hB hrun hx hw hwi hwl
-    cases he
+    refine Warp.param_reads hD.paired (by simpa [hd, Except.toOption] using names) (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
+    rw [hx.space]
+    exact hsp l (by simpa [Exec.In, Exec.fp, Ev.fp, hr] using (hadm.wf.rf_wf w l r hrf).2.2.2)
   obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr (by omega) hinit hsrc
   refine ⟨y, hy1, ?_⟩
   rw [hlen, show (256 : Nat) ^ 8 = 2 ^ 64 by norm_num, Nat.mod_eq_of_lt harg] at hy2; exact hy2
 
+omit hrun in
 /-- A thread's record of one event is an event of the execution. -/
 theorem rec_event {t : Th G B D pin ppart pctr pout allocs} {i : Nat} {x : Ev Loc}
     (h : (runs t)[i]? = some ⟨[[x]], []⟩) : ∃ e, X.ev e = .own t (t, i) 0 x := by
@@ -361,20 +347,29 @@ theorem rec_event {t : Th G B D pin ppart pctr pout allocs} {i : Nat} {x : Ev Lo
   obtain ⟨e, he⟩ := hcov (.own t i 0 0) (by simp [Prog.evAt, hown])
   exact ⟨e, Prog.ev_own hn he hown⟩
 
+omit hrun in
 /-- A parameter's load leaves its argument in its register (`param_read`). -/
-theorem par_reg (hadm : X.Admitted) {t : Th G B D pin ppart pctr pout allocs} {i : Nat} {nm : String} {w : Val}
-    {n arg : Nat} (h : (runs t)[i]? = some (ldx ((List.range 8).map (.byte nm none)) w))
-    (hinit : ∀ j l, ((List.range 8).map (.byte nm none))[j]? = some l →
+theorem par_reg (hL : ∀ th, Prog.Later (((launch G B D pin ppart pctr pout allocs).prog d).env th)
+      (((launch G B D pin ppart pctr pout allocs).prog d).env th).start (runs th))
+    (hadm : X.Admitted) {t : Th G B D pin ppart pctr pout allocs} {i : Nat} {q : Var} (hq : q ∈ params) {w : Val}
+    {n arg : Nat} (h : (runs t)[i]? = some (ldx ((List.range 8).map (.byte q.name none)) w))
+    (hinit : ∀ j l, ((List.range 8).map (.byte q.name none))[j]? = some l →
       (launch G B D pin ppart pctr pout allocs).init d l = .num (arg / 256 ^ j % 256))
     (harg : arg < 2 ^ 64) (hw : Loaded 8 w n) : n = arg := by
-  obtain ⟨r, hr⟩ := rec_event hd hG hB hrun hx h
-  obtain ⟨y, rfl, hy⟩ := param_read hd hG hB hrun hx hadm hr
-    (fun l hl => by simp only [List.mem_map, List.mem_range] at hl; obtain ⟨j, -, rfl⟩ := hl; exact ⟨j, rfl⟩)
+  obtain ⟨r, hr⟩ := rec_event hd hG hB hx h
+  obtain ⟨y, rfl, hy⟩ := param_read hd hG hB hx hL hadm hr
+    (fun l hl => by
+      obtain ⟨j, -, rfl⟩ := List.mem_map.1 hl
+      exact Warp.param_space (by rw [(KDecoded.is_of decoded hd).params]; exact hq) j)
     (by simp) hinit harg
   simp only [Loaded] at hw; omega
 
-/-- **The parameters' loads leave the arguments** in their registers, in every thread that loads them. -/
-theorem par_eq (hadm : X.Admitted) (hpp : pin < 2 ^ 64 ∧ ppart < 2 ^ 64 ∧ pctr < 2 ^ 64 ∧ pout < 2 ^ 64)
+omit hrun in
+/-- **The parameters' loads leave the arguments** in their registers, in every thread that loads them, in an admitted
+execution of records issued past failed lines too (`Prog.Later`). -/
+theorem par_eq (hL : ∀ th, Prog.Later (((launch G B D pin ppart pctr pout allocs).prog d).env th)
+      (((launch G B D pin ppart pctr pout allocs).prog d).env th).start (runs th))
+    (hadm : X.Admitted) (hpp : pin < 2 ^ 64 ∧ ppart < 2 ^ 64 ∧ pctr < 2 ^ 64 ∧ pout < 2 ^ 64)
     {t : Th G B D pin ppart pctr pout allocs} {w0 w1 w2 w3 : Val} {n0 n1 n2 n3 : Nat}
     (hpre : pre w0 w1 w2 w3 <+: runs t) (hP : Par w0 w1 w2 w3 n0 n1 n2 n3) :
     n0 = pin ∧ n1 = ppart ∧ n2 = pctr ∧ n3 = pout := by
@@ -382,10 +377,10 @@ theorem par_eq (hadm : X.Admitted) (hpp : pin < 2 ^ 64 ∧ ppart < 2 ^ 64 ∧ pc
   obtain ⟨hl0, hl1, hl2, hl3⟩ := hP
   have hg : ∀ i, i < 7 → (runs t)[i]? = (pre w0 w1 w2 w3)[i]? := fun i hi => by
     rw [← htl, List.getElem?_append_left (by simp [pre]; omega)]
-  exact ⟨par_reg hd hG hB hrun hx hadm (i := 3) (hg 3 (by omega)) (init_p0 hd) hpp.1 hl0,
-    par_reg hd hG hB hrun hx hadm (i := 4) (hg 4 (by omega)) (init_p1 hd) hpp.2.1 hl1,
-    par_reg hd hG hB hrun hx hadm (i := 5) (hg 5 (by omega)) (init_p2 hd) hpp.2.2.1 hl2,
-    par_reg hd hG hB hrun hx hadm (i := 6) (hg 6 (by omega)) (init_p3 hd) hpp.2.2.2 hl3⟩
+  exact ⟨par_reg hd hG hB hx hL hadm (i := 3) (q := params[0]) (by simp [params]) (hg 3 (by omega)) (init_p0 hd) hpp.1 hl0,
+    par_reg hd hG hB hx hL hadm (i := 4) (q := params[1]) (by simp [params]) (hg 4 (by omega)) (init_p1 hd) hpp.2.1 hl1,
+    par_reg hd hG hB hx hL hadm (i := 5) (q := params[2]) (by simp [params]) (hg 5 (by omega)) (init_p2 hd) hpp.2.2.1 hl2,
+    par_reg hd hG hB hx hL hadm (i := 6) (q := params[3]) (by simp [params]) (hg 6 (by omega)) (init_p3 hd) hpp.2.2.2 hl3⟩
 
 end Exec
 
@@ -437,15 +432,18 @@ theorem progress_par (h0 : Words allocs pin G) (h1 : Words allocs ppart G) (h2 :
 
 /-- **The last arriver is defined**, for every 1-D launch the contract admits whose first two arguments point to `G`
 aligned words of an allocation each and whose last two to one: no admitted execution of runs of its threads stopped
-anywhere leaves a thread where no step is valid. The five global accesses are the steps that could fail; their pointers
-are the arguments (`par_eq`: no thread writes a parameter), their indices the CTA's and the loop's, below `G`
-(`progress_par`). -/
+anywhere, with records issued past failed lines, leaves a thread where no step is valid. The five global accesses are
+the steps that could fail; their pointers are the arguments (`par_eq`: no step writes a parameter), their indices the
+CTA's and the loop's, below `G` (`progress_par`). -/
 theorem defined (h0 : Words allocs pin G) (h1 : Words allocs ppart G) (h2 : Words allocs pctr 1)
     (h3 : Words allocs pout 1) : ¬((launch G B D pin ppart pctr pout allocs).prog d).Undefined := by
-  rintro ⟨runs, ⟨hrun, -⟩, hstuck, E, X, hx, hadm⟩
-  refine Prog.not_stuck (fun th => th_annot hd hG hB th) (fun th s hAs hxs => ?_) hstuck
+  rintro ⟨runs, hstuck, issued, hb, -, -, E, X, hx, hadm⟩
+  have hpi : ∀ th, runs th <+: issued th := fun th => let ⟨_, tl, _, he, _⟩ := hb th; ⟨tl, he.symm⟩
+  refine Prog.not_stuck (P := (launch G B D pin ppart pctr pout allocs).prog d) (fun th => th_annot hd hG hB th)
+    (fun th s hAs hxs => ?_) hstuck
   obtain ⟨r, s', hv, -⟩ := progress_par hd hG hB hℓ h0 h1 h2 h3 th (fun _ => .num 0) (.num 0) hAs hxs
-    (par_eq hd hG hB hrun hx hadm (ptr_lt hd hℓ))
+    fun hpre hP => par_eq hd hG hB hx (fun th => let ⟨_, _, h, he, ht⟩ := hb th; Prog.issued_later h he ht) hadm
+      (ptr_lt hd hℓ) (hpre.trans (hpi th)) hP
   exact ⟨r, s', hv⟩
 
 end Defined

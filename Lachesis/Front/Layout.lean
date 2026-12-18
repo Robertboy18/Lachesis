@@ -139,11 +139,11 @@ def checkEntryDirectives (dirs : List EntryDir) : Except String Unit := do
   for d in dirs do
     match d with
     | .maxntid e =>
-        if dirs.any (fun | .reqntid _ => true | _ => false) then
+        if dirs.any (· matches .reqntid _) then
           throw "refused: .maxntid with .reqntid (S:49095)"
         if vol e == 0 then throw "refused: .maxntid with a zero extent (S:49047–49053, S:46653–46659)"
     | .maxclusterrank _ =>
-        if dirs.any (fun | .reqnctapercluster _ => true | _ => false) then
+        if dirs.any (· matches .reqnctapercluster _) then
           throw "refused: .maxclusterrank with .reqnctapercluster (S:50062)"
     | _ => pure ()
     if dirs.any (d.clashes ·) then

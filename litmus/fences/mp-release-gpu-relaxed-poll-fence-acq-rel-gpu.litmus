@@ -1,0 +1,23 @@
+name MP across SMs: a st.release.gpu flag read by a relaxed .gpu poll, then fence.acq_rel.gpu; the weak load of x after it reads the store
+records T1577; hardware/index/fences.md:19; PTX S:7147-7151, S:7184-7186 (a strong read then an acquire fence is an acquire pattern), S:7278-7280, S:7576-7577, S:27035-27037
+status HW0 cal. · B
+note T1577's release_acqrelfence: 0 stale of 545,587,200 per toolchain (ptxas 13.3, 12.9, the driver JIT), the unfenced twin (mp-release-gpu-relaxed-poll) stale in 344-359M of them in the same runs. The PTX-defined comparison for the fence.sc and membar.gl rows.
+note T1577's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
+expect forbidden
+program clean
+note Program clean (PTX): the flag accesses are strong at .gpu scope and morally strong (S:7099-7108); the payload store precedes its load in causality order in every finished run (S:7278-7280, S:7329-7348), so no pair races (S:7116-7119).
+grid 2
+decl .global .align 128 .u64 x;
+decl .global .align 128 .u32 flag;
+thread 0 0
+  mov.u64 %rd1, 0x5566778811223344;
+  st.global.u64 [x], %rd1;
+  st.release.gpu.global.u32 [flag], 1;
+thread 1 0
+  LP:
+  ld.relaxed.gpu.global.u32 %r0, [flag];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  fence.acq_rel.gpu;
+  ld.global.u64 %rd0, [x];
+reads 1 1 0

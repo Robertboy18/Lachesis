@@ -80,30 +80,53 @@ def MbState.step (dArr : Nat) (dTx : Int) (s : MbState) : MbState :=
   if pend == 0 && tx == 0 then ⟨s.count, s.phase + 1, s.count, 0⟩ else ⟨s.count, s.phase, pend, tx⟩
 
 
-/-- A CTA barrier's state: the number of completed phases, the current phase's arrivals counted in threads (a warp
-counts 32, `weight`), and the thread count those arrivals named (0 where they omitted it). The count is read only once
-the phase has an arrival, and a completed phase resets it to 0. -/
+/-- A CTA barrier's state: the results of its completed phases, in order (`done`; their number is the phase,
+`BarState.phase`); the current phase's arrivals counted in threads (a warp counts 32, `weight`); the form those arrivals
+named (`form`: their thread count, 0 where they omitted it, and their reduction, `none` for `.sync` and `.arrive`); and
+their reduction so far (`acc`). A phase's result is its reduction, 0 for a phase of `.sync` and `.arrive`. The form and
+the reduction are read only once the phase has an arrival, and a completed phase resets them. -/
 structure BarState where
-  phase : Nat
+  done : List Nat
   arrived : Nat
-  count : Nat
-  deriving DecidableEq, Repr, Hashable
+  form : Nat × Option AluOp
+  acc : Nat
+  deriving DecidableEq, Repr
 
-/-- An arrival of weight `w` that names thread count `k` (0 where omitted), at a phase of `n` threads (`Env.barCount`).
-The phase completes when its arrivals reach `n` (S:26702–26710). The barrier then "is reinitialized so that it can be
-immediately reused" (S:26709–26710); on hardware, the count, operation and accumulator reset at each completion (T896).
+/-- The barrier's phase: the number of its completed phases. -/
+def BarState.phase (s : BarState) : Nat := s.done.length
 
-The arrival has no result where an earlier arrival of the phase named another count, an omitted count beside a given
-one included, even from the same threads. Different forms must share "the same barrier name and thread count"
-(S:26739–26740), and PTX gives no other case. The update is undefined there (`Op.defined`): a fault, or a hang where a
-wait of the phase is then never answered. On the B300 every such phase raised an illegal instruction, whichever form
-came first, with the given count equal to the CTA's size; in separate phases the two forms completed (T1509).
+/-- An arrival of weight `w` that names form `k` (`BarState.form`) and contributes predicate `x` (1 or 0, and 0 for
+`.sync` and `.arrive`), at a phase of `n` threads (`Env.barCount`). The phase's reduction is the first arrival's `x`,
+then `k`'s operation of it and each later arrival's: "The c predicate (or its complement) from all threads ... are
+combined using the specified reduction operator" (S:26724–26732). Each lane arrives with its own predicate (`weight`),
+so a reduction counts the threads that execute it, not 32 for each warp (T894: `.popc` over 33 threads gave 33). The
+phase completes when its arrivals reach `n` (S:26702–26710), and its reduction becomes its result, which every wait of
+the phase reads (S:26725–26727, `Val.result`). The barrier then "is reinitialized so that it can be immediately reused"
+(S:26709–26710); on hardware, the count, operation and accumulator reset at each completion (T896, T900).
 
-Premise of its callers (`Instr.step`): arrivals at one word that name one `k` name one `n`, which is `k` itself or, for
-0, the CTA's size (`Env.barCount`; one size per CTA, `Prog.Launch`). -/
-def BarState.arrive (k n w : Nat) (s : BarState) : Option BarState :=
-  if s.arrived = 0 ∨ s.count = k then
-    some (if n ≤ s.arrived + w then ⟨s.phase + 1, 0, 0⟩ else ⟨s.phase, s.arrived + w, k⟩)
+The arrival has no result where an earlier arrival of the phase named another form. For the count: an omitted count
+beside a given one included, even from the same threads. Different forms must share "the same barrier name and thread
+count" (S:26739–26740), and PTX gives no other case. On the B300 every such phase raised an illegal instruction,
+whichever form came first, with the given count equal to the CTA's size; in separate phases the two forms completed
+(T1509). For the reduction: "barrier{.cta}.red should not be intermixed with barrier{.cta}.sync or barrier{.cta}.arrive
+using the same active barrier. Execution in this case is unpredictable" (S:26749–26750); in separate phases they mix
+(T896). The update is undefined there (`Op.defined`): a fault, or a hang where a wait of the phase is then never
+answered.
+
+Departure from PTX (choice, stricter): D-REDOP. A phase's `.red` arrivals name one operation: an arrival naming another
+is undefined. PTX lets different warps execute "different forms of the barrier{.cta} instruction using the same barrier
+name and thread count" (S:26739–26740), and gives no result for two operations: the predicates are combined "using the
+specified reduction operator" (S:26724–26725). PTX: S:26724–26725, S:26739–26740. Basis: Shortcut: one reduction in the
+state, its operation in the phase's form. No production or proved kernel mixes two (`fi-moe-finalize-small-batch` runs
+one `.red.or`), and no record runs two in one phase (T896 and T900 run each in a phase of its own). Tests:
+`litmus/collectives/bar-red-or-beside-and-same-phase` (unseen).
+
+Premise of its callers (`Instr.step`): arrivals at one word that name one `k` name one `n`, which is `k`'s count itself
+or, for 0, the CTA's size (`Env.barCount`; one size per CTA, `Prog.Launch`). -/
+def BarState.arrive (k : Nat × Option AluOp) (x n w : Nat) (s : BarState) : Option BarState :=
+  if s.arrived = 0 ∨ s.form = k then
+    let a := if s.arrived = 0 then x else k.2.elim x (·.apply [s.acc, x])
+    some (if n ≤ s.arrived + w then ⟨s.done ++ [a], 0, (0, none), 0⟩ else ⟨s.done, s.arrived + w, k, a⟩)
   else none
 
 /-- A tx-count within its valid range, ±(2^20 − 1) (S:28813–28846). -/
@@ -176,9 +199,7 @@ inductive Val
   deriving DecidableEq, Repr, Inhabited
 
 /-- An object's state: only object operations are defined on it (S:28747–28750). -/
-def Val.obj : Val → Bool
-  | .mbar _ | .arrived _ | .bar _ | .tmem _ | .wg .. | .unheld => true
-  | _ => false
+def Val.obj (v : Val) : Bool := v matches .mbar _ | .arrived _ | .bar _ | .tmem _ | .wg .. | .unheld
 
 /-- An object's state in which PTX does not let a kernel end (`Exec.Leak`). One is an allocator still holding a unit:
 "All of the Tensor Memory that was allocated using tcgen05.alloc instruction in a kernel, must be explicitly deallocated
@@ -208,6 +229,15 @@ def Val.commonRoom (vs : List Val) (k : Nat) : Bool :=
 def Val.phase : Val → Nat
   | .mbar s => s.phase
   | .bar s => s.phase
+  | _ => 0
+
+/-- A CTA barrier's result of phase `p` (`BarState.done`): what a `.red` wait for phase `p` writes, whichever later
+state it reads, since each completion only appends ("Once the barrier count is reached, the final value is written to
+the destination register in all threads waiting at the barrier", S:26725–26727). Where phase `p` has not completed no
+wait returns, so no run reads the 0 given there, nor the 0 given for a value of another sort, where the wait is
+undefined (`Cond.eval`). -/
+def Val.result (p : Nat) : Val → Nat
+  | .bar s => s.done.getD p 0
   | _ => 0
 
 /-- Slice `i` of `w` bits of a value, counting from the least significant, if the value is a number. Bytes are 8 bits
@@ -267,9 +297,7 @@ inductive Cond
   deriving DecidableEq, Repr
 
 /-- A condition on an object's state. -/
-def Cond.obj : Cond → Bool
-  | .cmp .. => false
-  | _ => true
+def Cond.obj (c : Cond) : Bool := !(c matches .cmp ..)
 
 /-- The condition's one interpretation on a value. None where the condition is undefined on it (S:28747–28750): an
 mbarrier query of a location holding no initialized mbarrier, or a data test of an object's state. The allocator counts
@@ -311,7 +339,8 @@ Object updates:
   (S:29758–29764).
 * `inval`: `mbarrier.inval`, which ends the object and leaves its location's contents leftover (S:29201–29209).
 * `rendezvousArrive`: an arrival at a cluster barrier's round or at a warp instance (S:26909–26917, S:17324–17326).
-* `bar k n w`: a CTA barrier arrival of weight `w` naming count `k`, at a phase of `n` threads (`BarState.arrive`).
+* `bar k x n w`: a CTA barrier arrival of weight `w` naming form `k` and contributing predicate `x`, at a phase of `n`
+  threads (`BarState.arrive`).
 * `alloc b k`, `dealloc c k`, `relinquish`: the Tensor Memory allocator's three operations, `tcgen05.alloc` of `k` units
   at unit `b` (S:41445–41451), `tcgen05.dealloc` of `k` units at address `c` (S:41452–41455) and
   `tcgen05.relinquish_alloc_permit` (S:41509–41512). The first two also update the cells they cover, granting and
@@ -325,7 +354,7 @@ inductive Upd
   | mbInc
   | inval
   | rendezvousArrive
-  | bar (k n w : Nat)
+  | bar (k : Nat × Option AluOp) (x n w : Nat)
   | alloc (b k : Nat)
   | dealloc (c k : Nat)
   | relinquish
@@ -336,9 +365,7 @@ namespace Upd
 
 /-- The update is a step of an object's history. `mbarrier.inval` is not: it ends the object (S:29197–29209), as
 `mbarrier.init`, which is no update, begins one. -/
-def obj : Upd → Bool
-  | .atom .. | .cas .. | .inval => false
-  | _ => true
+def obj (u : Upd) : Bool := !(u matches .atom .. | .cas .. | .inval)
 
 /-- An mbarrier step of `dArr` arrivals and `dTx` transactions. It is defined on an object where the arrivals are
 pending and both the delta and the resulting tx-count are in range (S:28813–28846); on hardware, an arrive past zero
@@ -421,7 +448,7 @@ def eval : Upd → Val → Option Val
   | .mbInc, .mbar s => if s.pending + 1 < 2 ^ 20 then mbStep 0 1 (.mbar s) else none
   | .inval, .mbar _ => some .leftover
   | .rendezvousArrive, .arrived n => some (.arrived (n + 1))
-  | .bar k n w, .bar s => (s.arrive k n w).map .bar
+  | .bar k x n w, .bar s => (s.arrive k x n w).map .bar
   | .alloc b k, .tmem t => if k ≤ t.cap then some (.tmem ⟨t.sizes.set b k, k⟩) else none
   | .alloc _ _, .unheld => some .leftover
   | .dealloc c k, .tmem t => if t.holds c k then some (.tmem { t with sizes := t.sizes.set (c / unitCols) 0 }) else none
@@ -484,9 +511,7 @@ namespace Op
 
 variable {R : Type} {p : Perf} (a : Op R p)
 
-def reads : Bool := match a with
-  | .read .. | .nc _ | .rmw .. => true
-  | _ => false
+def reads : Bool := a matches .read .. | .nc _ | .rmw ..
 
 /-- A write: a store, `mbarrier.init`'s fresh object, a copy, and every read-modify-write, including a compare-and-swap
 that fails.
@@ -503,9 +528,7 @@ race the other reading predicts. Tests: `litmus/memory/failed-cas-release-relays
 the flag reads a failed release CAS's write, so the weak data accesses before the one and after the other do not race;
 the model finds no fault, the literal text a race) and `litmus/memory/failed-atom-cas-concurrent-plain-load-races`
 (stricter: `bad [race]`, clean under the literal text). -/
-def writes : Bool := match a with
-  | .write .. | .fresh _ | .copy _ | .rmw .. => true
-  | _ => false
+def writes : Bool := a matches .write .. | .fresh _ | .copy _ | .rmw ..
 
 /-- The value it read. -/
 def rv? : Option Val := match a with
@@ -517,13 +540,9 @@ def scope? : Option Scope := match a with
   | .read (.strong _ s) .. | .write (.strong _ s) _ | .rmw (.strong _ s) .. => some s
   | _ => none
 
-def acq : Bool := match a with
-  | .read (.strong .acquire _) .. | .rmw (.strong (.acquire, _) _) .. => true
-  | _ => false
+def acq : Bool := a matches .read (.strong .acquire _) .. | .rmw (.strong (.acquire, _) _) ..
 
-def rel : Bool := match a with
-  | .write (.strong .release _) _ | .rmw (.strong (_, .release) _) .. => true
-  | _ => false
+def rel : Bool := a matches .write (.strong .release _) _ | .rmw (.strong (_, .release) _) ..
 
 /-- The access is a step of an object's history: a test, wait or update whose code concerns an object (`Cond.obj`,
 `Upd.obj`). -/
@@ -533,14 +552,10 @@ def obj : Bool := match a with
   | _ => false
 
 /-- The access blocks: it returns only on a value its condition holds of (`Exec.WaitsSatisfied`). -/
-def blocks : Bool := match a with
-  | .read _ (.wait _) _ | .rmw _ _ (some (.wait _)) _ => true
-  | _ => false
+def blocks : Bool := a matches .read _ (.wait _) _ | .rmw _ _ (some (.wait _)) _
 
 /-- An mbarrier query (PTX gives a `.relaxed` one no ordering, S:29944–29947). -/
-def query : Bool := match a with
-  | .read _ (.test (.parity _)) _ | .read _ (.wait (.parity _)) _ => true
-  | _ => false
+def query : Bool := a matches .read _ (.test (.parity _)) _ | .read _ (.wait (.parity _)) _
 
 /-- The access counts as a read operation. Table 20's read operations are "All variants of ld instruction and atom
 instruction (but not red instruction)" (S:6905–6908): a thread's read, and an `atom` read-modify-write (an atomic or

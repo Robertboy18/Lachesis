@@ -5,7 +5,7 @@ import Tools.Extend
 # The proved check of a run the search found
 
 The search (`Search.lean`) is unproved. What it finds is handed to this check as data, a witness (`Witness`), and the
-check answers yes or no. Two theorems, proved once, state what a yes means in the model's own terms:
+check answers yes or no. The following theorems, proved once, state what a yes means in the model's own terms:
 * `admits`: the witness gives runs of the program (`Prog.Runs`), complete (`Prog.Complete`), with an admitted
   execution of them (`Prog.Executes`, `Exec.Admitted`). Each answer a litmus line names is the event at its position
   (`ownAt`), and each final cell's bytes return its value from their coherence-last writes (`Exec.Returns`, as the
@@ -13,6 +13,8 @@ check answers yes or no. Two theorems, proved once, state what a yes means in th
 * `not_safe`: the program is not safe (`Prog.Safe`), by one of four claims (`Claim`): something wrong in runs stopped
   anywhere (`Exec.Wrong`), a fault at the end of complete runs (`Exec.Faulty`), a thread left where no step is valid
   (`Prog.Undefined`), or a hang (`Prog.Hangs`).
+* `undefined_of_failure`: for a failure with effects past a failed step, the ordinary prefixes really reach the
+  failure and the execution with the later effects is admitted (`Prog.Undefined`).
 
 A no proves nothing: the search missed, the search and the model disagree, or the model is wrong. Compiled into
 `evtchk`, a yes trusts Lean's compiler, as `native_decide` does; in a proof it is `not_safe w c (by native_decide)`.
@@ -42,8 +44,6 @@ A no proves nothing: the search missed, the search and the model disagree, or th
 
 namespace Lachesis
 
-deriving instance DecidableEq for Instr
-
 namespace Cert
 
 open Lachesis.Audit
@@ -54,13 +54,6 @@ set_option linter.style.longLine false
 variable {R L : Type} [DecidableEq R]
 
 /-! ## Runs from choices -/
-
-
-/-- The step `p` from `s`: `step` itself on the line at `s`'s pc, where `p` names that line's instruction. -/
-def stepAt (env : Env R L) (s : TState R) (p : Pick R) : Option (StepOut L × TState R) :=
-  match env.code[s.pc]? with
-  | some (g, i) => if h : i = p.1 then step env s g i (h ▸ p.2) else none
-  | none => none
 
 theorem valid_of_stepAt {env : Env R L} {s s' : TState R} {r : StepOut L} {p : Pick R}
     (h : stepAt env s p = some (r, s')) : Valid env s r s' := by
@@ -73,28 +66,38 @@ theorem valid_of_stepAt {env : Env R L} {s s' : TState R} {r : StepOut L} {p : P
     exact ⟨_, h⟩
   next => simp at h
 
-/-- The run of steps `ps` from `s`: its records and the state it ends in. -/
-def runOf (env : Env R L) : TState R → List (Pick R) → Option (List (StepOut L) × TState R)
+private def replay {A : Type} (take : TState R → A → Option (StepOut L × TState R)) :
+    TState R → List A → Option (List (StepOut L) × TState R)
   | s, [] => some ([], s)
-  | s, p :: ps => match stepAt env s p with
-    | some (r, s') => (runOf env s' ps).map fun (rs, s'') => (r :: rs, s'')
+  | s, p :: ps => match take s p with
+    | some (r, s') => (replay take s' ps).map fun (rs, s'') => (r :: rs, s'')
     | none => none
 
-theorem run_of {env : Env R L} : ∀ {s : TState R} {ps : List (Pick R)} {rs : List (StepOut L)} {s' : TState R},
-    runOf env s ps = some (rs, s') → Run env s rs s'
+private theorem replay_of {A : Type} {take : TState R → A → Option (StepOut L × TState R)}
+    {next : TState R → StepOut L → TState R → Prop}
+    (ok : ∀ {s p r s'}, take s p = some (r, s') → next s r s') :
+    ∀ {s : TState R} {ps : List A} {rs : List (StepOut L)} {s' : TState R},
+      replay take s ps = some (rs, s') → RunBy next s rs s'
   | s, [], rs, s', h => by
-    simp only [runOf, Option.some.injEq, Prod.mk.injEq] at h
+    simp only [replay, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     rfl
   | s, p :: ps, rs, s', h => by
-    unfold runOf at h
+    unfold replay at h
     split at h
     next r s₁ hs =>
       obtain ⟨⟨rs', s''⟩, h1, h2⟩ := Option.map_eq_some_iff.1 h
       simp only [Prod.mk.injEq] at h2
       obtain ⟨rfl, rfl⟩ := h2
-      exact ⟨s₁, valid_of_stepAt hs, run_of h1⟩
+      exact ⟨s₁, ok hs, replay_of (next := next) (take := take) ok h1⟩
     next => simp at h
+
+/-- The run of steps `ps` from `s`, giving its records and final state. -/
+def runOf (env : Env R L) := replay (stepAt env)
+
+theorem run_of {env : Env R L} {s : TState R} {ps : List (Pick R)} {rs : List (StepOut L)} {s' : TState R}
+    (h : runOf env s ps = some (rs, s')) : Run env s rs s' :=
+  replay_of valid_of_stepAt h
 
 /-! ## The witness and its runs -/
 
@@ -568,42 +571,32 @@ abbrev Witness.X (P : Prog Th Cta Clu L R) (w : Witness Th L R) :=
 theorem Witness.ext (P : Prog Th Cta Clu L R) (w : Witness Th L R) : Exec.Ext (w.G P) (w.X P) Sum.inl Subtype.val :=
   ext_all ..
 
-/-- What every claim checks: every thread's steps run (`ran`); the execution built from them is one of them
-(`executes`' premises); every name its relations give is a position (`named`); the meetings read the instances read off
-the runs (`metB`); the runs are scheduled (`schedB`). -/
-def Witness.base (P : Prog Th Cta Clu L R) (w : Witness Th L R) : Bool :=
-  let T := w.tab P
-  let runs := runsIn T
+/-- Check every position, the meetings and the schedule, on the records of an ordinary execution
+or those issued past a failed step. -/
+def Witness.records (P : Prog Th Cta Clu L R) (w : Witness Th L R) (runs : Th → List (StepOut L)) : Bool :=
   let xs := w.xs runs
   let ps := positions xs runs
-  ran T && decide ps.Nodup && decide (evOk P runs xs ps (positions_pos xs runs)) && named ps w &&
+  decide ps.Nodup && decide (evOk P runs xs ps (positions_pos xs runs)) && named ps w &&
     metB (meets P runs ps) && schedB P runs (issues runs ps)
+
+theorem Witness.records_of {w : Witness Th L R} {rs : Th → List (StepOut L)} (h : w.records P rs = true) :
+    P.Met rs ∧ P.Scheduled rs ∧ P.Executes rs
+      (execAll P rs (w.xs rs) (positions (w.xs rs) rs) (positions_pos (w.xs rs) rs) (Tabs.of (positions (w.xs rs) rs) w)) := by
+  simp only [Witness.records, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨hnd, hev⟩, -⟩, hmet⟩, hsch⟩ := h
+  exact ⟨met_of hmet, sched_of hsch, executes _ _ _ _ hnd hev⟩
+
+/-- What every claim checks: each thread's steps run and their records give an execution. -/
+def Witness.base (P : Prog Th Cta Clu L R) (w : Witness Th L R) : Bool :=
+  ran (w.tab P) && w.records P (runsIn (w.tab P))
 
 theorem Witness.base_of {w : Witness Th L R} (h : w.base P = true) :
     ran (w.tab P) = true ∧ P.Runs (runsIn (w.tab P)) ∧ P.Executes (runsIn (w.tab P)) (w.X P) := by
-  simp only [Witness.base, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨hran, hnd⟩, hev⟩, -⟩, hmet⟩, hsch⟩ := h
-  exact ⟨hran, ⟨fun t => (run_runs hran t).elim fun s h => ⟨s, h.2⟩, met_of hmet, sched_of hsch⟩,
-    executes _ _ _ _ hnd hev⟩
+  obtain ⟨hran, hr⟩ := Bool.and_eq_true_iff.mp h
+  obtain ⟨hm, hs, he⟩ := records_of hr
+  exact ⟨hran, ⟨fun t => (run_runs hran t).elim fun s h => ⟨s, h.2⟩, hm, hs⟩, he⟩
 
 /-! ## No valid step: where `step` fails before it reads its choice, or on an instruction's one choice -/
-
-/-- Instruction `i`'s one choice where its kind admits only one (`Choice`: a step that takes nothing from outside the
-thread), found from `Choice` itself. -/
-def onlyChoice (i : Instr R) : Option (Unique (Choice i)) := by
-  cases i <;> first | exact some inferInstance | exact none
-
-/-- No choice gives a step at `s`, decided where `step` fails before it reads its choice: a meeting's failed checks
-(`TState.fault`), a never-written register in the guard or, the guard holding, in the instruction's operands (D82,
-`Instr.step_none_of_unread`); and where the instruction admits one choice (`onlyChoice`), by its step on that choice
-(`trap`; a store whose address reaches nothing). Another arm's own failures after the operands are read (an address
-reaching nothing, a membermask not full, a count out of range) are not decided here: a run reaching one is `unchecked` (`Tools/README.md`). -/
-def stuckAt (env : Env R L) (s : TState R) : Bool :=
-  match env.code[s.pc]? with
-  | some (g, i) => s.fault || (g.eval env s).isNone ||
-      (g.eval env s == some true && (i.srcs.mapM (s.val env)).isNone) ||
-      (onlyChoice i).any fun u => (step env s g i u.default).isNone
-  | none => false
 
 theorem stuck_of {env : Env R L} {s : TState R} (h : stuckAt env s = true) :
     ¬Exited env s ∧ ∀ r s', ¬Valid env s r s' := by
@@ -615,10 +608,20 @@ theorem stuck_of {env : Env R L} {s : TState R} (h : stuckAt env s = true) :
     rw [hc] at hv
     obtain ⟨c, hs⟩ := hv
     simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, Option.isNone_iff_eq_none] at h
-    rcases h with ((hf | hg) | ⟨hh, hr⟩) | hu
+    rcases h with ((hf | hg) | ⟨hh, hr | hl⟩) | hu
     · unfold step at hs; simp [hf] at hs
     · unfold step at hs; simp [hg] at hs
     · unfold step at hs; simp [hh, Instr.step_none_of_unread env s i hr] at hs
+    · unfold step at hs
+      cases hf : s.fault <;> simp [hf, hh] at hs
+      cases i <;> try contradiction
+      all_goals
+        simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff] at hs
+        first
+          | obtain ⟨_, ha, _, he, _⟩ := hs
+            simp [loadChoice, Instr.step, loadStep, ha, he, Loaded] at hl; done
+          | obtain ⟨_, ha, _, hb, _, hm, _, hx, _⟩ := hs
+            simp [loadChoice, Instr.step, ha, hb, hm, hx, Loaded] at hl
     · cases ho : onlyChoice i with
       | none => simp [ho] at hu
       | some u =>
@@ -626,6 +629,95 @@ theorem stuck_of {env : Env R L} {s : TState R} (h : stuckAt env s = true) :
         rw [u.uniq c, hu] at hs
         cases hs
   next => cases h
+
+/-! ## Issued effects beyond a failed instruction -/
+
+theorem past_of {env : Env R L} {s u : TState R} {via : Option (TState R × Pick R)}
+    (h : pastAt env s via = some u) : Prog.Past env s u := by
+  unfold pastAt at h
+  split at h
+  · cases h
+  rename_i ht
+  have trap : ∀ g, env.code[s.pc]? = some (g, .trap) → g.eval env s ≠ some true := fun g hc he => by
+    simp [trapAt, hc, he] at ht
+  cases via with
+  | none => cases h; exact ⟨rfl, .inl rfl, fun _ => .inl rfl, trap⟩
+  | some ap =>
+    obtain ⟨a, p⟩ := ap
+    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Prod.exists,
+      Option.ite_some_none_eq_some] at h
+    obtain ⟨r, b, step, pc, rfl⟩ := h
+    refine ⟨rfl, .inr ⟨a, r, b, pc, valid_of_stepAt step, rfl⟩, fun d => ?_, trap⟩
+    by_cases eq : a.regs d = b.regs d
+    · left; simp [eq]
+    · exact .inr ⟨a, r, b, pc, valid_of_stepAt step, eq⟩
+
+private def laterStep (env : Env R L) (s : TState R) : LaterPick R → Option (StepOut L × TState R)
+  | .inl p => stepAt env s p
+  | .inr via => if stuckAt env s then (pastAt env s via).map (⟨[], []⟩, ·) else none
+
+private theorem later_of {env : Env R L} {s z : TState R} {ps : List (LaterPick R)} {rs : List (StepOut L)}
+    (h : replay (laterStep env) s ps = some (rs, z)) : Prog.Later env s rs := by
+  refine ⟨z, replay_of ?_ h⟩
+  intro a p r b hp
+  cases p with
+  | inl p => exact .inl (valid_of_stepAt hp)
+  | inr via =>
+    simp only [laterStep, Option.ite_none_right_eq_some, Option.map_eq_some_iff, Prod.mk.injEq] at hp
+    obtain ⟨hs, u, hu, rfl, rfl⟩ := hp
+    exact .inr ⟨stuck_of hs, rfl, past_of hu⟩
+
+private def tailTab (P : Prog Th Cta Clu L R) (T : RunTab Th L R) (later : Th → List (LaterPick R)) :
+    RunTab Th L R :=
+  Array.ofFn fun i : Fin (FinEnum.card Th) => do
+    let t := (FinEnum.equiv (α := Th)).symm i
+    let (_, s) ← runIn T t
+    if (later t).isEmpty || stuckAt (P.env t) s then replay (laterStep (P.env t)) s (later t)
+    else none
+
+/-- Replay the ordinary runs, verify the failure and every crossing, then check the execution on all
+issued records. Return the records for the launch's location check. -/
+def Witness.failed (P : Prog Th Cta Clu L R) (w : Witness Th L R) (t : Th) (later : Th → List (LaterPick R)) :
+    Option (Th → List (StepOut L)) :=
+  let T := w.tab P
+  let U := tailTab P T later
+  let rs := fun u => runsIn T u ++ runsIn U u
+  let xs := w.xs rs
+  let ps := positions xs rs
+  let G := exec P rs xs ps (positions_pos xs rs) (Tabs.of ps w)
+  if ran T && (runIn T t).any (stuckAt (P.env t) ·.2) && ran U && w.records P rs &&
+      withTables G (decide G.Admitted) then some rs else none
+
+theorem Witness.failed_of {w : Witness Th L R} {t : Th} {later : Th → List (LaterPick R)}
+    {issued : Th → List (StepOut L)} (h : w.failed P t later = some issued) :
+    let pre := runsIn (w.tab P)
+    P.Stuck pre ∧
+      (∀ u, ∃ a rs, runIn (w.tab P) u = some (pre u, a) ∧ Run (P.env u) (P.env u).start (pre u) a ∧
+        issued u = pre u ++ rs ∧ (rs = [] ∨ Prog.NoStep (P.env u) a ∧ Prog.Later (P.env u) a rs)) ∧
+      P.Met issued ∧ P.Scheduled issued ∧
+        ∃ (E : Type) (G : Exec (ids Th Cta Clu L) E), P.Executes issued G ∧ G.Admitted := by
+  simp only [Witness.failed, Option.ite_some_none_eq_some, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨ht, hf⟩, hu⟩, hr⟩, ha⟩, rfl⟩ := h
+  obtain ⟨hm, hs, he⟩ := Witness.records_of hr
+  obtain ⟨s, hst, run⟩ := run_runs ht t
+  rw [hst] at hf
+  refine ⟨⟨t, s, run, stuck_of hf⟩, ?_, hm, hs, _, _, he, (ext_all ..).admitted (admitted_of _ ha)⟩
+  intro u
+  obtain ⟨a, entry, path⟩ := run_runs ht u
+  simp only [ran, List.all_eq_true, FinEnum.mem_toList, true_implies] at hu
+  obtain ⟨⟨rs, b⟩, htail⟩ := Option.isSome_iff_exists.1 (hu u)
+  refine ⟨a, rs, entry, path, by simp [runsIn, htail], ?_⟩
+  simp [runIn, tailTab, show ((w.tab P)[(FinEnum.equiv u).val]?).join = _ from entry] at htail
+  obtain ⟨hnil | fail, path⟩ := htail
+  · left; simp [hnil, replay] at path; exact path.1
+  · exact .inr ⟨stuck_of fail, later_of path⟩
+
+theorem undefined_of_failure {w : Witness Th L R} {t : Th} {later : Th → List (LaterPick R)}
+    {issued : Th → List (StepOut L)} (h : w.failed P t later = some issued) : P.Undefined := by
+  obtain ⟨hs,hb,he⟩ := Witness.failed_of h
+  refine ⟨_,hs,issued,fun u => ?_,he⟩
+  obtain ⟨a,rs,_,path⟩ := hb u
+  exact ⟨a,rs,path⟩
 
 /-! ## A hang: the execution of the events done -/
 
@@ -778,7 +870,9 @@ theorem not_safe (w : Witness Th L R) (c : Claim Th L) (h : w.bad P c = true) : 
     obtain ⟨s, hr, hRun⟩ := run_runs hran t
     rw [hr] at hs
     obtain ⟨hne, hno⟩ := stuck_of (by simpa using hs)
-    exact hu ⟨_, hruns, ⟨t, s, hRun, hne, hno⟩, _, w.X P, hex, (w.ext P).admitted (admitted_of _ ha)⟩
+    exact hu ⟨_, ⟨t, s, hRun, hne, hno⟩, _, fun u => (hruns.1 u).elim fun z run =>
+      ⟨z, [], run, (List.append_nil _).symm, .inl rfl⟩, hruns.2.1, hruns.2.2, _, w.X P, hex,
+      (w.ext P).admitted (admitted_of _ ha)⟩
   | hang done vals => exact hh (hangs_of h)
 
 /-- The check of an outcome on the witness's judgment `j` (`Witness.outcome`: `w.judge P`'s): the base, complete runs,

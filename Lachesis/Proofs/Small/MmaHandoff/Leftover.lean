@@ -37,7 +37,7 @@ theorem plain_read (hd : decodeKernelText text = .ok d) {i : E} (hr : X.Reads i)
     (∃ (t : Th fill out) (n : Nat) (v : Val), n = bp 0 t.2 + 1 ∧
       X.ev i = .own t (t, n) 0 (.acc ⟨ta4, .read .weak .ret v⟩)) ∨
     (∃ (t32 : Th fill out) (j : E) (a : Nat) (fp : List Loc) (op : AsyncOperand) (v : Val), (t32.2 : Nat) = 32 ∧
-      X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) none)) ∧ X.ev i = .unit j ⟨fp, .read .weak (.feed op) v⟩ ∧
+      X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])) ∧ X.ev i = .unit j ⟨fp, .read .weak (.feed op) v⟩ ∧
       ∀ l ∈ fp, ∃ jb < 128, l = tileB jb) ∨
     (∃ (t : Th fill out) (j : E) (l : Loc) (v : Val), (t.2 : Nat) < 32 ∧
       X.ev j = .own t (t, 17 + o0 t.2) 0 (.issue .tcLd) ∧ X.ev i = .unit j ⟨[l], .read .weak (.feed .tmem) v⟩) := by
@@ -66,7 +66,7 @@ theorem plain_read (hd : decodeKernelText text = .ok d) {i : E} (hr : X.Reads i)
       obtain rfl := (Prod.mk.inj hr').2
       rw [h32] at hsh
       simp only [Shape, Shape1, BarEv, SyncEv, o32] at hsh
-      obtain ⟨a', rfl⟩ : ∃ a', x = .issue (.mma a' (128, 8) none) := by
+      obtain ⟨a', rfl⟩ : ∃ a', x = .issue (.mma a' (128, 8) []) := by
         clear hd hrd
         cases_type* Or And Exists <;> first | omega | (subst_vars; first | exact ⟨_, rfl⟩ | simp_all)
       exact .inr (.inr (.inr (.inl ⟨t, j, a', _, _, _, h32, hxi, rfl,
@@ -89,7 +89,7 @@ theorem param_src (hd : decodeKernelText text = .ok d) {w : E} {l : Loc} (hw : X
       (∀ l ∈ ps, ∃ nm jj, l = .byte nm none jj) → l ∈ ps → ∃ n, X.wv w = .num n := by
     intro ps a hps hnm hl
     obtain ⟨nm, jj, rfl⟩ := hnm l hl
-    obtain ⟨l', v, he⟩ := param_init hA hx hd hw hwl
+    obtain ⟨l', v, he⟩ := param_init hA (fun _ => .refl) hx hd hw hwl
     have hl' : Loc.byte nm none jj = l' := by simpa [Exec.In, Exec.fp, he] using hwl
     subst hl'
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hl
@@ -117,8 +117,8 @@ theorem taddr_src (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th 
   obtain ⟨t0, h00⟩ : ∃ t : Th fill out, (t.2 : Nat) = 0 :=
     ⟨(⟨0, by simp [KLaunch.nctas, KLaunch.line]⟩, ⟨0, by simp [KLaunch.nthreads, KLaunch.line]⟩), rfl⟩
   have hlt := hx.upTo.own_lt hr
-  obtain ⟨-, bw, w', -, -, hbw'⟩ := bar_at hA hx hd h t (m := 0) (by norm_num) (by omega)
-  obtain ⟨a0, ha0, hr0⟩ := arr_at hA hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0
+  obtain ⟨-, bw, w', -, -, hbw'⟩ := bar_at hA (fun _ => .refl) hx hd h t (m := 0) (by norm_num) (by omega)
+  obtain ⟨a0, ha0, hr0⟩ := arr_at hA (fun _ => .refl) hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0 (.inr rfl)
   have hbp0 : bp 0 t0.2 = 13 := by simp [bp, o0, h00]
   rw [hbp0] at ha0
   obtain ⟨k0, s0, hs0⟩ := hA t0
@@ -127,7 +127,7 @@ theorem taddr_src (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th 
   obtain rfl := (Prod.mk.inj hr').2
   obtain ⟨b, v, -, -, -, -, -, -, h44⟩ := run_alloc hs0 hp' (by norm_num)
   obtain ⟨g, hg⟩ := hx.own_event (ownAt_of_mem h44)
-  have hbw := bar_word hA hx hd
+  have hbw := bar_word hA (fun _ => .refl) hx hd
   have hc : X.Cause g r := hbw.publish h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
     (hx.access_order hg ha0 (.inl (by norm_num))) (hx.access_order hbw' hr (.inl (by omega)))
     (proxy_own hg) (proxy_own hr)
@@ -135,13 +135,13 @@ theorem taddr_src (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th 
   · have hgr : g ≠ r := fun e => by rw [e, hr] at hg; simp at hg
     exact absurd hwi (rf_not_init h (by simp [Exec.Writes, Exec.acc?, hg, Op.writes])
       (by simp [Exec.In, Exec.fp, hg, Ev.fp, hl4]) (not_init_own hg) hc (not_init_own hr) (not_nc_acc hr) hgr hrf)
-  · obtain ⟨t', b', -, hw'⟩ := ta4_writer hA hx hww hwi hwl hl4
+  · obtain ⟨t', b', -, hw'⟩ := ta4_writer hA (fun _ => .refl) hx hd hww hwi hwl hl4
     simp [Exec.wv, Exec.acc?, hw']
 
 /-- **The multiply's read of a block byte reads its lane's store**, a number (`tile_src`; one source per byte). -/
 theorem tile_src_num (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out}
     (h32 : (t32.2 : Nat) = 32) {j y : E} {a : Nat} {fp : List Loc} {op : AsyncOperand} {v : Val}
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) none)))
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
     (hy : X.ev y = .unit j ⟨fp, .read .weak (.feed op) v⟩) (hfp : ∀ l ∈ fp, ∃ jb < 128, l = tileB jb) {w : E} {l : Loc}
     (hrf : X.rf w l y) : ∃ n, X.wv w = .num n := by
   obtain ⟨-, -, -, hyl⟩ := h.wf.rf_wf w l y hrf
@@ -221,11 +221,11 @@ theorem ld_src (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th fil
   obtain ⟨r32, hr32⟩ := hx.own_event (ownAt_of_mem h5)
   have e4 : bp 0 t32.2 + 1 = 4 := by simp [bp, h32]
   rw [← e4] at hr32
-  obtain rfl : va32 = .num (32 * b) := taddr_val hA hx hd h h00 hg hr32
+  obtain rfl : va32 = .num (32 * b) := taddr_val hA (fun _ => .refl) hx hd h h00 hg hr32
   -- the lane's address and the cells its record reads
   obtain ⟨va, a', ls, x, m, hva, hta, hls, r, hr, hu⟩ := run_tld hs ht (by omega)
   obtain ⟨r0, hr0⟩ := hx.own_event (ownAt_of_mem hta)
-  obtain rfl : va = .num (32 * b) := taddr_val hA hx hd h h00 hg hr0
+  obtain rfl : va = .num (32 * b) := taddr_val hA (fun _ => .refl) hx hd h h00 hg hr0
   obtain rfl : a = a' := by simp only [Loaded, Nat.reduceMul, Nat.reducePow] at hva hva32; omega
   -- the lane's cell is the one `y` reads
   have hl : l ∈ ls := by

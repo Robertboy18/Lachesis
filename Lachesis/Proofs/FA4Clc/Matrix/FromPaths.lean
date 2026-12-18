@@ -85,7 +85,7 @@ theorem execution (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
   have block := block_of hd hc.admits
   have cover := (Bool.and_eq_true_iff.mp (FA4.of_decode checkedMasks hd)).1
   exact (trace hd block checked hr H home).execution (flow.restrict fun h => h.routing)
-    hd block hc.smem checked.ready.supports hr he ha live cover noMask common
+    hd block hc.smem checked.ready.supports hr he ha live cover Mailbox.noMask common
 
 #print axioms execution
 end Lachesis.FA4Clc.Proof.Matrix

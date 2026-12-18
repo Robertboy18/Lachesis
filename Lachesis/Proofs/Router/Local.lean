@@ -84,6 +84,7 @@ private theorem record_owner (hd : decodeKernelText text = .ok d)
     · simp
     clear hd hc hi hv
     cases i <;> try cases hdi
+    case' inl.bar.refl f => cases f
     all_goals
       simp only [Instr.step,loadStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
         Option.some.injEq,Prod.mk.injEq] at h
@@ -113,11 +114,12 @@ private theorem record_owner (hd : decodeKernelText text = .ok d)
 
 variable {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
 
-private theorem owners (hd : decodeKernelText text = .ok d) (hr : (ℓ.prog d).Runs runs)
+private theorem owners (hd : decodeKernelText text = .ok d)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     (t : Fin ℓ.nctas × Fin ℓ.nthreads) (i : Nat) (r : StepOut Loc) (hi : (runs t)[i]? = some r) :
     r.unit = [] ∧ ∀ st ∈ r.own, ∀ e ∈ st, ∀ (u : Fin ℓ.nctas × Fin ℓ.nthreads) b,
       Loc.byte depot.name (some (u.1,some u.2)) b ∈ e.fp → u = t := by
-  obtain ⟨_,hv⟩ := hr.1 t
+  obtain ⟨_,hv⟩ := hL t
   generalize (runs t) = rs at hi hv
   generalize ((ℓ.prog d).env t).start = s at hv
   induction rs generalizing s i with
@@ -128,32 +130,36 @@ private theorem owners (hd : decodeKernelText text = .ok d) (hr : (ℓ.prog d).R
     | zero =>
       rw [List.getElem?_cons_zero] at hi
       cases hi
-      exact record_owner hd hx
+      rcases hx with hx | ⟨-,rfl,-⟩
+      · exact record_owner hd hx
+      · simp
     | succ i => exact ih i hi _ hxs
 
 variable {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
 
 /-- Any non-initial event touching one of the depot's bytes is an event of
 the thread named by that byte. -/
-theorem local_owner (hd : decodeKernelText text = .ok d) (hr : (ℓ.prog d).Runs runs)
+theorem local_owner (hd : decodeKernelText text = .ok d)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     (he : (ℓ.prog d).ExecutesUpTo runs G) {y : E} {b : Nat} (hy : ¬ G.IsInit y)
     (hl : G.In y (.byte depot.name (some (t.1,some t.2)) b)) :
     ∃ k a z, G.ev y = .own t (t,k) a z := by
   obtain ⟨name,_,_,hn,_⟩ := he
-  rcases Prog.name_cases hn (fun t i r hi => (owners hd hr t i r hi).1) y with
+  rcases Prog.name_cases hn (fun t i r hi => (owners hd hL t i r hi).1) y with
     ⟨l,_,h⟩ | ⟨u,k,a,j,e,_,hown,h⟩
   · exact (hy ⟨_,_,h⟩).elim
   obtain ⟨r,hk,st,ha,hj⟩ := (by
     simpa only [ownAt,Option.bind_eq_some_iff] using hown :
       ∃ r, (runs u)[k]? = some r ∧ ∃ st, r.own[a]? = some st ∧ st[j]? = some e)
   rw [Exec.In,Exec.fp,h] at hl
-  have ht := (owners hd hr u k r hk).2 st (List.mem_of_getElem? ha) e (List.mem_of_getElem? hj) t b hl
+  have ht := (owners hd hL u k r hk).2 st (List.mem_of_getElem? ha) e (List.mem_of_getElem? hj) t b hl
   subst u
   exact ⟨_,_,_,h⟩
 
 /-- At a four-byte local read, the preceding store in this thread supplies
 the word, provided that no other write to these bytes intervenes. -/
-theorem local_value (hd : decodeKernelText text = .ok d) (hr : (ℓ.prog d).Runs runs)
+theorem local_value (hd : decodeKernelText text = .ok d)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     (he : (ℓ.prog d).ExecutesUpTo runs G) (ha : G.Admitted)
     {i j n : Nat} {fp : List Loc} {w r : E} {v : Val}
     (hij : i < j) (hn : n < 2^32) (hlen : fp.length = 4)
@@ -182,7 +188,7 @@ theorem local_value (hd : decodeKernelText text = .ok d) (hr : (ℓ.prog d).Runs
     · intro y l hy hinit hyl hrl _ hne
       have hlin : l ∈ fp := by simpa only [Exec.In,Exec.fp,hread,Ev.fp] using hrl
       obtain ⟨b,rfl⟩ := hl l hlin
-      obtain ⟨k,a,z,hz⟩ := local_owner hd hr he hinit hyl
+      obtain ⟨k,a,z,hz⟩ := local_owner hd hL he hinit hyl
       cases z <;> try (simp [Exec.Writes,Exec.acc?,hz] at hy)
       case acc acc =>
         obtain ⟨fp',op⟩ := acc

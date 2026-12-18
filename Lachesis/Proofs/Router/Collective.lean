@@ -59,7 +59,7 @@ theorem At.sync (h : At y pc m k δ s)
     (hs : meetStep y.env s ins x false mt rest os ok = some (r,y.tape.st (j+1)))
     (hextra : (m ≠ 6 ∧ rest = [] ∧ ok) ∨
       (m = 6 ∧ Published y.t y.u y.rs j ∧ ok = ArgOk 0 mt.1 ∧
-        ∃ v w, rest = barEvs (.bar y.t.1 0) 0 256 1 true v w))
+        ∃ v w, rest = barEvs (.bar y.t.1 0) (0, none) 0 256 1 true v w))
     (hsend : y.u m y.env.lane = some ⟨pc,x⟩ →
       Sent y.u (y.t.2.val/32) m y.env.lane ⟨pc,x⟩) :
     mt.1 = y.u m ∧ Gathered y.u (y.t.2.val/32) m ∧
@@ -118,19 +118,19 @@ variable {b : Regs} {x dest : Nat} {a : Src Reg}
 /-- An unsigned warp maximum. Only low-word reductions have a
 selection obligation. The other maxima can be arbitrary words. -/
 theorem redux (h : Point y pc m k δ b)
-    (hc : instruction pc = (none,.redux (.max 32 false) dest a (.imm full)))
+    (hc : instruction pc = (none,.redux (.max 32 false) 0 dest a (.imm full)))
     (hx : operand y b a = some x)
     (hp : pc < 691) (hb : pc+δ ≤ 800)
     (hn : m < rounds y.t.2.val) (h6 : m ≠ 6)
     (send : y.u m y.env.lane = some ⟨pc,x % 2^32⟩ →
       Sent y.u (y.t.2.val/32) m y.env.lane ⟨pc,x % 2^32⟩) :
     y.u m y.env.lane = some ⟨pc,x % 2^32⟩ ∧ Gathered y.u (y.t.2.val/32) m ∧
-    Point y (pc+1) (m+1) k δ ((dest,reduxOf (.max 32 false) (y.u m))::b) := by
+    Point y (pc+1) (m+1) k δ ((dest,reduxOf (.max 32 false) 0 (y.u m))::b) := by
   obtain ⟨s,hs,hr⟩ := h
   have hl := y.fetch hp hc
   rw [← hs.place] at hl
   have he := hr.operand y hx
-  let op := Instr.redux (.max 32 false) dest a (.imm full)
+  let op := Instr.redux (.max 32 false) 0 dest a (.imm full)
   have can : Can y.env s op := by
     let mt : Meet := (fun _ => none,.num 0,.num 0)
     have h : (Instr.step y.env s op mt).isSome := by
@@ -214,15 +214,15 @@ theorem shuffle (h : Point y pc m k δ b)
 
 theorem bar (h : Point y 172 6 6 12 b) (hl : leader y.u < 32) : Point y 173 7 6 12 b := by
   obtain ⟨s,hs,hr⟩ := h
-  have hc : y.env.code[172]? = some (none,.bar (.imm 0) (.imm 0) true) := y.fetch (by decide) rfl
+  have hc : y.env.code[172]? = some (none,.bar (.imm 0) (.imm 0) .sync) := y.fetch (by decide) rfl
   rw [← hs.place] at hc
   have hw : weight y.env = 1 := by simp [weight,y.peers]
   have hcta : y.env.ctaSize = 256 := by
     change 32 * ((ℓ.nthreads + 31)/32) = 256
     rw [y.hc.nthreads]
-  have can : Can y.env s (.bar (.imm 0) (.imm 0) true) := by
+  have can : Can y.env s (.bar (.imm 0) (.imm 0) .sync) := by
     let mt : Meet := (fun _ => none,.num 0,.num 0)
-    have h : (Instr.step y.env s (.bar (.imm 0) (.imm 0) true) (mt,.num 0,.num 0)).isSome := by
+    have h : (Instr.step y.env s (.bar (.imm 0) (.imm 0) .sync) (mt,.num 0,.num 0)).isSome := by
       simp [Instr.step,TState.barId,Env.barCount,meetStep,Instr.mask,TState.val,guard,full]
     obtain ⟨⟨r,z⟩,hz⟩ := Option.isSome_iff_exists.mp h
     exact ⟨(mt,.num 0,.num 0),r,z,hz⟩
@@ -230,8 +230,8 @@ theorem bar (h : Point y 172 6 6 12 b) (hl : leader y.u < 32) : Point y 173 7 6 
   obtain ⟨c,hstep⟩ := took hc rfl hs.clear hv
   change Meet × Val × Val at c
   obtain ⟨mt,v,w⟩ := c
-  change meetStep y.env s (.bar (.imm 0) (.imm 0) true) 0 false mt
-    (barEvs (.bar y.t.1 0) 0 y.env.ctaSize (weight y.env) true v w) (some s) (ArgOk 0 mt.1) =
+  change meetStep y.env s (.bar (.imm 0) (.imm 0) .sync) 0 false mt
+    (barEvs (.bar y.t.1 0) (0, none) 0 y.env.ctaSize (weight y.env) true v w) (some s) (ArgOk 0 mt.1) =
       some (r,y.tape.st (j+1)) at hstep
   rw [hw,hcta] at hstep
   have hn : 6 < rounds y.t.2.val := by unfold rounds; split <;> decide

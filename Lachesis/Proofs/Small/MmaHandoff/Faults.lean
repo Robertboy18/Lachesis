@@ -183,7 +183,7 @@ theorem dealloc_rv (h : X.Admitted) {t0 : Th fill out} {g f : E} {b a : Nat} {v 
 theorem alloc_one {t0 : Th fill out} (h00 : (t0.2 : Nat) = 0) {e e' : E} {i : Nat} {y y' : Ev Loc}
     (he : X.ev e = .own t0 (t0, i) 2 y) (he' : X.ev e' = .own t0 (t0, i) 2 y') (hy : ∃ u, y = .acc ⟨[.alloc 0], u⟩)
     (hy' : ∃ u, y' = .acc ⟨[.alloc 0], u⟩) : e = e' :=
-  own_unique hA hx he he' 0 fun jj z hz hzy => by
+  own_unique hA (fun _ => .refl) hx he he' (hx.upTo.own_lt he) 0 fun jj z hz hzy => by
     rw [h00] at hz
     simp only [Shape, Shape0, Shape1, SyncEv, BarEv] at hz
     unfold o0 o32 at hz
@@ -247,7 +247,7 @@ theorem alloc_defined (hd : decodeKernelText text = .ok d) (h : X.Admitted) {e :
       exact .inr (.inr (alloc_one hA hx h00 he' hf ⟨_, rfl⟩ ⟨_, rfl⟩))
   have e15 : bp 0 0 + 1 = bp 0 t0.2 + 1 := by rw [h00]
   rw [e15] at hr
-  obtain rfl : va = .num (32 * b) := taddr_val hA hx hd h h00 hg4 hr
+  obtain rfl : va = .num (32 * b) := taddr_val hA (fun _ => .refl) hx hd h h00 hg4 hr
   have ha : a = 32 * b := by simp only [Loaded, Nat.reduceMul, Nat.reducePow] at hva; omega
   subst ha
   simp only [Exec.acc?, hf, Option.mem_def, Option.some.injEq] at hx'
@@ -276,7 +276,7 @@ theorem grant_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
     rcases cell_writer hA hx hww hwi hwl with ⟨t, b', cs', u', ht, -, he⟩ | ⟨t, a', cs', u', ht, -, he⟩ |
       ⟨t, i, x, a, rd, ds, vs, ws, h32, hi, -, -, he⟩
     · obtain rfl := KLaunch.line_th_eq (ht.trans h00.symm)
-      obtain rfl : w = g := own_unique hA hx he hg 0 fun jj z hz _ => by
+      obtain rfl : w = g := own_unique hA (fun _ => .refl) hx he hg (hx.upTo.own_lt he) 0 fun jj z hz _ => by
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, h00, ↓reduceIte] at hz
         cases_type* Or And Exists <;> omega
       exact h.rf_self hrf hgi
@@ -284,7 +284,7 @@ theorem grant_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
       exact h.not_cause_rf hrf hgnc (cause_of_po hro hg he (.inl (by norm_num)))
     · obtain ⟨ii, jj, hr, -, hsh⟩ := own_shape hA hx hi
       obtain rfl : (15 : Nat) = ii := (Prod.mk.inj hr).2
-      obtain ⟨a'', rfl⟩ : ∃ a'', x = .issue (.mma a'' (128, 8) none) := by
+      obtain ⟨a'', rfl⟩ : ∃ a'', x = .issue (.mma a'' (128, 8) []) := by
         simp only [Shape, Shape1, o32, h32, ↓reduceIte] at hsh
         rcases hsh with ⟨h1, -⟩ | ⟨-, h⟩
         · omega
@@ -326,7 +326,7 @@ theorem free_unique {e e' : E} {t0 : Th fill out} (h00 : (t0.2 : Nat) = 0) {a1 a
     (h2 : ((launch fill out).env d t0.1 t0.2).span a2 128 32 = some cs2)
     (he : X.ev e = .own t0 (t0, 28) 2 (.acc ⟨cs1, .rmw .weak (.dealloc a1 1) none u1⟩))
     (he' : X.ev e' = .own t0 (t0, 28) 2 (.acc ⟨cs2, .rmw .weak (.dealloc a2 1) none u2⟩)) : e = e' := by
-  refine own_unique hA hx he he' 1 fun jj z hz hzy => ?_
+  refine own_unique hA (fun _ => .refl) hx he he' (hx.upTo.own_lt he) 1 fun jj z hz hzy => ?_
   have hc1 : Loc.alloc 0 ∉ cs1 := fun hm => by obtain ⟨_, _, _, h'⟩ := span_cells h1 _ hm; cases h'
   have hc2 : Loc.alloc 0 ∉ cs2 := fun hm => by obtain ⟨_, _, _, h'⟩ := span_cells h2 _ hm; cases h'
   rw [h00] at hz
@@ -366,7 +366,7 @@ theorem free_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {f : E} {t
   -- the free is the run's, at `32·b`: on the grant's cells
   have e15 : bp 0 0 + 1 = bp 0 t0.2 + 1 := by rw [h00]
   rw [e15] at hr
-  obtain rfl : va = .num (32 * b) := taddr_val hA hx hd h h00 hg4 hr
+  obtain rfl : va = .num (32 * b) := taddr_val hA (fun _ => .refl) hx hd h h00 hg4 hr
   have ha : a' = 32 * b := by simp only [Loaded, Nat.reduceMul, Nat.reducePow] at hva; omega
   subst ha
   obtain rfl : f = f' := free_unique hA hx h00 hcs hcs' hf hf'
@@ -531,9 +531,9 @@ theorem arrive_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {c i : E
   obtain ⟨t0, h00⟩ : ∃ t : Th fill out, (t.2 : Nat) = 0 :=
     ⟨(⟨0, by simp [KLaunch.nctas, KLaunch.line]⟩, ⟨0, by simp [KLaunch.nthreads, KLaunch.line]⟩), rfl⟩
   have h17 := hx.upTo.own_lt hi
-  obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA hx hd h t32 (m := 0) (by norm_num)
+  obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA (fun _ => .refl) hx hd h t32 (m := 0) (by norm_num)
     (by rw [show bp 0 t32.2 = 3 by simp [bp, h32]]; omega)
-  obtain ⟨a0, ha0, -⟩ := arr_at hA hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0
+  obtain ⟨a0, ha0, -⟩ := arr_at hA (fun _ => .refl) hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0 (.inr rfl)
   have h14 := hx.upTo.own_lt ha0
   rw [show bp 0 t0.2 = 13 by simp [bp, o0, h00]] at h14
   obtain ⟨k0, s0, hs0⟩ := hA t0
@@ -560,13 +560,13 @@ theorem arrive_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {c i : E
     · exact absurd hwi (rf_not_init h hiw hil hii hcause hci hcnc hic hrf)
     rcases full_writer hA hx hww hwi hwl hl8 with ⟨t, ht, hw'⟩ | ⟨t, i', x', v', ht, hi', hw'⟩
     · obtain rfl := KLaunch.line_th_eq (ht.trans h00.symm)
-      exact own_unique hA hx hw' hi0 0 fun j z hz _ => by
+      exact own_unique hA (fun _ => .refl) hx hw' hi0 (hx.upTo.own_lt hw') 0 fun j z hz _ => by
         rw [h00] at hz
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv] at hz
         unfold o0 o32 at hz
         split_ifs at hz <;> cases_type* Or And Exists <;> omega
     · obtain rfl := KLaunch.line_th_eq (ht.trans h32.symm)
-      obtain rfl : i' = i := own_unique hA hx hi' hi 0 fun j z hz _ => by
+      obtain rfl : i' = i := own_unique hA (fun _ => .refl) hx hi' hi (hx.upTo.own_lt hi') 0 fun j z hz _ => by
         rw [h32] at hz
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv] at hz
         unfold o0 o32 at hz

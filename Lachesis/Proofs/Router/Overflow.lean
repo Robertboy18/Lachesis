@@ -121,7 +121,8 @@ private theorem incomplete (hd : decodeKernelText text = .ok d) (hc : Launch ove
       ∃ (E : Type) (G : Exec (ids (Fin oversized.nctas × Fin oversized.nthreads) Nat Nat Loc) E),
         (oversized.prog d).Executes runs G ∧ G.Admitted := by
   rintro ⟨runs,done,hr,E,G,he,ha⟩
-  have a : Audit oversized d runs G (fun _ => True) := ⟨hd,hc,hr,he,.inl ⟨ha,fun _ => trivial⟩⟩
+  have a : Audit oversized d runs runs G (fun _ => True) :=
+    ⟨hd,hc,hr.1,fun _ => List.prefix_refl _,hr.later,hr.2.1,he,.inl ⟨ha,fun _ => trivial⟩⟩
   let t : Fin oversized.nctas × Fin oversized.nthreads :=
     (⟨8388608,by decide +kernel⟩,⟨0,by decide +kernel⟩)
   obtain ⟨y,hy,_,_,hx⟩ := a.follow_complete done t (fun y h => (Overflow.stuck y h).1)

@@ -1,0 +1,25 @@
+name Two CTAs increment one counter. Only the last can take the winner path.
+records PTX S:7429-7436, S:7538-7542, S:27532-27538. Inspired by K:fi-radix-topk:1124, K:d05-last-block-reduce:119 and K:pt-reduce-last-arriver:3826.
+status PTX (unmeasured)
+note Counter x starts at zero. Both CTAs execute atom.add 1. Only the one returning old count 1 can publish or test the winner flag y. To expose a duplicate winner, T0 traps on seeing T1's publication. Neither fence nor data ordering is needed here. This tests the unique count, with the reset and reduction bodies omitted.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u8 y;
+thread 0 0
+  atom.relaxed.gpu.global.add.u32 %r0, [x], 1;
+  setp.eq.u32 %p0, %r0, 1;
+  @!%p0 exit;
+  ld.relaxed.gpu.global.u8 %r1, [y];
+  setp.eq.u32 %p1, %r1, 1;
+  @%p1 trap;
+  exit;
+thread 1 0
+  atom.relaxed.gpu.global.add.u32 %r0, [x], 1;
+  setp.eq.u32 %p0, %r0, 1;
+  @%p0 st.relaxed.gpu.global.u8 [y], 1;
+  exit;
+reads 0 1
+reads 1 1
+values 0 1 2

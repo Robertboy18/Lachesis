@@ -1,4 +1,5 @@
 import Proofs.Kit.Realizable.Units
+import Proofs.Kit.Ordinary
 
 /-!
 # Facts for admitting a prefix
@@ -25,7 +26,7 @@ theorem enabled (hu : ¬P.Undefined) {rs : Th → List (StepOut L)} (hr : P.Runs
     {t : Th} {s : TState R} (h : Run (P.env t) (P.env t).start (rs t) s)
     (live : ¬Exited (P.env t) s) : ∃ r s', Valid (P.env t) s r s' := by
   by_contra hn
-  exact hu ⟨rs, hr, ⟨t, s, h, live, fun r s' hv => hn ⟨r,s',hv⟩⟩, E, G, hx, ha⟩
+  exact hu (Prog.OrdinaryFailure.undefined ⟨rs, hr, ⟨t, s, h, live, fun r s' hv => hn ⟨r,s',hv⟩⟩, E, G, hx, ha⟩)
 
 end Step
 
@@ -64,7 +65,7 @@ the tier reserved for signals, including when every row is masked. -/
 section Mma
 
 variable {R L : Type} [DecidableEq R] {env : Env R L}
-  {d : Nat} {shape : Nat × Nat} {addr : Option Nat}
+  {d : Nat} {shape : Nat × Nat} {addr : List Nat}
 
 theorem mma_tier {T : Type} {rs : T → List (StepOut L)} {s t : TState R}
     {x : T} {i u j : Nat} {a : Access L Nat .unit}

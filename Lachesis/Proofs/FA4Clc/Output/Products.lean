@@ -85,7 +85,7 @@ theorem multiply (hr : row < 128) (hc : col < 128)
     (init : ∀ {t : Thread ℓ} {j n : Nat} {r : StepOut Loc},
       (timeline w f G).Recorded w.home f G b o j t n r (b.product o j) →
       j = 0 → AccAt r (b.product o j).accumulate row col z)
-    (hv : Numerics.chain (Numerics.dot ⟨.tc,bf16,bf16,f32,f32,16,Env.b300⟩ Numerics.blackwell)
+    (hv : Numerics.chain (Numerics.dot ⟨.tc,bf16,bf16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
       X Y z 8 = some v) : Result f G b o row col v := by
   obtain ⟨t,ht⟩ := H.matrix.engine
   let W := fun j => (timeline w f G).word G w.home b o j row col
@@ -101,8 +101,7 @@ theorem multiply (hr : row < 128) (hc : col < 128)
   · cases o <;> rfl
   · cases o <;> rfl
   · cases o <;> rfl
-  · cases o <;> simp [Mma.rows,Mma.dRow,Block.product,Paths.product,FA4.Matrix.pv,
-      FA4.Matrix.qk,FA4.Matrix.shape,List.getD]
+  · cases o <;> rfl
   · change HEq (Mma.arith _ ℓ.arch) _
     rw [H.contract.arch]
     cases o <;> rfl

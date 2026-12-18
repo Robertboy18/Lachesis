@@ -48,10 +48,12 @@ cites its record.
   covered (`map_param_small_not_covered`); reading a map's bytes reads leftover contents, a fault (D-LO;
   `map_bytes_leftover`); a reading that gives them the declaration's zeros makes it clean; a parameter's bytes past the
   map's 128 keep the declaration's (`map_tail_declared`), where a reading that makes the whole parameter leftover faults.
-* **Forms refused by name** (`tensor_copy_forms_refused`, `map_outside_global_refused`, `tensor_cache_hint_refused`):
+* **Forms refused by name** (`tensor_copy_forms_refused`, `map_outside_global_refused`):
   `.override::global_address` (S:22101–22165), `im2col::w` and `im2col_no_offs::w` (S:4758–4812), a declared map with
-  OOB-NaN fill (S:4529–4533), a declared map over a variable outside `.global` (S:4382–4383, S:22224–22274,
-  S:22305–22306; T1434), and `cp.async.bulk.tensor` with `.L2::cache_hint` (S:22481–22486; T971).
+  OOB-NaN fill (S:4529–4533), and a declared map over a variable outside `.global` (S:4382–4383, S:22224–22274,
+  S:22305–22306; T1434).
+* **`.L2::cache_hint`** (S:22481–22486; D-POL, T971): a tensor load or store runs as its unhinted twin with a policy of
+  `cachePolicies`, and has no step with an all-ones one (`tensor_cache_hint`).
 * **Prefetch** (T973, T976): `prefetch.tensormap` of a map orders nothing and completes (`prefetch_map`); of an
   address with no map it has no step (D-PF, `prefetch_no_map_undefined`), where a plain prefetch never does.
 * **Same-CTA mbarrier under `.cta_group::1`** (S:22388–22393, `Env.ctaWin`): a tile load's `mb` lies in the
@@ -325,25 +327,35 @@ theorem map_outside_global_refused :
       | .ok _ => false) = List.replicate 4 true := by
   constructor <;> native_decide
 
-/-- `cp.async.bulk.tensor` without `.L2::cache_hint` runs; with `.L2::cache_hint` in both the `.shared::cta.global`
-load and `.global.shared::cta.tile.bulk_group` store directions it is refused by name
-(S:22481–22486; T971). -/
-theorem tensor_cache_hint_refused :
+/-- The tensor store of `cache_hint_store`, its `cp.async.bulk.tensor` with `.L2::cache_hint` and policy `pol` when
+`pol` is given. -/
+def tensorStore (pol : Option Nat) : String :=
+  "name tensor store cache hint\nstatus PTX S:22481-22486\nexpect allowed\n" ++
+  "decl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[4];\n" ++
+  "tensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\n" ++
+  "local .shared .align 128 .b8 tile[16];\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n" ++
+  match pol with
+  | some v => s!"  mov.u64 %rd3, {v};\n  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group.L2::cache_hint [%rd2, \{0}], [tile], %rd3;\n"
+  | none => "  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {0}], [tile];\n"
+
+/-- The tensor load of `mapTensorIn`, with `.L2::cache_hint` and policy `v`. -/
+def tensorLoadHint (v : Nat) : String :=
+  (mapTensorIn "decl .global .align 128 .u32 g[4];" s!"  mov.u64 %rd3, {v};\n").replace
+    ".mbarrier::complete_tx::bytes [tile], [%rd2, {0}], [bar];"
+    ".mbarrier::complete_tx::bytes.L2::cache_hint [tile], [%rd2, {0}], [bar], %rd3;"
+
+/-- `cp.async.bulk.tensor` with `.L2::cache_hint`, in both the `.shared::cta.global` load and the
+`.global.shared::cta.tile.bulk_group` store directions (S:22481–22486), runs as its unhinted twin with a policy of
+`cachePolicies` (`0`, `EVICT_NORMAL`), and with an all-ones one has no step (D-POL, T971). Wrong readings separated: the
+hint dropped (all ones as the twin), or the policy operand read as the copy's own (the twin's outcome lost). -/
+theorem tensor_cache_hint :
     summary (mapTensorIn "decl .global .align 128 .u32 g[4];" "") = some ([], true) ∧
-    (match verdictOf ((mapTensorIn "decl .global .align 128 .u32 g[4];" "  mov.u64 %rd3, 0;\n").replace
-        ".mbarrier::complete_tx::bytes [tile], [%rd2, {0}], [bar];"
-        ".mbarrier::complete_tx::bytes.L2::cache_hint [tile], [%rd2, {0}], [bar], %rd3;") with
-      | .error e => e.startsWith "refused:" && (e.splitOn ".L2::cache_hint").length > 1
-      | .ok _ => false) = true ∧
-    (match verdictOf
-        ("name tensor store cache hint\nstatus PTX S:22481-22486\nexpect allowed\n" ++
-         "decl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[4];\n" ++
-         "tensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\n" ++
-         "local .shared .align 128 .b8 tile[16];\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n" ++
-         "  mov.u64 %rd3, 0;\n  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group.L2::cache_hint [%rd2, {0}], [tile], %rd3;\n") with
-      | .error e => e.startsWith "refused:" && (e.splitOn ".L2::cache_hint").length > 1
-      | .ok _ => false) = true := by
-  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+    summary (tensorLoadHint 0) = some ([], true) ∧
+    summary (tensorLoadHint 0x1000000000000000) = some ([], true) ∧
+    summary (tensorLoadHint 0xFFFFFFFFFFFFFFFF) = some (["undefined"], true) ∧
+    summary (tensorStore (some 0)) = summary (tensorStore none) ∧
+    summary (tensorStore (some 0xFFFFFFFFFFFFFFFF)) = some (["undefined"], true) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
 #print axioms swizzle_absolute
 #print axioms swizzle_not_origin
@@ -371,7 +383,7 @@ theorem tensor_cache_hint_refused :
 #print axioms step_0_undefined
 #print axioms map_param_small_not_covered
 #print axioms map_outside_global_refused
-#print axioms tensor_cache_hint_refused
+#print axioms tensor_cache_hint
 #print axioms map_tail_declared
 #print axioms tensor_copy_forms_refused
 #print axioms atom_32_phase

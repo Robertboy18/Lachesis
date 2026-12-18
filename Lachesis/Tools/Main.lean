@@ -104,7 +104,7 @@ def answersOf (x : Found.Run Reg) (reads : List (Nat × List (Option Nat))) (run
     | .fin .. => none
 
 /-- The check of found run `x` and its claims `cs`, each with the part of the verdict it is for. The run is re-run and
-judged once (`Cert.Witness.judge`), and each claim is decided on that judgment, a fault's name included
+judged once (`Cert.Witness.judge`, or `Cert.Witness.failed` for later effects), and each claim is decided on that judgment, a fault's name included
 (`Cert.verdict`'s faults). Also the first racing pair's places: each event's thread and the pc of the step whose record
 holds it. -/
 def checkRun (d : Decoded) (reads : List (Nat × List (Option Nat))) (cs : List (String × Found.Claim))
@@ -116,7 +116,19 @@ def checkRun (d : Decoded) (reads : List (Nat × List (Option Nat))) (cs : List 
   let xs := w.xs runs
   let ps := Cert.positions xs runs
   let all := fun (s : Said) => (cs.map fun (k, _) => (k, s), [])
-  if !Cert.ran T then all (.refused "a step the program does not take") else
+  if !x.later.isEmpty then
+    (cs.map fun (k, c) => (k, match c with
+      | .stuck t =>
+        if h : t < x.La.envs.length then
+          match w.failed P ⟨t, h⟩ (fun u => x.later.getD u.val []) with
+          | none => .refused "failure or later effects do not check"
+          | some issued => match merges x issued with
+            | some true => .refused "a location the launch merges"
+            | some false => .unchecked "a grant's or free's cells the search's program trims"
+            | none => .checked
+        else .refused "no such thread"
+      | _ => .refused "later effects only witness a failure"), [])
+  else if !Cert.ran T then all (.refused "a step the program does not take") else
   match merges x runs with
   | some true => all (.refused "a location the launch merges")
   | some false => all (.unchecked "a grant's or free's cells the search's program trims")

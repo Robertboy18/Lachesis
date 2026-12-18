@@ -60,12 +60,12 @@ def Picks (sem : Wr) (B : Nat) (env : Env Reg Loc) (t : Nat) (u : Val) (r : Step
   ReadsBy (fun _ => .num 1) r ∧ (∀ i, r ≠ badRec env 0 3 i) ∧
     (∀ i u0 w0 u' w, r = barRec env 0 3 i u0 w0 u' w →
       i = KLaunch.lineIns 3 B (t / 32) ∧ u0 = .arrived (t % 32) ∧ w0 = .arrived (env.peers) ∧ u' = u ∧
-        w = .bar ⟨1, 0, 0⟩) ∧
+        w = .bar ⟨[0], 0, (0, none), 0⟩) ∧
     (∀ v, r = arr sem v → v = .mbar (MbState.fresh 1)) ∧ ∀ v w, r = wt v w → v = ph1 ∧ w = ph1
 
 /-- Thread `t`'s barrier record, as `Picks` picks it. -/
 def barOf (B : Nat) (env : Env Reg Loc) (t : Nat) (u : Val) : StepOut Loc :=
-  barRec env 0 3 (KLaunch.lineIns 3 B (t / 32)) (.arrived (t % 32)) (.arrived (env.peers)) u (.bar ⟨1, 0, 0⟩)
+  barRec env 0 3 (KLaunch.lineIns 3 B (t / 32)) (.arrived (t % 32)) (.arrived (env.peers)) u (.bar ⟨[0], 0, (0, none), 0⟩)
 
 /-- Thread `t`'s complete run, thread 0's arrive of `.sem` `sem` (the kernel's `.release`; the broken copy's
 `.relaxed`, `Twin.lean`), reading `flag`'s fresh state. -/
@@ -105,7 +105,7 @@ theorem picks_progress (ht : vals (.tid .x) < 2 ^ 32) {B : Nat} (u : Val) {s : T
       simp only [hcode, hpc, List.map_cons, List.map_nil, List.cons_append, List.nil_append, List.getElem?_cons_succ,
         List.getElem?_cons_zero, body]
       refine ⟨((KLaunch.lineIns 3 B (vals (.tid .x) / 32), .arrived (vals (.tid .x) % 32), .arrived (env.peers)), u,
-        .bar ⟨1, 0, 0⟩), ?_⟩
+        .bar ⟨[0], 0, (0, none), 0⟩), ?_⟩
       simp [step, hf, Guard.eval, TState.val, Instr.step, meetStep,
         Instr.mask, full, MeetOk, ArgOk, hb, KLaunch.lineIns_all, KLaunch.lineIns_args, hpc, barOf, barRec, syncEvs, barEvs, meetEv, hm, TState.barId,
         TState.num, Env.barCount]
@@ -135,9 +135,9 @@ theorem pos_recs {sem : Wr} {B : Nat} {env : Env Reg Loc} {t : Nat} {u : Val} {i
     (i = 3 ∧ k = 0 ∧ j = 1 ∧ x = .acc ⟨[env.meet 0], .rmw .weak .rendezvousArrive none (.arrived (t % 32))⟩) ∨
     (i = 3 ∧ k = 1 ∧ j = 0 ∧
       x = .acc ⟨[env.meet 0], .read .weak (.wait (.reached (env.peers))) (.arrived (env.peers))⟩) ∨
-    (i = 3 ∧ k = 2 ∧ j = 0 ∧ x = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 env.ctaSize (weight env)) none u⟩) ∨
+    (i = 3 ∧ k = 2 ∧ j = 0 ∧ x = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩) ∨
     (i = 3 ∧ k = 3 ∧ j = 0 ∧
-      x = .acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) (.bar ⟨1, 0, 0⟩)⟩) ∨
+      x = .acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) (.bar ⟨[0], 0, (0, none), 0⟩)⟩) ∨
     (t = 0 ∧ i = 5 ∧ k = 0 ∧ j = 0 ∧ x = .acc ⟨s4, .write .weak 1⟩) ∨
     (t = 0 ∧ i = 6 ∧ k = 0 ∧ j = 0 ∧
       x = .acc ⟨f8, .rmw (.strong (.relaxed, sem) .cta) (.mb 1 0) (some .ret) (.mbar (MbState.fresh 1))⟩) ∨
@@ -330,7 +330,7 @@ theorem exit_conds : (𝕏).WaitsSatisfied := by
     ⟨-, -, -, rfl⟩ | ⟨-, -, -, -, rfl⟩ | ⟨-, -, -, -, rfl⟩ | ⟨-, -, -, -, rfl⟩ | ⟨-, -, -, -, rfl⟩ |
     ⟨-, -, -, -, rfl⟩ | ⟨-, -, rfl⟩ <;>
     simp [Exec.acc?, hev] at ha <;> subst ha <;>
-    simp [Op.blocks, Op.answers, Cond.eval, hsz, ph1, MbState.step, MbState.fresh, Finish.barRead, Val.phase] at hbl ⊢
+    simp [Op.blocks, Op.answers, Cond.eval, hsz, ph1, MbState.step, MbState.fresh, Finish.barRead, Val.phase, BarState.phase] at hbl ⊢
 
 /-- **The runs meet their instances** (`Prog.Met`): warp `w`'s instance holds the offer of each lane the launch holds
 there, the barrier's line. -/
@@ -380,7 +380,7 @@ theorem write_cases {w : Real.Node runs} (hw : (𝕏).Writes w) :
       (𝕏).ev ⟨.own t i k j, h⟩ = .own t (t, i) k x ∧
       (((t.2 : Nat) = 0 ∧ i = 2 ∧ k = 0 ∧ j = 0 ∧ x = .acc ⟨f8, .fresh c1⟩) ∨
        (i = 3 ∧ k = 0 ∧ j = 1 ∧ x = .acc ⟨[W t], .rmw .weak .rendezvousArrive none (.arrived (t.2 % 32))⟩) ∨
-       (i = 3 ∧ k = 2 ∧ j = 0 ∧ x = .acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((B + 31) / 32))
+       (i = 3 ∧ k = 2 ∧ j = 0 ∧ x = .acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((B + 31) / 32))
          (weight ((launch B allocs).env d t.1 t.2))) none (Finish.barRead d B 0 [] allocs t.2)⟩) ∨
        ((t.2 : Nat) = 0 ∧ i = 5 ∧ k = 0 ∧ j = 0 ∧ x = .acc ⟨s4, .write .weak 1⟩) ∨
        ((t.2 : Nat) = 0 ∧ i = 6 ∧ k = 0 ∧ j = 0 ∧
@@ -403,7 +403,7 @@ theorem write_cases {w : Real.Node runs} (hw : (𝕏).Writes w) :
 theorem arr_R (t : Th B allocs) :
     ∃ w, (𝕏).Writes w ∧ (𝕏).In w R ∧ ρ runs w = rk (.own t 3 2 0) := by
   obtain ⟨-, hw2, -⟩ := env_words (d := d) t
-  obtain ⟨hg, hev⟩ := bar_node hr t 2 0 (x := .acc ⟨[((launch B allocs).env d t.1 t.2).bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 ((launch B allocs).env d t.1 t.2).ctaSize (weight ((launch B allocs).env d t.1 t.2))) none (Finish.barRead d B 0 [] allocs t.2)⟩) (by simp [barOf, barRec])
+  obtain ⟨hg, hev⟩ := bar_node hr t 2 0 (x := .acc ⟨[((launch B allocs).env d t.1 t.2).bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 ((launch B allocs).env d t.1 t.2).ctaSize (weight ((launch B allocs).env d t.1 t.2))) none (Finish.barRead d B 0 [] allocs t.2)⟩) (by simp [barOf, barRec])
   exact ⟨⟨.own t 3 2 0, hg⟩, by simp [Exec.Writes, Exec.acc?, hev, Op.writes],
     by simp [Exec.In, Exec.fp, hev, Ev.fp, hw2], rfl⟩
 
@@ -418,10 +418,10 @@ theorem arr_W (t : Th B allocs) :
 /-- **The barrier word's source** (`Real.rf_last`): a read of it reads its initial value, where no barrier arrival
 ranks before it, or the barrier arrival ranked last before it, which holds the next thread's state (`Finish.bar_next`). -/
 theorem src_R {w r : Real.Node runs} (hrf : (𝕏).rf w R r) :
-    ((∀ t : Th B allocs, True → ¬rk (.own t 3 2 0) < ρ runs r) ∧ (𝕏).wv w = .bar ⟨0, 0, 0⟩) ∨
+    ((∀ t : Th B allocs, True → ¬rk (.own t 3 2 0) < ρ runs r) ∧ (𝕏).wv w = .bar ⟨[], 0, (0, none), 0⟩) ∨
     ∃ t : Th B allocs, True ∧ rk (.own t 3 2 0) < ρ runs r ∧
       (∀ t' : Th B allocs, True → rk (.own t' 3 2 0) < ρ runs r → rk (.own t' 3 2 0) ≤ rk (.own t 3 2 0)) ∧
-      (𝕏).wv w = if (t.2 : Nat) + 1 = B then .bar ⟨1, 0, 0⟩ else Finish.barRead d B 0 [] allocs (t.2 + 1) := by
+      (𝕏).wv w = if (t.2 : Nat) + 1 = B then .bar ⟨[0], 0, (0, none), 0⟩ else Finish.barRead d B 0 [] allocs (t.2 + 1) := by
   refine Real.rf_last hrf rfl (by simp [Exec.wv, Real.X, Real.On, Real.G0, Real.ev, KLaunch.prog, KLaunch.init, Loc.init, Exec.acc?])
     (fun w' hw' hl' hi' => ?_) fun t _ => ⟨by simp only [Real.keyRank]; omega, arr_R hr t⟩
   rcases write_cases hr hw' with ⟨l, rfl⟩ | ⟨t, i, k, j, x, h, rfl, hev, hc⟩
@@ -578,7 +578,7 @@ theorem returns :
       rw [arr_lt hr (.inr ⟨rfl, rfl⟩)] at h2
       rw [if_neg (by omega), show (t'.2 : Nat) + 1 = t.2 by omega]
   · -- a barrier wait: phase 0 completed, by every thread's arrival, the last thread's ranked before it
-    refine hword R (.bar ⟨1, 0, 0⟩) rfl (by simp [Exec.fp, hev, Ev.fp, hw2]) (by simp [Exec.rv, hev, Op.rv?, Exec.acc?])
+    refine hword R (.bar ⟨[0], 0, (0, none), 0⟩) rfl (by simp [Exec.fp, hev, Ev.fp, hw2]) (by simp [Exec.rv, hev, Op.rv?, Exec.acc?])
       fun w hrf => ?_
     obtain ⟨m, hm⟩ : ∃ m : Th B allocs, (m.2 : Nat) = B - 1 := ⟨KLaunch.th B 0 [] allocs (B - 1) (by omega), rfl⟩
     have hlt : rk (.own m 3 2 0) < rk (.own t 3 3 0) :=

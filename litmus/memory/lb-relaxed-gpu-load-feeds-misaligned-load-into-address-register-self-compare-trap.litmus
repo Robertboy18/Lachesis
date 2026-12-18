@@ -1,0 +1,24 @@
+name A trap guarded by self-equality after a failed load into an initialized register
+records PTX S:5611-5614, S:7742-7745, S:26307-26312, S:46405. D82 and D-UB. No hardware run.
+status PTX
+note Both registers have been set on entry to the load. On x=1 its destination is also the address register. Past can erase that value. The failed comparison can leave the previous true p0 in place, skipping the negated trap.
+note The model finds it undefined: past the failed load, r0 may hold no value (Prog.Past, D-UB). The search never erases a register (SURFACE, D-UB), so it reports clean. Without the guard on the trap the program is safe.
+expect unseen
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+local .shared .align 4 .b8 s[8];
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  mov.u32 %r0, s;
+  @!%p0 bra POST;
+  ld.shared.u32 %r0, [%r0+1];
+  setp.ne.u32 %p0, %r0, %r0;
+  @!%p0 trap;
+  POST:
+  st.relaxed.gpu.global.u8 [y], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+values 0 1

@@ -16,12 +16,12 @@ def target (cta k : Nat) := if k = 0 then cta else k
 
 /-- One lane carrying its warp's count and its own weight. -/
 def join (cta : Nat) (s : BarState) (a : Nat × Nat) : BarState :=
-  (s.arrive a.1 (target cta a.1) a.2).getD s
+  (s.arrive (a.1, none) 0 (target cta a.1) a.2).getD s
 
 theorem write_eq (cta : Nat) (s : BarState) (k w : Nat) :
-    ((Upd.bar k (target cta k) w).eval (.bar s)).getD (.bar s) = .bar (join cta s (k,w)) := by
+    ((Upd.bar (k, none) 0 (target cta k) w).eval (.bar s)).getD (.bar s) = .bar (join cta s (k,w)) := by
   simp only [join,Upd.eval]
-  cases s.arrive k (target cta k) w <;> rfl
+  cases s.arrive (k, none) 0 (target cta k) w <;> rfl
 
 /-- Every arrival in the list joins phase p, the operand of its wait. -/
 def same (cta p : Nat) : BarState → List (Nat × Nat) → Prop
@@ -36,7 +36,7 @@ variable {cta k : Nat} {s : BarState} {ls : List (Nat × Nat)}
 /-- Even an incompatible arrival cannot change the phase if no eligible
 count has enough weight. -/
 theorem short (pos : ∀ a ∈ ls, 0 < a.2)
-    (small : ∀ k, s.arrived = 0 ∨ s.count = k → s.arrived + credit k ls < target cta k) :
+    (small : ∀ k, s.arrived = 0 ∨ s.form = (k, none) → s.arrived + credit k ls < target cta k) :
     same cta s.phase s ls ∧ (ls.foldl (join cta) s).phase = s.phase := by
   induction ls generalizing s with
   | nil => exact ⟨trivial,rfl⟩
@@ -45,32 +45,32 @@ theorem short (pos : ∀ a ∈ ls, 0 < a.2)
     have hp' : ∀ b ∈ as, 0 < b.2 := fun b hb => pos b (by simp [hb])
     simp only [credit,List.map_cons,List.sum_cons] at small
     rw [same,List.foldl_cons]
-    by_cases ok : s.arrived = 0 ∨ s.count = a.1
+    by_cases ok : s.arrived = 0 ∨ s.form = (a.1, none)
     · have h := small a.1 ok
       simp only [ite_true] at h
       have lt : ¬target cta a.1 ≤ s.arrived + a.2 := by omega
-      have he : join cta s a = ⟨s.phase,s.arrived + a.2,a.1⟩ := by
+      have he : join cta s a = ⟨s.done,s.arrived + a.2,(a.1, none),0⟩ := by
         simp [join,BarState.arrive,ok,lt]
       rw [he]
-      have hn := ih (s := ⟨s.phase,s.arrived + a.2,a.1⟩) hp' (by
+      have hn := ih (s := ⟨s.done,s.arrived + a.2,(a.1, none),0⟩) hp' (by
         intro k hk
-        change s.arrived + a.2 = 0 ∨ a.1 = k at hk
-        obtain rfl : a.1 = k := by omega
+        change s.arrived + a.2 = 0 ∨ (a.1, none) = (k, none) at hk
+        obtain rfl : a.1 = k := hk.elim (fun _ => by omega) (fun h => congrArg Prod.fst h)
         change s.arrived + a.2 + credit _ _ < _
         simpa [credit,Nat.add_assoc] using h)
       exact ⟨⟨rfl,hn.1⟩,hn.2⟩
     · rw [show join cta s a = s by simp [join,BarState.arrive,ok]]
       have hn := ih (s := s) hp' (by
         intro k hk
-        have ne : a.1 ≠ k := by omega
+        have ne : a.1 ≠ k := by rintro rfl; exact ok hk
         simpa [credit,ne] using small k hk)
       exact ⟨⟨rfl,hn.1⟩,hn.2⟩
 
 /-- Exactly enough credit, one count. The final lane closes the phase. -/
-theorem exact_fill {k : Nat} (ok : s.arrived = 0 ∨ s.count = k)
+theorem exact_fill {k : Nat} (ok : s.arrived = 0 ∨ s.form = (k, none))
     (pos : ∀ a ∈ ls, a.1 = k ∧ 0 < a.2) (lt : s.arrived < target cta k)
     (enough : s.arrived + credit k ls = target cta k) :
-    same cta s.phase s ls ∧ ls.foldl (join cta) s = ⟨s.phase+1,0,0⟩ := by
+    same cta s.phase s ls ∧ ls.foldl (join cta) s = ⟨s.done ++ [0],0,(0, none),0⟩ := by
   induction ls generalizing s with
   | nil => simp [credit] at enough; omega
   | cons a as ih =>
@@ -91,14 +91,14 @@ theorem exact_fill {k : Nat} (ok : s.arrived = 0 ∨ s.count = k)
         simp [credit,hb]
         omega
     have hn : s.arrived + a.2 < target cta k := by omega
-    have he : join cta s a = ⟨s.phase,s.arrived + a.2,k⟩ := by
+    have he : join cta s a = ⟨s.done,s.arrived + a.2,(k, none),0⟩ := by
       simp [join,BarState.arrive,ha,ok,not_le.mpr hn]
     rw [he]
-    have hh := ih (s := ⟨s.phase,s.arrived + a.2,k⟩) (.inr rfl) hp' hn h
+    have hh := ih (s := ⟨s.done,s.arrived + a.2,(k, none),0⟩) (.inr rfl) hp' hn h
     exact ⟨⟨rfl,hh.1⟩,hh.2⟩
 
 /-- All lanes name a count incompatible with the current phase. -/
-private theorem unchanged (incompatible : ¬ (s.arrived = 0 ∨ s.count = k))
+private theorem unchanged (incompatible : ¬ (s.arrived = 0 ∨ s.form = (k, none)))
     (keys : ∀ a ∈ ls, a.1 = k) : ls.foldl (join cta) s = s := by
   induction ls with
   | nil => rfl
@@ -108,17 +108,17 @@ private theorem unchanged (incompatible : ¬ (s.arrived = 0 ∨ s.count = k))
     rw [List.foldl_cons,he,ih h]
 
 /-- The arrivals all add to the same open phase. -/
-private theorem unfilled (ok : s.arrived = 0 ∨ s.count = k)
+private theorem unfilled (ok : s.arrived = 0 ∨ s.form = (k, none))
     (keys : ∀ a ∈ ls, a.1 = k) (lt : s.arrived + credit k ls < target cta k) :
     let z := ls.foldl (join cta) s
-    z.arrived = s.arrived + credit k ls ∧ (z.arrived = 0 ∨ z.count = k) := by
+    z.arrived = s.arrived + credit k ls ∧ (z.arrived = 0 ∨ z.form = (k, none)) := by
   induction ls generalizing s with
   | nil => exact ⟨rfl,ok⟩
   | cons a ls ih =>
     obtain ⟨ha,keys⟩ := List.forall_mem_cons.mp keys
     have sum : credit k (a :: ls) = a.2 + credit k ls := by simp [credit,ha]
     rw [sum] at lt
-    have he : join cta s a = ⟨s.phase,s.arrived + a.2,k⟩ := by
+    have he : join cta s a = ⟨s.done,s.arrived + a.2,(k, none),0⟩ := by
       have h : ¬target cta k ≤ s.arrived + a.2 := by omega
       simp [join,BarState.arrive,ha,ok,h]
     rw [List.foldl_cons,he,sum,← Nat.add_assoc]
@@ -128,19 +128,19 @@ private theorem unfilled (ok : s.arrived = 0 ∨ s.count = k)
 leaves room for at least one more warp. If the count disagrees,
 every arrival leaves the word unchanged. -/
 theorem warp_credit (aligned : s.arrived % 32 = 0)
-    (openPhase : s.arrived = 0 ∨ s.arrived < target cta s.count)
+    (openPhase : s.arrived = 0 ∨ s.arrived < target cta s.form.1)
     (raw : 0 < k ∧ k % 32 = 0) (keys : ∀ a ∈ ls, a.1 = k ∧ 0 < a.2)
     (sum : credit k ls = 32) :
     let z := ls.foldl (join cta) s
-    z.arrived % 32 = 0 ∧ (z.arrived = 0 ∨ z.arrived < target cta z.count) := by
+    z.arrived % 32 = 0 ∧ (z.arrived = 0 ∨ z.arrived < target cta z.form.1) := by
   dsimp only
   have count := fun a ha => (keys a ha).1
-  by_cases ok : s.arrived = 0 ∨ s.count = k
+  by_cases ok : s.arrived = 0 ∨ s.form = (k, none)
   · have hk : target cta k = k := ite_eq_right (Nat.ne_of_gt raw.1)
     have ht : s.arrived < target cta k := by
       rcases ok with h | h
       · rw [h,hk]; exact raw.1
-      · rw [h] at openPhase; omega
+      · simp only [h] at openPhase; omega
     have le : s.arrived + credit k ls ≤ target cta k := by omega
     rcases le.eq_or_lt with h | h
     · rw [(exact_fill ok keys ht h).2]
@@ -173,15 +173,15 @@ theorem count (xs : List Q) (hv : ∀ q ∈ xs, (weights q).sum = 32) (k : Nat) 
 /-- Either some nonempty sublist can finish a phase, or all arrivals
 can be made, in order, without any lane's wait succeeding. -/
 theorem schedule (xs : List Q) (hcta : 0 < cta)
-    (hs : s.arrived % 32 = 0) (hopen : s.arrived < target cta s.count)
+    (hs : s.arrived % 32 = 0) (hopen : s.arrived < target cta s.form.1)
     (raw : ∀ q ∈ xs, target cta (key q) % 32 = 0)
     (pos : ∀ q ∈ xs, ∀ w ∈ weights q, 0 < w)
     (hv : ∀ q ∈ xs, (weights q).sum = 32) :
     (∃ ys : List Q, ys.Sublist xs ∧ ys ≠ [] ∧ same cta s.phase s (lanes key weights ys) ∧
-      (lanes key weights ys).foldl (join cta) s = ⟨s.phase+1,0,0⟩) ∨
+      (lanes key weights ys).foldl (join cta) s = ⟨s.done ++ [0],0,(0, none),0⟩) ∨
     (same cta s.phase s (lanes key weights xs) ∧
       ((lanes key weights xs).foldl (join cta) s).phase = s.phase) := by
-  by_cases small : ∀ k, s.arrived = 0 ∨ s.count = k →
+  by_cases small : ∀ k, s.arrived = 0 ∨ s.form = (k, none) →
       s.arrived + credit k (lanes key weights xs) < target cta k
   · right
     refine short ?_ small
@@ -193,9 +193,9 @@ theorem schedule (xs : List Q) (hcta : 0 < cta)
   push Not at small
   obtain ⟨k,hk,fill⟩ := small
   have lt : s.arrived < target cta k := by
-    rcases hk with h | rfl
+    rcases hk with h | h
     · unfold target; split <;> omega
-    · exact hopen
+    · rw [h] at hopen; exact hopen
   rw [count key weights xs hv] at fill
   let hits := xs.filter fun q => key q = k
   have len : target cta k ≤ s.arrived + hits.length * 32 := fill

@@ -1,0 +1,21 @@
+name Four warps at bar.red.popc.u32 on barrier 1, count 64: each waiter receives its own phase's result, so thread 0, whose predicate is true, never receives 0
+records PTX S:26693-26700, S:26709-26710, S:26724-26731
+status PTX (S:26725-26727: "Once the barrier count is reached, the final value is written to the destination register in all threads waiting at the barrier"; S:26709-26710: the barrier is then reinitialized); no record runs more warps than the count at barrier.red
+note One listed lane per warp (block 97). Predicates are true in warps 0 and 1 and false in warps 2 and 3. Each phase takes two warps, so thread 0 receives 2 (paired with warp 1) or 1 (paired with warp 2 or 3). A reading in which a waiter receives the latest completed phase's result admits 0, where warps 2 and 3 complete the second phase before thread 0's wait returns.
+expect forbidden
+block 97
+decl .global .u32 out;
+thread 0 0
+  W:
+  mov.u32 %r0, %tid.x;
+  setp.lt.u32 %p0, %r0, 64;
+  bar.red.popc.u32 %r1, 1, 64, %p0;
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 st.global.u32 [out], %r1;
+thread 0 32
+  bra W;
+thread 0 64
+  bra W;
+thread 0 96
+  bra W;
+final out = 0

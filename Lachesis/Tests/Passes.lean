@@ -71,7 +71,7 @@ def ldRows : List Row := [
   ⟨ldThenSt .tcLd (one 0 1 (.fence .tcBefore)) 2, [.rd 4 5], .bad "race" true⟩,
   -- an MMA reading the cell, then `tcgen05.commit` and the before-fence: the commit's signal reports the MMA, its issue
   -- passes on only what reached it, so the read races the write, the 5 admitted
-  ⟨ldThenSt (.mma 0 (128, 16) none) (commit0 ++ one 0 2 (.fence .tcBefore)) 3, [.rd 4 5], .bad "race" true⟩]
+  ⟨ldThenSt (.mma 0 (128, 16) []) (commit0 ++ one 0 2 (.fence .tcBefore)) 3, [.rd 4 5], .bad "race" true⟩]
 
 /-- Thread 0 issues `tcgen05.st` (event 3) whose unit writes 5 to the cell (4), runs `tcgen05.wait::st` (5) and
 `tcgen05.fence::before_thread_sync` (6), then releases the flag (7); thread 1 polls the flag (8), runs `mid` (record 1,

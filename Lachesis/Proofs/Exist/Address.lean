@@ -219,6 +219,7 @@ private theorem dependent (fit : Fit P) (hi : ¬ independent i)
     (h : Instr.step (P.env t) s i q = some (r,z)) :
     ∀ x ∈ r.own.flatten, Placed P ((P.env t).meet s.meets) x := by
   cases i <;> try exact (hi rfl).elim
+  case' bar => cases ‹BarForm _›
   all_goals try (change _ × _ at q; obtain ⟨_,_⟩ := q)
   all_goals
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
@@ -230,14 +231,15 @@ private theorem dependent (fit : Fit P) (hi : ¬ independent i)
     intro x hx
     simp at hx
     rcases hx with rfl|rfl <;> exact Data.placed (bytes fit he)
-  case bar =>
-    obtain ⟨_,_,_,_,_,_,h⟩ := h
-    apply meetStep_own h sync
+  case bar.arrive | bar.sync | bar.red =>
+    cases_type* And Exists
+    apply meetStep_own ‹_› sync
     intro x hx
     simp only [barEvs] at hx
     split at hx <;> simp at hx
-    · rcases hx with rfl|rfl <;> exact point rfl (fun u n e => (fit.meet_bar u n _ _ e).elim) trivial
-    · subst x; exact point rfl (fun u n e => (fit.meet_bar u n _ _ e).elim) trivial
+    all_goals first
+      | (rcases hx with rfl|rfl <;> exact point rfl (fun u n e => (fit.meet_bar u n _ _ e).elim) trivial)
+      | (subst x; exact point rfl (fun u n e => (fit.meet_bar u n _ _ e).elim) trivial)
   case cluWait | cluArrive =>
     obtain ⟨_,_,h⟩ := h
     apply meetStep_own h sync

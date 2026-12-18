@@ -22,11 +22,11 @@ section Operands
 variable {env : Env R L} {s : TState R}
   {r : StepOut L} {z : TState R} {M : Mem L} {ins : Offers}
 
-theorem barrier {b n wait id k count}
-    (line : Live env s (.bar b n wait))
+theorem barrier {b n f id k count} (hf : f = .sync ∨ f = .arrive)
+    (line : Live env s (.bar b n f))
     (hb : s.barId env b = some id) (hn : s.val env n = some k)
-    (hc : env.barCount (k % 2 ^ 32) wait = some count) :
-    Prepared P env s (.bar b n wait) id.val ins M := by
+    (hc : env.barCount (k % 2 ^ 32) (f != .arrive) = some count) :
+    Prepared P env s (.bar b n f) id.val ins M := by
   have hi : (⟨id.val % 16,Nat.mod_lt _ (by decide)⟩ : Fin 16) = id :=
     Fin.ext (Nat.mod_eq_of_lt id.isLt)
   have he : Realizable.Batch.target env.ctaSize (k % 2 ^ 32) = count := by
@@ -38,8 +38,9 @@ theorem barrier {b n wait id k count}
   simp only [duty,hn,Option.getD_some,hi,he,Tail]
   intro u v
   refine reply line (fullMask rfl) ((ins,a,w),u,v) (s' := some s) ?_ ?_ ?_
-  · simp only [Instr.step,hb,hn,hc,Option.bind_eq_bind,Option.bind_some,check]
-  · cases wait <;> simp [Quiet,barEvs]
+  · rcases hf with rfl | rfl <;>
+      simp only [Instr.step,hb,hn,hc,Option.bind_eq_bind,Option.bind_some,Option.pure_def,check]
+  · cases f != .arrive <;> simp [Quiet,barEvs]
   · rintro _ ⟨⟩
     exact ⟨rfl,rfl⟩
 
@@ -63,7 +64,7 @@ theorem product {elt acc ds as_ bs cs mt ws}
   have hg' := (Option.guard_eq_some' ()).mpr hok
   let outs := if acc.bits = 32 then ws' else [cat 16 (ws'.getD 1 0) (ws'.getD 0 0),
     cat 16 (ws'.getD 3 0) (ws'.getD 2 0)]
-  let next := (mmaSyncOuts env (.sync elt acc env.arch) f xs ins).map fun _ =>
+  let next := (mmaSyncOuts env (.sync elt acc env.arch) (f [] []) xs ins).map fun _ =>
     (ds.zip outs).foldl (fun t p => t.set p.1 p.2) s
   apply posted false
   intro a w
@@ -328,11 +329,15 @@ theorem prepare (geo : Fit P)
     rw [line]
     exact ⟨q,by simp [step,hf,on_,he]⟩
   cases i <;> try exact (mask rfl).elim
-  case bar =>
+  case bar b n f =>
     obtain ⟨mt,u,v⟩ := q
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
-    obtain ⟨id,hb,k,hn,_,hc,_⟩ := h
-    exact ⟨id.val,⟨k,hn,Option.isSome_iff_exists.mpr ⟨_,hc⟩⟩,fun _ _ => barrier live hb hn hc⟩
+    have hf := geo.syncs t g b n f (List.mem_of_getElem? line)
+    have : ∃ id k c, s.barId (P.env t) b = some id ∧ s.val (P.env t) n = some k ∧
+        (P.env t).barCount (k % 2 ^ 32) (f != .arrive) = some c := by
+      rcases hf with rfl | rfl <;> simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at h <;>
+        obtain ⟨id,hb,k,hn,_,hc,_⟩ := h <;> exact ⟨id,k,_,hb,hn,hc⟩
+    obtain ⟨id,k,_,hb,hn,hc⟩ := this
+    exact ⟨id.val,⟨k,hn,Option.isSome_iff_exists.mpr ⟨_,hc⟩⟩,fun _ _ => barrier hf live hb hn hc⟩
   case cluArrive o =>
     obtain ⟨mt,u⟩ := q
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
@@ -402,7 +407,7 @@ theorem prepare (geo : Fit P)
     · simp only [Instr.step,hx,Option.bind_eq_bind,Option.bind_some,check]
     · rintro _ ⟨⟩
       exact ⟨rfl,rfl⟩
-  case redux op dst src m =>
+  case redux op e dst src m =>
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
     obtain ⟨x,hx,h⟩ := h
     refine ⟨x % 2 ^ 32,trivial,?_⟩
@@ -410,7 +415,7 @@ theorem prepare (geo : Fit P)
     apply posted false
     intro a w
     apply instant
-    refine reply live (mask_of_meet h) (ins,a,w) (s' := some (s.set dst (reduxOf op ins)))
+    refine reply live (mask_of_meet h) (ins,a,w) (s' := some (s.set dst (reduxOf op e ins)))
       ?_ (by simp [Quiet]) ?_
     · simp only [Instr.step,hx,Option.bind_eq_bind,Option.bind_some,check]
     · rintro _ ⟨⟩

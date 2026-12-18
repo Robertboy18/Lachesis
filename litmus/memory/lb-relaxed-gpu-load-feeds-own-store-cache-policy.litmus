@@ -1,0 +1,18 @@
+name A cache policy error and a publication on the same PTX instruction
+records T971, S:18307-18308, S:18419-18420, S:7506-7533. New combination, no hardware run.
+status PTX
+note A policy of zero on x=0. On x=1 the policy is all ones. The single PTX store is the only source of y=1.
+note The front end splits the hinted store into its policy check and the store, so the store that supplies the read making the policy fail is the same PTX instruction (SURFACE, Effects of a failed access).
+expect unseen
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  cvt.u64.u32 %rd0, %r0;
+  neg.s64 %rd0, %rd0;
+  st.relaxed.gpu.global.L2::cache_hint.u8 [y], 1, %rd0;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+values 0 1

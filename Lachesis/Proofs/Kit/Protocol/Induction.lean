@@ -13,7 +13,28 @@ wait's observed prefix, so the induction hypothesis identifies the phase
 tested by the wait. There is no assumption that a phase ever completes.
 -/
 
-namespace Lachesis.Exec.Protocol.Plan
+namespace Lachesis.Exec.Protocol
+
+/-- Execution precedence is well founded among the finitely many non-initial events. -/
+theorem before_induction {I : Ids} {E : Type} {G : Exec I E}
+    (ha : G.Admitted) (finite : Set.Finite {e | ¬G.IsInit e})
+    {P : E → Prop} (step : ∀ x, (∀ y, G.Before y x → ¬G.IsInit y → P y) → P x) (e : E) : P e := by
+  classical
+  let A := finite.toFinset
+  let prior := fun e => A.filter (G.Before · e)
+  refine (measure fun x => (prior x).card).wf.induction e ?_
+  intro x ih
+  apply step
+  intro y hy hni
+  apply ih
+  apply Finset.card_lt_card
+  refine ⟨fun z hz => ?_,fun sub => ?_⟩
+  · obtain ⟨hm,hb⟩ := Finset.mem_filter.mp hz
+    exact Finset.mem_filter.mpr ⟨hm,hb.trans hy⟩
+  · have hm : y ∈ A := finite.mem_toFinset.mpr hni
+    exact ha.time.1 y (Finset.mem_filter.mp (sub (Finset.mem_filter.mpr ⟨hm,hy⟩))).2
+
+namespace Plan
 
 variable {I : Ids} {E W : Type} {G : Exec I E} {P : Plan W E}
   {w : W} {a b q e s z : E} {m p j k : Nat} {S : Finset Nat}
@@ -147,22 +168,12 @@ end EarlierGood
 
 /-- Simultaneously validate the labels of all updates and returned waits. -/
 theorem Rules.good (H : P.Rules G) (h : G.Admitted) (e : E) : P.Good G e := by
-  classical
-  let A := H.finite.toFinset
-  let prior := fun e => A.filter (G.Before · e)
-  refine (measure fun x => (prior x).card).wf.induction e ?_
+  refine before_induction (P := P.Good G) h H.finite ?_ e
   intro x ih
-  have good : P.EarlierGood G x := by
-    intro y hy hni
-    apply ih
-    apply Finset.card_lt_card
-    refine ⟨fun z hz => ?_, fun hsub => ?_⟩
-    · obtain ⟨hm,hb⟩ := Finset.mem_filter.mp hz
-      exact Finset.mem_filter.mpr ⟨hm,hb.trans hy⟩
-    · have hm : y ∈ A := H.finite.mem_toFinset.mpr hni
-      exact h.time.1 y (Finset.mem_filter.mp (hsub (Finset.mem_filter.mpr ⟨hm,hy⟩))).2
+  have good : P.EarlierGood G x := fun {y} => ih y
   exact ⟨good.arrived H h, good.returned H h⟩
 
 #print axioms Rules.good
 
-end Lachesis.Exec.Protocol.Plan
+end Plan
+end Lachesis.Exec.Protocol

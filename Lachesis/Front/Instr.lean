@@ -27,13 +27,9 @@ def Ty.width : Ty → Nat
 def Ty.kind (t : Ty) : Kind := if t matches .pred then .pred else .bits t.width
 
 /-- An integer or bit-size type (S:3376–3392). -/
-def Ty.int : Ty → Bool
-  | .b _ | .u _ | .s _ => true
-  | _ => false
+def Ty.int (t : Ty) : Bool := t matches .b _ | .u _ | .s _
 
-def Ty.signed : Ty → Bool
-  | .s _ => true
-  | _ => false
+def Ty.signed (t : Ty) : Bool := t matches .s _
 
 /-- An integer or bit-size type `t` at `rw` bits, its signedness kept; other types unchanged. It types, for example, a
 literal at the width of the register it meets (`Src.imm`, S:2409–2412). -/
@@ -54,10 +50,11 @@ def declTypes : List (String × Ty) :=
    ("f16x2", .f Float.f16 2), ("bf16x2", .f Float.bf16 2), ("pred", .pred)]
 
 /-- The type qualifiers: a declaration's (`declTypes`), and those only an instruction names, `.f32x2` (S:3537–3657)
-and the alternate formats `.tf32`, `.e4m3x2` and `.e5m2x2` (S:3431–3510). -/
+and the alternate formats `.tf32`, `.e4m3x2`, `.e5m2x2` and `.e2m1x2` (S:3431–3510). `.ue8m0x2` is no `Ty`, its format
+no `Float.Fmt` (`Float.ue8m0`); `cvt` reads it by name. -/
 def types : List (String × Ty) :=
   declTypes ++ [("f32x2", .f Float.f32 2), ("tf32", .f Float.tf32 1), ("e4m3x2", .f Float.e4m3 2),
-    ("e5m2x2", .f Float.e5m2 2)]
+    ("e5m2x2", .f Float.e5m2 2), ("e2m1x2", .f Float.e2m1 2)]
 
 /-- A vector special register's dimension: `.x`, `.y` or `.z` (S:46588–46840). -/
 inductive Dim3

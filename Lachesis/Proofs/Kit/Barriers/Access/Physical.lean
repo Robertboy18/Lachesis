@@ -86,30 +86,33 @@ theorem parity {d a q hint}
 theorem sync {b n wait} (ho : reports e inp s (.bar b n wait) = some ps)
     (ht : Took e s (.bar b n wait) r s') (ok : s'.fault = false) :
     ∃ z v, Emits r place ps z v := by
-  simp only [reports,uses,port,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Uses.observe] at ho
-  obtain ⟨ns,hns,h⟩ := Option.bind_eq_some_iff.mp ho
-  obtain ⟨x,y,hx,hy,rfl⟩ := Warp.mapM_two hns
-  cases h
-  obtain ⟨⟨mt,u,v⟩,hm⟩ := ht
-  simp only [Instr.step,hy,Option.bind_eq_bind,Option.bind_some,Option.bind_eq_some_iff] at hm
-  obtain ⟨id,hid,c,hc,hm⟩ := hm
-  have hval : id.val = x % 2^32 := by
-    simp only [TState.barId,hx,Option.bind_eq_bind,Option.bind_some] at hid
-    split at hid <;> first | cases hid; rfl | contradiction
-  have hsize : c = if y % 2^32 = 0 then inp.blockSize else y % 2^32 := by
-    rw [Env.barCount,A.size] at hc
-    split_ifs at hc ⊢ <;> exact (Option.some.inj hc).symm
-  simp only [meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at hm
-  obtain ⟨_,_,_,_,_,_,hm⟩ := hm
-  split at hm <;> obtain ⟨rfl,rfl⟩ := Prod.mk.inj hm
-  case isFalse => contradiction
-  rw [← hval,A.full,hsize]
-  have ans := Emits.bar (A.bar id)
-    (first := [meetEv e s id.val mt.1, .acc ⟨[e.meet s.meets],.rmw .weak .rendezvousArrive none mt.2.1⟩])
-    (next := [.acc ⟨[e.meet s.meets],.read .weak (.wait (.reached e.peers)) mt.2.2⟩])
-    (by simp [meetEv,separate,other,contribution]) (by simp [separate,phaseTest])
-    (y % 2^32) (if y % 2^32 = 0 then inp.blockSize else y % 2^32) 1 wait u v
-  cases wait <;> exact ans
+  cases wait
+  case red => simp [reports,uses,port] at ho
+  all_goals
+    simp only [reports,uses,port,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Uses.observe] at ho
+    obtain ⟨ns,hns,h⟩ := Option.bind_eq_some_iff.mp ho
+    obtain ⟨x,y,hx,hy,rfl⟩ := Warp.mapM_two hns
+    cases h
+    obtain ⟨⟨mt,u,v⟩,hm⟩ := ht
+    simp only [Instr.step,hy,Option.bind_eq_bind,Option.bind_some,Option.bind_eq_some_iff,Option.pure_def] at hm
+    obtain ⟨id,hid,c,hc,hm⟩ := hm
+    have hval : id.val = x % 2^32 := by
+      simp only [TState.barId,hx,Option.bind_eq_bind,Option.bind_some] at hid
+      split at hid <;> first | cases hid; rfl | contradiction
+    have hsize : c = if y % 2^32 = 0 then inp.blockSize else y % 2^32 := by
+      rw [Env.barCount,A.size] at hc
+      split_ifs at hc ⊢ <;> exact (Option.some.inj hc).symm
+    simp only [meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at hm
+    obtain ⟨_,_,_,_,_,_,hm⟩ := hm
+    split at hm <;> obtain ⟨rfl,rfl⟩ := Prod.mk.inj hm
+    case isFalse => contradiction
+    rw [← hval,A.full,hsize]
+    have ans := Emits.bar (A.bar id)
+      (first := [meetEv e s id.val mt.1, .acc ⟨[e.meet s.meets],.rmw .weak .rendezvousArrive none mt.2.1⟩])
+      (next := [.acc ⟨[e.meet s.meets],.read .weak (.wait (.reached e.peers)) mt.2.2⟩])
+      (by simp [meetEv,separate,other,contribution]) (by simp [separate,phaseTest])
+      (y % 2^32) (if y % 2^32 = 0 then inp.blockSize else y % 2^32) 1
+    first | exact ans true u v | exact ans false u v
 
 end Addressed
 

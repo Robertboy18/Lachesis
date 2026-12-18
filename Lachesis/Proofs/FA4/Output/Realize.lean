@@ -21,17 +21,17 @@ theorem elements (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) :
     Realizable.Elements ℓ :=
   hc.toForward.elements (of_decode params_of hd) (by decide)
 
-theorem barrier_counts (hd : decodeKernelText text = .ok d) : Exist.Counts (ℓ.prog d) := by
+theorem barriers (hd : decodeKernelText text = .ok d) : Exist.Counts (ℓ.prog d) ∧ Exist.Syncs (ℓ.prog d) := by
   have hi : (decodeKernelText text).toOption.map (fun d => d.body.all fun p => match p.2 with
-      | .bar _ x _ => (x matches .imm _) | _ => true) = some true := by native_decide
+      | .bar _ x f => (x matches .imm _) && (f matches .sync | .arrive) | _ => true) = some true := by native_decide
   rw [hd] at hi
-  exact Exist.counts_of_immediate (Option.some.inj hi)
+  exact ⟨Exist.counts_of_immediate (Option.some.inj hi), Exist.syncs_of_immediate (Option.some.inj hi)⟩
 
 /-- The contract and the decoded body supply the same launch facts
 for an arbitrary execution and one with fixed approximation choices. -/
 theorem fit (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) :
     Exist.Fit (ℓ.prog d) :=
-  Exist.fit_of_decoded hd (single_of hd).1 (barrier_counts hd) (elements hd hc)
+  Exist.fit_of_decoded hd (single_of hd).1 (barriers hd).1 (barriers hd).2 (elements hd hc)
 
 theorem realizable (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) :
     Out.realizable hd hc :=

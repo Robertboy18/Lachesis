@@ -232,10 +232,11 @@ theorem compare_tapes
       i < stop t → j < stop u → C.cv ((tape t).st i).pc → C.cv ((tape u).st j).pc →
       ((tape t).st (i+1)).fault = false → ((tape u).st (j+1)).fault = false →
       Joint C tape count t u i j → Joint C tape count t u (i+1) (j+1)) :
-    Common C tape stop := by
-  refine ⟨bound,?_⟩
+    ∀ {t u : Fin ℓ.nctas × Fin ℓ.nthreads} {i j},
+      t.1 = u.1 → t.2.val/32 = u.2.val/32 → i ≤ stop t → j ≤ stop u →
+      ((tape t).st i).fault = false → ((tape u).st j).fault = false →
+      C.visits (tape t) i = C.visits (tape u) j → Joint C tape count t u i j := by
   intro t u i j cta warp lt lu ft fu same
-  suffices h : Joint C tape count t u i j from ⟨h.regs,h.inside⟩
   induction i generalizing j with
   | zero =>
     induction j with
@@ -397,16 +398,30 @@ theorem Evidence.together (met : (ℓ.prog d).Met runs)
       (fun _ _ _ h => met_own met (as_meeting atI h)) (ok.param lt atI) (ok.param lu atJ)).2.1 ft fu
   exact extra (Bool.and_eq_true_iff.mp other).2
 
-theorem Evidence.common (met : (ℓ.prog d).Met runs) (blk : Blk ℓ) :
-    Common C tape stop := by
+/-- Matching visits agree on the number of observations even at a live
+endpoint, where the next convergent line need not have stepped. -/
+theorem Evidence.joint (met : (ℓ.prog d).Met runs) (blk : Blk ℓ)
+    (cta : t.1 = u.1) (warp : t.2.val/32 = u.2.val/32)
+    (hi : i ≤ stop t) (hj : j ≤ stop u)
+    (ft : ((tape t).st i).fault = false) (fu : ((tape u).st j).fault = false)
+    (same : C.visits (tape t) i = C.visits (tape u) j) :
+    Joint C tape count t u i j := by
   refine compare_tapes (count := count) ok.bound ?_ (fun i off live a => ok.alone i off live a)
     (fun cta warp i j cv cv' ft fu a => ok.together met cta warp i j cv cv' ft fu a)
+    cta warp hi hj ft fu same
   intro t u cta warp
   refine ⟨?_,?_,(ok.start t).trans (ok.start u).symm⟩
   · rw [(tape t).start,(tape u).start]
     exact Cert.opening ok.check blk (congrArg Fin.val cta) warp
   rw [(tape t).start,(tape u).start]
   rfl
+
+theorem Evidence.common (met : (ℓ.prog d).Met runs) (blk : Blk ℓ) :
+    Common C tape stop := by
+  refine ⟨ok.bound,?_⟩
+  intro t u i j cta warp hi hj ft fu same
+  have h := ok.joint met blk cta warp hi hj ft fu same
+  exact ⟨h.regs,h.inside⟩
 
 end Lachesis.Warp
 

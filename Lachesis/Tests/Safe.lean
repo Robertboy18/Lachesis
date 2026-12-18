@@ -717,7 +717,7 @@ theorem thread {t : Fin 2} {rs : List (StepOut Loc)} {s : TState Reg} (g : Run (
 
 /-- **Nothing is undefined**: a run stopped anywhere has a step unless it ended. -/
 theorem defined : ¬P.Undefined := by
-  rintro ⟨runs, -, ⟨t, s, g, hx, hn⟩, -⟩
+  rintro ⟨runs, ⟨t, s, g, hx, hn⟩, -⟩
   obtain ⟨u, w, -, -, h⟩ := thread g
   obtain ⟨r, s', hv⟩ := h hx
   exact hn r s' hv

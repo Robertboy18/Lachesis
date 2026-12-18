@@ -3,6 +3,7 @@ import Proofs.Kit.Round
 import Proofs.Kit.Commit
 import Proofs.Kit.Copy
 import Proofs.Kit.Shape
+import Proofs.Kit.Warp.Sites
 
 /-!
 # The multiply hand-off: the execution level
@@ -74,7 +75,7 @@ def SyncEv (env : Env Reg Loc) (m c x k0 k j : Nat) (y : Ev Loc) : Prop :=
 at the barrier's word and the wait for a phase. -/
 def BarEv (env : Env Reg Loc) (m c k j : Nat) (y : Ev Loc) : Prop :=
   SyncEv env m c 0 0 k j y ∨
-  (k = 2 ∧ j = 0 ∧ ∃ u, y = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 env.ctaSize (weight env)) none u⟩) ∨
+  (k = 2 ∧ j = 0 ∧ ∃ u, y = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩) ∨
   (k = 3 ∧ j = 0 ∧ ∃ q w, y = .acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past q)) w⟩)
 
 /-- **What a warp-0 thread's event is**, by its position: the allocation (its rendezvous, meeting 0; lane 0's allocator
@@ -122,7 +123,7 @@ def Shape1 (env : Env Reg Loc) (t i k j : Nat) (y : Ev Loc) : Prop :=
   (i = 3 ∧ BarEv env 0 13 k j y) ∨
   (i = 4 ∧ k = 0 ∧ j = 0 ∧ ∃ va, y = .acc ⟨ta4, .read .weak .ret va⟩) ∨
   (t = 32 ∧ i = 8 ∧ k = 0 ∧ j = 0 ∧ y = .fence .tcAfter) ∨
-  (t = 32 ∧ i = 15 ∧ k = 0 ∧ j = 0 ∧ ∃ a, y = .issue (.mma a (128, 8) none)) ∨
+  (t = 32 ∧ i = 15 ∧ k = 0 ∧ j = 0 ∧ ∃ a, y = .issue (.mma a (128, 8) [])) ∨
   (t = 32 ∧ i = 16 ∧ k = 0 ∧ j = 0 ∧ y = .issue .commit) ∨
   (i = 8 + o32 t ∧ BarEv env 1 41 k j y) ∨
   (i = 9 + o32 t ∧ k = 0 ∧ j = 0 ∧ y = .exit)
@@ -629,12 +630,12 @@ theorem bar_rounds {env : Env Reg Loc} {t k : Nat} {s : TState Reg} {rs : List (
     {m : Nat}
     (hm : m < 2) (hl : bp m t + 2 ≤ rs.length) :
     ∃ u w, (bp m t, 2, 0, Ev.acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta)
-        (.bar 0 env.ctaSize (weight env)) none u⟩) ∈ positions rs ∧
+        (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩) ∈ positions rs ∧
       (bp m t, 3, 0, Ev.acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩) ∈ positions rs := by
   have key : ∀ {rs0 rest : List (StepOut Loc)} {c c' : Nat} {i : Offers} {u0 w0 u w : Val},
       rs0 ++ barRec env c c' i u0 w0 u w :: rest <+: rs → rs0.length = bp m t →
       ∃ u w, (bp m t, 2, 0, Ev.acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta)
-        (.bar 0 env.ctaSize (weight env)) none u⟩) ∈ positions rs ∧
+        (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩) ∈ positions rs ∧
       (bp m t, 3, 0, Ev.acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩) ∈ positions rs := by
     intro rs0 rest c c' i u0 w0 u w hp hlen
     refine ⟨u, w, ?_, ?_⟩ <;> rw [← hlen] <;> exact pos_of hp (by simp [posFrom, barRec])
@@ -767,7 +768,8 @@ theorem mma_reads_at {t a : Nat} {rd : List (List Loc × AsyncOperand)}
     omega
   have htA : (xOf a).transA = false := by simp [xOf, IDesc.of, idesc, bits]
   have htB : (xOf a).transB = false := by simp [xOf, IDesc.of, idesc, bits]
-  simp only [Env.mmaReads, xOf_aTmem, show (xOf a).accumulate = false from rfl, show (xOf a).a = desc from rfl,
+  simp only [Env.mmaReads, xOf_aTmem, show (xOf a).accumulate = false from rfl, show (xOf a).scales = none from rfl,
+    show (xOf a).kind.k * (xOf a).kind.bits / 8 / (xOf a).kind.bytes = (xOf a).kind.k by simp [xOf, MmaKind.k, MmaKind.bits, MmaKind.bytes], List.append_nil, show (xOf a).a = desc from rfl,
     show (xOf a).b = desc from rfl, htA, htB, desc_of, Option.bind_some, Bool.false_eq_true, ↓reduceIte, Option.bind_eq_bind,
     Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, Option.map_eq_some_iff, mapM_own,
     List.length_singleton, Nat.div_one, List.getElem?_cons_zero] at h
@@ -850,11 +852,8 @@ theorem span_cta {d : KDecoded} {fill : Nat} {out : Alloc} {c t a m k : Nat} {cs
 theorem mmaCells_cta {d : KDecoded} {fill : Nat} {out : Alloc} {c t : Nat} {x : Mma} {ds : List Loc}
     (h : ((launch fill out).env d c t).mmaCells x = some ds) : ∀ l ∈ ds, ∃ ln col, l = .cell c ln col := by
   intro l hl
-  simp only [Env.mmaCells, Option.map_eq_some_iff] at h
-  obtain ⟨dss, hm, rfl⟩ := h
-  obtain ⟨row, hrow, hl⟩ := List.mem_flatten.1 hl
-  obtain ⟨r, -, hr⟩ := mapM_mem hm row hrow
-  obtain ⟨n, -, hn⟩ := mapM_mem hr l hl
+  unfold Env.mmaCells at h
+  obtain ⟨_, -, hn⟩ := mapM_mem h l hl
   simp only [Option.bind_eq_bind, Option.bind_fun_some] at hn
   exact tmem_cta hn
 
@@ -918,6 +917,328 @@ def rnd {fill : Nat} {out : Alloc} {E : Type} (X : Exec (ids (Th fill out) Nat N
   match X.ev e with
   | .own t (_, n) _ _ => if n = bp 0 t.2 then 0 else 1
   | _ => 0
+
+/-! ## Records issued past a failed line (D-UB, `Prog.Later`)
+
+An execution judged for `Prog.Undefined` holds each thread's run and, past a failed line, the records it issues later
+(`Tail`, proved in `Defined.lean`). The facts below hold over such issued records; over the runs alone, with nothing
+past them, `Tail.refl`. -/
+
+/-- **The locations no record past a failed line writes**: the address word's bytes and the parameters'. -/
+def Fixed (l : Loc) : Prop := l ∈ ta4 ∨ ∃ nm jj, l = .byte nm none jj
+
+/-- **A record issued past a failed line**, at the lines such records reach (`tail_line`): an access at the barrier's
+word is a `bar.sync 0`'s arrival (stage 2) or its wait (stage 3); no access writes a `Fixed` location; no unit access
+touches the barrier's word or writes a `Fixed` location. -/
+def TailRec (env : Env Reg Loc) (r : StepOut Loc) : Prop :=
+  (∀ k j : Nat, ∀ b, (r.own[k]?).bind (·[j]?) = some (Ev.acc b) →
+    (env.bar 0 ∈ b.fp → b.fp = [env.bar 0] ∧
+      ((k = 2 ∧ j = 0 ∧ ∃ u, b.op = .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u) ∨
+       (k = 3 ∧ ∃ p w, b.op = .read (.strong .acquire .cta) (.wait (.past p)) w))) ∧
+    (b.op.writes = true → ∀ l ∈ b.fp, ¬Fixed l)) ∧
+  ∀ us ∈ r.unit, ∀ b ∈ us, env.bar 0 ∉ b.fp ∧ (b.op.writes = true → ∀ l ∈ b.fp, ¬Fixed l)
+
+/-- A record arrives at the barrier's word (at its stage 2). -/
+def Arr (env : Env Reg Loc) (r : StepOut Loc) : Prop :=
+  ∃ j : Nat, ∃ b, (r.own[2]?).bind (·[j]?) = some (Ev.acc b) ∧ env.bar 0 ∈ b.fp
+
+/-- **Thread `t`'s issued records `is` past its run `rs`** (`lane_tail`): each a `TailRec`, meeting at its lane's
+words; where there are some, the run passed its first `bar.sync 0`; at most one arrives at the barrier's word, and only
+where the run made no arrival at its second. -/
+def Tail (env : Env Reg Loc) (t : Nat) (rs is : List (StepOut Loc)) : Prop :=
+  rs <+: is ∧ (∀ i r, rs.length ≤ i → is[i]? = some r → TailRec env r ∧ ∀ l o y, Warp.MeetR r l o y → ∃ m, l = env.meet m) ∧
+  (rs.length < is.length → bp 0 t + 2 ≤ rs.length) ∧
+  ∀ i i' r r', rs.length ≤ i → rs.length ≤ i' → is[i]? = some r → is[i']? = some r' → Arr env r → Arr env r' →
+    i = i' ∧ ∀ j y, (bp 1 t, 2, j, y) ∉ positions rs
+
+/-- The runs issue nothing past themselves. -/
+theorem Tail.refl {env : Env Reg Loc} {t : Nat} {rs : List (StepOut Loc)} : Tail env t rs rs :=
+  ⟨List.prefix_refl _, fun i r hi hr => by simp [List.getElem?_eq_none_iff.2 hi] at hr, fun h => absurd h (lt_irrefl _),
+    fun i i' r r' hi _ hr => by simp [List.getElem?_eq_none_iff.2 hi] at hr⟩
+
+/-- **What a releasing strong read-modify-write at CTA scope is**: a thread's arrival at one of its two `bar.sync 0`
+(record `bp 0 t` or `bp 1 t`, stage 2), at the barrier's word with its weight toward the CTA's count. -/
+theorem shape_arr {env : Env Reg Loc} {t i k j : Nat} {fp : List Loc} {up : Upd} {u : Val}
+    (hsh : Shape env t i k j (.acc ⟨fp, .rmw (.strong (.relaxed, .release) .cta) up none u⟩)) :
+    (i = bp 0 t ∨ i = bp 1 t) ∧ k = 2 ∧ j = 0 ∧ fp = [env.bar 0] ∧ up = .bar (0, none) 0 env.ctaSize (weight env) := by
+  simp only [Shape, Shape0, Shape1, SyncEv, BarEv] at hsh
+  cases_type* Or And Exists
+  all_goals first
+    | (simp at *; done)
+    | (simp only [Ev.acc.injEq, Access.mk.injEq, Op.rmw.injEq] at *; simp_all [bp, o0, o32])
+
+/-- At a thread's `bar.sync 0` record, past its warp's rendezvous, each stage holds one event. -/
+theorem shape_bar_j {env : Env Reg Loc} {t m k j : Nat} {z : Ev Loc} (hm : m < 2) (hk : 2 ≤ k)
+    (hz : Shape env t (bp m t) k j z) : j = 0 := by
+  obtain rfl | rfl : m = 0 ∨ m = 1 := by omega
+  all_goals simp only [Shape, Shape0, Shape1, SyncEv, BarEv] at hz
+  all_goals unfold bp o0 o32 at hz
+  all_goals split_ifs at hz
+  all_goals cases_type* Or And Exists
+  all_goals omega
+
+section Issued
+
+variable {d : KDecoded} {fill : Nat} {out : Alloc} {runs issued : Th fill out → List (StepOut Loc)}
+  (hA : ∀ th, ∃ k s, ann ((launch fill out).env d th.1 th.2) th.2 k s (runs th))
+  (hT : ∀ th, Tail ((launch fill out).env d th.1 th.2) th.2 (runs th) (issued th))
+  {E : Type} {X : Exec (ids (Th fill out) Nat Nat Loc) E} (hx : ((launch fill out).prog d).Executes issued X)
+include hA hT hx
+
+omit hx in
+/-- **An issued record's event** is its run's, of its position's shape (`shape`), or a record's past the run (`Tail`). -/
+theorem pos_cases {t : Th fill out} {i k j : Nat} {y : Ev Loc} (hj : ownAt issued t i k j = some y) :
+    (i, k, j, y) ∈ positions (runs t) ∧ Shape ((launch fill out).env d t.1 t.2) t.2 i k j y ∨
+      ∃ r, (runs t).length ≤ i ∧ (issued t)[i]? = some r ∧ (r.own[k]?).bind (·[j]?) = some y ∧
+        TailRec ((launch fill out).env d t.1 t.2) r ∧
+        ∀ l o y, Warp.MeetR r l o y → ∃ m, l = ((launch fill out).env d t.1 t.2).meet m := by
+  by_cases hi : i < (runs t).length
+  · obtain ⟨k0, s, hs⟩ := hA t
+    have hr := ownAt_mem ((ownAt_prefix fun t => (hT t).1).2 hi hj)
+    exact .inl ⟨hr, (shape hs).1 _ _ _ _ hr⟩
+  · unfold ownAt at hj
+    cases hr : (issued t)[i]? with
+    | none => simp [hr] at hj
+    | some r =>
+      rw [hr, Option.bind_some] at hj
+      exact .inr ⟨r, by omega, rfl, hj, (hT t).2.1 i r (by omega) hr⟩
+
+omit hx in
+/-- **An issued arrival at the barrier's word** is event 0 of stage 2 of a run's first `bar.sync 0` record or of its
+second, or of a record past the run that arrives (`Arr`). -/
+theorem arr_pos {t : Th fill out} {i k j : Nat} {up : Upd} {u : Val}
+    (hj : ownAt issued t i k j = some (.acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta) up none u⟩)) :
+    k = 2 ∧ j = 0 ∧ (i = bp 0 t.2 ∧ i < (runs t).length ∨ (i = bp 1 t.2 ∧ ∃ y, (bp 1 t.2, 2, 0, y) ∈ positions (runs t)) ∨
+      ∃ r, (runs t).length ≤ i ∧ (issued t)[i]? = some r ∧ Arr ((launch fill out).env d t.1 t.2) r) := by
+  rcases pos_cases hA hT hj with ⟨hp, hsh⟩ | ⟨r, hi, hr, hy, htr, -⟩
+  · obtain ⟨hi, rfl, rfl, -⟩ := shape_arr hsh
+    refine ⟨rfl, rfl, ?_⟩
+    rcases hi with rfl | rfl
+    · exact .inl ⟨rfl, (positions_prefix (List.prefix_refl _) hp).2⟩
+    · exact .inr (.inl ⟨rfl, _, hp⟩)
+  · obtain ⟨hb, -⟩ := htr.1 k j _ hy
+    rw [(bar_env t).1] at hb
+    obtain ⟨-, ⟨rfl, rfl, -⟩ | ⟨-, p, w, hop⟩⟩ := hb (List.mem_singleton_self _)
+    · exact ⟨rfl, rfl, .inr (.inr ⟨r, hi, hr, 0, _, hy, by simp [(bar_env t).1]⟩)⟩
+    · cases hop
+
+omit hA hx in
+/-- **An issued record below a thread's first `bar.sync 0` passed is its run's**: records past the run come only once
+the run passed it (`Tail`). -/
+theorem run_of_issued {t : Th fill out} {i k j : Nat} {y : Ev Loc} (hj : ownAt issued t i k j = some y)
+    (hi : i < bp 0 t.2 + 2) : (i, k, j, y) ∈ positions (runs t) := by
+  have hlt : i < (issued t).length := (positions_prefix (List.prefix_refl _) (ownAt_mem hj)).2
+  have hrun : i < (runs t).length := by
+    by_contra hc
+    have := (hT t).2.2.1 (by omega)
+    omega
+  exact ownAt_mem ((ownAt_prefix fun t => (hT t).1).2 hrun hj)
+
+/-- **Two of a thread's events at one record of its run and stage** are one where the shape places each, of what it
+places there, at one index `j0`. -/
+theorem own_unique {e e' : E} {t : Th fill out} {i k : Nat} {y y' : Ev Loc}
+    (he : X.ev e = .own t (t, i) k y) (he' : X.ev e' = .own t (t, i) k y') (hi : i < (runs t).length) (j0 : Nat)
+    (hj : ∀ j z, Shape ((launch fill out).env d t.1 t.2) t.2 i k j z → z = y ∨ z = y' → j = j0) : e = e' := by
+  obtain ⟨name, hinj, -, hn, -⟩ := id hx
+  obtain ⟨n, j, hr, hnm, hjx⟩ := Prog.own_name hn he
+  obtain ⟨n', j', hr', hnm', hjx'⟩ := Prog.own_name hn he'
+  obtain rfl := (Prod.mk.inj hr).2
+  obtain rfl := (Prod.mk.inj hr').2
+  obtain ⟨k0, s, hs⟩ := hA t
+  have hrun : ∀ {j z}, ownAt issued t i k j = some z → (i, k, j, z) ∈ positions (runs t) := fun h =>
+    ownAt_mem ((ownAt_prefix fun t => (hT t).1).2 hi h)
+  obtain rfl := hj j y ((shape hs).1 _ _ _ _ (hrun hjx)) (.inl rfl)
+  obtain rfl := hj j' y' ((shape hs).1 _ _ _ _ (hrun hjx')) (.inr rfl)
+  exact hinj (hnm.trans hnm'.symm)
+
+/-- **No unit access reaches the barrier's word or writes a `Fixed` location**: a run's are the multiply's reads of the
+block (`mma_reads_tile`) and its write of D's cells, the commit's signal of `full` and a `tcgen05.ld`'s reads of cells
+(`shape`); a record's past its run, by `TailRec`. -/
+theorem unit_quiet (hd : decodeKernelText text = .ok d) {e i : E} {b : Access Loc E .unit} (he : X.ev e = .unit i b) :
+    Loc.bar 0 0 ∉ b.fp ∧ (b.op.writes = true → ∀ l ∈ b.fp, ¬Fixed l) := by
+  obtain ⟨name, -, -, hn, -⟩ := id hx
+  obtain ⟨t, n, u, j, r, b0, -, hr, hb, -, hbm⟩ := Prog.unit_name hn he
+  have hw : b.op.writes = b0.op.writes := by
+    simpa only [Warp.writes_mapR] using congrArg (fun a : Access Loc _ .unit => a.op.writes) hbm
+  have hfp : b.fp = b0.fp := congrArg Access.fp hbm
+  rw [hfp, hw]
+  obtain ⟨us, hus, hb0⟩ := Warp.bind_getElem_mem hb
+  replace hus := List.mem_of_getElem? hus
+  replace hb0 := List.mem_of_getElem? hb0
+  by_cases hi : n < (runs t).length
+  · obtain ⟨k0, s, hs⟩ := hA t
+    have hrn : (runs t)[n]? = some r := by
+      obtain ⟨tl, htl⟩ := (hT t).1
+      rwa [← htl, List.getElem?_append_left hi] at hr
+    rcases (shape hs).2 r n (List.mem_zipIdx_iff_getElem?.2 hrn) (List.ne_nil_of_mem hus) with
+      ⟨-, ⟨-, a, rd, ds, vs, ws, hok, rfl⟩ | ⟨-, w, rfl⟩⟩ | ⟨-, -, a, ls, x, m, hc, -, hrec⟩
+    · simp only [mmaR, List.mem_singleton] at hus
+      subst hus
+      rcases List.mem_append.1 hb0 with hb0 | hb0
+      · obtain ⟨⟨⟨fp, op⟩, v⟩, hp, rfl⟩ := List.mem_map.1 hb0
+        obtain ⟨-, f, -, hrd, -⟩ := hok
+        rw [KLaunch.line_cta t.1] at hrd
+        refine ⟨fun hl => ?_, fun hw => by simp [Op.writes] at hw⟩
+        obtain ⟨j', -, hj'⟩ := mma_reads_tile hd hrd _ (List.of_mem_zip hp).1 _ hl
+        simp [tileB] at hj'
+      · obtain ⟨-, -, -, -, hds, -⟩ := hok
+        split_ifs at hb0
+        · simp at hb0
+        · rw [List.mem_singleton.1 hb0]
+          refine ⟨fun hl => ?_, fun _ l hl => ?_⟩ <;> obtain ⟨c', ln, col, hc⟩ := mmaCells_cells hds _ ‹_›
+          · simp at hc
+          · simp [hc, Fixed, ta4]
+    · simp only [commit, List.mem_singleton] at hus
+      subst hus
+      rw [List.mem_singleton] at hb0
+      subst hb0
+      simp [Access.signal, full8, Fixed, ta4]
+    · have hU : r.unit = [tldU ls x m] := by rcases hrec with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ <;> rfl
+      rw [hU, List.mem_singleton] at hus
+      subst hus
+      obtain ⟨⟨l, v, k⟩, hp, rfl⟩ := List.mem_map.1 hb0
+      obtain ⟨c', ln, col, rfl⟩ := tcCells_cells hc l (List.of_mem_zip hp).1
+      simp [Op.writes]
+  · simpa only [(bar_env t).1] using ((hT t).2.1 n r (by omega) hr).1.2 us hus b0 hb0
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 10000000 in
+/-- **The barrier's word** (`Exec.BarWord`): its initial value is the first phase with no arrival; every other event at
+it is a thread's arrival or wait at one of its two `bar.sync 0` (`Shape`), or a record's past its run as `TailRec` says
+(no unit reaches it, `unit_quiet`); a thread's second arrival (index 1, `rnd`), its run's or a record's past it
+(`Tail`: at most one, and only where the run made none), follows its run's wait at its first; the weights sum to the
+count (`th_weight_sum`). -/
+theorem bar_word (hd : decodeKernelText text = .ok d) :
+    X.BarWord (.bar 0 0) 0 0 64 (fun t => weight ((launch fill out).env d t.1 t.2)) (rnd X) := by
+  have hct : ∀ t : Th fill out, X.cta t = 0 := fun t => by
+    obtain ⟨-, -, -, -, -, hcta, -⟩ := id hx; rw [hcta]; exact KLaunch.one_cta t
+  have hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := by obtain ⟨-, -, -, -, hro, -⟩ := id hx; exact hro
+  obtain ⟨name, hinj, -, hn, -⟩ := id hx
+  have hlen : ∀ {t : Th fill out} {i : Nat} {r : StepOut Loc}, (runs t).length ≤ i → (issued t)[i]? = some r →
+      bp 0 t.2 + 2 ≤ (runs t).length := fun hi hr => (hT _).2.2.1 (by have := (List.getElem?_eq_some_iff.1 hr).1; omega)
+  refine ⟨?_, ?_, ⟨2, fun t a _ => ?_⟩, fun t a a' ha ha' hr => ?_, fun t a ha hr => ?_, fun _ _ => weight_pos _,
+    by rw [Finset.filter_true_of_mem fun t _ => hct t]; exact th_weight_sum⟩
+  · rintro w ⟨l, v, he⟩ hl
+    obtain rfl : Loc.bar 0 0 = l := by simpa [Exec.In, Exec.fp, he] using hl
+    simp [Exec.wv, he, hx.initial_value he, KLaunch.prog, KLaunch.init, Loc.init, Exec.acc?]
+  · intro e hl hi
+    cases hev : X.ev e with
+    | init l v => exact absurd ⟨l, v, hev⟩ hi
+    | own t r k y =>
+      obtain ⟨i, jj, rfl, -, hj⟩ := Prog.own_name hn hev
+      refine ⟨t, hct t, ?_⟩
+      simp only [Exec.In, Exec.fp, hev] at hl
+      rcases pos_cases hA hT hj with ⟨-, hsh⟩ | ⟨r, -, -, hy, htr, hme⟩
+      · clear hd
+        simp only [Shape, Shape0, Shape1, SyncEv, BarEv, (bar_env t).1, (bar_env t).2] at hsh
+        cases_type* Or And Exists
+        all_goals subst_vars
+        all_goals first
+          | (simp [Ev.fp, ta4, tile4, tileB, full8, q4, p8, KLaunch.env, Front.threadEnv] at hl; done)
+          | (exact absurd (KLaunch.bytes_plain _ _ _ _ _ _ _ ‹_› _ (by simpa [Ev.fp] using hl)) (by simp))
+          | (exact absurd (span_cells ‹_› _ (by simpa [Ev.fp] using hl)) (by simp))
+          | exact .inl ⟨_, _, _, hev⟩
+          | exact .inr ⟨_, _, _, _, hev⟩
+      · obtain ⟨⟨fp, op⟩, rfl⟩ : ∃ b, y = .acc b := by
+          cases y <;> first
+            | exact ⟨_, rfl⟩
+            | (simp [Ev.fp] at hl; done)
+            | (obtain ⟨m, rfl⟩ := hme _ _ _ ⟨k, jj, hy⟩; simp [Ev.fp, KLaunch.env, Front.threadEnv] at hl)
+        obtain ⟨hb, -⟩ := htr.1 k jj _ hy
+        rw [(bar_env t).1, (bar_env t).2] at hb
+        obtain ⟨hfp, ⟨-, -, u, hop⟩ | ⟨-, p, w, hop⟩⟩ := hb hl <;> simp only at hfp hop <;> subst hfp hop
+        · exact .inl ⟨_, _, _, hev⟩
+        · exact .inr ⟨_, _, _, _, hev⟩
+    | unit i b =>
+      simp only [Exec.In, Exec.fp, hev] at hl
+      exact absurd hl (unit_quiet hA hT hx hd hev).1
+  · unfold rnd; split <;> (try split) <;> omega
+  · obtain ⟨r, k, u, he⟩ := ha
+    obtain ⟨r', k', u', he'⟩ := ha'
+    obtain ⟨i, j, rfl, hnm, hj⟩ := Prog.own_name hn he
+    obtain ⟨i', j', rfl, hnm', hj'⟩ := Prog.own_name hn he'
+    obtain ⟨rfl, rfl, hi⟩ := arr_pos hA hT hj
+    obtain ⟨rfl, rfl, hi'⟩ := arr_pos hA hT hj'
+    suffices i = i' by subst this; exact hinj (hnm.trans hnm'.symm)
+    simp only [rnd, he, he'] at hr
+    have h01 := bp_gap t.2
+    obtain ⟨-, -, -, harr⟩ := hT t
+    rcases hi with ⟨rfl, -⟩ | ⟨rfl, y, hy⟩ | ⟨r, hl, hrr, ha⟩ <;>
+      rcases hi' with ⟨rfl, -⟩ | ⟨rfl, y', hy'⟩ | ⟨r', hl', hrr', ha'⟩
+    · rfl
+    · simp [show bp 1 t.2 ≠ bp 0 t.2 by omega] at hr
+    · have := hlen hl' hrr'; simp [show i' ≠ bp 0 t.2 by omega] at hr
+    · simp [show bp 1 t.2 ≠ bp 0 t.2 by omega] at hr
+    · rfl
+    · exact absurd hy ((harr _ _ _ _ hl' hl' hrr' hrr' ha' ha').2 0 y)
+    · have := hlen hl hrr; simp [show i ≠ bp 0 t.2 by omega] at hr
+    · exact absurd hy' ((harr _ _ _ _ hl hl hrr hrr ha ha).2 0 y')
+    · exact (harr _ _ _ _ hl hl' hrr hrr' ha ha').1
+  · obtain ⟨r, k, u, he⟩ := ha
+    obtain ⟨i, j, rfl, -, hj⟩ := Prog.own_name hn he
+    obtain ⟨rfl, rfl, hi⟩ := arr_pos hA hT hj
+    have hi0 : i ≠ bp 0 t.2 := fun h0 => by simp [rnd, he, h0] at hr
+    have hl : bp 0 t.2 + 2 ≤ (runs t).length ∧ bp 0 t.2 < i := by
+      rcases hi with ⟨h0, -⟩ | ⟨rfl, y, hy⟩ | ⟨r, hl, hrr, -⟩
+      · exact absurd h0 hi0
+      · exact ⟨le_trans (bp_gap _) (positions_prefix (List.prefix_refl _) hy).2.le, bp_lt _⟩
+      · have := hlen hl hrr; omega
+    obtain ⟨k0, s, hs⟩ := hA t
+    obtain ⟨u0, w0, hu0, hw0⟩ := bar_rounds hs (m := 0) (by norm_num) hl.1
+    obtain ⟨a', ha'⟩ := hx.own_event ((ownAt_prefix fun t => (hT t).1).1 (ownAt_of_mem hu0))
+    obtain ⟨b, hb⟩ := hx.own_event ((ownAt_prefix fun t => (hT t).1).1 (ownAt_of_mem hw0))
+    rw [(bar_env t).1, (bar_env t).2] at ha'
+    rw [(bar_env t).1] at hb
+    have hrv : X.rv a' = u0 := by simp [Exec.rv, Exec.acc?, ha', Op.mapR, Op.rv?]
+    refine ⟨a', b, ⟨_, _, _, ha'⟩, by simp [rnd, ha', he, hi0], ⟨_, _, _, by rw [hrv]; exact hb⟩,
+      Prog.po_own hro ha' hb (.inr ⟨rfl, by norm_num⟩), Prog.po_own hro hb he (.inl hl.2)⟩
+
+
+/-- **A thread's arrival at its `bar.sync 0` of index `m`** and its wait there, where its run passes it: record
+`bp m t`, its arrival's index `m`, its wait for the phase `m` (`BarWord.phase`). -/
+theorem bar_at (hd : decodeKernelText text = .ok d) (h : X.Admitted) (t : Th fill out) {m : Nat} (hm : m < 2)
+    (hl : bp m t.2 + 2 ≤ (runs t).length) :
+    ∃ a b w, X.ev a = .own t (t, bp m t.2) 2 (.acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta)
+        (.bar (0, none) 0 64 (weight ((launch fill out).env d t.1 t.2))) none (X.rv a)⟩) ∧ rnd X a = m ∧
+      X.ev b = .own t (t, bp m t.2) 3 (.acc ⟨[.bar 0 0], .read (.strong .acquire .cta) (.wait (.past m)) w⟩) := by
+  obtain ⟨k, s, hs⟩ := hA t
+  obtain ⟨u, w, hu, hw⟩ := bar_rounds hs hm hl
+  obtain ⟨a, ha⟩ := hx.own_event ((ownAt_prefix fun t => (hT t).1).1 (ownAt_of_mem hu))
+  obtain ⟨b, hb⟩ := hx.own_event ((ownAt_prefix fun t => (hT t).1).1 (ownAt_of_mem hw))
+  rw [(bar_env t).1, (bar_env t).2] at ha
+  rw [(bar_env t).1] at hb
+  have hrv : X.rv a = u := by simp [Exec.rv, Exec.acc?, ha, Op.mapR, Op.rv?]
+  have hr : rnd X a = m := by
+    obtain rfl | rfl : m = 0 ∨ m = 1 := by omega
+    · simp [rnd, ha]
+    · simp [rnd, ha, (bp_lt t.2).ne']
+  rw [show u.phase = m by rw [← hrv, ← hr]; exact (bar_word hA hT hx hd).phase h ⟨_, _, _, ha⟩] at hb
+  exact ⟨a, b, w, by rw [hrv]; exact ha, hr, hb⟩
+
+/-- **A wait's phase brings every thread's arrival**: where any thread's wait for phase `m` returned, thread `t` arrived
+at its `bar.sync 0` of index `m` (record `bp m t`; `BarWord.arrived`), where `m = 0` or `t` issued nothing past its run
+(a record past it may make its second arrival, `arr_pos`). -/
+theorem arr_at (hd : decodeKernelText text = .ok d) (h : X.Admitted) {m : Nat} (hm : m < 2) {t' : Th fill out} {b : E}
+    (hb : X.WaitsOn (.bar 0 0) m t' b) (t : Th fill out) (hrun : m = 0 ∨ issued t = runs t) :
+    ∃ a, X.ev a = .own t (t, bp m t.2) 2 (.acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta)
+        (.bar (0, none) 0 64 (weight ((launch fill out).env d t.1 t.2))) none (X.rv a)⟩) ∧ rnd X a = m := by
+  have hct : X.cta t = 0 := by obtain ⟨-, -, -, -, -, hcta, -⟩ := id hx; rw [hcta]; exact KLaunch.one_cta t
+  obtain ⟨a, ⟨r, k, u, ha⟩, hr⟩ := (bar_word hA hT hx hd).arrived h hb t hct
+  obtain ⟨name, -, -, hn, -⟩ := id hx
+  obtain ⟨i, j, rfl, -, hj⟩ := Prog.own_name hn ha
+  obtain ⟨rfl, -, hi⟩ := arr_pos hA hT hj
+  obtain rfl : i = bp m t.2 := by
+    obtain rfl | rfl : m = 0 ∨ m = 1 := by omega
+    · by_contra hne; simp [rnd, ha, hne] at hr
+    · rcases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨r', hl, hr', -⟩
+      · simp [rnd, ha] at hr
+      · rfl
+      · rcases hrun with h0 | he
+        · cases h0
+        · rw [he, List.getElem?_eq_none_iff.2 hl] at hr'; cases hr'
+  exact ⟨a, by rw [show X.rv a = u by simp [Exec.rv, Exec.acc?, ha, Op.mapR, Op.rv?]]; exact ha, hr⟩
+
+end Issued
 
 section Exec
 
@@ -1065,22 +1386,6 @@ theorem full_writer {w : E} {l : Loc} (hw : X.Writes w) (hi : ¬X.IsInit w) (hl 
     · exact .inr ⟨t, i, x, v, h32, hxi, by simp [full8]⟩
     · simp [Op.writes] at hw
 
-/-- **Two of a thread's events at one record and stage** are one where the shape places each, of what it places
-there, at one index `j0`. -/
-theorem own_unique {e e' : E} {t : Th fill out} {i k : Nat} {y y' : Ev Loc}
-    (he : X.ev e = .own t (t, i) k y) (he' : X.ev e' = .own t (t, i) k y') (j0 : Nat)
-    (hj : ∀ j z, Shape ((launch fill out).env d t.1 t.2) t.2 i k j z → z = y ∨ z = y' → j = j0) : e = e' := by
-  have hx' := hx
-  obtain ⟨name, hinj, -, hn, -⟩ := hx'
-  obtain ⟨n, j, hr, hnm, hjx⟩ := Prog.own_name hn he
-  obtain ⟨n', j', hr', hnm', hjx'⟩ := Prog.own_name hn he'
-  obtain rfl := (Prod.mk.inj hr).2
-  obtain rfl := (Prod.mk.inj hr').2
-  obtain ⟨k0, s, hs⟩ := hA t
-  obtain rfl := hj j y ((shape hs).1 _ _ _ _ (ownAt_mem hjx)) (.inl rfl)
-  obtain rfl := hj j' y' ((shape hs).1 _ _ _ _ (ownAt_mem hjx')) (.inr rfl)
-  exact hinj (hnm.trans hnm'.symm)
-
 /-- **The commit's unit has one event**: its arrive-on. -/
 theorem commit_unique {e e' i : E} {b b' : Access Loc E .unit} (he : X.ev e = .unit i b) (he' : X.ev e' = .unit i b')
     {t : Th fill out} {x : Ev Loc} (hi : X.ev i = .own t (t, 16) 0 x) (h32 : (t.2 : Nat) = 32) : e = e' := by
@@ -1163,157 +1468,6 @@ theorem cta_full {e : E} (hfp : X.fp e = full8) (hi : ¬X.IsInit e) : X.ctaOf e 
         simp [hhome, KLaunch.prog, Loc.home]
 
 
-omit hA hx in
-/-- **What a releasing strong read-modify-write at CTA scope is**: a thread's arrival at one of its two `bar.sync 0`
-(record `bp 0 t` or `bp 1 t`, stage 2), at the barrier's word with its weight toward the CTA's count. -/
-theorem shape_arr {env : Env Reg Loc} {t i k j : Nat} {fp : List Loc} {up : Upd} {u : Val}
-    (hsh : Shape env t i k j (.acc ⟨fp, .rmw (.strong (.relaxed, .release) .cta) up none u⟩)) :
-    (i = bp 0 t ∨ i = bp 1 t) ∧ k = 2 ∧ j = 0 ∧ fp = [env.bar 0] ∧ up = .bar 0 env.ctaSize (weight env) := by
-  simp only [Shape, Shape0, Shape1, SyncEv, BarEv] at hsh
-  cases_type* Or And Exists
-  all_goals first
-    | (simp at *; done)
-    | (simp only [Ev.acc.injEq, Access.mk.injEq, Op.rmw.injEq] at *; simp_all [bp, o0, o32])
-
-omit hA hx in
-/-- At a thread's `bar.sync 0` record, past its warp's rendezvous, each stage holds one event. -/
-theorem shape_bar_j {env : Env Reg Loc} {t m k j : Nat} {z : Ev Loc} (hm : m < 2) (hk : 2 ≤ k)
-    (hz : Shape env t (bp m t) k j z) : j = 0 := by
-  obtain rfl | rfl : m = 0 ∨ m = 1 := by omega
-  all_goals simp only [Shape, Shape0, Shape1, SyncEv, BarEv] at hz
-  all_goals unfold bp o0 o32 at hz
-  all_goals split_ifs at hz
-  all_goals cases_type* Or And Exists
-  all_goals omega
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 10000000 in
-/-- **The barrier's word** (`Exec.BarWord`): its initial value is the first phase with no arrival; every other event at
-it is a thread's arrival or wait at one of its two `bar.sync 0` (`Shape`; no unit reaches it: the multiply reads the
-block's bytes, `mma_reads_tile`); a thread's second arrival (index 1, `rnd`) follows its wait at its first; the weights
-sum to the count (`th_weight_sum`). -/
-theorem bar_word (hd : decodeKernelText text = .ok d) :
-    X.BarWord (.bar 0 0) 0 0 64 (fun t => weight ((launch fill out).env d t.1 t.2)) (rnd X) := by
-  have hct : ∀ t : Th fill out, X.cta t = 0 := fun t => by
-    obtain ⟨-, -, -, -, -, hcta, -⟩ := hx; rw [hcta]; exact KLaunch.one_cta t
-  have h0 : ∀ t : Th fill out, (t.1 : Nat) = 0 := fun t => KLaunch.line_cta t.1
-  have hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := by obtain ⟨-, -, -, -, hro, -⟩ := hx; exact hro
-  refine ⟨?_, ?_, ⟨2, fun t a _ => ?_⟩, fun t a a' ha ha' hr => ?_, fun t a ha hr => ?_, fun _ _ => weight_pos _,
-    by rw [Finset.filter_true_of_mem fun t _ => hct t]; exact th_weight_sum⟩
-  · rintro w ⟨l, v, he⟩ hl
-    obtain rfl : Loc.bar 0 0 = l := by simpa [Exec.In, Exec.fp, he] using hl
-    simp [Exec.wv, he, hx.initial_value he, KLaunch.prog, KLaunch.init, Loc.init, Exec.acc?]
-  · intro e hl hi
-    cases hev : X.ev e with
-    | init l v => exact absurd ⟨l, v, hev⟩ hi
-    | own t r k y =>
-      clear hd
-      obtain ⟨i, jj, rfl, -, hsh⟩ := own_shape hA hx hev
-      refine ⟨t, hct t, ?_⟩
-      simp only [Exec.In, Exec.fp, hev] at hl
-      simp only [Shape, Shape0, Shape1, SyncEv, BarEv, (bar_env t).1, (bar_env t).2] at hsh
-      cases_type* Or And Exists
-      all_goals subst_vars
-      all_goals first
-        | (simp [Ev.fp, ta4, tile4, tileB, full8, q4, p8, KLaunch.env, Front.threadEnv] at hl; done)
-        | (exact absurd (KLaunch.bytes_plain _ _ _ _ _ _ _ ‹_› _ (by simpa [Ev.fp] using hl)) (by simp))
-        | (exact absurd (span_cells ‹_› _ (by simpa [Ev.fp] using hl)) (by simp))
-        | exact .inl ⟨_, _, _, hev⟩
-        | exact .inr ⟨_, _, _, _, hev⟩
-    | unit i b =>
-      exfalso
-      simp only [Exec.In, Exec.fp, hev] at hl
-      obtain ⟨t, n, x, -, ⟨-, -, a, rd, ds, vs, ws, hok, -, ⟨p, hp, rfl⟩ | ⟨-, rfl⟩⟩ | ⟨-, -, v, rfl⟩ |
-        ⟨-, -, a, ls, x', m, hc, -, l, hl', rfl⟩⟩ := unit_shape hA hx hev
-      · obtain ⟨-, f, -, hrd, -⟩ := hok
-        rw [h0 t] at hrd
-        obtain ⟨j', -, hj'⟩ := mma_reads_tile hd hrd p.1 (List.of_mem_zip hp).1 _ hl
-        simp [tileB] at hj'
-      · obtain ⟨-, -, -, -, hds, -⟩ := hok
-        obtain ⟨c', ln, col, hc⟩ := mmaCells_cells hds _ hl
-        simp at hc
-      · simp [Access.signal, full8] at hl
-      · obtain ⟨c', ln, col, rfl⟩ := tcCells_cells hc l hl'
-        simp at hl
-  · unfold rnd; split <;> (try split) <;> omega
-  · obtain ⟨r, k, u, he⟩ := ha
-    obtain ⟨r', k', u', he'⟩ := ha'
-    obtain ⟨i, jj, rfl, -, hsh⟩ := own_shape hA hx he
-    obtain ⟨i', jj', rfl, -, hsh'⟩ := own_shape hA hx he'
-    obtain ⟨hi, rfl, -, -⟩ := shape_arr hsh
-    obtain ⟨hi', rfl, -, -⟩ := shape_arr hsh'
-    have hb1 : bp 1 t.2 ≠ bp 0 t.2 := (bp_lt t.2).ne'
-    obtain ⟨m, hm, rfl⟩ : ∃ m < 2, i = bp m t.2 := by rcases hi with rfl | rfl <;> exact ⟨_, by norm_num, rfl⟩
-    have : bp m t.2 = i' := by
-      simp only [rnd, he, he'] at hr
-      rcases hi' with rfl | rfl <;> (obtain rfl | rfl : m = 0 ∨ m = 1 := by omega) <;> simp_all
-    subst this
-    exact own_unique hA hx he he' 0 fun j z hz _ => shape_bar_j hm le_rfl hz
-  · obtain ⟨r, k, u, he⟩ := ha
-    obtain ⟨i, jj, rfl, hpos, hsh⟩ := own_shape hA hx he
-    obtain ⟨hi, rfl, -, -⟩ := shape_arr hsh
-    have hb1 : bp 0 t.2 < bp 1 t.2 := bp_lt t.2
-    obtain rfl : i = bp 1 t.2 := by
-      rcases hi with rfl | rfl
-      · simp [rnd, he] at hr
-      · rfl
-    have hlen := (positions_prefix (List.prefix_refl _) hpos).2
-    obtain ⟨k0, s, hs⟩ := hA t
-    obtain ⟨u0, w0, hu0, hw0⟩ := bar_rounds hs (m := 0) (by norm_num) (le_trans (bp_gap _) hlen.le)
-    obtain ⟨a', ha'⟩ := hx.own_event (ownAt_of_mem hu0)
-    obtain ⟨b, hb⟩ := hx.own_event (ownAt_of_mem hw0)
-    rw [(bar_env t).1, (bar_env t).2] at ha'
-    rw [(bar_env t).1] at hb
-    have hrv : X.rv a' = u0 := by simp [Exec.rv, Exec.acc?, ha', Op.mapR, Op.rv?]
-    refine ⟨a', b, ⟨_, _, _, ha'⟩, by simp [rnd, ha', he, hb1.ne'], ⟨_, _, _, by rw [hrv]; exact hb⟩,
-      Prog.po_own hro ha' hb (.inr ⟨rfl, by norm_num⟩), Prog.po_own hro hb he (.inl hb1)⟩
-
-/-- **A thread's arrival at its `bar.sync 0` of index `m`** and its wait there, where its run passes it: record
-`bp m t`, its arrival's index `m`, its wait for the phase `m` (`BarWord.phase`). -/
-theorem bar_at (hd : decodeKernelText text = .ok d) (h : X.Admitted) (t : Th fill out) {m : Nat} (hm : m < 2)
-    (hl : bp m t.2 + 2 ≤ (runs t).length) :
-    ∃ a b w, X.ev a = .own t (t, bp m t.2) 2 (.acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta)
-        (.bar 0 64 (weight ((launch fill out).env d t.1 t.2))) none (X.rv a)⟩) ∧ rnd X a = m ∧
-      X.ev b = .own t (t, bp m t.2) 3 (.acc ⟨[.bar 0 0], .read (.strong .acquire .cta) (.wait (.past m)) w⟩) := by
-  obtain ⟨k, s, hs⟩ := hA t
-  obtain ⟨u, w, hu, hw⟩ := bar_rounds hs hm hl
-  obtain ⟨a, ha⟩ := hx.own_event (ownAt_of_mem hu)
-  obtain ⟨b, hb⟩ := hx.own_event (ownAt_of_mem hw)
-  rw [(bar_env t).1, (bar_env t).2] at ha
-  rw [(bar_env t).1] at hb
-  have hrv : X.rv a = u := by simp [Exec.rv, Exec.acc?, ha, Op.mapR, Op.rv?]
-  have hb1 : bp 1 t.2 ≠ bp 0 t.2 := (bp_lt t.2).ne'
-  have hr : rnd X a = m := by
-    obtain rfl | rfl : m = 0 ∨ m = 1 := by omega
-    · simp [rnd, ha]
-    · simp [rnd, ha, hb1]
-  have hph : u.phase = m := by
-    rw [← hrv, ← hr]; exact (bar_word hA hx hd).phase h ⟨_, _, _, ha⟩
-  rw [hph] at hb
-  exact ⟨a, b, w, by rw [hrv]; exact ha, hr, hb⟩
-
-/-- **A wait's phase brings every thread's arrival**: where any thread's wait for phase `m` returned, thread `t` arrived
-at its `bar.sync 0` of index `m` (record `bp m t`; `BarWord.arrived`). -/
-theorem arr_at (hd : decodeKernelText text = .ok d) (h : X.Admitted) {m : Nat} (hm : m < 2) {t' : Th fill out} {b : E}
-    (hb : X.WaitsOn (.bar 0 0) m t' b) (t : Th fill out) :
-    ∃ a, X.ev a = .own t (t, bp m t.2) 2 (.acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta)
-        (.bar 0 64 (weight ((launch fill out).env d t.1 t.2))) none (X.rv a)⟩) ∧ rnd X a = m := by
-  have hct : X.cta t = 0 := by obtain ⟨-, -, -, -, -, hcta, -⟩ := hx; rw [hcta]; exact KLaunch.one_cta t
-  obtain ⟨a, ⟨r, k, u, ha⟩, hr⟩ := (bar_word hA hx hd).arrived h hb t hct
-  obtain ⟨i, jj, rfl, -, hsh⟩ := own_shape hA hx ha
-  obtain ⟨hi, rfl, -, -⟩ := shape_arr hsh
-  have hb1 : bp 1 t.2 ≠ bp 0 t.2 := (bp_lt t.2).ne'
-  obtain rfl : i = bp m t.2 := by
-    obtain rfl | rfl : m = 0 ∨ m = 1 := by omega
-    · rcases hi with rfl | rfl
-      · rfl
-      · simp [rnd, ha, hb1] at hr
-    · rcases hi with rfl | rfl
-      · simp [rnd, ha] at hr
-      · rfl
-  have hrv : X.rv a = u := by simp [Exec.rv, Exec.acc?, ha, Op.mapR, Op.rv?]
-  exact ⟨a, by rw [hrv]; exact ha, hr⟩
-
 /-- **Thread 32's commit issue** (record 16). -/
 theorem commit_issue {i : E} {t : Th fill out} {x : Ev Loc} (hi : X.ev i = .own t (t, 16) 0 x)
     (h32 : (t.2 : Nat) = 32) : x = .issue .commit := by
@@ -1369,22 +1523,22 @@ theorem init_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E
   classical
   intro b hb hbl hbi
   have hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := by obtain ⟨-, -, -, -, hro, -⟩ := hx; exact hro
-  have hbw := bar_word hA hx hd
+  have hbw := bar_word hA (fun _ => .refl) hx hd
   have hbp0 : bp 0 t0.2 = 13 := by simp [bp, o0, h00]
   have hl0 : X.In b (.byte "full" (some (0, none)) 0) :=
     (hbl _).2 (by simp [Exec.In, Exec.fp, hi0, Ev.fp, full8])
   rcases full_read_at hA hx hd hb hbi hl0 (by simp [full8]) with ⟨t, k, a, ht, hb'⟩ | ⟨t32, ic, x, v, h32, hic, hb'⟩
-  · obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA hx hd h t (m := 0) (by norm_num)
+  · obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA (fun _ => .refl) hx hd h t (m := 0) (by norm_num)
       (by have := hx.upTo.own_lt hb'; simp only [bp, ht, ↓reduceIte]; omega)
-    obtain ⟨a0, ha0, hr0⟩ := arr_at hA hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0
+    obtain ⟨a0, ha0, hr0⟩ := arr_at hA (fun _ => .refl) hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0 (.inr rfl)
     rw [hbp0] at ha0
     have hia0 : X.CausalPo i0 a0 := hx.access_order hi0 ha0 (.inl (by norm_num))
     exact hbw.publish h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le hia0
       (hx.access_order hbw' hb' (.inl (by simp only [bp, ht, ↓reduceIte]; omega))) (proxy_own hi0) (proxy_own hb')
   · have h17 := hx.upTo.own_lt hic
-    obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA hx hd h t32 (m := 0) (by norm_num)
+    obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA (fun _ => .refl) hx hd h t32 (m := 0) (by norm_num)
       (by rw [show bp 0 t32.2 = 3 by simp [bp, h32]]; omega)
-    obtain ⟨a0, ha0, hr0⟩ := arr_at hA hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0
+    obtain ⟨a0, ha0, hr0⟩ := arr_at hA (fun _ => .refl) hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0 (.inr rfl)
     rw [hbp0] at ha0
     have hia0 : X.CausalPo i0 a0 := hx.access_order hi0 ha0 (.inl (by norm_num))
     have hbp32 : bp 0 t32.2 = 3 := by simp [bp, h32]
@@ -1407,16 +1561,16 @@ whose write of D is the issue's access (`IssueEdge`); both generic (`proxy_tmem`
 theorem grant_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {t0 : Th fill out} {b : Nat}
     {cs : List Loc} {u : Val} (hg : X.ev g = .own t0 (t0, 3) 3 (.acc ⟨cs, .rmw .weak (.alloc b 1) none u⟩))
     (h00 : (t0.2 : Nat) = 0) {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32) {j x : E} {a : Nat} {ds : List Loc}
-    {n : Nat} {lx : Loc} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) none)))
+    {n : Nat} {lx : Loc} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
     (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩) (hlx : lx ∈ ds) (hcell : ∃ c ln col, lx = .cell c ln col) :
     X.Cause g x := by
   classical
   have hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := by obtain ⟨-, -, -, -, hro, -⟩ := hx; exact hro
-  have hbw := bar_word hA hx hd
+  have hbw := bar_word hA (fun _ => .refl) hx hd
   have h16 := hx.upTo.own_lt hj
-  obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA hx hd h t32 (m := 0) (by norm_num)
+  obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA (fun _ => .refl) hx hd h t32 (m := 0) (by norm_num)
     (by rw [show bp 0 t32.2 = 3 by simp [bp, h32]]; omega)
-  obtain ⟨a0, ha0, hr0⟩ := arr_at hA hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0
+  obtain ⟨a0, ha0, hr0⟩ := arr_at hA (fun _ => .refl) hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0 (.inr rfl)
   have hbp0 : bp 0 t0.2 = 13 := by simp [bp, o0, h00]
   rw [hbp0] at ha0
   have hbp32 : bp 0 t32.2 = 3 := by simp [bp, h32]
@@ -1451,13 +1605,13 @@ theorem free_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
     (hg : X.ev g = .own t0 (t0, 28) 2 (.acc ⟨cs, .rmw .weak (.dealloc a 1) none u⟩)) : X.Cause y g := by
   classical
   have hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := by obtain ⟨-, -, -, -, hro, -⟩ := hx; exact hro
-  have hbw := bar_word hA hx hd
+  have hbw := bar_word hA (fun _ => .refl) hx hd
   -- lane 0: its second wait
   have h29 := hx.upTo.own_lt hg
   have hbp0 : bp 1 t0.2 = 26 := by simp [bp, o0, h00]
-  obtain ⟨-, bw, w0, -, -, hbw0⟩ := bar_at hA hx hd h t0 (m := 1) (by norm_num) (by rw [hbp0]; omega)
+  obtain ⟨-, bw, w0, -, -, hbw0⟩ := bar_at hA (fun _ => .refl) hx hd h t0 (m := 1) (by norm_num) (by rw [hbp0]; omega)
   -- the lane: its second arrival, the load's completion, its before-fence
-  obtain ⟨a2, ha2, hr2⟩ := arr_at hA hx hd h (m := 1) (by norm_num) ⟨_, _, _, hbw0⟩ t
+  obtain ⟨a2, ha2, hr2⟩ := arr_at hA (fun _ => .refl) hx hd h (m := 1) (by norm_num) ⟨_, _, _, hbw0⟩ t (.inr rfl)
   rw [hbp0] at hbw0
   have hbpt : bp 1 t.2 = 25 + o0 t.2 := by simp [bp, ht]
   rw [hbpt] at ha2
@@ -1543,7 +1697,7 @@ it (`mb_rep_after_fence`). -/
 theorem handoff (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {t0 : Th fill out}
     (hi0 : X.ev i0 = .own t0 (t0, 12) 0 (.acc ⟨full8, .fresh c1⟩)) (h00 : (t0.2 : Nat) = 0)
     {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32) {j x ic sg : E} {a : Nat} {ds : List Loc} {n : Nat} {lx : Loc}
-    {v' : Val} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) none)))
+    {v' : Val} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
     (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩) (hlx : lx ∈ ds) (hcell : ∃ c ln col, lx = .cell c ln col)
     (hic : X.ev ic = .own t32 (t32, 16) 0 (.issue .commit)) (hsg : X.ev sg = .unit ic (.signal full8 (.mb 1 0) v'))
     {t : Th fill out} {q f i y : E} {w v : Val} {ly : Loc}
@@ -1573,11 +1727,11 @@ theorem handoff (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {
     have hl8 : l ∈ full8 := by simpa [Exec.In, Exec.fp, hi0, Ev.fp] using hl0
     rcases full_writer hA hx hw' hwi hlw hl8 with ⟨t', ht', hw''⟩ | ⟨t', i', x', v'', ht', hi', hw''⟩
     · obtain rfl : t' = t0 := KLaunch.line_th_eq (by omega)
-      refine .inr (.inl (own_unique hA hx hw'' hi0 0 fun jj z hz _ => ?_))
+      refine .inr (.inl (own_unique hA (fun _ => .refl) hx hw'' hi0 (hx.upTo.own_lt hw'') 0 fun jj z hz _ => ?_))
       simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, h00, ↓reduceIte] at hz
       cases_type* Or And Exists <;> omega
     · obtain rfl : t' = t32 := KLaunch.line_th_eq (by omega)
-      have hic' : i' = ic := own_unique hA hx hi' hic 0 fun jj z hz _ => by
+      have hic' : i' = ic := own_unique hA (fun _ => .refl) hx hi' hic (hx.upTo.own_lt hi') 0 fun jj z hz _ => by
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, o32, h32, ↓reduceIte] at hz
         cases_type* Or And Exists <;> omega
       subst hic'
@@ -1602,7 +1756,7 @@ theorem handoff (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {
       hsb ((cta_full hA hx hfs fun ⟨_, _, h⟩ => by rw [hsg] at h; cases h).trans (cta_full hA hx hfb hbi).symm)
       (by rw [hpb]; simp [Exec.proxy, hsg, Access.signal, Op.obj, Upd.obj]) (hfs.trans hfb.symm)
   · -- the commit reports the multiply
-    exact commit_reports (c := .mma a (128, 8) none) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
+    exact commit_reports (c := .mma a (128, 8) []) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
       ⟨_, _, hxw, rfl⟩ rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg
 
 /-- **A lane's read of a cell the multiply wrote reads that write** (`Exec.rf_between`): the write is caused before
@@ -1611,7 +1765,7 @@ caused after the read (`free_cause`), the multiply's unit writing once (`mma_wri
 theorem lane_rf (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {t0 : Th fill out}
     (hi0 : X.ev i0 = .own t0 (t0, 12) 0 (.acc ⟨full8, .fresh c1⟩)) (h00 : (t0.2 : Nat) = 0)
     {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32) {j x ic sg : E} {a : Nat} {ds : List Loc} {l : Loc} {n : Nat}
-    {v' : Val} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) none)))
+    {v' : Val} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
     (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩) (hl : l ∈ ds) (hcell : ∃ c ln col, l = .cell c ln col)
     (hic : X.ev ic = .own t32 (t32, 16) 0 (.issue .commit)) (hsg : X.ev sg = .unit ic (.signal full8 (.mb 1 0) v'))
     {t : Th fill out} (ht : (t.2 : Nat) < 32) {q f i y : E} {w v : Val}
@@ -1632,7 +1786,7 @@ theorem lane_rf (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {
   · exact .inl (grant_cause hA hx hd h hgw htg h32 hj hxw hl ⟨_, _, _, rfl⟩)
   · exact .inr (free_cause hA hx hd h ht hi hy ⟨_, _, _, rfl⟩ htf hfw)
   · obtain rfl : tm = t32 := KLaunch.line_th_eq (by omega)
-    obtain rfl : im = j := own_unique hA hx him hj 0 fun jj z hz _ => by
+    obtain rfl : im = j := own_unique hA (fun _ => .refl) hx him hj (hx.upTo.own_lt him) 0 fun jj z hz _ => by
       simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o32, h32, ↓reduceIte] at hz
       cases_type* Or And Exists <;> omega
     exact absurd (mma_write_unique hA hx hj hmw hxw hw' (by simp [Exec.Writes, Exec.acc?, hxw, Op.writes])) hne
@@ -1650,7 +1804,7 @@ def elts (w : Nat) : { xs : List Nat // xs.length = (xOf 0).kind.k } :=
 /-- **The value `output` is to give each lane's word**: the multiply's arithmetic on the B300 (`Env.arch` 103,
 `KLaunch`'s; `Mma.arith`, MMA-Sim's `f16` products summed in `f32`, D15) of an A row and a B column both `elts w`, with
 no accumulator; the inner `none` where it gives no number. The address is not an argument (`arith_xOf`). -/
-def dot (w : Nat) : Option (Option Nat) := ((xOf 0).arith 103).map fun f => f (elts w) (elts w) 0
+def dot (w : Nat) : Option (Option Nat) := ((xOf 0).arith 103).map fun f => f [] [] (elts w) (elts w) 0
 
 /-- The multiply's arithmetic does not read D's address. -/
 theorem arith_xOf (a arch : Nat) : (xOf a).arith arch = (xOf 0).arith arch := rfl

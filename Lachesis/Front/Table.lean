@@ -122,13 +122,17 @@ def call : Form := do
   pure (.ins is)
 
 /-- `tensormap.replace`, `tensormap.cp_fenceproxy` and `fence.proxy.tensormap::generic` (S:23116, S:26995, S:30249),
-which edit tensor maps: refused by name. -/
-def tensormap : Form := refuse "tensormap / fence.proxy.tensormap::generic (S:23116, S:26995, S:30249)"
+which edit tensor maps: refused by name. The model's maps are launch data at `.param` addresses (`Env.tmap`); a map
+written in memory (S:23378–23379) and read through the tensormap proxy (S:22300–22301) is outside it. -/
+def tensormap : Form :=
+  refuse "tensormap.replace, tensormap.cp_fenceproxy and fence.proxy.tensormap::generic (S:23116, S:26995, S:30249): a tensor map edited in memory and read through the tensormap proxy (S:23378-23379, S:22300-22301); the model's maps are launch data in .param"
 
-/-- A `tcgen05` instruction (S:41435–45160) without the subfeatures the model does not take: refused by name. -/
+/-- A `tcgen05` instruction (S:41435–45160) without the subfeatures the model does not take: refused by name. A collector
+usage other than PTX's default, `::discard` (S:44262–44263, read at `tcMma`), is one. -/
 def tc (f : Form) : Form := do
-  refuseQ (fun q => ["ws", "sp", "block_scale", "exclusive", "b8x16", "red", "spcompress"].contains q ||
-      q.startsWith "collector::" || q.startsWith "sync_restrict::" || q.startsWith "multicast::cluster::")
+  refuseQ (fun q => ["ws", "sp", "exclusive", "b8x16", "red", "spcompress"].contains q ||
+      q.startsWith "collector::" && !(["collector::a::discard", "collector::b::discard"].contains q) ||
+      q.startsWith "sync_restrict::" || q.startsWith "multicast::cluster::")
     "tcgen05 unmodeled subfeature (S:41435)"
   f
 
@@ -157,6 +161,7 @@ def table : List (String × Form) :=
    ("mbarrier.complete_tx", mbTx false), ("mbarrier.arrive", mbArrive),
    ("mbarrier.test_wait", mbWait false), ("mbarrier.try_wait", mbWait true),
    ("shfl", shfl), ("vote", vote), ("elect", elect), ("redux", redux), ("activemask", activemask), ("mapa", mapa),
+   ("createpolicy", createPolicy),
    -- asynchronous copies, Tensor Memory, matrices (`Async.lean`)
    ("cp.async.bulk", cpBulk), ("cp.async.bulk.tensor", cpTensor), ("cp.async.bulk.commit_group", groupCommit true),
    ("cp.async.bulk.wait_group", groupWait true), ("cp.async", cpAsync), ("cp.async.commit_group", groupCommit false),

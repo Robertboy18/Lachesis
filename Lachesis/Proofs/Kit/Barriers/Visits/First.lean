@@ -11,7 +11,7 @@ variable {L : Type} {e f : Env Nat L} {s t : State} {inp inp' : Inputs}
 
 theorem waiting_line (h : reports e inp s z = some ps) (hit : .wait w b ∈ ps) :
     (∃ d a q hint, z = .waitLoop .acquire .cta d a .parity q [] d false hint ∧ ∃ n, w = .mb n) ∨
-    (∃ a n, z = .bar a n true ∧ ∃ id, w = .bar id) := by
+    (∃ a n, z = .bar a n .sync ∧ ∃ id, w = .bar id) := by
   obtain ⟨u,hu,he⟩ := Option.bind_eq_some_iff.mp h
   have hr : u.report ≠ none := by
     intro eq
@@ -21,7 +21,7 @@ theorem waiting_line (h : reports e inp s z = some ps) (hit : .wait w b ∈ ps) 
   revert h
   apply cases_report hu hr (goal := fun z => reports e inp s z = some ps →
     (∃ d a q hint, z = .waitLoop .acquire .cta d a .parity q [] d false hint ∧ ∃ n, w = .mb n) ∨
-    (∃ a n, z = .bar a n true ∧ ∃ id, w = .bar id))
+    (∃ a n, z = .bar a n .sync ∧ ∃ id, w = .bar id))
   · intro a mb run
     simp only [reports,uses,Option.bind_eq_bind,Option.bind_some,Uses.observe,
       onAddress,Option.bind_eq_some_iff] at run
@@ -54,11 +54,14 @@ theorem waiting_line (h : reports e inp s z = some ps) (hit : .wait w b ∈ ps) 
     simp at hit
     exact .inl ⟨d,a,q,hint,rfl,_,hit.1⟩
   · intro a n wait run
-    simp only [reports,uses,port,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Uses.observe] at run
-    obtain ⟨ns,hn,h⟩ := Option.bind_eq_some_iff.mp run
-    obtain ⟨x,y,_,_,rfl⟩ := Warp.mapM_two hn
-    cases h
-    cases wait <;> simp at hit
+    cases wait <;> simp only [reports,uses,port,Option.bind_eq_bind,Option.bind_some,Option.bind_none,
+      Option.pure_def,Uses.observe] at run
+    all_goals try contradiction
+    all_goals
+      obtain ⟨ns,hn,h⟩ := Option.bind_eq_some_iff.mp run
+      obtain ⟨x,y,_,_,rfl⟩ := Warp.mapM_two hn
+      cases h
+      simp at hit
     exact .inr ⟨a,n,rfl,_,hit.1⟩
   · intro a run
     simp only [reports,uses,port,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Uses.observe,
@@ -107,7 +110,7 @@ open Prog Front Warp
 
 inductive ReadsPhase : Instr Nat → Nat → Prop where
   | parity {d a q hint} : ReadsPhase (.waitLoop .acquire .cta d a .parity q [] d false hint) 1
-  | sync {a n} : ReadsPhase (.bar a n true) 3
+  | sync {a n} : ReadsPhase (.bar a n .sync) 3
 
 def AccessOrLive {L : Type} (r : StepOut L) (s : State) :=
   s.fault = false ∨ ∃ k j : Nat, ∃ a, (r.own[k]?).bind (·[j]?) = some (.acc a)
@@ -132,7 +135,7 @@ theorem ReadsPhase.slot {L : Type} {e : Env Nat L} {r : StepOut L}
     rintro (_|_|k) (_|j) fp sem c y hit test <;> simp at hit ⊢
   | sync =>
     obtain ⟨⟨mt,u,v⟩,hm⟩ := ht
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at hm
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.bind_some] at hm
     obtain ⟨id,_,n,_,c,_,hm⟩ := hm
     simp only [meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at hm
     obtain ⟨_,_,_,_,_,_,hm⟩ := hm

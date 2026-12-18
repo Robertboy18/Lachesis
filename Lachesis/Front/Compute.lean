@@ -115,21 +115,31 @@ def oneIn (f : Float.Fmt) : Nat := (FloatLib.Floats.Formats.BinaryInterchange.Mo
 
 /-- `mov.type d, a` (S:16997–17081): a copy (`AluOp.mov`) of a register, a literal, a variable's address (S:17023–17030)
 or a launched special register. One `varying` lists reads as any value of the type's width (D-ENV for `%envreg`).
-`mov.b{32,64,128} d, {a, b}` packs two halves (`AluOp.pack`); `mov.b{32,64,128} {d0, d1}, a` unpacks one
-(`Instr.unpack`, S:17082–17166), a sink `_` element going to a fresh register. -/
+`mov.b{32,64,128} d, {a, b}` packs two halves (`AluOp.pack`), and `d, {a, b, c, e}` four quarters, as the halves
+`{a, b}` and `{c, e}` packed (fresh registers) and then packed; `mov.b{32,64,128} {d0, d1}` or `{d0, d1, d2, d3}, a`
+unpacks one (`Instr.unpack`), a sink `_` element going to a fresh register (S:17082–17166). -/
 def mov : Form := do
   let (s, t) ← tyNamed ["pred", "b16", "b32", "b64", "b128", "u16", "u32", "u64", "s16", "s32", "s64", "f32", "f64"]
   let dO ← next
   let aO ← next
-  if ((dO matches .vec [_, _]) || (aO matches .vec [_, _])) && (!s.startsWith "b" || t.width < 32) then
-    throw "a pack's or unpack's type is .b32, .b64 or .b128"
+  let vec := fun (o : Opd) => match o with | .vec xs => xs.length == 2 || xs.length == 4 | _ => false
+  if (vec dO || vec aO) && (!s.startsWith "b" || t.width < 32) then
+    throw "a pack or unpack is read at .b32, .b64 or .b128 only"
   let half := PTX.Ty.b (t.width / 2)
+  let quarter := PTX.Ty.b (t.width / 4)
   match dO, aO with
-  | .vec [x, y], a =>
-    pure (.ins [.unpack (t.width / 2) [← dstOf half.kind x, ← dstOf half.kind y] (← srcOf t a)])
+  | .vec xs, a =>
+    if !vec dO then throw "an unpack of two or four elements"
+    let e := PTX.Ty.b (t.width / xs.length)
+    pure (.ins [.unpack e.width (← xs.mapM (dstOf e.kind)) (← srcOf t a)])
   | d, .vec [x, y] =>
     let d ← dstOf t.kind d
     pure (.ins [.alu (.pack (t.width / 2)) d [← srcOf half x, ← srcOf half y]])
+  | d, .vec [x, y, z, u] =>
+    let d ← dstOf t.kind d
+    let (lo, hi) := (← freshReg, ← freshReg)
+    pure (.ins [.alu (.pack quarter.width) lo [← srcOf quarter x, ← srcOf quarter y],
+      .alu (.pack quarter.width) hi [← srcOf quarter z, ← srcOf quarter u], .alu (.pack half.width) d [.reg lo, .reg hi]])
   | d, a =>
     if t.width == 128 then throw "mov.b128 not in the layer"
     if let .word n := a then
@@ -143,10 +153,19 @@ def mov : Form := do
     pure (.ins [.alu .mov d [← srcS t a]])
 
 /-- The types `cvt`'s syntax spells that the reader knows (S:19623–19680): another, a bit-size type or `.pred`, is
-ill-formed. -/
+ill-formed. `.ue8m0x2`, whose format is no `Float.Fmt`, is read by name (`cvtUe8m0`). -/
 def cvtTys : List String :=
   ["u8", "u16", "u32", "u64", "s8", "s16", "s32", "s64", "f16", "bf16", "f32", "f64", "f16x2", "bf16x2", "tf32",
-   "e4m3x2", "e5m2x2"]
+   "e4m3x2", "e5m2x2", "e2m1x2"]
+
+/-- `cvt.frnd3{.satfinite}.ue8m0x2.f32 d, a, b` (S:19655, S:19675): `d` a `.b16` (S:19781), each `.f32` source converted
+to `.ue8m0` and `a` packed high (`AluOp.ue8m0`). Not covered: the `.bf16x2` source (S:19656). -/
+def cvtUe8m0 : Form := do
+  let up ← need "rounding modifier (S:19675)" [("rz", false), ("rp", true)]
+  let sf ← flag "satfinite"
+  let t ← ty ["f32"]
+  let d ← dst (.b 16)
+  pure (.ins [.alu (.ue8m0 up sf) d [← src t, ← src t]])
 
 /-- `cvt{.frnd|.irnd}{.ftz}{.sat}{.satfinite}.dtype.atype d, a`, and `cvt.frnd{.satfinite}.f16x2.f32 d, a, b` with the
 other packed destinations (S:19615–20436), in registers of the types' width or, for an integer or bit-size type, wider
@@ -155,16 +174,20 @@ other packed destinations (S:19615–20436), in registers of the types' width or
   than its register sign-extended to it (`AluOp.cvt`, S:6441–6445);
 * to a floating-point type, element by element in the mode its rounding modifier names, or `.rn` where none is given and
   no precision is lost (S:20045–20048), with `.ftz`, `.sat` and `.satfinite` (`AluOp.fcvt`); the two-source pack puts
-  `a` high, `b` low (S:19690–19693);
-* from a floating-point type to an integer one, any value of the register's width (`Instr.havoc`, D-FL).
+  `a` high, `b` low (S:19690–19693, S:19723–19727);
+* between one floating-point type of `.dtype`'s, `.f16`, `.bf16`, `.f32` or `.f64`, with an integer rounding modifier,
+  the source rounded to an integral value in the mode it names (`.rni` as `.rn`, …; S:19972–19994, S:20078–20080), with
+  `.ftz` and `.sat` (`AluOp.flt`, `Float.Arith.rint`);
+* from a floating-point type to an integer one, any value of the register's width (`Instr.havoc`, D-FL);
+* to `.ue8m0x2`, `cvtUe8m0`.
 
-Refused by name: an integer rounding modifier between floating-point types of one size, a rounding to an integral value
-(`cvt.rni.f32.f32`, S:19974–19994), which the float layer does not compute. Not covered: an integer rounding modifier to
-a floating-point type from an integer or from another size, which is illegal (S:19974–19976), and a modifier between
-integer types. -/
+Not covered: an integer rounding modifier to a floating-point type from an integer or from another size, which is
+illegal (S:19974–19976), or between `.f16` and `.bf16`, and a modifier between integer types. -/
 def cvt : Form := do
-  -- one rounding modifier, of either kind (`.frnd`, its mode; `.irnd`, none; S:19623–19624)
-  let rd : Option (Option Float.Mode) ← one (rnds.map (fun (s, m) => (s, some m)) ++ ["rni", "rzi", "rmi", "rpi"].map fun s => (s, none))
+  if ← flag "ue8m0x2" then return ← cvtUe8m0
+  -- one rounding modifier, `.frnd` or `.irnd`: its mode, and whether it rounds to an integer (S:19623–19624,
+  -- S:19672–19673)
+  let rd ← one (rnds.map (fun (s, m) => (s, (m, false))) ++ rnds.map fun (s, m) => (s ++ "i", (m, true)))
   let (dn, dt) ← tyNamed (PTX.types.map (·.1))
   let (sn, st) ← tyNamed (PTX.types.map (·.1))
   if let some s := [dn, sn].find? (!cvtTys.contains ·) then
@@ -173,10 +196,11 @@ def cvt : Form := do
   let aO ← next
   let bO ← next?
   let f32 := fun (t : PTX.Ty) => t.shape == some (Float.f32, 1)
-  -- `.satfinite` in the narrowing forms from `.f32` (or `.f16x2`) to 16 bits or fewer, required to the 8-bit pairs
-  -- (S:19626–19640); `.ftz` and `.sat` only in the one-source form without it (S:19623–19624), `.ftz` beside an
-  -- `.f32` (S:20086–20089), `.sat` to an integer or to `.f16`, `.f32`, `.f64` (S:20034, S:20106–20107)
-  let sf ← if dt.shape.any (·.1.bits == 8) then need "satfinite (S:19637)" [("satfinite", true)]
+  -- `.satfinite` in the narrowing forms from `.f32` (or `.f16x2`) to 16 bits or fewer, required to the pairs of 8-bit
+  -- or narrower elements (S:19626–19645, S:19862–19866); `.ftz` and `.sat` only in the one-source form without it
+  -- (S:19623–19624), `.ftz` beside an `.f32` (S:20086–20089), `.sat` to an integer or to `.f16`, `.f32`, `.f64`
+  -- (S:20034, S:20106–20107)
+  let sf ← if dt.shape.any (·.1.bits ≤ 8) then need "satfinite (S:19637)" [("satfinite", true)]
     else if dt.shape.any (·.1.bits == 16) && (f32 st || st.shape == some (Float.f16, 2)) then flag "satfinite"
     else pure false
   let gen := bO.isNone && !sf
@@ -199,19 +223,19 @@ def cvt : Form := do
     let o := if dt.signed && dw != rw then AluOp.cvt rw (min dw sw) (sg || dw ≤ sw) else .cvt dw sw sg
     pure (.ins [.alu o d [a]])
   | some (f, k), src, b? =>
+    if let some (m, true) := rd then
+      unless dt == st && b?.isNone && ["f16", "bf16", "f32", "f64"].contains dn do throw "cvt not in the layer"
+      return .ins [.alu (.flt .rint f 1 m ftz sat) d [a]]
     let (g, k', n, exact) ← match src, b? with
       | some (e, k'), none => pure (CvtSrc.flt e, k', 1, decide (e.expWidth ≤ f.expWidth ∧ e.fracWidth ≤ f.fracWidth))
       | none, none => pure (.int st.width st.signed, 1, 1, false)
       | some (e, 1), some _ => if k == 2 then pure (.flt e, 1, 2, false) else throw "cvt not in the layer"
       | _, _ => throw "cvt not in the layer"
     if k != k' * n then throw "cvt not in the layer"
-    if k == 2 && !(rd matches some (some .rn) | some (some .rz)) then throw "a pair's conversion is .rn or .rz (S:19627, S:19631, S:19637, S:19674)"
+    if k == 2 && !(rd matches some (.rn, _) | some (.rz, _)) then throw "a pair's conversion is .rn or .rz (S:19627, S:19631, S:19637, S:19674)"
     let m ← match rd with
-      | some (some m) => pure m
+      | some (m, _) => pure m
       | none => if exact then pure Float.Mode.rn else throw "cvt not in the layer"
-      | some none =>
-        unless st.shape.isSome && dt.width == st.width do throw "cvt not in the layer"
-        refuse "cvt.{rni,rzi,rmi,rpi} between floating-point types of one size (rounding to an integral value, which the float layer does not compute; S:19974-19994)"
     let srcs ← match b? with | some b => do pure [a, ← srcT b] | none => pure [a]
     pure (.ins [.alu (.fcvt g f n k' m ftz sat sf) d srcs])
   | _, _, _ => throw "cvt not in the layer"

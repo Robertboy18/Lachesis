@@ -62,7 +62,8 @@ theorem mma_span {c t t' a a0 : Nat} {ds cs : List Loc} (ha : a % 2 ^ 32 = a0 % 
   have hloc : ∀ n, ((launch fill out).env d c t).locate (.sp .tmem) 1 n =
       ((launch fill out).env d c t').locate (.sp .tmem) 1 n := fun n => by
     simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, Vars.locateIn]
-  simp only [Env.mmaCells, xOf_rows, xOf_n, Option.map_eq_some_iff, Mma.dAt, Nat.reduceBEq, Bool.false_and,
+  rw [Env.mmaCells_of_masks (xOf_masks a)] at hds
+  simp only [xOf_m, xOf_n, Option.map_eq_some_iff, Mma.dAt, Nat.reduceBEq, Bool.false_and,
     Bool.false_eq_true, ↓reduceIte, Option.bind_eq_bind, Option.bind_fun_some] at hds
   obtain ⟨dss, hm, rfl⟩ := hds
   obtain ⟨row, hrow, hl⟩ := List.mem_flatten.1 hl
@@ -101,7 +102,7 @@ allocation at `32·b` and stored `32·b` (`lead_init`, `run_grant`); thread 32's
 `32·b` (`taddr_val`), and D lies in the allocation's span (`mma_span`). -/
 theorem mma_granted (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out} {j x : E} {a : Nat}
     {ds : List Loc} {n : Nat} {l : Loc} (h32 : (t32.2 : Nat) = 32)
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) none))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) []))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
     (hl : l ∈ ds) :
     ∃ (t0 : Th fill out) (g : E) (b : Nat) (cs : List Loc) (u : Val), (t0.2 : Nat) = 0 ∧
       X.ev g = .own t0 (t0, 3) 3 (.acc ⟨cs, .rmw .weak (.alloc b 1) none u⟩) ∧ l ∈ cs := by
@@ -129,7 +130,7 @@ theorem mma_granted (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 :
   obtain ⟨r5, hr5⟩ := hx.own_event (ownAt_of_mem h5)
   have e4 : bp 0 t32.2 + 1 = 4 := by simp [bp, h32]
   rw [← e4] at hr5
-  obtain rfl : va = .num (32 * b) := taddr_val hA hx hd h h00 hg4' hr5
+  obtain rfl : va = .num (32 * b) := taddr_val hA (fun _ => .refl) hx hd h h00 hg4' hr5
   -- the write's cells are the record's D
   obtain ⟨t', n', y', hj', hcase⟩ := unit_shape hA hx hxw
   rw [hj] at hj'
@@ -177,7 +178,7 @@ theorem no_overwrite (hd : decodeKernelText text = .ok d) (h : X.Admitted) :
     · rcases full_writer hA hx hw' hi' hwl' h8 with ⟨t0, h00, he'⟩ | ⟨t32, ic, x, v, h32, hic, he'⟩
       · rcases full_writer hA hx hw (hinit _ _ _ rfl) hwl h8 with ⟨t1, h10, he⟩ | ⟨t32, ic, x, v, h32, hic, he⟩
         · obtain rfl : t1 = t0 := KLaunch.line_th_eq (h10.trans h00.symm)
-          exact hne (own_unique hA hx he he' 0 fun jj z hz _ => by
+          exact hne (own_unique hA (fun _ => .refl) hx he he' (hx.upTo.own_lt he) 0 fun jj z hz _ => by
             simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, h00, ↓reduceIte] at hz
             cases_type* Or And Exists <;> omega)
         · have hrw : X.Reads w := by simp [Exec.Reads, Exec.acc?, he, Access.signal, Op.reads]

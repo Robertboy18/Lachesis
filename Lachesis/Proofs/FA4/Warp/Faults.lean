@@ -39,7 +39,8 @@ theorem warp_fault (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     (∃ g dst pred a b mask, d.body[s.pc]? = some (g,.shfl .idx dst pred a b (.imm 31) mask)) := by
   obtain ⟨_,_,_,_,C,hok⟩ := warp_facts hd
   obtain ⟨_,_,_,_,_,⟨_,_,_,_,_,_,_,_,_,hcode,_⟩ | ⟨_,_,_,_,_,_,_,g,z,hcode,hz⟩⟩ :=
-    fault_cases hok (warp_block hd hc) (full_warps hd hc) hr hP hri hv hf
+    fault_cases (C := C) (full_warps hd hc) hr (fun line _ => line_of_ok hok line)
+      (fun h h' => meet_sites hok (warp_block hd hc) hr hP h h') hri hv hf
   · exact .inl ⟨_,_,_,hcode⟩
   · obtain ⟨_,_,_,_,_,rfl⟩ := broadcast_site hd hcode hz
     exact .inr ⟨_,_,_,_,_,_,hcode⟩

@@ -90,27 +90,34 @@ variable {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
   {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
 
 /-- At a load of one of the eight saved indices the same thread already
-stored that word. In an admitted execution its load returns exactly the
-index it saved, whatever result within PTX's error the approximate tanh gives. -/
-theorem Trace.local_value (hd : decodeKernelText text = .ok d) (hr : (ℓ.prog d).Runs runs)
+stored that word. In an admitted execution of records extending the lane's
+(`hrs`), its load returns exactly the index it saved, whatever result within
+PTX's error the approximate tanh gives. -/
+theorem Trace.local_value (hd : decodeKernelText text = .ok d)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     (he : (ℓ.prog d).ExecutesUpTo runs G) (ha : G.Admitted)
-    {v : Val} {a : E} (ht : Trace t u (runs t) i 14) (hp : p < 8)
-    (hi : (runs t)[i]? = some ⟨[[.acc ⟨localWord t p,.read .weak .ret v⟩]],[]⟩)
+    {v : Val} {a : E} (hrs : rs <+: runs t) (ht : Trace t u rs i 14) (hp : p < 8)
+    (hi : rs[i]? = some ⟨[[.acc ⟨localWord t p,.read .weak .ret v⟩]],[]⟩)
     (hae : G.ev a = .own t (t,i) 0 (.acc ⟨localWord t p,.read .weak .ret v⟩))
     (cover : ∀ j < i, ∀ x, ownAt runs t j 0 0 = some x → ∃ e, G.ev e = .own t (t,j) 0 x) :
-    ∃ n ≤ 287, v = .num n ∧ Stored (runs t) i (localWord t p) n := by
+    ∃ n ≤ 287, v = .num n ∧ Stored rs i (localWord t p) n := by
+  obtain ⟨tl,htl⟩ := hrs
+  have hlen := (List.getElem?_eq_some_iff.1 hi).1
+  have hat {k} (hk : k ≤ i) : (runs t)[k]? = rs[k]? := by
+    rw [← htl, List.getElem?_append_left (by omega)]
   obtain ⟨fp,n,hs,j,hj,hwrite⟩ := ht.stored (m := 6+p) (by omega) (by simp [Needed]; omega)
   obtain ⟨rfl,hn⟩ := store_word hs hp rfl
-  obtain ⟨w,hw⟩ := cover j hj (.acc ⟨localWord t p,.write .weak n⟩) (by simp [ownAt,hwrite])
+  obtain ⟨w,hw⟩ := cover j hj (.acc ⟨localWord t p,.write .weak n⟩) (by simp [ownAt,hat hj.le,hwrite])
   refine ⟨n,hn,?_,j,hj,hwrite⟩
-  refine Lachesis.Router.local_value hd hr he ha hj (by omega) (by simp [localWord])
+  refine Lachesis.Router.local_value hd hL he ha hj (by omega) (by simp [localWord])
     (fun _ h => depot_byte h) hw hae ?_
   intro k a b e hjk hki hown hl
+  rw [ownAt,hat hki] at hown
   rcases hjk.eq_or_lt with rfl | hjk
-  · simp only [ownAt,hwrite,Option.bind_some,StepOut.own_one] at hown
+  · simp only [hwrite,Option.bind_some,StepOut.own_one] at hown
     exact .inr ⟨rfl,hown.1,hown.2.1⟩
   rcases hki.eq_or_lt with rfl | hki
-  · simp only [ownAt,hi,Option.bind_some,StepOut.own_one] at hown
+  · simp only [hi,Option.bind_some,StepOut.own_one] at hown
     exact .inl ⟨_,_,hown.2.2⟩
   obtain ⟨r,hk,hx⟩ := Option.bind_eq_some_iff.mp hown
   rcases ht.at_record hki hk with ho|⟨m,_,ht',fp,v,hw,hr⟩

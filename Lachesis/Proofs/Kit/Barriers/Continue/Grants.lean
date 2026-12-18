@@ -76,6 +76,35 @@ private theorem canFree (unpaired : d.paired = false) (hx : s.val ((ℓ.prog d).
     Env.peerWait_unpaired (env_pair unpaired t),Option.bind_eq_bind,Option.bind_some]
   exact meeting rfl (by simp [span,unitCols,tmemLanes])
 
+/-- An allocation can choose column zero on the strength of the local
+operand checks alone. Only deallocation needs the published handle. -/
+theorem progress_of_free {remaining : Instr Nat → Bool} {fuel levels}
+    (ready : desc.Evidence d g) (block : Blocks desc d ℓ v finish)
+    (good : a.check desc d.body fuel levels)
+    (size : (nUnits a.columns).isSome)
+    (space : (((ℓ.prog d).env t).bytes (.sp .shared) 4 4 a.address).isSome)
+    (hr : (ℓ.prog d).Runs runs)
+    (run : Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t) s)
+    (live : s.fault = false)
+    (free : ∀ {guard x n}, d.body[s.pc]? = some (guard,.dealloc x n) →
+      guard.eval ((ℓ.prog d).env t) s = some true → Can ((ℓ.prog d).env t) s (.dealloc x n))
+    (other : Operands.Needed (fun i => remaining i && !operation i) d ℓ t s) :
+    Operands.Needed remaining d ℓ t s := by
+  have watch := Watch.certified (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp good).1).2
+  intro guard z here on need ns read
+  by_cases op : operation z
+  · cases z <;> try contradiction
+    case alloc =>
+      obtain ⟨_,values,pass⟩ := watch.atEnd block ready hr run live here on rfl
+      obtain ⟨addr,m,hx,hn,rfl⟩ := mapM_two values
+      have args : addr = a.address ∧ m = a.columns := by
+        simpa [parameters] using (beq_iff_eq.mp (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp pass).1).2)
+      obtain ⟨rfl,rfl⟩ := args
+      obtain ⟨_,legal⟩ := Option.isSome_iff_exists.mp size
+      exact canGrant block.unpaired hx hn legal space
+    case dealloc => exact free here on
+  exact other here on (by simp [op,need]) ns read
+
 theorem progress {remaining : Instr Nat → Bool} {fuel levels}
     (ready : desc.Evidence d g) (block : Blocks desc d ℓ v finish)
     (good : a.check desc d.body fuel levels)
@@ -89,39 +118,28 @@ theorem progress {remaining : Instr Nat → Bool} {fuel levels}
     (other : Operands.Needed (fun i => remaining i && !operation i) d ℓ t s) :
     Operands.Needed remaining d ℓ t s := by
   classical
+  refine progress_of_free ready block good size space hr run live ?_ other
+  intro guard x n here on
   have watch := Watch.certified (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp good).1).2
-  intro guard z here on need ns read
-  by_cases op : operation z
-  · cases z <;> try contradiction
-    case alloc =>
-      obtain ⟨_,values,pass⟩ := watch.atEnd block ready hr run live here on rfl
-      obtain ⟨addr,m,hx,hn,rfl⟩ := mapM_two values
-      have args : addr = a.address ∧ m = a.columns := by
-        simpa [parameters] using (beq_iff_eq.mp (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp pass).1).2)
-      obtain ⟨rfl,rfl⟩ := args
-      obtain ⟨_,legal⟩ := Option.isSome_iff_exists.mp size
-      exact canGrant block.unpaired hx hn legal space
-    case dealloc =>
-      obtain ⟨_,values,pass⟩ := watch.atEnd block ready hr run live here on rfl
-      obtain ⟨m,hn,rfl⟩ := mapM_one values
-      have args : (t.2.val/32 = a.issuer ∧ s.pc = a.free) ∧ m = a.columns := by
-        simpa [parameters,Bool.and_eq_true] using (Bool.and_eq_true_iff.mp pass).1
-      obtain ⟨⟨role,pc⟩,rfl⟩ := args
-      choose traces _ using fun u => of_run (hr.1 u).choose_spec
-      obtain ⟨trace,rfl⟩ := of_run run
-      let T := Function.update traces t trace
-      have eq : T t = trace := Function.update_self ..
-      have A := verified (tape := T) good block ready hr addr
-      obtain ⟨_,line⟩ := A.lines.release
-      rw [←pc,here] at line
-      cases line
-      have reg := A.register he adm fresh delivery (t := t) (i := (runs t).length) role le_rfl
-      rw [eq] at reg
-      obtain ⟨_,_,store,ret⟩ := reg live pc
-      obtain ⟨o,k,h,rfl⟩ := A.stored he adm store
-      have len := h.limit
-      rw [Nat.mod_eq_of_lt (by omega)] at ret
-      exact canFree (x := .reg a.dst) A.unpaired ret hn h.size len
-  exact other here on (by simp [op,need]) ns read
+  obtain ⟨_,values,pass⟩ := watch.atEnd block ready hr run live here on rfl
+  obtain ⟨m,hn,rfl⟩ := mapM_one values
+  have args : (t.2.val/32 = a.issuer ∧ s.pc = a.free) ∧ m = a.columns := by
+    simpa [parameters,Bool.and_eq_true] using (Bool.and_eq_true_iff.mp pass).1
+  obtain ⟨⟨role,pc⟩,rfl⟩ := args
+  choose traces _ using fun u => of_run (hr.1 u).choose_spec
+  obtain ⟨trace,rfl⟩ := of_run run
+  let T := Function.update traces t trace
+  have eq : T t = trace := Function.update_self ..
+  have A := verified (tape := T) good block ready hr addr
+  obtain ⟨_,line⟩ := A.lines.release
+  rw [←pc,here] at line
+  cases line
+  have reg := A.register he adm fresh delivery (t := t) (i := (runs t).length) role le_rfl
+  rw [eq] at reg
+  obtain ⟨_,_,store,ret⟩ := reg live pc
+  obtain ⟨o,k,h,rfl⟩ := A.stored he adm store
+  have len := h.limit
+  rw [Nat.mod_eq_of_lt (by omega)] at ret
+  exact canFree (x := .reg a.dst) A.unpaired ret hn h.size len
 
 end Lachesis.Flow.Barriers.GrantSlot

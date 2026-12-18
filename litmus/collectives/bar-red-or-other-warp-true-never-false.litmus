@@ -1,0 +1,18 @@
+name bar.red.or.pred over two warps: thread 0's result is never false while thread 32's predicate is true
+records PTX S:26724-26732
+status PTX (S:26724-26727: the c predicates are combined using the reduction operator and the final value is written to every waiting thread; S:26730-26732: .or indicates if any of the threads had a True predicate)
+note Twin of bar-red-or-one-true-lane-other-warp, the same program with the outcome PTX forbids. A reduction over the arriving warp alone admits it.
+expect forbidden
+program clean
+block 33
+decl .global .u32 out;
+thread 0 0
+  W:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 32;
+  bar.red.or.pred %p1, 0, %p0;
+  selp.u32 %r1, 1, 0, %p1;
+  @!%p0 st.global.u32 [out], %r1;
+thread 0 32
+  bra W;
+final out = 0

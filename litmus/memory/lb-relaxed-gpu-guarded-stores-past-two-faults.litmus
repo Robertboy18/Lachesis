@@ -1,0 +1,36 @@
+name Two guarded stores beyond misaligned accesses can supply one another only through a self-satisfying cycle
+records none. PTX S:7474-7504, S:5611-5614.
+status PTX S:7474-7504
+note CO, ptxas 12.9, 13.0–13.3 for sm_80, sm_90a, sm_100a, sm_103a, .version 8.8. One thread per CTA in one .entry, branching on %ctaid.x. The first body alone gives the same order. Each STS comes before a conditional exit guarding the corresponding global STG. No hardware run.
+note Each CTA's store of 1 requires an odd value from the other CTA's store. Both bytes start at 0. PTX forbids the self-satisfying values. With zero answers both shared stores are aligned and the global stores are disabled. The shared arrays are CTA-local. The model omits the guards' dependencies (D-NTA).
+expect forbidden departs D-NTA D-UB
+program clean
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+local .shared .align 4 .b8 s[8];
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r2, [x];
+  mov.u32 %r4, s;
+  add.u32 %r4, %r4, %r2;
+  mov.u32 %r5, 0;
+  st.shared.u32 [%r4], %r5;
+  and.b32 %r6, %r2, 1;
+  setp.ne.u32 %p0, %r6, 0;
+  mov.u32 %r7, 1;
+  @%p0 st.relaxed.gpu.global.u8 [y], %r7;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r3, [y];
+  mov.u32 %r4, s;
+  add.u32 %r4, %r4, %r3;
+  mov.u32 %r5, 0;
+  st.shared.u32 [%r4], %r5;
+  and.b32 %r6, %r3, 1;
+  setp.ne.u32 %p0, %r6, 0;
+  mov.u32 %r7, 1;
+  @%p0 st.relaxed.gpu.global.u8 [x], %r7;
+  exit;
+reads 0 1
+reads 1 1
+values 0 1

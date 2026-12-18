@@ -51,7 +51,7 @@ abbrev Reg := Fin 6
 /-- Lane `t`'s code: a move of its thread index followed by the publication test. -/
 def code (t : Nat) : List (Instr Reg) :=
   [.alu .mov 5 [.imm t], .alu (.shl 32) 4 [.reg 5, .imm 2], .st .weak (.sp .shared) 4 (.reg 4) [.imm 1],
-   .bar (.imm 0) (.imm 0) true, .alu (.xor 32) 0 [.reg 4, .imm 128], .ld .weak (.sp .shared) 4 [1] (.reg 0),
+   .bar (.imm 0) (.imm 0) .sync, .alu (.xor 32) 0 [.reg 4, .imm 128], .ld .weak (.sp .shared) 4 [1] (.reg 0),
    .alu (.xor 32) 2 [.reg 4, .imm 4], .ld .weak (.sp .shared) 4 [3] (.reg 2), .exit]
 
 def env (t : Fin 64) : Env Reg Loc :=
@@ -62,7 +62,7 @@ def env (t : Fin 64) : Env Reg Loc :=
 instance, no arrivals. -/
 def init : Loc → Val
   | .slot _ _ => .leftover
-  | .barrier _ => .bar ⟨0, 0, 0⟩
+  | .barrier _ => .bar ⟨[], 0, (0, none), 0⟩
   | .meet .. => .arrived 0
 
 def P : Prog (Fin 64) Unit Unit Loc Reg :=
@@ -80,7 +80,7 @@ def recs (t : Nat) (i : Meet) (u w v1 v3 : Val) : List (StepOut Loc) :=
    ⟨[[.meet (.meet (t / 32) 0) { site := 3 } i.1,
       .acc ⟨[.meet (t / 32) 0], .rmw .weak .rendezvousArrive none i.2.1⟩],
      [.acc ⟨[.meet (t / 32) 0], .read .weak (.wait (.reached 32)) i.2.2⟩],
-     [.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 64 1) none u⟩],
+     [.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 64 1) none u⟩],
      [.acc ⟨[.barrier 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩]], []⟩,
    ⟨[], []⟩,
    ⟨[[.acc ⟨(slot4 (t ^^^ 32)), .read .weak .ret v1⟩]], []⟩,
@@ -226,7 +226,7 @@ theorem wait_sync {a b : E} {t t' : Fin 64} (ha : name a = .own t' 3 2 0) (hb : 
     G.Sync a b := by
   classical
   choose arr harr using fun t : Fin 64 => hcov (.own t 3 2 0) rfl
-  have earr : ∀ t, G.ev (arr t) = .own t (t, 3) 2 (.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 64 1) none (u t)⟩) :=
+  have earr : ∀ t, G.ev (arr t) = .own t (t, 3) 2 (.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 64 1) none (u t)⟩) :=
     fun t => Prog.ev_own hn (harr t) rfl
   have eb := Prog.ev_own hn hb rfl
   have hu : u t = G.rv (arr t) := by simp [Exec.rv, earr t, Op.rv?, Exec.acc?]

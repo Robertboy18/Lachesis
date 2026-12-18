@@ -1,0 +1,26 @@
+mode rand-m128n32: random E4M3, paired M 128 N 32, accumulate
+device NVIDIA B300 SXM6 AC cc 10.3, runtime 13030, driver 13050
+label one-CTA reference (must match): cells 4096 match 4096 mismatch 0 junk 0 unwritten 0 extra 0 missing 0 duplicated 0
+calibration one-CTA, LBO and SBO swapped (must fire): cells 4096 match 0 mismatch 4096 junk 304 unwritten 0 extra 0 missing 3375 duplicated 1
+paired idesc 08080010, issuer rank 0, D at column 0
+pair on SMs 142 and 143
+label paired, split supply (question): cells 4096 match 4096 mismatch 0 junk 0 unwritten 0 extra 0 missing 0 duplicated 0
+  CTA 0 Tensor Memory: A rows from CTA0's half 2048, CTA1's half 0 cells; B columns from CTA0's half 1024, CTA1's half 1024 cells
+  CTA 1 Tensor Memory: A rows from CTA0's half 0, CTA1's half 2048 cells; B columns from CTA0's half 1024, CTA1's half 1024 cells
+alternative M 256 map on the question's data (PASS needs a miss): cells 4096 match 1024 mismatch 3072 junk 0 unwritten 4096 extra 0 missing 0 duplicated 0
+calibration paired, LBO and SBO swapped (must fire): cells 4096 match 0 mismatch 4096 junk 768 unwritten 0 extra 0 missing 3839 duplicated 1
+alternative paired, B whole in each CTA (PASS needs a miss): cells 4096 match 2048 mismatch 2048 junk 0 unwritten 0 extra 0 missing 2048 duplicated 2048
+alternative paired, A whole in each CTA (PASS needs a miss): cells 4096 match 2048 mismatch 2048 junk 0 unwritten 0 extra 0 missing 2048 duplicated 2048
+placement PASS
+random trials 64 of 64 (8 kinds)
+kind 0 256*256 - 256*256 + 2^-18, C 1 (separates exact): cells 32768 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 0, 26-bit window 0, exact sum RZ 32768 | writes outside the predicted cells 0
+kind 1 ... + 2^-9, C 0 (separates 24-bit window): cells 32768 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 32768, 26-bit window 0, exact sum RZ 0 | writes outside the predicted cells 0
+kind 2 ... + 0, C 2^-149 (separates exact): cells 32768 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 0, 26-bit window 0, exact sum RZ 32768 | writes outside the predicted cells 0
+kind 3 ... + 2^-10 (subnormal times 0.5), C 0 (separates 26-bit window): cells 32768 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 0, 26-bit window 32768, exact sum RZ 32768 | writes outside the predicted cells 0
+kind 4 random, C (i%7-3) 2^28: cells 32768 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 14535, 26-bit window 8575, exact sum RZ 12793 | writes outside the predicted cells 0
+kind 5 random, C 1/5 zero, 1/4 cancelling, else 2^[-12,8]: cells 32768 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 11135, 26-bit window 7541, exact sum RZ 10919 | writes outside the predicted cells 0
+kind 6 random, C over all of f32: cells 32768 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 5560, 26-bit window 2834, exact sum RZ 10131 | writes outside the predicted cells 0
+kind 7 signed-zero operands, C over all of f32 or signed zero: cells 32768 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 0, 26-bit window 0, exact sum RZ 0 | writes outside the predicted cells 0
+total: cells 262144 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 63998, 26-bit window 51718, exact sum RZ 132147 | writes outside the predicted cells 0
+VERDICT rand-m128n32 PASS
+exit 0

@@ -97,6 +97,28 @@ def parseIntLit? (s : String) : Option Int :=
       | [] => none
     nat?.map fun n => if neg then -(n : Int) else (n : Int)
 
+/-- A decimal floating-point literal's exact value (S:2440–2442): digits with an optional decimal point and an optional
+signed exponent, at least one of the two (else it is an integer), and an optional `-`. An exponent written beyond ±1000
+is not read, a bound on the reader's work. -/
+def decimalLit? (s : String) : Option Float.Ex := do
+  let (neg, cs) := match s.toList with | '-' :: cs => (true, cs) | cs => (false, cs)
+  let (man, ex) := match cs.span (fun c => c != 'e' && c != 'E') with | (m, []) => (m, none) | (m, _ :: e) => (m, some e)
+  let (ip, fp) := match man.span (· != '.') with | (i, []) => (i, none) | (i, _ :: f) => (i, some f)
+  guard (fp.isSome || ex.isSome)
+  let ds := ip ++ fp.getD []
+  guard (!ds.isEmpty && ds.all Char.isDigit)
+  let e : Int ← match ex with
+    | none => pure 0
+    | some es =>
+      let (sg, es) := match es with | '-' :: r => (true, r) | '+' :: r => (false, r) | r => (false, r)
+      guard (!es.isEmpty && es.all Char.isDigit)
+      let k ← digits? 10 es
+      pure (if sg then -(k : Int) else k)
+  guard (e.natAbs ≤ 1000)
+  let m ← digits? 10 ds
+  let e := e - (fp.getD []).length
+  pure (if 0 ≤ e then .num neg (m * 10 ^ e.toNat) 1 0 else .num neg m (10 ^ e.natAbs) 0)
+
 /-- An integer literal `w`. -/
 def intOf (w : String) : Except String Int :=
   match parseIntLit? w with | some v => pure v | none => throw s!"`{w}`: not a number"
@@ -183,8 +205,9 @@ def varying : List (String × Nat) :=
   [("%clock", 32), ("%clock64", 64), ("%globaltimer", 64), ("%smid", 32)] ++
     (List.range 32).map fun i => (s!"%envreg{i}", 32)
 
-/-- `.sys`'s scope: `.gpu`. **Premise of the front end: `.sys` is `.gpu`.** The model's programs are one grid's threads
-on one device, with no host threads and no other device: the set PTX gives `.sys`, "all threads in the current program,
+/-- `.sys`'s scope: `.gpu`. **Premise of the front end: a launch is closed, so `.sys` is `.gpu`.** No thread outside
+the launch's grid touches its memory while it runs, so the model's programs are one grid's threads on one device, with
+no host threads and no other device: the set PTX gives `.sys`, "all threads in the current program,
 including all kernel grids invoked by the host program on all compute devices, and all threads constituting the host
 program itself" (S:7036–7040), is then the set it gives `.gpu`, "all threads in the current program executing on the
 same compute device as the current thread" (S:7032–7034). -/
@@ -233,7 +256,7 @@ structure Names where
   guarded : Bool := false
 
 /-- What the statement has left unread, the registers it writes, the numbers it named (`lit`), and each set of
-qualifiers its form asked for (`one`; what the probes vary, `Tools/Corpus.lean`). -/
+qualifiers its form asked for (`one`). -/
 structure Rest where
   quals : List String
   opds : List Opd
@@ -372,7 +395,10 @@ def regWidth (t : PTX.Ty) (xs : List Opd) : R Nat := do
 /-- A literal's value at type `t` (S:2405–2412, S:2400–2402). An integer is taken modulo `2^w`, a negative one as its
 two's complement; at `.pred`, 0 is false and any other value true. `0f` or `0d` with 8 or 16 hexadecimal digits is a 32-
 or 64-bit float's bits (S:2438–2441), only at its own width: PTX converts a 64-bit constant to the type at its use
-(S:2436–2438), and ptxas 13.3 accepts `0d` at `.f32` and `0f` at `.f64`, a conversion not read here, so refused. -/
+(S:2436–2438), and ptxas 13.3 accepts `0d` at `.f32` and `0f` at `.f64`, a conversion not read here, so refused. A
+decimal literal (`decimalLit?`) at a floating-point type is its value's bits where the type holds the value exactly,
+so that no conversion rounds it (its roundings toward zero and toward +∞ agree); one that would round, or at a type
+not floating-point, is refused. -/
 def litAt (t : PTX.Ty) (s : String) : Option (Except String Nat) :=
   let hex := fun (n : Nat) (cs : List Char) => if cs.length == n then digits? 16 cs else none
   match parseIntLit? s, s.toList with
@@ -381,10 +407,20 @@ def litAt (t : PTX.Ty) (s : String) : Option (Except String Nat) :=
     some (.ok (match t.kind with | .pred => if v = 0 then 0 else 1 | .bits w => (v % 2 ^ w).toNat))
   | none, '0' :: c :: cs =>
     let w := if c == 'f' || c == 'F' then 32 else if c == 'd' || c == 'D' then 64 else 0
-    if w == 0 then none else (hex (w / 4) cs).map fun n =>
+    if w == 0 then decimalAt else (hex (w / 4) cs).map fun n =>
       if t.kind == .bits w && (t matches .b _ || t matches .f _ 1) then .ok n
       else .error s!"refused: {s}: a {w}-bit float literal at another type (converted, S:2436-2438)"
-  | none, _ => none
+  | none, _ => decimalAt
+where
+  decimalAt : Option (Except String Nat) := (decimalLit? s).map fun x =>
+    let exact := match t with
+      | .f f 1 => match f.round .rz false false x, f.round .rp false false x with
+        | some a, some b => if a == b then some a else none
+        | _, _ => none
+      | _ => none
+    match exact with
+    | some a => .ok a
+    | none => .error s!"refused: {s}: a decimal literal its type does not hold exactly (converted, S:2433-2442)"
 
 /-- A constant offset `k` added to an address, a signed 32-bit integer (S:5588–5595): `[a+k]`, and `mov`'s and `cvta`'s
 `var+imm` (S:17009, S:19543). Nonnegative offsets are recorded for the checker's address literals. -/
@@ -553,16 +589,29 @@ def lookupForm (table : List (String × Form)) (op : List String) : Option (Form
 
 /-- A statement read: its guard (S:7735–7769) and what its entry reads, with nothing left unread. A predicated statement
 that lowers to no instruction is refused by name (`SURFACE.md`, Refusals by name): its guard reads its predicate
-register (S:7742–7745), which no line would read. -/
+register (S:7742–7745), which no line would read.
+
+A statement with `.L2::cache_hint` names its 64-bit `cache_policy` in its last operand, in each instruction the table
+reads that PTX gives the qualifier (`ld` S:17922–17930, `ld.global.nc` S:18158–18166, `st` S:18412–18420, `cp.async`
+S:20925–20930, `cp.async.bulk` S:21299–21307, `cp.reduce.async.bulk` S:21591–21596, `cp.async.bulk.tensor`
+S:22481–22486, `cp.reduce.async.bulk.tensor` S:22742–22747, `atom` S:27522–27531, `red` S:27925–27934). The rest is
+read as the statement without the hint, after a line that checks the policy (`Instr.policy`, D-POL). -/
 def readStmt (table : List (String × Form)) (E : Names) (st : Stmt) : DM (Guard Reg × Out × Rest) := do
   let some (f, qs) := lookupForm table st.op | throw s!"not in the table: {".".intercalate st.op}"
-  if qs.contains "L2::cache_hint" then
-    throw s!"refused: {".".intercalate st.op} (.L2::cache_hint, S:17922-17930, S:18158-18166, S:18412-18420, S:20925-20930, S:21299-21307, S:21667-21672, S:22481-22486, S:22915-22920, S:23993-24938, S:27522-27531, S:27925-27934; T971)"
+  let hinted := qs.contains "L2::cache_hint"
   let g : Guard Reg ← match st.guard with
     | some (p, pos) => do pure (some ((← ((regNamed (· == .pred) p).run E).run' { quals := [], opds := [] }).1, pos))
     | none => pure none
-  let (o, r) ← tryCatch (((do let o ← f; done; pure o : R Out).run { E with guarded := st.guard.isSome }).run
-      { quals := qs, opds := st.opds }) fun e =>
+  let read : R Out := do
+    let o ← f
+    done
+    if !hinted then return o
+    let .ins is := o | throw "a cache_policy on an instruction that lowers to no line of its own"
+    let some p := st.opds.getLast? | throw "a cache_policy expected"
+    pure (.ins (.policy (← srcOf (.b 64) p) :: is))
+  let (o, r) ← tryCatch ((read.run { E with guarded := st.guard.isSome }).run
+      { quals := if hinted then qs.erase "L2::cache_hint" else qs,
+        opds := if hinted then st.opds.dropLast else st.opds }) fun e =>
     throw s!"{e}: `{".".intercalate st.op}`"
   match g, o with
   | some _, .ins [] =>

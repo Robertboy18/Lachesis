@@ -852,7 +852,7 @@ decreasing_by
 def row (f : Nat → Bool) : Array Bool := (P.rng.map f).toArray
 
 def tabs : Tabs :=
-  let stat := (P.rng.map fun u => P.row fun v => P.poTc u v || P.pipe u v).toArray
+  let stat := (P.rng.map fun u => P.row fun v => P.poTc u v || P.pipe u v || P.issB u v && P.G.rel v).toArray
   let reps := (P.rng.map fun a => P.rng.filter (P.rep a)).toArray
   let fences := P.rng.filter P.isPfence
   let waits := let wd := P.row P.waited; let ef := P.row P.effect
@@ -1505,9 +1505,10 @@ def admitStep (S : Tabs) (acc : List (Wit × Facts)) (R : Real) (pend : Array Bo
 /-! ### What every realization holds
 
 Some of causality and of execution precedence reads no realization: the program's own base causality (`Tabs.stat`,
-program order and the pipelined pairs), its completions and proxy fences, and what waits for what. Every realization
-holds them, so a coherence order or a read's source that contradicts them gives no admitted candidate: the search
-drops those before judging (`coOpts`, `cutRuns`), and `admitStep` would reject each one it dropped. -/
+program order, the pipelined pairs and each issue's release unit write), its completions and proxy fences, and what
+waits for what. Every realization holds them, so a coherence order or a read's source that contradicts them gives no
+admitted candidate: the search drops those before judging (`coOpts`, `cutRuns`), and `admitStep` would reject each one
+it dropped. -/
 
 /-- Causality in every realization: `causeTabs` on the program's own base causality (the closures of `Tabs.stat`) with
 no synchronization and no observation. Each term of the causality table only grows with the synchronization table, base

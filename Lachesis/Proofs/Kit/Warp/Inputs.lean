@@ -121,7 +121,7 @@ theorem param_step_hang (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.
     (hpre : Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start ((runs t).take i) s0) :
     ParamOk (paramVal d ℓ) ((ℓ.prog d).env t) s0 r := by
   classical
-  refine param_step hpd hℓ hn hpw hr (hx.performs hh.2.1 hp) ha hri hv ?_
+  refine param_step hpd hℓ hn hpw hr.later (hx.performs hh.2.1 hp) ha hri hv ?_
   intro g sem k ds a hc j fp sem' v hj
   obtain ⟨e, he⟩ := hx.own_event hj
   exact ⟨⟨e, param_done h hx hh hpre hv hc he⟩, hp.own he⟩

@@ -9,7 +9,7 @@ The address enumeration is the one in `Env.mmaReads`. A descriptor can be checke
 namespace Lachesis
 
 def Desc.offsets (dc : Desc) (k : MmaKind) (tr : Bool) (m : Nat) : List Nat :=
-  (List.range m).flatMap fun r => (List.range k.k).flatMap fun j =>
+  (List.range m).flatMap fun r => (List.range (k.k * k.bits / 8 / k.bytes)).flatMap fun j =>
     (List.range k.bytes).map fun b => dc.address tr k.bytes r j + b
 
 namespace Front
@@ -23,8 +23,8 @@ def shared_operand (env : Env R L) (k : MmaKind) (u : Nat) (tr : Bool) (m : Nat)
 def inputFP (aTmem acc : Bool) (as bs ds : List L) : List (List L × AsyncOperand) :=
   (as, if aTmem then .tmem else .src) :: (bs,.src) :: (if acc then [(ds,.acc)] else [])
 
-theorem mmaReads_at (hw : env.window = 0)
-    (ha : if x.aTmem then env.span x.a x.m (x.kind.k * x.kind.bytes / 4) = some as
+theorem mmaReads_at (hw : env.window = 0) (hsc : x.scales = none)
+    (ha : if x.aTmem then env.span x.a x.m (x.kind.k * x.kind.bits / 32) = some as
           else shared_operand env x.kind x.a x.transA x.m as)
     (hb : shared_operand env x.kind x.b x.transB x.n bs)
     (hd : env.mmaCells x = some ds) (hne : ds ≠ []) :
@@ -34,7 +34,7 @@ theorem mmaReads_at (hw : env.window = 0)
   unfold Desc.offsets at hb
   simp only [Env.mmaReads, List.getElem?_cons_zero, List.length_singleton, Nat.div_one, Side.own, hw,
     Nat.zero_add, List.mapM_cons, List.mapM_nil, Option.bind_eq_bind, eb, Option.bind_some, hb, Option.map_some,
-    hd, hn, Bool.false_eq_true, ↓reduceIte]
+    hd, hn, hsc, List.append_nil, Bool.false_eq_true, ↓reduceIte]
   cases h : x.aTmem with
   | false =>
     rw [h, ite_eq_right (by decide : ¬ false = true)] at ha

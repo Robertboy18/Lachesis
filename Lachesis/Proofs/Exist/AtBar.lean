@@ -75,7 +75,7 @@ theorem word (hc : Counts P) (good : ∀ u ∈ F.crew, F.Good u)
   let weights := fun t => (F.lanes t).map (Batch.weightAt P)
   obtain ⟨s,eq,aligned,openPhase⟩ := a.credit c b
   have hcta : 0 < cta := (a.fit.ctaSize c).1
-  have lt : s.arrived < Realizable.Batch.target cta s.count := by
+  have lt : s.arrived < Realizable.Batch.target cta s.form.1 := by
     rcases openPhase with h | h
     · rw [h,Realizable.Batch.target]
       split <;> omega

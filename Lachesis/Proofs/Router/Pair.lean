@@ -24,10 +24,10 @@ def PairSent (y : Challenge ℓ d) (s : Nat) : Prop :=
 
 def GroupSum (u : Nat → Offers) (v : Nat) : Prop :=
   (AluOp.flt .add Float.f32 1 .rn true false).gives
-    ((pairSteps u).map fun r => Key.unscore (reduxOf (.max 32 false) r.1)) v
+    ((pairSteps u).map fun r => Key.unscore (reduxOf (.max 32 false) 0 r.1)) v
 
 private def electionRegs (y : Challenge ℓ d) (flag : Nat) : Regs :=
-  (109,reduxOf (.max 32 false) (y.u 1))::(122,reduxOf (.max 32 false) (y.u 3))::
+  (109,reduxOf (.max 32 false) 0 (y.u 1))::(122,reduxOf (.max 32 false) 0 (y.u 3))::
     (126,full)::(127,0)::routeRegs y flag
 
 private theorem firstTwo (h : Point y 127 1 5 12 ((95,s)::routeRegs y flag)) :

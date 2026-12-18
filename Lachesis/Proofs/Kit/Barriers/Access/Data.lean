@@ -110,7 +110,7 @@ private theorem permit (hp : e.pair = none) (ht : Took e s .relinquish r s') : r
   · split at hh <;> cases hh <;> simp [regular,syncEvs,meetEv,own,Op.obj,Upd.obj,Cond.obj]
   simp [regular,meetEv,own]
 
-private theorem mma {k d o a aT b j ms en} (ht : Took e s (.mma k d o a aT b j ms en) r s') :
+private theorem mma {k d o a aT b j ms sc en} (ht : Took e s (.mma k d o a aT b j ms sc en) r s') :
     regular r := by
   obtain ⟨_,h⟩ := ht
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,

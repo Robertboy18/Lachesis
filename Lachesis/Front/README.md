@@ -11,11 +11,13 @@ The front end reads PTX text straight into a program of the model: each thread's
 
 ## What it does not take as written
 
-- **Refused by name.** A construct outside the model makes the program unloadable with a message naming it (`refused: …`), never a guess. Among these are `wgmma`, `.L2::cache_hint`, the tensor-map editing instructions and some `tcgen05` forms; [SURFACE.md](../SURFACE.md) lists them all by file.
+- **Refused by name.** A construct outside the model makes the program unloadable with a message naming it (`refused: …`), never a guess. Among these are `wgmma`, the tensor-map editing instructions and some `tcgen05` forms; [SURFACE.md](../SURFACE.md) lists them all by file.
 - **Not covered.** A qualifier, operand or type that no form reads fails its statement, so nothing an instruction says is dropped; only `.pragma` strings and debugging directives (`.file`, `.loc`, debug sections) are skipped.
 - **Read with a warning.** For convenience, two constructs are accepted whose meaning rests on a promise the compiler may exploit or a choice PTX leaves to it; the front end counts them and the tools print a warning:
   - `bra.uni` is read as `bra`. Unguarded, the two are the same (S:26346–26353). Guarded, the reading assumes the guard agrees across the warp's active threads, as `.uni` promises (D-UNI); on sm_90a and later, ptxas relies on that promise and does not reconverge when the guard diverges (T1286).
   - Floating-point `add`, `sub` and `mul` without a rounding modifier are read as their `.rn` forms, each rounded on its own (D-UNF). PTX lets the compiler fuse such operations into a fused multiply-add (S:11662–11667), so a verdict holds of the program with the operations kept separate.
+
+A statement with `.L2::cache_hint` is read as the statement without the hint after a line that checks its `cache_policy` operand, the last, against `0` and CUTLASS's named policies, which T971 saw the B300 accept, and the policies the thread's `createpolicy` created (D-POL, `readStmt`).
 
 A call to the CUDA runtime's `vprintf` is read as no operation and one to `__assertfail` as a trap (D-RT); `brkpt` is also read as a trap.
 

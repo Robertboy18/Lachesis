@@ -57,16 +57,17 @@ theorem Part.located (hg : a.half < 2) (hj : a.j < 8)
       unfold op
       split <;> simp only [pv, qk] <;> omega
     rw [locate_D ℓ d c t (off := 0) (a := (a.op B i z).d) (by simp) _ ha]
-    · simp [dest,rectangle,Mma.rows,Mma.dRow,hm,hn,hw,List.getD]
-    · simp [Mma.rows,Mma.dRow,hm,hw,List.getD]
-  refine ⟨hok, ?_, hdst, mmaReads_at ?_ ?_ ?_ hdst (dest_ne c _)⟩
+    · simp [dest,rectangle,Mma.cells_of_masks hw,Mma.dRow,hm,hn,List.map_flatMap,Function.comp_def]
+    · rintro ⟨r,n⟩ hp
+      simpa [Mma.dRow,hm] using (Mma.mem_cells.1 hp).1
+  refine ⟨hok, ?_, hdst, mmaReads_at ?_ (by unfold op; split <;> rfl) ?_ ?_ hdst (dest_ne c _)⟩
   · change ((a.op B i z).arith ℓ.arch).isSome
     rwa [hc.arch]
   · change (ℓ.clusters d).rank c * PTX.ctaSharedWindow = 0
     rw [KLaunch.clusters, (single_of hd).1, Clusters.rank_one, Nat.zero_mul]
   · unfold op
     split
-    · simp only [pv, left, shape, MmaKind.k, MmaKind.bytes, ↓reduceIte]
+    · simp only [pv, left, shape, MmaKind.k, MmaKind.bits, ↓reduceIte]
       exact locate_span ℓ d c t (m := 128) (n := 8) (a := 64 + 128*a.half + 8*a.j)
         (by decide) (by omega)
     · exact inTile.operand (q_in_tile hg hj) hd hc (by unfold qBase; omega) c t
@@ -84,21 +85,21 @@ theorem ProductSite.located (h : ProductSite B p)
 section Step
 
 variable {s s' : TState Reg} {r : StepOut Loc} {k : MmaKind} {u v w q en : Src Reg} {o : Nat}
-  {aT : Option Nat} {ms : List (Src Reg)} {cs : List (List Val × List Nat)}
+  {aT : Option Nat} {ms : List (Src Reg)} {sc : Option ((Src Reg × Nat) × (Src Reg × Nat))} {cs : List (List Val × List Nat)}
   (h : ProductSite B p) (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
-  (hx : (ℓ.env d c t).mmaOf s k u o v aT w q ms en = Option.some (product B p))
+  (hx : (ℓ.env d c t).mmaOf s k u o v aT w q ms sc en = Option.some (product B p))
 
 include h hd hc hx
 
 theorem ProductSite.some :
-    ∃ cs r s', Instr.step (ℓ.env d c t) s (.mma k u o v aT w q ms en) cs = Option.some (r,s') := by
+    ∃ cs r s', Instr.step (ℓ.env d c t) s (.mma k u o v aT w q ms sc en) cs = Option.some (r,s') := by
   have f := h.located hd hc c t
   let vs := List.replicate (reads c (product B p)).length (Val.num 0)
   obtain ⟨ws,r,hr⟩ := mma_progress (vs := vs) (by simp [KLaunch.env, Front.threadEnv, (single_of hd).2]) hx f.legal f.arithmetic f.read f.write List.length_replicate
   exact ⟨_,_,_,hr⟩
 
 theorem ProductSite.record
-    (hs : Instr.step (ℓ.env d c t) s (.mma k u o v aT w q ms en) cs = Option.some (r,s')) :
+    (hs : Instr.step (ℓ.env d c t) s (.mma k u o v aT w q ms sc en) cs = Option.some (r,s')) :
     s' = s.adv ∧ (product B p).Record (reads c (product B p)) (dest c (product B p)) r := by
   have f := h.located hd hc c t
   exact mma_record (by simp [KLaunch.env, Front.threadEnv, (single_of hd).2]) hx f.read f.write (dest_ne c _) hs

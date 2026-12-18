@@ -1,0 +1,19 @@
+T1571 SASS excerpts: the MMA and commit lines of probe<1> (one CTA) and probe<2> (the pair), with run.sh's audit line. cuobjdump of each build; full test.sass kept on the node, hashed in sha256.txt.
+
+== ptxas 13.3.73
+		Function : _Z5probeILi1EEv6ParamsPKhPKjPjS5_
+/*1860*/                   UTCQMMA gdesc[UR6], gdesc[UR8], tmem[UR11], tmem[UR4], idesc[UR5], UP0 ;
+/*18e0*/                   UTCBAR [UR4], URZ ;
+		Function : _Z5probeILi2EEv6ParamsPKhPKjPjS5_
+/*1cc0*/                   UTCQMMA.2CTA gdesc[UR6], gdesc[UR8], tmem[UR11], tmem[UR4], idesc[UR5], UP0 ;
+/*1d50*/                   UTCBAR.2CTA.MULTICAST [UR4], URZ, UR5 ;
+sass_check=PASS probe<2>: UTCQMMA.2CTA 1, UTCBAR.2CTA.MULTICAST 1; probe<1>: UTCQMMA 1, UTCBAR 1; other forms 0
+
+== ptxas 12.9.86
+		Function : _Z5probeILi1EEv6ParamsPKhPKjPjS5_
+/*1a40*/                   UTCQMMA gdesc[UR10], gdesc[UR12], tmem[UR6], tmem[UR4], idesc[UR5], UP0 ;
+/*1ae0*/                   UTCBAR [UR4], URZ ;
+		Function : _Z5probeILi2EEv6ParamsPKhPKjPjS5_
+/*1f80*/                   UTCQMMA.2CTA gdesc[UR6], gdesc[UR8], tmem[UR10], tmem[UR4], idesc[UR5], UP0 ;
+/*2010*/                   UTCBAR.2CTA.MULTICAST [UR4], URZ, UR5 ;
+sass_check=PASS probe<2>: UTCQMMA.2CTA 1, UTCBAR.2CTA.MULTICAST 1; probe<1>: UTCQMMA 1, UTCBAR 1; other forms 0

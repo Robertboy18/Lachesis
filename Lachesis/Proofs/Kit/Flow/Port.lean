@@ -60,7 +60,8 @@ def port : Instr Nat → Option Port
     some ⟨.arrive, [a,n,tx], [], [d]⟩
   | .waitLoop .acquire .cta d a .parity q [] p false hint =>
     if d = p then some ⟨.parity, [a,q], hint.toList, [d]⟩ else none
-  | .bar b n wait => some { tag := .bar wait, inputs := [b,n] }
+  | .bar b n .sync => some { tag := .bar true, inputs := [b,n] }
+  | .bar b n .arrive => some { tag := .bar false, inputs := [b,n] }
   | .groupCommit k => some { tag := .groupCommit k }
   | .asyncWait a => some { tag := .asyncWait a }
   | .cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false =>
@@ -74,7 +75,7 @@ def port : Instr Nat → Option Port
   | .tcLd .s32x32b ds a 0 0 => some ⟨.tcLd ds.length, [a], [], ds⟩
   | .tcSt .s32x32b a 0 0 xs => some ⟨.tcSt xs.length, [a], xs, []⟩
   | .tcWait w => some { tag := .tcWait w }
-  | .mma .f16 d o a aT b i [] en => some { tag := .mma o aT, inputs := [d,a,b,i,en] }
+  | .mma .f16 d o a aT b i [] none en => some { tag := .mma o aT, inputs := [d,a,b,i,en] }
   | .setmaxnreg => some { tag := .setmaxnreg }
   | .exit => some { tag := .exit }
   | _ => none

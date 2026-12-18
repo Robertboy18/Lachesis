@@ -29,10 +29,10 @@ variable {ℓ : KLaunch} {d : KDecoded} {y : Challenge ℓ d}
 def pair (u : Nat → Offers) (m : Nat) := (u m,u (m+1))
 
 theorem Point.reduce (h : Point y pc m k δ bs)
-    (high : instruction pc = (none,.redux (.max 32 false) d₁ (.reg a) (.imm full)))
+    (high : instruction pc = (none,.redux (.max 32 false) 0 d₁ (.reg a) (.imm full)))
     (test : instruction (pc+1) = (none,.alu (.setp .eq 32 false) p [.reg d₁,.reg a]))
     (mask : instruction (pc+2) = (none,.alu .selp t [.reg b,.imm 0,.reg p]))
-    (low : instruction (pc+3) = (none,.redux (.max 32 false) d₂ (.reg t) (.imm full)))
+    (low : instruction (pc+3) = (none,.redux (.max 32 false) 0 d₂ (.reg t) (.imm full)))
     (free : d₁ ≠ a ∧ d₁ ≠ b ∧ p ≠ b)
     (ha : bs.lookup a = some x) (hb : bs.lookup b = some l)
     (parts : z < 2^64 ∧ x = z / 2^32 ∧ l = z%2^32)
@@ -42,8 +42,8 @@ theorem Point.reduce (h : Point y pc m k δ bs)
     (len : pc+3 < 691 ∧ pc+3+δ ≤ 800)
     (group : groupLow (m+1) → Key.Group y.env.lane z)
     (expert : expertLow (m+1) → Key.Good 287 z) :
-    let u := reduxOf (.max 32 false) (y.u m)
-    let v := reduxOf (.max 32 false) (y.u (m+1))
+    let u := reduxOf (.max 32 false) 0 (y.u m)
+    let v := reduxOf (.max 32 false) 0 (y.u (m+1))
     let cmp := AluOp.apply (.setp .eq 32 false) [u,x]
     Key.Offered (y.u m) (y.u (m+1)) y.env.lane z ∧ Gathered y.u (y.t.2.val/32) (m+1) ∧
     Point y (pc+4) (m+2) k δ ((d₂,v)::(t,AluOp.apply .selp [l,0,cmp])::(p,cmp)::(d₁,u)::bs) := by
@@ -55,7 +55,7 @@ theorem Point.reduce (h : Point y pc m k δ bs)
       · unfold groupLow; omega
       · unfold expertLow; omega)
   rw [Nat.mod_eq_of_lt hx] at ho
-  let u := reduxOf (.max 32 false) (y.u m)
+  let u := reduxOf (.max 32 false) 0 (y.u m)
   let cmp := AluOp.apply (.setp .eq 32 false) [u,x]
   let n := AluOp.apply .selp [l,0,cmp]
   obtain ⟨hda,hdb,hpb⟩ := free

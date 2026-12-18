@@ -99,32 +99,49 @@ def kernelGroup (ss : List Stmt) : Except String Bool := do
   if gs.length > 1 then throw "refused: ill-formed: tcgen05 instructions of both .cta_group::1 and .cta_group::2 in one kernel (S:41557)"
   pure (gs == ["cta_group::2"])
 
-/-- `tcgen05.mma.cta_group::k.kind [d], a, b, idesc{, disable-output-lane}, en` (S:43944–43960), with A in Tensor
-Memory (`[a]`) or given by its descriptor: `Instr.mma`. Refused by name: `.kind::tf32` and `.kind::i8` (D190), a
-negated `enable-input-d`, and, under `.cta_group::2`, the disable-output-lane mask, whose eight words PTX maps to no
-CTA (S:44181–44189).
+/-- `tcgen05.mma.cta_group::k.kind{.block_scale{.scale_vectorsize}} [d], a, b, idesc{, disable-output-lane}{, [sa],
+[sb]}, en` (S:43944–43969), with A in Tensor Memory (`[a]`) or given by its descriptor: `Instr.mma`. The
+disable-output-lane vector has four words, eight under `.cta_group::2` (S:44181–44190; their lanes, `Mma.on`). A
+block-scaled kind takes `.block_scale` and its scale factors' Tensor Memory addresses in place of the vector
+(S:43959–43969), and a vector size naming its block (`MmaKind.block`; `.scale_vec::NX` a block of K/N, S:44198–44220):
+`.kind::mxf8f6f4`'s only, by default (Table 68, S:43229–43332), and `.kind::mxf4nvf4`'s required one (S:44219–44220).
+A collector usage `::discard` is PTX's default (S:44262–44263). Refused by name: `.kind::tf32`, `.kind::i8`,
+`.kind::mxf4` and `.kind::mxf4nvf4` with a block of 32 (D190), and a negated `enable-input-d`.
 
-Departure from PTX (stricter): D190. `tcgen05.mma` with `.kind::tf32` or `.kind::i8` is refused by name. PTX:
-S:43954, S:44037 (the kinds). Basis: every `tcgen05` form of the production kernels studied decodes without them, and
-the kinds read (`MmaKind`) are those MMA-Sim's function is taken for (D15). -/
+Departure from PTX (stricter): D190. `tcgen05.mma` with `.kind::tf32`, `.kind::i8` or `.kind::mxf4`, or
+`.kind::mxf4nvf4` with a block of 32 (`.scale_vec::2X`, `.block32`), is refused by name. PTX: S:43954, S:44037,
+S:43969 (the kinds), S:44198–44220. Basis: every `tcgen05` form of the production kernels studied decodes without
+them, and the kinds read (`MmaKind`) are those MMA-Sim's function is taken for (D15) whose arithmetic the records
+measured (T1570). -/
 def tcMma : Form := do
   let g ← group
-  let some k ← need "kind" [("kind::f16", some MmaKind.f16), ("kind::f8f6f4", some .f8f6f4), ("kind::tf32", none),
-      ("kind::i8", none)] | refuse "tcgen05.mma .kind::tf32 and .kind::i8 (D190)"
+  let some k ← need "kind" [("kind::f16", some MmaKind.f16), ("kind::f8f6f4", some .f8f6f4),
+      ("kind::mxf8f6f4", some .mxf8f6f4), ("kind::mxf4nvf4", some .mxf4nvf4), ("kind::tf32", none), ("kind::i8", none),
+      ("kind::mxf4", none)] | refuse "tcgen05.mma .kind::tf32, .kind::i8 and .kind::mxf4 (D190)"
+  if (← flag "block_scale") != k.block.isSome then
+    refuse "ill-formed: .block_scale goes with .kind::mxf8f6f4, .kind::mxf4 and .kind::mxf4nvf4 (S:43959-43969)"
+  if k.block.isSome then
+    match ← one [("scale_vec::1X", k.k), ("scale_vec::2X", k.k / 2), ("scale_vec::4X", k.k / 4), ("block16", 16),
+        ("block32", 32)] with
+    | none => if k == .mxf4nvf4 then refuse "ill-formed: .kind::mxf4nvf4 without .scale_vectorsize (S:44219-44220)"
+    | some b => if some b != k.block then
+        refuse (if k == .mxf4nvf4 && b == 32 then "tcgen05.mma .kind::mxf4nvf4 with a block of 32 (D190)"
+          else s!"ill-formed: a block of {b} under this kind (Table 68, S:43229-43332)")
+  ignore ["collector::a::discard"] "the default collector usage (S:44262)"
+  ignore ["collector::b::discard"] "the default collector usage (S:44263)"
   let (d, dk) ← tmem
   let (a, aT) ← match ← next with
     | o@(.mem _) => do let (t, k) ← tmemOf o; pure (t, some k)
     | o => do pure (← srcOf (.b 64) o, none)
   let b ← src (.b 64)
   let i ← src (.b 32)
-  let (ms, en) ← match ← next with
+  let (ms, sc, en) ← if k.block.isSome then do pure ([], some (← tmem, ← tmem), ← predSrc) else match ← next with
     | .vec zs => do
       if zs.length != (if g then 8 else 4) then refuse "ill-formed: disable-output-lane has 4 elements, 8 with .cta_group::2 (S:44181-44190)"
-      if g then refuse "tcgen05.mma.cta_group::2's disable-output-lane, whose eight words PTX maps to no CTA (S:44181-44189)"
-      pure (← zs.mapM (srcOf (.b 32)), ← predSrc)
-    | o => do pure ([], ← predSrcOf o)
+      pure (← zs.mapM (srcOf (.b 32)), none, ← predSrc)
+    | o => do pure ([], none, ← predSrcOf o)
   if en.2 then refuse "a negated enable-input-d"
-  pure (.ins [.mma k d dk a aT b i ms en.1])
+  pure (.ins [.mma k d dk a aT b i ms sc en.1])
 
 /-- `tcgen05.commit.cta_group::k.mbarrier::arrive::one.shared::cluster{.multicast::cluster}.b64 [mb]{, ctaMask}`
 (S:45111–45156): `Instr.commit`, `.multicast::cluster` taking a 16-bit CTA mask. Refused by name: a generic barrier
@@ -256,14 +273,17 @@ def tcWait (st : Bool) : Form := do
 /-- `tcgen05.fence::before_thread_sync`, `::after_thread_sync` (S:41255–41265). -/
 def tcFence (f : Fence) : Form := pure (.ins [.fence f])
 
-/-- `tcgen05.cp.cta_group::k.128x256b [taddr], s-desc` (S:42240–42320): `Instr.tcCp`. Refused by name: the other
-shapes. -/
+/-- `tcgen05.cp.cta_group::k.shape{.warpx4} [taddr], s-desc` (S:42240–42320): `Instr.tcCp`, `.32x128b` with the
+`.warpx4` it requires and the other shapes without it (S:42289–42291). Refused by name: `.4x256b` and `.64x128b`, whose
+lanes PTX's text does not give (S:42246–42250, S:42293–42298). -/
 def tcCp : Form := do
   let _ ← group
-  if !(← need "shape" [("128x256b", true), ("4x256b", false), ("128x128b", false)]) then
-    refuse "tcgen05.cp shapes other than .128x256b (S:42246-42250; no in-scope kernel or litmus test uses them)"
+  let some sh ← need "shape" [("128x256b", some CpShape.s128x256b), ("128x128b", some .s128x128b),
+      ("32x128b", some .s32x128b), ("4x256b", none), ("64x128b", none)] |
+    refuse "tcgen05.cp .4x256b and .64x128b, whose lanes PTX's text does not give (S:42246-42250, S:42293-42298)"
+  if (← flag "warpx4") != (sh == .s32x128b) then refuse "ill-formed: .32x128b requires .warpx4, the only shape taking it (S:42289-42291)"
   let (t, k) ← tmem
-  pure (.ins [.tcCp t k (← src (.b 64))])
+  pure (.ins [.tcCp sh t k (← src (.b 64))])
 
 /-! ## Cluster launch control, matrices, control -/
 

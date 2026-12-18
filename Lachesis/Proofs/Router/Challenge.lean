@@ -66,7 +66,7 @@ structure Challenge (ℓ : KLaunch) (d : KDecoded) where
     (tape.st i).meets = m → m < rounds t.2.val →
     ((m ≠ 6 ∧ r.own = syncEvs ((ℓ.prog d).env t) (tape.st i) x false mt) ∨
      (m = 6 ∧ ∃ v w, r.own = syncEvs ((ℓ.prog d).env t) (tape.st i) x false mt ++
-       barEvs (Loc.bar t.1 0) 0 256 1 true v w)) →
+       barEvs (Loc.bar t.1 0) (0, none) 0 256 1 true v w)) →
     Sent u (t.2.val/32) m (((ℓ.prog d).env t).lane) ⟨(tape.st i).pc,x⟩ →
     Gathered u (t.2.val/32) m ∧ active (i+1) (m+1)
 

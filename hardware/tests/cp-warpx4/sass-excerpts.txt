@@ -1,0 +1,105 @@
+# cp-warpx4 test.cu: the copy and its commit in each kernel, cuobjdump -sass of nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a (2026-12-16, compile only). The issuer's thread computes the descriptor (ULOP3 with 0x3fff: matrix-descriptor-encode of S, or'd onto the mode's constant), stores it to info, and issues the copy and the commit each in an ELECT loop.
+
+## ptxas 13.3.73 (CUDA 13.3)
+
+Function : _Z3cpkILi1EEvjmjjjPjS0_
+/*1280*/ LDC R4, c[0x0][0x394] ;
+/*1290*/ NOP ;
+/*12a0*/ R2UR UR9, R2 ;
+/*12b0*/ USHF.R.U32.HI UR4, URZ, 0x4, UR7 ;
+/*12c0*/ PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8 ;
+/*12d0*/ ULOP3.LUT UR4, UR10, 0x3fff, UR4, 0xf8, !UPT ;
+/*12e0*/ IMAD.U32 R7, RZ, RZ, UR11 ;
+/*12f0*/ IMAD.U32 R5, RZ, RZ, UR4 ;
+/*1300*/ STG.E desc[UR14][R22.64+0x20], R7 ;
+/*1310*/ R2UR UR5, R4 ;
+/*1320*/ STG.E desc[UR14][R22.64+0x1c], R5 ;
+/*1330*/ UIADD3 UR9, UPT, UPT, UR9, UR5, URZ ;
+/*1340*/ UMOV UR5, UR11 ;
+/*1350*/ @P0 ELECT P2, URZ, PT ;
+/*1360*/ UTCCP.T.S.4x32dp128bit tmem[UR9], gdesc[UR4] ;
+/*1370*/ @P2 PLOP3.LUT P0, PT, P2, PT, PT, 0x8, 0x80 ;
+/*1380*/ PLOP3.LUT P2, PT, PT, PT, PT, 0x8, 0x80 ;
+/*1390*/ @P0 BRA.U.ANY 0x1350 ;
+/*13a0*/ PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8 ;
+/*13b0*/ @P0 ELECT P2, URZ, PT ;
+/*13c0*/ UTCBAR [UR8], URZ ;
+/*13d0*/ @P2 PLOP3.LUT P0, PT, P2, PT, PT, 0x8, 0x80 ;
+
+Function : _Z3cpkILi2EEvjmjjjPjS0_
+/*1540*/ LDC R4, c[0x0][0x394] ;
+/*1550*/ NOP ;
+/*1560*/ R2UR UR9, R2 ;
+/*1570*/ USHF.R.U32.HI UR4, URZ, 0x4, UR7 ;
+/*1580*/ PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8 ;
+/*1590*/ ULOP3.LUT UR4, UR10, 0x3fff, UR4, 0xf8, !UPT ;
+/*15a0*/ IMAD.U32 R7, RZ, RZ, UR11 ;
+/*15b0*/ IMAD.U32 R5, RZ, RZ, UR4 ;
+/*15c0*/ STG.E desc[UR14][R22.64+0x20], R7 ;
+/*15d0*/ R2UR UR5, R4 ;
+/*15e0*/ STG.E desc[UR14][R22.64+0x1c], R5 ;
+/*15f0*/ UIADD3 UR9, UPT, UPT, UR9, UR5, URZ ;
+/*1600*/ UMOV UR5, UR11 ;
+/*1610*/ @P0 ELECT P1, URZ, PT ;
+/*1620*/ UTCCP.T.S.2CTA.4x32dp128bit tmem[UR9], gdesc[UR4] ;
+/*1630*/ @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80 ;
+/*1640*/ PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x80 ;
+/*1650*/ @P0 BRA.U.ANY 0x1610 ;
+/*1660*/ PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8 ;
+/*1670*/ UMOV UR4, 0x3 ;
+/*1680*/ @P0 ELECT P1, URZ, PT ;
+/*1690*/ UTCBAR.2CTA.MULTICAST [UR8], URZ, UR4 ;
+/*16a0*/ @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80 ;
+
+
+## ptxas 12.9.86 (CUDA 12.9)
+
+Function : _Z3cpkILi1EEvjmjjjPjS0_
+/*1320*/ LDC R4, c[0x0][0x394] ;
+/*1330*/ NOP ;
+/*1340*/ PLOP3.LUT P1, PT, PT, PT, PT, 0x80, 0x8 ;
+/*1350*/ USHF.R.U32.HI UR4, URZ, 0x4, UR7 ;
+/*1360*/ ULOP3.LUT UR4, UR10, 0x3fff, UR4, 0xf8, !UPT ;
+/*1370*/ IMAD.U32 R7, RZ, RZ, UR11 ;
+/*1380*/ R2UR UR10, R3 ;
+/*1390*/ IMAD.U32 R5, RZ, RZ, UR4 ;
+/*13a0*/ STG.E desc[UR12][R22.64+0x20], R7 ;
+/*13b0*/ R2UR UR5, R4 ;
+/*13c0*/ STG.E desc[UR12][R22.64+0x1c], R5 ;
+/*13d0*/ UIADD3 UR10, UPT, UPT, UR10, UR5, URZ ;
+/*13e0*/ UMOV UR5, UR11 ;
+/*13f0*/ @P1 ELECT P3, URZ, PT ;
+/*1400*/ UTCCP.T.S.4x32dp128bit tmem[UR10], gdesc[UR4] ;
+/*1410*/ @P3 PLOP3.LUT P1, PT, P3, PT, PT, 0x8, 0x80 ;
+/*1420*/ PLOP3.LUT P3, PT, PT, PT, PT, 0x8, 0x80 ;
+/*1430*/ @P1 BRA.U.ANY 0x13f0 ;
+/*1440*/ PLOP3.LUT P1, PT, PT, PT, PT, 0x80, 0x8 ;
+/*1450*/ @P1 ELECT P3, URZ, PT ;
+/*1460*/ UTCBAR [UR9], URZ ;
+/*1470*/ @P3 PLOP3.LUT P1, PT, P3, PT, PT, 0x8, 0x80 ;
+
+Function : _Z3cpkILi2EEvjmjjjPjS0_
+/*16e0*/ LDC R4, c[0x0][0x394] ;
+/*16f0*/ NOP ;
+/*1700*/ PLOP3.LUT P1, PT, PT, PT, PT, 0x80, 0x8 ;
+/*1710*/ USHF.R.U32.HI UR4, URZ, 0x4, UR7 ;
+/*1720*/ ULOP3.LUT UR4, UR10, 0x3fff, UR4, 0xf8, !UPT ;
+/*1730*/ IMAD.U32 R7, RZ, RZ, UR11 ;
+/*1740*/ R2UR UR10, R3 ;
+/*1750*/ IMAD.U32 R5, RZ, RZ, UR4 ;
+/*1760*/ STG.E desc[UR12][R22.64+0x20], R7 ;
+/*1770*/ R2UR UR5, R4 ;
+/*1780*/ STG.E desc[UR12][R22.64+0x1c], R5 ;
+/*1790*/ UIADD3 UR10, UPT, UPT, UR10, UR5, URZ ;
+/*17a0*/ UMOV UR5, UR11 ;
+/*17b0*/ @P1 ELECT P2, URZ, PT ;
+/*17c0*/ UTCCP.T.S.2CTA.4x32dp128bit tmem[UR10], gdesc[UR4] ;
+/*17d0*/ @P2 PLOP3.LUT P1, PT, P2, PT, PT, 0x8, 0x80 ;
+/*17e0*/ PLOP3.LUT P2, PT, PT, PT, PT, 0x8, 0x80 ;
+/*17f0*/ @P1 BRA.U.ANY 0x17b0 ;
+/*1800*/ PLOP3.LUT P1, PT, PT, PT, PT, 0x80, 0x8 ;
+/*1810*/ UMOV UR4, 0x3 ;
+/*1820*/ @P1 ELECT P2, URZ, PT ;
+/*1830*/ UTCBAR.2CTA.MULTICAST [UR9], URZ, UR4 ;
+/*1840*/ @P2 PLOP3.LUT P1, PT, P2, PT, PT, 0x8, 0x80 ;
+

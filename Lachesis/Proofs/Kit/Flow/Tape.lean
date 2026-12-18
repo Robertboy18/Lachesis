@@ -24,7 +24,7 @@ private theorem states {a : State} (h : Run e a rs s) :
   induction rs generalizing a with
   | nil =>
     subst s
-    exact ⟨fun _ => a, rfl, rfl, fun _ _ => by simp [Run], by simp⟩
+    exact ⟨fun _ => a, rfl, rfl, fun _ _ => by simp [Run,RunBy], by simp⟩
   | cons r rs ih =>
     obtain ⟨b,hv,h'⟩ := h
     obtain ⟨f,hf,he,hp,hs⟩ := ih h'

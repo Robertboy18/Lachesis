@@ -115,9 +115,9 @@ private theorem store {sh a o h xs}
   obtain ⟨⟨_,_⟩,_,rfl⟩ := List.mem_map.mp ha
   exact .inr ⟨_,_,rfl⟩
 
-private theorem multiply {k dst o a aT b j ms en}
-    (ht : Took ((ℓ.prog d).env t) s (.mma k dst o a aT b j ms en) r s') :
-    Record (.mma k dst o a aT b j ms en) r c row col := by
+private theorem multiply {k dst o a aT b j ms sc en}
+    (ht : Took ((ℓ.prog d).env t) s (.mma k dst o a aT b j ms sc en) r s') :
+    Record (.mma k dst o a aT b j ms sc en) r c row col := by
   obtain ⟨_,h⟩ := ht
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,
     Prod.mk.injEq] at h

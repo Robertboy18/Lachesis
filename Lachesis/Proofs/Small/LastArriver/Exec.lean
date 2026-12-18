@@ -253,7 +253,7 @@ theorem ev_shape (e : E) : X.IsInit e ∨ ∃ t i x, X.ev e = .own t (t, i) 0 x 
   · exact .inl ⟨_, _, h⟩
   obtain ⟨s, g⟩ := hrun t
   exact .inr ⟨t, i, x, h, hr, ann_shape ((th_annot hd hG hB t).run g)
-    (fun hpre hP => par_eq hd hG hB hrun hx hadm hpp hpre hP) (mem_positions hr)⟩
+    (fun hpre hP => par_eq hd hG hB hx (Prog.runs_later hrun) hadm hpp hpre hP) (mem_positions hr)⟩
 
 end Exec
 
@@ -661,7 +661,7 @@ theorem partial_load (h0 : Words allocs pin G) {t : Th G B D pin ppart pctr pout
     ⟨-, w0, w1, w2, w3, n0, n1, n2, n3, ls0, x, m0, ls1, la, u, k, f, xs, lo, hP, hAr, -, -, -, -, -, -, -, hrs⟩
   · exact absurd ht0 hne
   all_goals
-    obtain ⟨rfl, -, -, -⟩ := par_eq hd hG hB hrun hx hadm hpp (t := t) (by rw [hrs]; exact List.prefix_append _ _) hP
+    obtain ⟨rfl, -, -, -⟩ := par_eq hd hG hB hx (Prog.runs_later hrun) hadm hpp (t := t) (by rw [hrs]; exact List.prefix_append _ _) hP
     obtain ⟨hb0, hx0, -, -⟩ := hAr
     obtain ⟨ld, hld⟩ := hx.own_event (ownAt_of_mem (mem_positions (i := 10) (x := .acc ⟨ls0, .read .weak .ret x⟩)
       (by rw [hrs]; rfl)))
@@ -1333,7 +1333,7 @@ theorem output {runs : Th G B D pin ppart pctr pout allocs → List (StepOut Loc
     simp only [Loaded] at hk
     exact (hlk (last_of (by omega) hG0 (by omega))).elim
   -- the last arriver's run: the loop over `G` partials, then the store
-  obtain ⟨h0', h1', -, h3'⟩ := par_eq hd hG hB hrun hx hadm hpp (t := tb)
+  obtain ⟨h0', h1', -, h3'⟩ := par_eq hd hG hB hx (Prog.runs_later hrun) hadm hpp (t := tb)
     (by rw [hrs]; exact List.prefix_append _ _) hP
   subst n0 n1 n3
   have hxl : xs.length = G := by have := ge_len hxs hge; omega

@@ -329,12 +329,12 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
     -- each thread's arrival, done: nothing of its thread before it waits but at its warp's word, of rank 0
     have harr : ∀ t' : Th B p n allocs, ∃ (a : {e // D e}) (u : Val),
         (∃ ins u0 w0 w, (runs t')[pl t'.2]? = some (bar ((launch B p n allocs).env d t'.1 t'.2) ins u0 w0 u w)) ∧
-        H.ev a = .own t' (t', pl t'.2) 2 (.acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d t'.1 t'.2))) none u⟩) := by
+        H.ev a = .own t' (t', pl t'.2) 2 (.acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d t'.1 t'.2))) none u⟩) := by
       intro t'
       obtain ⟨ins, u0, w0', u, w, hr⟩ := hbar t'
       obtain ⟨hR', hS'⟩ := env_R (d := d) t'
       obtain ⟨a, ha⟩ := hx.own_event (t := t') (i := pl t'.2) (k := 2) (j := 0)
-        (x := .acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d t'.1 t'.2))) none u⟩)
+        (x := .acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d t'.1 t'.2))) none u⟩)
         (by simp [ownAt, hr, bar, hR', hS'])
       have hD := hdone a t' _ _ _ ha fun b' i'' k'' y hb' hb'e hpos => by
         obtain ⟨t'', i3, k3, y3, h', hcs'⟩ := block_cases hd hB2 hB hrun hx.upTo hb'

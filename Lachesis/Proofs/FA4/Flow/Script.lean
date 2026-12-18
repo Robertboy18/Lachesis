@@ -38,7 +38,10 @@ structure Suffix (inspect : Inspection) (w : Bool) (x : ThreadTape d runs t)
   ordered : b.Pairwise (fun a b => a.point < b.point)
   complete : ∀ u : Slice, u.Valid (passes ℓ t.1) (keys ℓ) t.2 → s ≤ u → Describes inspect w x b u
   follows : ∀ j r, b[j]? = some r → x.Live (i+j) →
-    (x.st (i+j)).pc = r.pc ∧ Seen ((ℓ.prog d).env t) (x.st (i+j)) (r.effect ℓ (loadedBase x) t.1)
+    (x.st (i+j)).pc = r.pc ∧ Seen ((ℓ.prog d).env t) (x.st (i+j)) (r.effect ℓ (loadedBase x) t.1) ∧
+    (r.call.map Call.tag = some .dealloc →
+      ∀ u : State, u.pc = r.pc+1 → u.fault = false → u.regs = (x.st (i+j)).regs →
+        ∀ tail, Prog.Later ((ℓ.prog d).env t) u tail → ∀ r ∈ tail, r = ⟨[],[]⟩ ∨ r = ⟨[[.exit]],[]⟩)
   finish : x.Live (i+b.length) → Exited ((ℓ.prog d).env t) (x.st (i+b.length))
 
 namespace Suffix
@@ -51,7 +54,7 @@ private theorem mem_label {l : Log} {pc : Nat} {c : Option Call} :
 private theorem prepend (hs : s.Valid (passes ℓ t.1) (keys ℓ) t.2)
     (hp : s.Expected inspect ℓ d (loadedBase x) t w p.log)
     (ho : p.log.Pairwise (fun x y => x.1 < y.1)) (hb : ∀ z ∈ p.log, z.1 < d.body.length)
-    (hx : x.Follows i (s.word ℓ (loadedBase x) t.1) p)
+    (hx : x.Follows i (s.word ℓ (loadedBase x) t.1) p) (hret : Slice.Retires x i p)
     (tail : Suffix inspect w x (s.next (passes ℓ t.1) (keys ℓ) t.2) (i+p.log.length) b) :
     Suffix inspect w x s i (p.log.map (label s) ++ b) := by
   constructor
@@ -83,7 +86,11 @@ private theorem prepend (hs : s.Valid (passes ℓ t.1) (keys ℓ) t.2)
     by_cases hlt : j < p.log.length
     · rw [List.getElem?_append_left (by simpa using hlt), List.getElem?_map] at hj
       obtain ⟨⟨pc,c⟩,hz,rfl⟩ := Option.map_eq_some_iff.mp hj
-      exact hx.atPC hz hi
+      obtain ⟨he,hc⟩ := hx.atPC hz hi
+      refine ⟨he,hc,?_⟩
+      cases c with
+      | none => intro ht; contradiction
+      | some c => exact fun ht => hret j pc c hz hi (Option.some.inj ht)
     · rw [List.getElem?_append_right (by simpa using Nat.le_of_not_gt hlt), List.length_map] at hj
       have he : i+j = i+p.log.length+(j-p.log.length) := by omega
       rw [he] at hi ⊢
@@ -107,10 +114,10 @@ private theorem ended (hs : s.Valid (passes ℓ t.1) (keys ℓ) t.2) (ha : ¬s.o
 theorem build (cert : Checked inspect d) (H : Inputs ℓ d runs wins) (x : ThreadTape d runs t)
     (s : Slice) (hs : s.Valid (passes ℓ t.1) (keys ℓ) t.2) (i : Nat) (hzero : s.o = 0 → i = 0)
     (hr : Slice.Ready (wins t) x s i) : ∃ b, Suffix inspect (wins t) x s i b := by
-  obtain ⟨p,hp,ho,hb,hx,he⟩ := Slice.interval cert H x hs hzero hr
+  obtain ⟨p,hp,ho,hb,hx,hret,he⟩ := Slice.interval cert H x hs hzero hr
   suffices ∃ b, Suffix inspect (wins t) x (s.next (passes ℓ t.1) (keys ℓ) t.2) (i+p.log.length) b by
     obtain ⟨b,ht⟩ := this
-    exact ⟨_,prepend hs hp ho hb hx ht⟩
+    exact ⟨_,prepend hs hp ho hb hx hret ht⟩
   unfold Slice.AtEnd at he
   split at he
   · rename_i ha

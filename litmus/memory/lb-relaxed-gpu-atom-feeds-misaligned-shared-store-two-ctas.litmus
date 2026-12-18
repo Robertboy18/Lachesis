@@ -1,0 +1,24 @@
+name A relaxed atomic add of zero sees the other CTA's copy and selects a misaligned store in front of the publication
+records PTX S:5611-5614, S:7429-7436, S:7506-7533. T157 (hardware/index/dependencies.md:5) measured load buffering through atom.add of zero. The dependent store is from mlc-ai/tx-verify#9 arm 2.
+status PTX (combination unmeasured)
+note CO, ptxas 12.9, 13.0–13.3 for sm_80, sm_90a, sm_100a, sm_103a, .version 8.8. One thread per CTA in one .entry, branching on %ctaid.x. The first body alone gives the same order. ATOMG with a live old value. STG to y precedes both the first use of the old value and STS. No hardware run of the combination.
+note The first thread's atom.add of zero has a live return. Its RMW can follow the copy to x in coherence order while y receives 1 early. The only failure is T0's access to s at offset 1. Both reads are atom.add of zero, as in T157. T1 copies y to x as in arm 2, in place of the independent 1, using u32 throughout.
+expect bad
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+local .shared .align 4 .b8 s[8];
+thread 0 0
+  atom.relaxed.gpu.global.add.u32 %r2, [x], 0;
+  mov.u32 %r3, s;
+  add.u32 %r4, %r3, %r2;
+  mov.u32 %r5, 0;
+  st.shared.u32 [%r4], %r5;
+  mov.u32 %r6, 1;
+  st.relaxed.gpu.global.u32 [y], %r6;
+  exit;
+thread 1 0
+  atom.relaxed.gpu.global.add.u32 %r2, [y], 0;
+  st.relaxed.gpu.global.u32 [x], %r2;
+  exit;
+values 0 1

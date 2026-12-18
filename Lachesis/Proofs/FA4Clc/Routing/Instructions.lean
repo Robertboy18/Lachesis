@@ -23,7 +23,7 @@ def directions (i : Instr Nat) : List Direction :=
     match i with
     | .mbInit .. => []
     | .waitLoop .. => [.wait]
-    | .bar _ _ true => [.send,.wait]
+    | .bar _ _ .sync => [.send,.wait]
     | _ => [.send]
   else []
 
@@ -75,12 +75,14 @@ private theorem assigned (obs : reports e inp s i = some ps) :
     obtain ⟨⟨⟩,_,⟨⟩,_,rfl⟩ := h
     simp [signals,direction,directions,uses,port,onAddress]
   · intro b n w ho
-    simp only [reports,uses,port,Option.bind_eq_bind,Option.bind_some,
+    cases w <;> simp only [reports,uses,port,Option.bind_eq_bind,Option.bind_some,Option.bind_none,
       Option.pure_def,Uses.observe] at ho
-    obtain ⟨ns,hns,h⟩ := Option.bind_eq_some_iff.mp ho
-    obtain ⟨_,_,_,_,rfl⟩ := Warp.mapM_two hns
-    cases h
-    cases w <;> simp [signals,direction,directions,uses,port]
+    all_goals try contradiction
+    all_goals
+      obtain ⟨ns,hns,h⟩ := Option.bind_eq_some_iff.mp ho
+      obtain ⟨_,_,_,_,rfl⟩ := Warp.mapM_two hns
+      cases h
+      simp [signals,direction,directions,uses,port]
   · intro a ho
     simp only [reports,uses,port,Option.bind_eq_bind,Option.bind_some,
       Option.pure_def,Uses.observe,onAddress] at ho

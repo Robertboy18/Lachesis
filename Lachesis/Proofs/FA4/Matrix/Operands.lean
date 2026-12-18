@@ -20,10 +20,10 @@ def nMajor (base j : Nat) : Nat := cat 32 0x40004040 (67108864 + (1024 + base)/1
 def shape (tr : Bool) : IDesc := ⟨1,0,0,false,tr,128,128⟩
 
 def qk (g s j : Nat) (acc : Bool) : Mma :=
-  ⟨shape false, .f16, false, 128*g, kMajor (qBase g) j, kMajor (kvBase s) j, acc, []⟩
+  ⟨shape false, .f16, false, 128*g, kMajor (qBase g) j, kMajor (kvBase s) j, acc, [], none⟩
 
 def pv (g s j : Nat) (acc : Bool) : Mma :=
-  ⟨shape true, .f16, true, 256 + 128*g, 64 + 128*g + 8*j, nMajor (kvBase s) j, acc, []⟩
+  ⟨shape true, .f16, true, 256 + 128*g, 64 + 128*g + 8*j, nMajor (kvBase s) j, acc, [], none⟩
 
 /-- One of the eight instructions making up a product on one half-tile. -/
 structure Part where

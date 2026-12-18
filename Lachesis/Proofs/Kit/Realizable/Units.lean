@@ -122,7 +122,28 @@ theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
     cases_type* And Exists
     split_ifs at * <;> (try simp [Option.bind_eq_some_iff] at *) <;>
       (try cases_type* And Exists) <;> (try subst_vars) <;> simp_all
-  case mmaSync | bar | alloc | dealloc | relinquish =>
+  case redAsync _ _ _ _ _ mb =>
+    obtain ⟨_,_⟩ := c
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+      Option.some.injEq,Prod.mk.injEq] at h
+    cases_type* And Exists
+    subst_vars
+    simp at hb
+    subst bs
+    refine ⟨by simp [Access.signal], by simp, ?_⟩
+    intro fp a u o v hw
+    cases mb <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at * <;>
+      cases_type* And Exists Or <;> subst_vars <;> first
+        | exact located (by assumption)
+        | (obtain rfl := List.mem_singleton.mp (List.of_mem_zip ‹(_, _) ∈ List.zip _ _›).1
+           exact located (by assumption))
+        | (simp at *; done)
+  case bar f =>
+    obtain ⟨_,_⟩ := c
+    cases f <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.bind_some] at h <;> cases_type* Exists And <;>
+      (have emp : r.unit = [] := meetStep_unit (by assumption); simp [emp] at hb)
+  case mmaSync | alloc | dealloc | relinquish =>
     obtain ⟨_,_⟩ := c
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     cases_type* Exists And

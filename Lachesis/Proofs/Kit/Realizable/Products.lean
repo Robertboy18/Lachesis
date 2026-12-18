@@ -46,10 +46,11 @@ theorem half_round_lt {s q : Int} {v : Nat} (h : Numerics.roundD Float.f16 s q =
 
 /-- On a measured path, accumulator and result have one width. -/
 theorem sync_lt {elt acc : Float.Fmt} {arch : Nat}
-    {f : (a b : { xs : List Nat // xs.length = (Numerics.Key.sync elt acc arch).k }) → Nat → Option Nat}
+    {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = (Numerics.Key.sync elt acc arch).k }) → Nat →
+      Option Nat}
     (hf : (Numerics.Key.sync elt acc arch).check = .ok f)
     {a b : { xs : List Nat // xs.length = (Numerics.Key.sync elt acc arch).k }} {c v : Nat}
-    (hc : c < 2 ^ acc.bits) (hv : f a b c = some v) : v < 2 ^ acc.bits := by
+    (hc : c < 2 ^ acc.bits) (hv : f [] [] a b c = some v) : v < 2 ^ acc.bits := by
   have paths : acc = Float.f16 ∨ acc = Float.f32 := by
     unfold Numerics.Key.check at hf
     split at hf
@@ -67,7 +68,7 @@ theorem sync_lt {elt acc : Float.Fmt} {arch : Nat}
   · change v < 2 ^ 16
     unfold Numerics.dot at hv
     simp only [Option.bind_eq_bind,Option.bind_eq_some_iff] at hv
-    obtain ⟨ps,_,hv⟩ := hv
+    obtain ⟨ps,_,ts,_,hv⟩ := hv
     refine foldlM_lt (fun c' y v' hv' => ?_) hc hv
     unfold Numerics.addChunk at hv'
     simp only [Option.bind_eq_bind,Option.bind_eq_some_iff] at hv'
@@ -90,12 +91,13 @@ private theorem half_input (w : Nat) (cs : List Nat) (j : Nat) :
 /-- Four results on a sync instance. The guard remains satisfiable even
 when a supplier is absent and the instruction will fault. -/
 theorem sync_words {L R : Type} (env : Env R L) (elt acc : Float.Fmt)
-    {f : (a b : { xs : List Nat // xs.length = (Numerics.Key.sync elt acc env.arch).k }) → Nat → Option Nat}
+    {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = (Numerics.Key.sync elt acc env.arch).k }) → Nat →
+      Option Nat}
     (hf : (Numerics.Key.sync elt acc env.arch).check = .ok f) (cs : List Nat) (i : Offers) :
     ∃ ws : List Nat, ws.length = 4 ∧ (∀ v ∈ ws, v < 2 ^ acc.bits) ∧
-      ((mmaSyncOuts env (.sync elt acc env.arch) f cs i).all
+      ((mmaSyncOuts env (.sync elt acc env.arch) (f [] []) cs i).all
         (fun es => (es.zip ws).all fun (e, v) => e.all (· == v))) := by
-  cases he : mmaSyncOuts env (.sync elt acc env.arch) f cs i with
+  cases he : mmaSyncOuts env (.sync elt acc env.arch) (f [] []) cs i with
   | none =>
     refine ⟨[0,0,0,0],rfl,?_,rfl⟩
     simp

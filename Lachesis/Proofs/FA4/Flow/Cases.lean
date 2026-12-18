@@ -37,9 +37,11 @@ def allowed (s : Stage) (x : Nat) : Bool :=
   s == .loop || x < 4 || (6 ≤ x && x ≤ 9) || 1024 ≤ x
 
 def exitOK (code : Array Line) (b : Bank) (a : Frame) (go : Bool) (p : Path) : Bool :=
-  if a.stage = .drain then p.next == code.size else
+  (if a.stage = .drain then p.next == code.size else
     let z := a.advance go
-    p.next == start a.t z.stage && realizes p.bank a.shift (allowed z.stage) (header b z)
+    p.next == start a.t z.stage && realizes p.bank a.shift (allowed z.stage) (header b z)) &&
+  p.log.all fun z => z.2.all fun c => c.tag != .dealloc ||
+    (a.stage == .drain && p.log.all fun y => y.1 ≤ z.1 || y.2.all fun a => a.tag == .exit)
 
 def stages (t : Nat) : List Stage :=
   if multi t then [.entry,.peel,.loop,.tail,.drain]

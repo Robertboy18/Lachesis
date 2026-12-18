@@ -36,7 +36,7 @@ def upd : Mode → Nat → Upd
   | .mb _, _ => .mb 1 0
   | .transfer k b, 0 => .mb 1 (k*b)
   | .transfer _ b, _ + 1 => .mb 0 (- (b : Int))
-  | .bar k n, _ => .bar k n 1
+  | .bar k n, _ => .bar (k, none) 0 n 1
 
 private def debt (k b : Nat) (S : Finset Nat) : Int :=
   ((if 0 ∈ S then (↑k : Int) + 1 else 0) - S.card) * b
@@ -45,10 +45,11 @@ def state (d : Mode) (m : Nat) (S : Finset Nat) : Val :=
   match d with
   | .mb c => .mbar ⟨c, m, c - S.card, 0⟩
   | .transfer k b => .mbar ⟨1, m, if 0 ∈ S then 0 else 1, debt k b S⟩
-  | .bar k _ => .bar ⟨m, S.card, if S.card = 0 then 0 else k⟩
+  | .bar k _ => .bar ⟨List.replicate (m) 0, S.card, (if S.card = 0 then 0 else k, none), 0⟩
 
 @[simp] theorem state_obj (d : Mode) (m S) : (d.state m S).obj = true := by cases d <;> rfl
-@[simp] theorem state_phase (d : Mode) (m S) : (d.state m S).phase = m := by cases d <;> rfl
+@[simp] theorem state_phase (d : Mode) (m S) : (d.state m S).phase = m := by
+  cases d <;> first | rfl | simp [state, Val.phase, BarState.phase]
 @[simp] theorem upd_obj (d : Mode) (p) : (d.upd p).obj = true := by cases d <;> cases p <;> rfl
 
 private theorem debt_step {k b p : Nat} {S : Finset Nat}
@@ -146,9 +147,9 @@ theorem step {d : Mode} {S : Finset Nat} {p : Nat} (hv : d.Valid)
     split <;> split <;> first | omega | rfl
   | bar k n =>
     change S.card < n at hlt
-    have : S.card = 0 ∨ (if S.card = 0 then 0 else k) = k := by split <;> simp [*]
+    have : S.card = 0 ∨ ((if S.card = 0 then 0 else k), (none : Option AluOp)) = (k, none) := by split <;> simp [*]
     simp only [slots, upd, state, Upd.eval, BarState.arrive, this, ite_true, Finset.card_insert_of_notMem hn]
-    simp
+    simp [List.replicate_succ']
     split <;> split <;> first | omega | rfl
 
 end Mode

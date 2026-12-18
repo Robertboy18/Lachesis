@@ -2,7 +2,15 @@
 
 A launch runs 256 trials per lane, each on fresh payload and flag lines. The reader loads the old payload, writer and
 reader meet, the writer stores the payload and then the flag, and the reader polls the flag and loads the payload.
-Rows of one place and pair share their text but for the ordering of the flag's store and load. Places:
+Rows of one place and pair share their text but for the ordering of the flag's store and load, named
+`<writer half>_<reader half>` (`relaxed` alone: both relaxed). A half is the flag access's semantics, or a step between
+the side's two accesses with a relaxed flag access: a fence, or `spin`, the lever's high half in cycles (the reader's
+in `_nodep` inside the poll, before each payload load). `--fences` adds, on `global_xcta` `same_start`, the fence halves
+(`scfence` fence.sc, `membar` membar.gl or .cta, `acqrelfence` fence.acq_rel) and the reader halves `strong` and
+`spinstrong` (a relaxed flag load, the payload loaded `.relaxed.gpu`, from L2, never a stale L1 copy; the second after a
+spin). A timed row times its reader's step if it has one, else its writer from before its payload store to after its
+flag store.
+rows.txt gives each row's expected payload and whether both halves order (a question row). Places:
   global_xcta  two CTAs on two SMs, all global, a `.gpu` flag; the others are two warps of one CTA, a `.cta` flag
   _sharedflag, _globalflag  the flag lies in the other state space than the payload
   _gpuscope    the flag's scope is `.gpu`
@@ -30,9 +38,36 @@ PAIRS = {  # name: (store suffix, store offset, load suffix, load offset, expect
 PLACES = ("global_xcta", "global_cta", "global_cta_sharedflag", "shared_cta", "shared_cta_globalflag",
           "global_xcta_nodep", "global_cta_nodep", "global_cta_sharedflag_nodep", "shared_cta_nodep",
           "shared_cta_globalflag_nodep", "global_cta_gpuscope_nodep", "shared_cta_globalflag_gpuscope_nodep")
-FLAGS = {"relaxed": ("relaxed", "relaxed"), "release_acquire": ("release", "acquire"),
-         "relaxed_acquire": ("relaxed", "acquire"), "release_relaxed": ("release", "relaxed"),
-         "spin_acquire": ("relaxed", "acquire")}
+FLAGS = {  # name: (writer's step, flag store, flag load, reader's step, payload load's semantics: "" weak)
+    "relaxed": ("", "relaxed", "relaxed", "", ""), "release_acquire": ("", "release", "acquire", "", ""),
+    "relaxed_acquire": ("", "relaxed", "acquire", "", ""), "release_relaxed": ("", "release", "relaxed", "", ""),
+    "spin_acquire": ("spin", "relaxed", "acquire", "", "")}
+FENCES = {"scfence_acquire": ("fence.sc", "relaxed", "acquire", "", ""),
+          "membar_acquire": ("membar", "relaxed", "acquire", "", ""),
+          "acqrelfence_acquire": ("fence.acq_rel", "relaxed", "acquire", "", ""),
+          "release_scfence": ("", "release", "relaxed", "fence.sc", ""),
+          "release_membar": ("", "release", "relaxed", "membar", ""),
+          "release_acqrelfence": ("", "release", "relaxed", "fence.acq_rel", ""),
+          "release_strong": ("", "release", "relaxed", "", "relaxed.gpu"),
+          "release_spinstrong": ("", "release", "relaxed", "spin", "relaxed.gpu")}
+ROWS = FLAGS | FENCES
+
+
+def ordered(flags):
+    """Whether both halves order: a release or fence before the flag store, an acquire or fence after its load."""
+    wstep, release, acquire, rstep, _ = ROWS[flags]
+    return (wstep not in ("", "spin") or release == "release") and (rstep not in ("", "spin") or acquire == "acquire")
+
+
+def step(kind, scope, label):
+    if kind == "spin":
+        return f"""mov.u64 %c0, %clock64;
+{label}:
+mov.u64 %c1, %clock64; sub.u64 %c1, %c1, %c0; setp.lt.u64 %p, %c1, %spincycles;
+@%p bra {label};"""
+    if kind == "membar":
+        return f"membar.{'gl' if scope == 'gpu' else 'cta'};"
+    return kind and f"{kind}.{scope};"
 WARPS = 8
 
 
@@ -49,7 +84,7 @@ mad.wide.u32 %flag, %t0, 128, %flags;"""
 
 def entry(place, pair, flags, timed):
     ssuf, soff, lsuf, loff, expect = PAIRS[pair]
-    release, acquire = FLAGS[flags]
+    wstep, release, acquire, rstep, pload = ROWS[flags]
     nodep = place.endswith("_nodep")
     base = place.removesuffix("_nodep").removesuffix("_gpuscope")
     cross = base == "global_xcta"
@@ -72,15 +107,10 @@ def entry(place, pair, flags, timed):
     loaded = "%v64" if lsuf == "u64" else "%v32"
     widen = "" if lsuf == "u64" else "cvt.u64.u32 %v64, %v32;"
     roles = 1 if cross else 2
-    spin = "" if flags != "spin_acquire" else """mov.u64 %c0, %clock64;
-spin:
-mov.u64 %c1, %clock64; sub.u64 %c1, %c1, %c0; setp.lt.u64 %p, %c1, %spincycles;
-@%p bra spin;"""
-    payload = f".loc 1 212 0\nld{psuffix}.{lsuf} {loaded}, {at(loff)};\n.loc 1 213 0"
-    # A timed row counts the writer's trials by the cycles from before its payload store to after its flag store.
-    clock = dict.fromkeys(("wide", "registers", "zero", "start", "stop", "report"), "")
+    # A timed row counts its trials by the cycles of its timed step: over 1,500, 3,000 and 6,000, and the most.
+    clock = dict.fromkeys(("wide", "registers", "zero", "start", "stop", "report", "rstart", "rstop", "rcount"), "")
     if timed:
-        clock = {
+        clock |= {
             "wide": ", %tstart, %tsum",
             "registers": "\n.reg .u32 %tmax, %g1, %g2, %g3;",
             "zero": "mov.u32 %tmax, 0; mov.u32 %g1, 0; mov.u32 %g2, 0; mov.u32 %g3, 0; mov.u64 %tsum, 0; ",
@@ -94,6 +124,17 @@ setp.gt.u32 %p, %t0, 6000; @%p add.u32 %g3, %g3, 1;""",
             "report": " st.global.u32 [%out+36], %tmax; st.global.u32 [%out+48], %g1;"
                       " st.global.u32 [%out+52], %g2; st.global.u32 [%out+56], %g3;",
         }
+        if rstep:  # the reader's step, from after its flag load to before its payload load
+            clock |= {"registers": clock["registers"] + "\n.reg .u32 %tr;", "start": "", "stop": "",
+                      "rstart": "mov.u64 %tstart, %clock64;\n",
+                      "rstop": "\nmov.u64 %c1, %clock64; sub.u64 %c1, %c1, %tstart; cvt.u32.u64 %tr, %c1;",
+                      "rcount": """
+max.u32 %tmax, %tmax, %tr;
+setp.gt.u32 %p, %tr, 1500; @%p add.u32 %g1, %g1, 1;
+setp.gt.u32 %p, %tr, 3000; @%p add.u32 %g2, %g2, 1;
+setp.gt.u32 %p, %tr, 6000; @%p add.u32 %g3, %g3, 1;"""}
+    rtext = rstep and f".loc 1 214 0\n{clock['rstart']}{step(rstep, scope, 'rspin')}{clock['rstop']}\n"
+    payload = f"{rtext}.loc 1 212 0\nld{pload and '.' + pload}{psuffix}.{lsuf} {loaded}, {at(loff)};\n.loc 1 213 0"
     L = [f".visible .entry mp_{place}_{pair}_{flags}(.param .u64 arena, .param .u64 flags, .param .u64 gates,"
          " .param .u64 out, .param .u64 noise, .param .u32 epochs, .param .u32 nonce, .param .u32 lever,"
          " .param .u32 mult, .param .u32 groups)", "{", f"""
@@ -188,7 +229,7 @@ mov.u64 %c1, %clock64; sub.u64 %c1, %c1, %c0; setp.lt.u64 %p, %c1, %d;
 .loc 1 201 0
 st{psuffix}.{ssuf} {at(soff)}, {value};
 .loc 1 205 0
-{spin}
+{step(wstep, scope, "spin")}
 .loc 1 202 0
 st.{release}.{scope}{fsuffix}.u32 [{flag}], 1;
 .loc 1 203 0{clock["stop"]}
@@ -211,7 +252,7 @@ seen:
 {"" if nodep else payload}
 .loc 1 213 0
 {widen}
-add.u32 %checked, %checked, 1;
+add.u32 %checked, %checked, 1;{clock["rcount"]}
 setp.ne.u32 %p, %cnt, 0;
 @%p add.u32 %late, %late, 1;
 setp.eq.u64 %p, %v64, {expect};
@@ -233,12 +274,12 @@ setp.eq.u32 %p, %lane, 0;
 mov.u32 %sm, %smid;
 mad.wide.u32 %out, %lanebase, 64, %out;
 @%reader bra report;
-st.global.u32 [%out+32], %sm;{clock["report"]}
+st.global.u32 [%out+32], %sm;{"" if rstep else clock["report"]}
 ret;
 report:
 st.global.u32 [%out], %checked; st.global.u32 [%out+4], %stale; st.global.u32 [%out+8], %odd;
 st.global.u32 [%out+12], %late; st.global.u32 [%out+16], %timeouts; st.global.u32 [%out+20], %primebad;
-st.global.u32 [%out+24], %rec; st.global.u32 [%out+28], %sm; st.global.u64 [%out+40], %recv;
+st.global.u32 [%out+24], %rec; st.global.u32 [%out+28], %sm; st.global.u64 [%out+40], %recv;{clock["report"] if rstep else ""}
 ret;
 
 helper:
@@ -307,9 +348,25 @@ ret;
     return "\n".join(L)
 
 
-def plan(timed):
+def plan(timed, fences):
     """PLACE PAIR LEVER MULT EPOCHS LAUNCHES FLAGS, one line per comparison; MULT scatters a launch's lines."""
     overlapping, scattered = ("narrow_first", "wide_first"), 0x9E3779B1
+    if fences:
+        writer = "relaxed_acquire,spin_acquire,scfence_acquire,membar_acquire,acqrelfence_acquire,release_acquire"
+        reader = "release_strong,release_spinstrong,release_scfence,release_membar,release_acqrelfence"
+        if timed:
+            for cycles in (500, 1500, 3000, 6000, 12000, 24000):
+                yield "global_xcta", "same_start", cycles << 16 | 9, 1, 256, 100, writer
+            for cycles in (250, 500, 1000, 2000, 4000):
+                yield "global_xcta_nodep", "same_start", cycles << 16 | 41, 1, 256, 100, reader
+            return
+        branch = ",".join(f for f in ROWS if f not in ("spin_acquire", "release_strong", "release_spinstrong"))
+        for lever in (0, 9, 25):
+            yield "global_xcta", "same_start", lever, 1, 256, 300, branch
+        nodep = "release_relaxed,release_strong,release_scfence,release_membar,release_acqrelfence,release_acquire"
+        for lever in (0, 9, 32, 41, 160):
+            yield "global_xcta_nodep", "same_start", lever, 1, 256, 300, nodep
+        return
     every = "relaxed,release_acquire,relaxed_acquire,release_relaxed"
     spins = "release_acquire,relaxed_acquire,spin_acquire"
     if timed:
@@ -348,16 +405,19 @@ def main():
     parser.add_argument("arch")
     parser.add_argument("out", type=Path)
     parser.add_argument("--timed", action="store_true", help="time the writer; cross-CTA rows only")
+    parser.add_argument("--fences", action="store_true", help="the fence rows: cross-CTA, same_start only")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    places = ("global_xcta",) if args.timed else PLACES
-    rows = [(place, pair, flags) for place in places for pair in PAIRS for flags in FLAGS]
+    places = ("global_xcta", "global_xcta_nodep") if args.fences else ("global_xcta",) if args.timed else PLACES
+    pairs, flags = (("same_start",), ROWS) if args.fences else (PAIRS, FLAGS)
+    rows = [(place, pair, f) for place in places for pair in pairs for f in flags]
     text = [f'.version 8.8\n.target {args.arch}\n.address_size 64\n.file 1 "message.ptx"',
             ".shared .align 128 .b8 scratch[16384];\n.shared .align 128 .b8 cur[128];"]
     text += [entry(*row, args.timed) for row in rows]
     (args.out / "message.ptx").write_text("\n\n".join(text) + "\n")
-    (args.out / "rows.txt").write_text("".join(f"{' '.join(row)} {PAIRS[row[1]][4]}\n" for row in rows))
-    (args.out / "plan.txt").write_text("".join(" ".join(map(str, line)) + "\n" for line in plan(args.timed)))
+    (args.out / "rows.txt").write_text("".join(f"{' '.join(row)} {PAIRS[row[1]][4]} {int(ordered(row[2]))}\n"
+                                               for row in rows))
+    (args.out / "plan.txt").write_text("".join(" ".join(map(str, line)) + "\n" for line in plan(args.timed, args.fences)))
 
 
 if __name__ == "__main__":

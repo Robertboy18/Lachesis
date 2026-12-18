@@ -104,7 +104,7 @@ inductive Other (i : Nat) : StepOut Loc → Prop where
       Other i ⟨[[.meet (.meet t.1 (t.2.val/32) 6) o ins,
                    .acc ⟨[.meet t.1 (t.2.val/32) 6],.rmw .weak .rendezvousArrive none a⟩],
                  [.acc ⟨[.meet t.1 (t.2.val/32) 6],.read .weak (.wait (.reached 32)) b⟩],
-                 [.acc ⟨[.bar t.1 0],.rmw (.strong (.relaxed,.release) .cta) (.bar 0 256 1) none v⟩],
+                 [.acc ⟨[.bar t.1 0],.rmw (.strong (.relaxed,.release) .cta) (.bar (0, none) 0 256 1) none v⟩],
                  [.acc ⟨[.bar t.1 0],.read (.strong .acquire .cta) (.wait (.past v.phase)) w⟩]],[]⟩
 
 /-- Certificates at the cut before record `i` and write number `k`. -/

@@ -1,5 +1,6 @@
 // Runs message-probes.py's rows. Each plan line is PLACE PAIR LEVER MULT EPOCHS LAUNCHES FLAGS[,FLAGS...];
-// the flag rows alternate launch by launch. Stops with status 10 at a stale or odd release/acquire value.
+// the flag rows alternate launch by launch. Stops with status 10 at a stale or odd value in a question row (rows.txt's
+// last field: both halves order).
 #include "driver.hpp"
 
 #include <algorithm>
@@ -13,7 +14,7 @@ constexpr std::size_t payloadBytes = std::size_t(payloadLines) * 128, noiseBytes
 
 struct Out {
     std::uint32_t checked, stale, odd, late, timeouts, primebad, firstBad, readerSm, writerSm;
-    std::uint32_t maxCycles; // the timed build's: the writer's cycles between its payload and flag stores
+    std::uint32_t maxCycles; // the timed build's: the most cycles of the row's timed step (message-probes.py)
     std::uint64_t observed;
     std::uint32_t slow[4]; // and how often they passed 1,500, 3,000 and 6,000
 };
@@ -52,7 +53,11 @@ int main(int argc, char** argv) {
     }
     if (argc != 5) { std::cerr << "usage: message-harness jit PTX CUBIN | message-harness CUBIN ROWS PLAN SEED\n"; return 2; }
     std::map<std::string, std::uint64_t> expected;
-    { std::ifstream in(argv[2]); std::string a, b, c; std::uint64_t e; while (in >> a >> b >> c >> e) expected[a + "_" + b] = e; }
+    std::map<std::string, bool> ordered;
+    {
+        std::ifstream in(argv[2]); std::string a, b, c; std::uint64_t e; int q;
+        while (in >> a >> b >> c >> e >> q) { expected[a + "_" + b] = e; ordered[a + "_" + b + "_" + c] = q; }
+    }
     Device gpu;
     CUmodule module{};
     CUDA(cuModuleLoad(&module, argv[1]));
@@ -121,12 +126,12 @@ int main(int argc, char** argv) {
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
         for (std::size_t f = 0; f < sets.size(); ++f) {
             const Sum& s = sums[f];
-            const bool question = sets[f] == "release_acquire" && (s.stale || s.odd);
+            const bool question = ordered.at(place + "_" + pair + "_" + sets[f]) && (s.stale || s.odd);
             std::cout << (question ? "STOP " : "") << place << ' ' << pair << ' ' << sets[f] << " lever=" << lever << " mult=" << mult
                       << " launches=" << launches << " checked=" << s.checked << " stale=" << s.stale << " odd=" << s.odd
                       << " flag_first_seen_unset=" << s.late << " timeouts=" << s.timeouts << " primebad=" << s.primebad << " same_sm=" << s.sameSm;
             if (s.maxCycles)
-                std::cout << " writer_gt1500=" << s.slow[0] << " gt3000=" << s.slow[1] << " gt6000=" << s.slow[2] << " max_cycles=" << s.maxCycles;
+                std::cout << " timed_gt1500=" << s.slow[0] << " gt3000=" << s.slow[1] << " gt6000=" << s.slow[2] << " max_cycles=" << s.maxCycles;
             std::cout << " sec=" << seconds << s.first << std::endl;
             if (question) status = 10;
         }

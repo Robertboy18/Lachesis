@@ -37,7 +37,7 @@ theorem Aligned.held (A : Aligned G D C tape stop) (hw : ℓ.nthreads % 32 = 0)
   have done := need.prior A.runs_ok A.full A.hang hp hn hit lt
   have B := Exec.Protocol.Prefix.stall A.full A.hang hp
   obtain ⟨_,_,_,a,⟨n,k',sm,v',arrive,p,o,y,atN⟩,_⟩ :=
-    joined A.unpaired hw A.runs_ok B.events (covered_restrict A.full A.hang.2.1 hp) adm (hp.own (x := ⟨q,done⟩) hit)
+    joined A.unpaired hw A.runs_ok.later B.events (covered_restrict A.full A.hang.2.1 hp) adm (hp.own (x := ⟨q,done⟩) hit)
       (u := t) (congrArg Fin.val cta.symm) warp.symm
   have le := count_after (tape t) (A.full.upTo.own_lt ev) single (visit atN) count
   exact hb.2.1 (A.hang.2.1 b a a.property

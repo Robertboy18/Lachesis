@@ -10,7 +10,7 @@ set_option maxHeartbeats 1000000 in
 /-- Each claim below follows by inversion of the port, before executing the instruction. -/
 theorem Matches.matrix (h : Matches e v i c ds) :
     match c.tag with
-    | .mma o aT => ∃ d a b q en, i = .mma .f16 d o a aT b q [] en ∧
+    | .mma o aT => ∃ d a b q en, i = .mma .f16 d o a aT b q [] none en ∧
         [d,a,b,q,en].mapM (v.val e) = some c.args
     | .tcLd n => ∃ a, i = .tcLd .s32x32b ds a 0 0 ∧ ds.length = n ∧ [a].mapM (v.val e) = some c.args
     | .tcSt n => ∃ a xs, i = .tcSt .s32x32b a 0 0 xs ∧ xs.length = n ∧

@@ -68,7 +68,7 @@ private theorem outside_unit {y : Access Loc E .unit} {y' : Access Loc Nat .unit
 
 private theorem bar_stage {l : Loc} {n count : Nat} {wait : Bool} {u v : Val}
     {s₀ s₁ : List (Ev Loc)}
-    (h : (([s₀,s₁] ++ barEvs l n count 1 wait u v)[k]?).bind (·[j]?) = some x) :
+    (h : (([s₀,s₁] ++ barEvs l (n, none) 0 count 1 wait u v)[k]?).bind (·[j]?) = some x) :
     x ∈ s₀ ∨ x ∈ s₁ ∨ k = 2 ∨ k = 3 ∧ wait = true := by
   rcases k with _|_|_|_|k
   · exact .inl (List.mem_of_getElem? h)

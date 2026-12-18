@@ -39,7 +39,7 @@ theorem protect_meet {ℓ : KLaunch} {d : KDecoded} (hpd : d.paired = false)
     {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
     (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted) (c w m : Nat) :
     G.Protected (.meet c w m) ((ℓ.prog d).Complete runs) := by
-  have hc := meet_counted hpd hr he.upTo c w m
+  have hc := meet_counted hpd hr.later he.upTo c w m
   exact .resource (by rw [he.space]; rfl) hc.reads hc.atomic
     (fun _ hl _ h => hc.defined he.upTo ha hl h)
     (fun _ _ hw _ hl _ => hc.owed he.upTo ha hw hl)

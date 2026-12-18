@@ -346,8 +346,8 @@ phase, a wait for it that answers has every arrival in its history (`Exec.bar_ob
 morally strong whatever the arrival's scope (`Step.barEvs`, S:7273–7274, S:26712–26716; D-BAR). -/
 theorem bar_sync (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
     (hw : ∀ w, G.Writes w → G.In w l → G.IsInit w ∨ w ∈ A) {q n : Nat} {wt : E → Nat}
-    (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar q n (wt a)) none u⟩))
-    (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨0, 0, 0⟩)
+    (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar (q, none) 0 n (wt a)) none u⟩))
+    (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨[], 0, (0, none), 0⟩)
     (hsum : ∑ b ∈ A, wt b ≤ n) (hpos : ∀ a ∈ A, 0 < wt a) {a' : E} {t : I.Th} {r : I.Rec} {k : Nat} {v : Val}
     (hb : G.ev b = .own t r k (.acc ⟨[l], .read (.strong .acquire .cta) (.wait (.past (G.rv a').phase)) v⟩))
     (ha' : a' ∈ A) (hcta : G.ctaOf a = G.ctaOf b) (ha : a ∈ A) (hrel : G.rel a = true) : G.Sync a b := by
@@ -372,8 +372,8 @@ theorem bar_sync (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l
 before every access program-ordered after an acquiring wait for that phase. -/
 theorem bar_publish (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
     (hw : ∀ w, G.Writes w → G.In w l → G.IsInit w ∨ w ∈ A) {q n : Nat} {wt : E → Nat}
-    (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar q n (wt a)) none u⟩))
-    (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨0, 0, 0⟩)
+    (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar (q, none) 0 n (wt a)) none u⟩))
+    (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨[], 0, (0, none), 0⟩)
     (hsum : ∑ b ∈ A, wt b ≤ n) (hpos : ∀ a ∈ A, 0 < wt a) {a' : E} {t : I.Th} {r : I.Rec} {k : Nat} {v : Val}
     (hb : G.ev b = .own t r k (.acc ⟨[l], .read (.strong .acquire .cta) (.wait (.past (G.rv a').phase)) v⟩))
     (ha' : a' ∈ A) (hcta : G.ctaOf a = G.ctaOf b) (ha : a ∈ A) (hrel : G.rel a = true) (hx : G.CausalPo x a)

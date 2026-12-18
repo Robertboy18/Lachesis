@@ -35,9 +35,9 @@ theorem Seen.mma {L : Type} {e : Env Nat L} {v v' : State} {r : StepOut L}
     (hs : Seen e v (some ⟨.mma o aT,[d,a,b,q,en]⟩))
     (hf : v.fault = false) (hv : Valid e v r v') :
     ∃ u x y z h cs,
-      e.mmaOf v .f16 u o x aT y z [] h =
-        e.mmaOf v .f16 (.imm d) o (.imm a) aT (.imm b) (.imm q) [] (.imm en) ∧
-      Instr.step e v (.mma .f16 u o x aT y z [] h) cs = some (r,v') := by
+      e.mmaOf v .f16 u o x aT y z [] none h =
+        e.mmaOf v .f16 (.imm d) o (.imm a) aT (.imm b) (.imm q) [] none (.imm en) ∧
+      Instr.step e v (.mma .f16 u o x aT y z [] none h) cs = some (r,v') := by
   obtain ⟨i,ds,⟨g,hg,hb⟩,hm⟩ := hs
   obtain ⟨u,x,y,z,h,rfl,ha⟩ := hm.matrix
   obtain ⟨cs,hc⟩ := took hg hb hf hv

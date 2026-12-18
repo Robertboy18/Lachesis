@@ -1,0 +1,25 @@
+name A store of x | 1 makes the load-buffering cycle through the misaligned shared store data-dependent
+records none (a check construction, no hardware run). PTX S:7474-7504 (No Thin Air), S:5611-5614 (misaligned access). D-NTA and D-UB.
+status PTX S:7474-7504
+note In memory/lb-relaxed-gpu-load-feeds-misaligned-shared-store-two-ctas replace the constant 1 by x | 1. Reading x = 0 still supplies 1 to T1. Reading x = 1 through T1's copy would require speculation through both threads' data dependencies. The expectation follows the dependent-cycle reading of S:7474-7504. D-NTA omits those dependencies and D-UB therefore counts the misaligned store.
+expect forbidden departs D-UB
+program clean
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+local .shared .align 4 .b8 s[8];
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r2, [x];
+  mov.u32 %r3, s;
+  add.u32 %r4, %r3, %r2;
+  mov.u32 %r5, 0;
+  st.shared.u32 [%r4], %r5;
+  or.b32 %r6, %r2, 1;
+  st.relaxed.gpu.global.u8 [y], %r6;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r2, [y];
+  st.relaxed.gpu.global.u8 [x], %r2;
+  exit;
+reads 0 1
+values 0 1

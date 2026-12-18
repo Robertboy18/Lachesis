@@ -50,10 +50,15 @@ private theorem fold_max (xs : List Nat) (x : Nat) (hw : ∀ y ∈ x :: xs, y < 
       rcases max_choice x y with e|e <;> simp [e]
     · exact .tail _ (.tail _ h)
 
+/-- The fold starts from the maximum's identity, 0 (`reduxOf`), which a word's first offer replaces. -/
+private theorem fold_zero (hx : x < 2^32) : AluOp.apply (.max 32 false) [0,x] = x := by
+  rw [max_eq (Nat.two_pow_pos 32) hx]
+  exact max_eq_right (Nat.zero_le x)
+
 /-- The model's unsigned maximum is supplied by one of the participating lanes. -/
 theorem redux_max {ins : Offers} (h : ∀ q, ∃ o, ins q = some o ∧ o.arg < 2^32) :
-    (∃ q o, ins q = some o ∧ o.arg = reduxOf (.max 32 false) ins) ∧
-    ∀ q o, ins q = some o → o.arg ≤ reduxOf (.max 32 false) ins := by
+    (∃ q o, ins q = some o ∧ o.arg = reduxOf (.max 32 false) 0 ins) ∧
+    ∀ q o, ins q = some o → o.arg ≤ reduxOf (.max 32 false) 0 ins := by
   let xs := (List.finRange 32).filterMap fun q => (ins q).map (·.arg)
   have mem (n : Nat) : n ∈ xs ↔ ∃ q o, ins q = some o ∧ o.arg = n := by
     simp only [xs, List.mem_filterMap, List.mem_finRange, true_and, Option.map_eq_some_iff]
@@ -72,12 +77,13 @@ theorem redux_max {ins : Offers} (h : ∀ q, ∃ o, ins q = some o ∧ o.arg < 2
   cases ls with
   | nil => contradiction
   | cons x ys =>
+    simp only [List.foldl_cons, fold_zero (hw x (.head _))]
     obtain ⟨hmx,hle⟩ := fold_max ys x hw
     exact ⟨(mem _).mp hmx,fun q p hp => hle _ ((mem _).mpr ⟨q,p,hp,rfl⟩)⟩
 
 /-- The high reduction is a word even for a prefix with missing lanes. -/
 theorem redux_lt {ins : Offers} (h : ∀ q o, ins q = some o → o.arg < 2^32) :
-    reduxOf (.max 32 false) ins < 2^32 := by
+    reduxOf (.max 32 false) 0 ins < 2^32 := by
   let xs := (List.finRange 32).filterMap fun q => (ins q).map (·.arg)
   have hw : ∀ n ∈ xs, n < 2^32 := by
     intro n hn
@@ -89,20 +95,22 @@ theorem redux_lt {ins : Offers} (h : ∀ q o, ins q = some o → o.arg < 2^32) :
   generalize hx : (List.finRange 32).filterMap (fun q => (ins q).map (·.arg)) = ls at *
   cases ls with
   | nil => decide
-  | cons x ys => exact hw _ (fold_max ys x hw).1
+  | cons x ys =>
+    simp only [List.foldl_cons, fold_zero (hw x (.head _))]
+    exact hw _ (fold_max ys x hw).1
 
 /-- High and low offers of one lane in two successive warp reductions.
 The second uses zero for a lane whose high word lost. -/
 def Offered (h l : Offers) (q : Fin 32) (x : Nat) : Prop :=
   ∃ oh ol, h q = some oh ∧ l q = some ol ∧ oh.arg = x / 2^32 ∧
-    ol.arg = if oh.arg = reduxOf (.max 32 false) h then x % 2^32 else 0
+    ol.arg = if oh.arg = reduxOf (.max 32 false) 0 h then x % 2^32 else 0
 
 /-- The two reductions select the greatest whole key. Even for a winning
 low word of zero there is a lane with both winning words. -/
 theorem selected {h l : Offers} {P : Fin 32 → Nat → Prop}
     (hw : ∀ q x, P q x → x < 2^64) (hh : ∀ q, ∃ x, P q x ∧ Offered h l q x) :
-    (∃ q x, P q x ∧ x / 2^32 = reduxOf (.max 32 false) h ∧ x % 2^32 = reduxOf (.max 32 false) l) ∧
-    ∀ q x, Offered h l q x → x ≤ 2^32 * reduxOf (.max 32 false) h + reduxOf (.max 32 false) l := by
+    (∃ q x, P q x ∧ x / 2^32 = reduxOf (.max 32 false) 0 h ∧ x % 2^32 = reduxOf (.max 32 false) 0 l) ∧
+    ∀ q x, Offered h l q x → x ≤ 2^32 * reduxOf (.max 32 false) 0 h + reduxOf (.max 32 false) 0 l := by
   have hhi : ∀ q, ∃ o, h q = some o ∧ o.arg < 2^32 := by
     intro q
     obtain ⟨x,hp,oh,_,ho,_,hs,_⟩ := hh q
@@ -142,12 +150,12 @@ def Group (q : Fin 32) (x : Nat) : Prop :=
   x < 2^64 ∧ x % 2^32 = 65535 - q.val ∧ (8 ≤ q.val → x / 2^32 = 8388607)
 
 theorem expert_range {h l : Offers} (hh : ∀ q, ∃ x, Good b x ∧ Offered h l q x) :
-    65535 - b ≤ reduxOf (.max 32 false) l ∧ reduxOf (.max 32 false) l ≤ 65535 := by
+    65535 - b ≤ reduxOf (.max 32 false) 0 l ∧ reduxOf (.max 32 false) 0 l ≤ 65535 := by
   obtain ⟨⟨q,x,hx,_,he⟩,_⟩ := selected (P := fun _ => Good b) (fun _ _ hx => hx.1) hh
   exact he ▸ hx.2
 
 theorem group_range {h l : Offers} (hh : ∀ q, ∃ x, Group q x ∧ Offered h l q x) :
-    65535 - 8 ≤ reduxOf (.max 32 false) l ∧ reduxOf (.max 32 false) l ≤ 65535 := by
+    65535 - 8 ≤ reduxOf (.max 32 false) 0 l ∧ reduxOf (.max 32 false) 0 l ≤ 65535 := by
   obtain ⟨⟨q,x,⟨_,hx,hpad⟩,hi,lo⟩,le⟩ := selected (P := Group) (fun _ _ hx => hx.1) hh
   by_cases hq : 8 ≤ q.val
   · obtain ⟨y,⟨_,hy,hz⟩,yo⟩ := hh 8
@@ -247,10 +255,10 @@ theorem keep (hx : x < 2^32) (hy : y < 2^32) (v : Nat) :
 
 /-- The first pair of reductions uses the score and complemented index directly. -/
 theorem pack_offered {h l : Offers} {p r : Nat}
-    (hw : reduxOf (.max 32 false) h < 2^32) (hx : x < 2^32) (hy : y < 2^32)
+    (hw : reduxOf (.max 32 false) 0 h < 2^32) (hx : x < 2^32) (hy : y < 2^32)
     (hh : h q = some ⟨p,x⟩)
     (hl : l q = some ⟨r,AluOp.apply .selp [y,0,
-      AluOp.apply (.setp .eq 32 false) [reduxOf (.max 32 false) h,x]]⟩) :
+      AluOp.apply (.setp .eq 32 false) [reduxOf (.max 32 false) 0 h,x]]⟩) :
     Offered h l q (pack x y) := by
   rw [keep hw hx] at hl
   refine ⟨_,_,hh,hl,?_,?_⟩
@@ -262,10 +270,10 @@ theorem pack_offered {h l : Offers} {p r : Nat}
 
 /-- Subsequent reductions split one 64-bit register using mov.b64 and cvt.u32.u64. -/
 theorem split_offered {h l : Offers} {p r : Nat}
-    (hw : reduxOf (.max 32 false) h < 2^32) (hx : x < 2^64)
+    (hw : reduxOf (.max 32 false) 0 h < 2^32) (hx : x < 2^64)
     (hh : h q = some ⟨p,bits x 32 32⟩)
     (hl : l q = some ⟨r,AluOp.apply .selp [AluOp.apply (.cvt 32 64 false) [x],0,
-      AluOp.apply (.setp .eq 32 false) [reduxOf (.max 32 false) h,bits x 32 32]]⟩) :
+      AluOp.apply (.setp .eq 32 false) [reduxOf (.max 32 false) 0 h,bits x 32 32]]⟩) :
     Offered h l q x := by
   rw [keep hw (show bits x 32 32 < 2^32 from Nat.mod_lt _ (Nat.two_pow_pos _)),low] at hl
   exact ⟨_,_,hh,hl,high hx,rfl⟩
@@ -273,7 +281,7 @@ theorem split_offered {h l : Offers} {p r : Nat}
 /-- Repacking both maxima gives the largest offered key. -/
 theorem selected_pack {h l : Offers} {P : Fin 32 → Nat → Prop}
     (hw : ∀ q x, P q x → x < 2^64) (hh : ∀ q, ∃ x, P q x ∧ Offered h l q x) :
-    let m := pack (reduxOf (.max 32 false) h) (reduxOf (.max 32 false) l)
+    let m := pack (reduxOf (.max 32 false) 0 h) (reduxOf (.max 32 false) 0 l)
     (∃ q, P q m) ∧ ∀ q x, Offered h l q x → x ≤ m := by
   obtain ⟨⟨q,x,hp,hi,lo⟩,hle⟩ := selected hw hh
   have := hw q x hp

@@ -1,0 +1,26 @@
+ptxas 13.3.73: built; sass_check=PASS probe<2>: UTCQMMA.2CTA 1, UTCBAR.2CTA.MULTICAST 1; probe<1>: UTCQMMA 1, UTCBAR 1; other forms 0
+ptxas 13.3.73: VERDICT place-m256 PASS
+ptxas 13.3.73: VERDICT place-m256-odd PASS
+ptxas 13.3.73: VERDICT place-m128 PASS
+ptxas 13.3.73: VERDICT place-m128n32 PASS
+ptxas 13.3.73: VERDICT rand-m256 PASS
+ptxas 13.3.73: VERDICT rand-m256-noacc PASS
+ptxas 13.3.73: VERDICT rand-m256-odd PASS
+ptxas 13.3.73: VERDICT rand-m128 PASS
+ptxas 13.3.73: VERDICT rand-m128-noacc PASS
+ptxas 13.3.73: VERDICT rand-m128n32 PASS
+ptxas 13.3.73: VERDICT rand-m128n32-noacc PASS
+ptxas 13.3.73: VERDICT ref-m128 PASS
+ptxas 12.9.86: built; sass_check=PASS probe<2>: UTCQMMA.2CTA 1, UTCBAR.2CTA.MULTICAST 1; probe<1>: UTCQMMA 1, UTCBAR 1; other forms 0
+ptxas 12.9.86: VERDICT place-m256 PASS
+ptxas 12.9.86: VERDICT place-m256-odd PASS
+ptxas 12.9.86: VERDICT place-m128 PASS
+ptxas 12.9.86: VERDICT place-m128n32 PASS
+ptxas 12.9.86: VERDICT rand-m256 PASS
+ptxas 12.9.86: VERDICT rand-m256-noacc PASS
+ptxas 12.9.86: VERDICT rand-m256-odd PASS
+ptxas 12.9.86: VERDICT rand-m128 PASS
+ptxas 12.9.86: VERDICT rand-m128-noacc PASS
+ptxas 12.9.86: VERDICT rand-m128n32 PASS
+ptxas 12.9.86: VERDICT rand-m128n32-noacc PASS
+ptxas 12.9.86: VERDICT ref-m128 PASS

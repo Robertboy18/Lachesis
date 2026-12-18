@@ -186,12 +186,12 @@ def withLine (line : String) : String := base.replace "\tret;\n" ("\t" ++ line +
 #guard verdict (withLine "mbarrier.try_wait.parity.b64 %p4, [bar], %r10;") == "refused"
 -- p04, illegal: try_wait .ss is .shared{::cta} (S:29874)
 #guard verdict (withLine "mbarrier.try_wait.parity.shared::cluster.b64 %p4, [bar], %r10;") != "read"
--- p05, legal: 8 lanes with cta_group::2 (S:44181-44190): refused by name in a kernel as in a litmus program (the
--- mask's eight words, `tcMma`)
-#guard verdict (withLine "tcgen05.mma.cta_group::2.kind::f16 [%r6], %rd2, %rd3, %r7, {%r8, %r8, %r8, %r8, %r8, %r8, %r8, %r8}, %p2;") == "refused"
-#guard lverdict "name p05\nexpect allowed\ngrid 2\ncluster 2\nthread 0 0\n  tcgen05.mma.cta_group::2.kind::f16 [%r6], %rd2, %rd3, %r7, {%r8, %r8, %r8, %r8, %r8, %r8, %r8, %r8}, %p2;\n" == "refused"
--- p06, illegal: 8 lanes with cta_group::2
-#guard verdict (withLine "tcgen05.mma.cta_group::2.kind::f16 [%r6], %rd2, %rd3, %r7, {%r8, %r8, %r8, %r8}, %p2;") != "read"
+-- p05, legal: 8 lanes with cta_group::2 (S:44181-44190): read in a kernel as in a litmus program (the pair's 256
+-- lanes, `Mma.on`); the base made paired throughout, since one kernel takes one group (S:41557)
+#guard verdict ((base.replace "cta_group::1" "cta_group::2").replace "{%r8, %r8, %r8, %r8}" "{%r8, %r8, %r8, %r8, %r8, %r8, %r8, %r8}") == "read"
+#guard lverdict "name p05\nexpect allowed\ngrid 2\ncluster 2\nthread 0 0\n  tcgen05.mma.cta_group::2.kind::f16 [%r6], %rd2, %rd3, %r7, {%r8, %r8, %r8, %r8, %r8, %r8, %r8, %r8}, %p2;\n" == "read"
+-- p06, illegal: 4 lanes with cta_group::2
+#guard verdict (base.replace "cta_group::1" "cta_group::2") == "refused"
 -- p07, illegal: the mbarrier operand is missing
 #guard verdict (withLine "cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [%rd1], 16;") != "read"
 -- p08, illegal: no global-to-global direction (S:21101-21136)
@@ -277,10 +277,15 @@ def reduce (q : String) : String := withLine ("cp.reduce.async.bulk.global.share
 #guard verdict (reduce "max.f32") != "read"
 #guard verdict (reduce "add.u16") != "read"
 
--- `tcgen05.cp`'s shapes with the multicast each requires (S:42240-42244, S:42279-42281); the multicast shapes are not read
+-- `tcgen05.cp`'s shapes with the multicast each requires (S:42240-42244, S:42289-42291): `.32x128b` read with its
+-- `.warpx4` and not without it, nor `.warpx4` on another shape; `.64x128b` and `.4x256b` refused by name
 #guard verdict (withLine "tcgen05.cp.cta_group::1.128x256b [%r1], %rd1;") == "read"
-#guard verdict (withLine "tcgen05.cp.cta_group::1.64x128b.warpx2::02_13 [%r1], %rd1;") != "read"
-#guard verdict (withLine "tcgen05.cp.cta_group::1.32x128b.warpx4 [%r1], %rd1;") != "read"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.128x128b [%r1], %rd1;") == "read"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.64x128b.warpx2::02_13 [%r1], %rd1;") == "refused"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.4x256b [%r1], %rd1;") == "refused"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.32x128b.warpx4 [%r1], %rd1;") == "read"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.32x128b [%r1], %rd1;") == "refused"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.128x256b.warpx4 [%r1], %rd1;") == "refused"
 #guard verdict (withLine "tcgen05.cp.cta_group::1.64x128b.b16 [%r1], %rd1;") != "read"
 #guard verdict (withLine "tcgen05.cp.cta_group::1.64x128b [%r1], %rd1;") != "read"
 #guard verdict (withLine "tcgen05.cp.cta_group::1.128x256b.b8x16.b6x16_p32 [%r1], %rd1;") == "refused"

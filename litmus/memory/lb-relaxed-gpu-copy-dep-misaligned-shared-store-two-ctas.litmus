@@ -1,0 +1,25 @@
+name Both CTAs copy the byte they load, so a nonzero address offset would have to justify itself
+records none (a check c1, no hardware run). PTX S:7474-7504, S:5611-5614.
+status PTX
+note In memory/lb-relaxed-gpu-load-feeds-misaligned-shared-store-two-ctas replace the constant store to y with a copy of x. Both bytes start at zero. PTX forbids the two copies from producing 1, so the shared store stays aligned and the global accesses are all relaxed.gpu.
+note D-NTA omits both data dependencies. With D-UB the model admits a fault, checked in Tests/LoadBuffering.lean.
+expect forbidden departs D-UB
+program clean
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+local .shared .align 4 .b8 s[8];
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r2, [x];
+  mov.u32 %r3, s;
+  add.u32 %r4, %r3, %r2;
+  mov.u32 %r5, 0;
+  st.shared.u32 [%r4], %r5;
+  st.relaxed.gpu.global.u8 [y], %r2;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r2, [y];
+  st.relaxed.gpu.global.u8 [x], %r2;
+  exit;
+reads 0 1
+values 0 1

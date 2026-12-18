@@ -1,5 +1,5 @@
 import Proofs.FA4Clc.Steer.Answer
-import Proofs.FA4Clc.Write.Step
+import Proofs.FA4Clc.Issued
 
 /-!
 # Progress over all schedules
@@ -40,24 +40,16 @@ theorem advances {runs} (hr : (ℓ.prog d).Runs runs) {E : Type} {G : Exec _ E}
   obtain ⟨name,inj,_,hn,_⟩ := he.upTo
   have A := admitted hd block hc.maps hc.admits hr tape he checked walk adm inj hn
   have resources := A.resources hd block hc.admits hc.smem checked hr he adm nc prefer
-  obtain ⟨_,ok⟩ := prepared walk
-  have warp : ℓ.nthreads % 32 = 0 := by simp [KLaunch.nthreads,block,PTX.vol]
   intro t
   refine ⟨A.length t,?_⟩
   intro s run
-  exact
-    Operands.next checked.ready (FA4.of_decode defined hd) ok.slots warp hr run (resources.clean run)
-      (checked.progress (FA4.of_decode locations hd) block hc.smem hc.maps hr run (resources.clean run)
-        (Queries.progress (single_of hd).1 checked.ready (FA4.of_decode queries hd) run (resources.clean run)
-          (resources.allocation run (resources.clean run)
-            (Products.progress (FA4.of_decode productsReady hd) hc.smem hc.arch (checked.blocks ℓ block)
-              checked.ready hr run (resources.clean run)
-              (Tiles.progress (FA4.of_decode inbound hd) hc.admits (supplied hc.maps hc.inputs) hc.smem (checked.blocks ℓ block)
-                checked.ready hr run (resources.clean run)
-                (Out.progress hd hc hc.admits hc.smem checked block walk hc.maps hr he adm resources.clean run))))))
+  exact next_of_grant hd hc hr run (resources.clean run)
+    (resources.allocation run (resources.clean run))
+    (Out.progress hd hc hc.admits hc.smem checked block walk hc.maps hr he adm resources.clean run)
 
 theorem defined_steps : ¬(ℓ.prog d).Undefined := by
-  rintro ⟨runs,hr,⟨t,s,hs,hx,hv⟩,E,G,he,adm⟩
+  intro ub
+  obtain ⟨runs,hr,⟨t,s,hs,hx,hv⟩,E,G,he,adm⟩ := ordinary hd hc ub
   obtain ⟨r,s',step⟩ := ((advances hd hc hr he adm t).2 s hs).resolve_left hx
   exact hv r s' step
 

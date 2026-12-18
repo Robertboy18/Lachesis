@@ -62,6 +62,7 @@ set_option maxHeartbeats 1200000 in
 private theorem frame {c : Choice i} (hi : i.mask.isSome) (h : Instr.step env s i c = some (r,s')) :
     Frame env s i r s' := by
   cases i <;> try contradiction
+  case' bar f => cases f
   all_goals
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     try cases_type* Exists And

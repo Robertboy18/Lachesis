@@ -1,3 +1,4 @@
+import Proofs.Kit.Barriers.Visits.Boundary
 import Proofs.FA4Clc.Steer.Peers
 import Proofs.FA4Clc.Steer.Permitted
 import Proofs.FA4Clc.Steer.Supply
@@ -41,15 +42,6 @@ theorem Account.protected (a : Account g G name tape stop) {e l}
 variable {D : E → Prop}
   {H : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) {e // D e}}
 
-theorem noMask (guard : Guard Nat) (z : Instr Nat) (test : replyLoad (guard,z)) :
-    z.mask = none := by
-  unfold replyLoad at test
-  split at test
-  · rename_i h
-    cases h
-    rfl
-  · exact False.elim (Bool.false_ne_true test)
-
 theorem Account.resources (A : Account g G name tape (fun t => (runs t).length))
     (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
     (ha : ℓ.Admits d) (smem : 232448 ≤ ℓ.dyn) (checked : Checked d g)
@@ -60,7 +52,8 @@ theorem Account.resources (A : Account g G name tape (fun t => (runs t).length))
   have B := checked.blocks ℓ block
   have same := peers hd B.aligned ha hr he.upTo adm A.facts A.loads (fun _ => le_rfl)
   obtain ⟨ok,_⟩ := Bool.and_eq_true_iff.mp (FA4.of_decode checkedMasks hd)
-  exact checked.resources (FA4.of_decode checkedSlot hd) (FA4.of_decode registerSites hd) block smem hr he adm nc
+  obtain ⟨slot,_⟩ := Bool.and_eq_true_iff.mp (FA4.of_decode checkedSlot hd)
+  exact checked.resources slot (FA4.of_decode registerSites hd) block smem hr he adm nc
     ok noMask same A.delivery prefer
 
 #print axioms Account.resources

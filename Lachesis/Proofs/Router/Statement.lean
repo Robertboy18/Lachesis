@@ -25,11 +25,7 @@ The 800-step bound holds even for unfinished admitted executions. -/
 theorem safe (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) :
     (ℓ.prog d).Safe := by
   have path (y : Challenge ℓ d) := (thread hc y).1
-  refine ⟨?_,⟨800,?_⟩,no_hang hd hc.toLaunch path⟩
-  · rintro ⟨runs,hr,⟨t,s,hs,hx,hv⟩,E,G,he,ha⟩
-    rcases (explored hd hc.toLaunch path hr he ha t s hs).1 with ⟨r,z,h⟩ | ⟨h,_⟩
-    · exact hv _ _ h
-    · exact hx h
+  refine ⟨defined hd hc.toLaunch path,⟨800,?_⟩,no_hang hd hc.toLaunch path⟩
   · intro runs hr E G he ha
     have cert (t) := (explored hd hc.toLaunch path hr he ha t _ (hr.1 t).choose_spec).2
     exact ⟨fun t => (cert t).1,trace_safe hd hc.toLaunch hr he ha (fun t => (cert t).2)⟩
@@ -52,7 +48,7 @@ theorem confined (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
 theorem realizable_of_safe (hd : decodeKernelText text = .ok d) (hc : Launch ℓ d)
     (hs : (ℓ.prog d).Safe) : Realizable (ℓ.prog d) := by
   obtain ⟨h1,_,_,_,_,_,_,_,_,hbar,_⟩ := Decoded.of hd
-  exact Exist.realizable_of_safe (Exist.fit_of_decoded hd h1 (Exist.counts_of_immediate hbar)
+  exact Exist.realizable_of_safe (Exist.fit_of_decoded hd h1 (Exist.counts_of_immediate hbar) (Exist.syncs_of_immediate hbar)
     (by simp [Realizable.Elements,hc.maps])) hs
 
 /-- Each admitted launch has at least one complete execution. -/

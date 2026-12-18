@@ -238,23 +238,41 @@ def fenceProxy : Form := do
 def membar : Form := do
   pure (.ins [.fence (.thread .sc (← need "level" [("cta", Scope.cta), ("gl", .gpu), ("sys", sysScope)]))])
 
-/-- `barrier{.cta}.sync{.aligned} a{, b}`, `barrier{.cta}.arrive{.aligned} a, b` and `bar{.cta}.sync a{, b}`,
-`bar{.cta}.arrive a, b` (S:26668–26677; `bar` is `barrier.aligned`, S:26755–26757): `Instr.bar` on `.u32` operands,
-an omitted count read as 0 (`Env.barCount`). An immediate id or count that no step takes is refused, as ptxas rejects
-it (S:26691–26696). `.aligned` is dropped: every warp meeting is at one line (D-WARP). -/
+/-- A predicate source `{!}c`, a register, and whether it is negated (`vote`, S:28372–28378; `barrier.red`,
+S:26677–26681). -/
+def predOpd : R (Src Reg × Bool) := do
+  match ← next with
+  | .neg (.word s) => do pure (.reg (← regNamed (· == .pred) s).1, true)
+  | .word s => do pure (.reg (← regNamed (· == .pred) s).1, false)
+  | _ => throw "a predicate operand other than a register"
+
+/-- `barrier{.cta}.sync{.aligned} a{, b}`, `barrier{.cta}.arrive{.aligned} a, b`,
+`barrier{.cta}.red.popc{.aligned}.u32 d, a{, b}, {!}c`, `barrier{.cta}.red.op{.aligned}.pred p, a{, b}, {!}c`, and their
+`bar{.cta}` spellings (S:26668–26681; `bar` is `barrier.aligned`, S:26755–26757): `Instr.bar` on `.u32` operands, an
+omitted count read as 0 (`Env.barCount`), the reduction's operation as `BarForm.red` gives it (S:26729–26732). An
+immediate id or count that no step takes is refused, as ptxas rejects it (S:26691–26696). `.aligned` is dropped: every
+warp meeting is at one line (D-WARP). -/
 def barrier (named : Bool) : Form := do
-  refuseQ (· == "red") "bar.red / barrier.red (S:26675)"
   ignore ["cta"] "barrier.cta is barrier, the CTA its only scope (S:26668-26677)"
   if !named then ignore ["aligned"] "every warp meeting is at one line (D-WARP; S:26734, S:26763)"
-  let wait ← need "sync or arrive" [("sync", true), ("arrive", false)]
+  let red ← if ← flag "red" then do
+      let (o, tn, t) ← need "reduction" [("popc", (AluOp.add 32, "u32", PTX.Ty.u 32)), ("and", (.and 1, "pred", .pred)),
+        ("or", (.or 1, "pred", .pred))]
+      need "type" [(tn, ())]
+      pure (some (o, ← dst t))
+    else pure none
+  let wait ← if red.isSome then pure true else need "sync or arrive" [("sync", true), ("arrive", false)]
   let b ← src (.u 32)
-  let n ← if wait then (do match ← next? with | some o => srcOf (.u 32) o | none => pure (.imm 0)) else src (.u 32)
+  let n ← if wait && (← getThe Rest).opds.length == (if red.isSome then 1 else 0) then pure (.imm 0) else src (.u 32)
+  let f ← match red with
+    | some (o, d) => do let (c, neg) ← predOpd; pure (BarForm.red o d c neg)
+    | none => pure (if wait then .sync else .arrive)
   let s : TState Reg := { regs := fun _ => none }
   let idOk := match b with | .imm _ => (s.barId noLaunch b).isSome | _ => true
   let nOk := match n with | .imm v => (noLaunch.barCount v wait).isSome | _ => true
   if !(idOk && nOk) then
     refuse "a CTA barrier's immediate id or thread count no step takes (S:26691–26696; ptxas rejects it)"
-  pure (.ins [.bar b n wait])
+  pure (.ins [.bar b n f])
 
 /-- `bar.warp.sync membermask` (S:26846–26863), its membermask read by `maskOpd`. -/
 def barWarp : Form := do pure (.ins [.barWarp (← maskOpd (← next))])
@@ -353,10 +371,47 @@ def mbWait (isTry : Bool) : Form := do
 
 /-! ## Memory and collectives -/
 
+/-- `red.async`'s operations and the types its syntax gives each (S:28052–28097): the mbarrier form's (`mb`), or the
+`.release` form's `.add`. -/
+def redAsyncOps (mb : Bool) : List (String × List String) :=
+  if mb then [("inc", ["u32"]), ("dec", ["u32"]), ("min", ["u32", "s32"]), ("max", ["u32", "s32"]), ("and", ["b32"]),
+    ("or", ["b32"]), ("xor", ["b32"]), ("add", ["u32", "s32", "u64"])]
+  else [("add", ["u32", "s32", "u64", "s64"])]
+
+/-- `red.async` (S:28044–28212; `Instr.redAsync`). The `.release` form `red.async.release.scope{.global}.add.type [a], b`
+(S:28091–28097, S:28181–28193), its scope `.gpu` or `.sys` read as `red`'s is (`scopes`), its address in the global
+window with or without `.global`; and the `.relaxed.cluster{.shared::cluster}{.mbarrier::complete_tx::bytes}` form
+`[a], b, [mb]` (S:28052–28089, S:28152–28178), its completion mechanism the default where none is given
+(S:28177–28179). Each operation is the one `atom` and `red` read under its name (`atomInts`), on the types the form's
+syntax gives it (`redAsyncOps`). Refused by name: `.mmio` (S:28117, S:28186), whose operations the model does not cover
+(S:6961–6978), and the mbarrier form without `.shared::cluster`, whose generic addresses (S:28173–28175) only a byte's
+window could check, as `mbSpace` refuses a generic mbarrier address. -/
+def redAsync : Form := do
+  refuseQ (· == "mmio") "red.async.mmio (S:28117, S:28186; .mmio operations are not covered, S:6961-6978)"
+  let rel ← flag "release"
+  let s : Strength (Rd × Wr) ← if rel then do
+      let _ ← one [("global", ())]
+      pure (.strong (.relaxed, .release) (← need "scope" (scopes.filter (["gpu", "sys"].contains ·.1))))
+    else do
+      need "semantics" [("relaxed", ())]
+      need "scope" [("cluster", ())]
+      let _ ← one [("mbarrier::complete_tx::bytes", ())]
+      if !(← flag "shared::cluster") then
+        refuse "red.async's mbarrier form with generic addresses (S:28173-28175; as a generic mbarrier, S:29145)"
+      pure (.strong (.relaxed, .relaxed) .cluster)
+  let ops := redAsyncOps !rel
+  let o ← need "operation" (ops.map fun (n, _) => (n, n))
+  let (_, t) ← tyNamed ((ops.lookup o).getD [])
+  let some f := (atomInts.flatMap (·.2)).lookup o | throw s!"{o}: no operation"
+  let a ← mem (if rel then .sp .global else .cluster)
+  let b ← src t
+  let mb ← if rel then pure none else do pure (some (← mem .cluster))
+  pure (.ins [.redAsync s (t.width / 8) (f t.width t.signed) a b mb])
+
 /-- `red{.sem}{.scope}{.space}.op{.noftz}.type [a], b` (S:27665–28040; `atomic`), without `.exch` or `.cas`
-(S:27683–27685), operating element by element for a packed type (S:27476–27478). -/
+(S:27683–27685), operating element by element for a packed type (S:27476–27478), and `red.async` (`redAsync`). -/
 def red : Form := do
-  refuseQ (· == "async") "red.async (S:28044)"
+  if ← flag "async" then return ← redAsync
   let (s, w, t, k, op) ← atomic [("relaxed", (.relaxed, .relaxed)), ("release", (.relaxed, .release))]
     ["f32", "f64", "f16", "bf16", "f16x2", "bf16x2"] false
   let a ← mem w
@@ -382,11 +437,8 @@ def vote : Form := do
   let md ← need "mode" [("all", VoteMode.all), ("any", .any), ("uni", .uni), ("ballot", .ballot)]
   let t ← if md == .ballot then do need "type" [("b32", ())]; pure (PTX.Ty.b 32) else do need "type" [("pred", ())]; pure .pred
   let d ← dst t
-  let (a, neg) ← match ← next with
-    | .neg (.word s) => do pure ((← regNamed (· == .pred) s).1, true)
-    | .word s => do pure ((← regNamed (· == .pred) s).1, false)
-    | _ => throw "a vote on a predicate other than a register"
-  pure (.ins [.vote md d (.reg a) neg (← maskOpd (← next))])
+  let (a, neg) ← predOpd
+  pure (.ins [.vote md d a neg (← maskOpd (← next))])
 
 /-- `elect.sync d|p, membermask` (S:28672–28692). -/
 def elect : Form := do
@@ -396,22 +448,57 @@ def elect : Form := do
   let p ← dstOf .pred b
   pure (.ins [.elect d p (← maskOpd (← next))])
 
-/-- `redux.sync.op.type d, a, membermask` (S:28536–28573): PTX's table of operations and types (S:28547–28552), each a
-register computation at 32 bits, signed for `.s32` (S:28566–28573). -/
+/-- `redux.sync.op.type d, a, membermask` (S:28536–28573): PTX's table of operations and types (S:28547–28555), each a
+register computation at 32 bits, signed for `.s32` (S:28566–28573), with its identity (`Instr.redux`); `.min` and `.max`
+`{.abs}{.NaN}.f32` the `.f32` pick (`Float.Arith.pick`: +0 above −0, S:28575; `.NaN` absorbing, S:28580–28581, else a
+NaN giving way, S:28583–28584), with `.abs` of each source's absolute value (S:28577–28578), taken into a fresh register
+first (`AluOp.flt`). The pick's identity is a NaN, which gives way to every number, and under `.NaN` the infinity no
+number passes (−∞ for `.max`, +∞ for `.min`). The canonical NaN PTX gives an all-NaN reduction, or under `.NaN` one
+meeting a NaN (S:28580–28584), is `reduxOf`'s, whose fold takes every offer through `AluOp.apply`. -/
 def redux : Form := do
-  refuseQ (· == "f32") "redux.sync .f32 (S:28554)"
   need "sync" [("sync", ())]
   let opS ← need "operation" ([("add", "add"), ("min", "min"), ("max", "max"), ("and", "and"), ("or", "or"), ("xor", "xor")])
-  let (ts, t) ← tyNamed ["u32", "s32", "b32"]
-  let o ← match opS, ts with
-    | "add", "u32" | "add", "s32" => pure (AluOp.add 32)
-    | "min", "u32" => pure (.min 32 false) | "min", "s32" => pure (.min 32 true)
-    | "max", "u32" => pure (.max 32 false) | "max", "s32" => pure (.max 32 true)
-    | "and", "b32" => pure (.and 32) | "or", "b32" => pure (.or 32) | "xor", "b32" => pure (.xor 32)
+  let (ts, t) ← tyNamed ["u32", "s32", "b32", "f32"]
+  if let .f f _ := t then
+    let hi ← match opS with
+      | "min" => pure false | "max" => pure true
+      | _ => throw s!"redux.sync.{opS}.f32, no PTX combination (S:28554-28555)"
+    let abs ← flag "abs"
+    let nan ← flag "NaN"
+    let o := AluOp.flt (.pick hi nan 2) f 1 .rn false false
+    let e := if nan then (f.inf hi).getD f.canon else f.canon
+    let d ← dst t
+    let a ← src t
+    let m ← maskOpd (← next)
+    if !abs then return .ins [.redux o e d a m]
+    let r ← freshReg
+    return .ins [.alu (.flt .abs f 1 .rn false false) r [a], .redux o e d (.reg r) m]
+  let (o, e) ← match opS, ts with
+    | "add", "u32" | "add", "s32" => pure (AluOp.add 32, 0)
+    | "min", "u32" => pure (.min 32 false, 2 ^ 32 - 1) | "min", "s32" => pure (.min 32 true, 2 ^ 31 - 1)
+    | "max", "u32" => pure (.max 32 false, 0) | "max", "s32" => pure (.max 32 true, 2 ^ 31)
+    | "and", "b32" => pure (.and 32, 2 ^ 32 - 1) | "or", "b32" => pure (.or 32, 0) | "xor", "b32" => pure (.xor 32, 0)
     | _, _ => throw s!"redux.sync.{opS}.{ts}, no PTX combination (S:28547–28552)"
   let d ← dst t
   let a ← src t
-  pure (.ins [.redux o d a (← maskOpd (← next))])
+  pure (.ins [.redux o e d a (← maskOpd (← next))])
+
+/-- `createpolicy.fractional.level::primary_priority{.level::secondary_priority}.b64 d{, fraction}` (S:19336–19460):
+`Instr.createPolicy`, the priorities read and dropped (S:19359–19362), the fraction a `.f32` source, 1.0 when not given
+(S:19425–19426). `createpolicy.range{.global}`, `.range.fabric` and `.cvt` are refused by name (`SURFACE.md`,
+Refusals by name). -/
+def createPolicy : Form := do
+  refuseQ (fun q => q == "range" || q == "cvt") "createpolicy.range and createpolicy.cvt (S:19345-19357)"
+  need "kind" [("fractional", ())]
+  let _ ← need "primary priority" [("L2::evict_last", ()), ("L2::evict_normal", ()), ("L2::evict_first", ()),
+    ("L2::evict_unchanged", ())]
+  ignore ["L2::evict_first", "L2::evict_unchanged"] "the secondary priority, a performance hint only (S:19359-19362, S:17929-17930)"
+  need "type" [("b64", ())]
+  let d ← dst (.b 64)
+  let fraction ← match ← next? with
+    | some o => srcOf (.f Float.f32 1) o
+    | none => pure (.imm 0x3F800000)
+  pure (.ins [.createPolicy d fraction])
 
 /-- `activemask.b32 d` (S:28512–28524). -/
 def activemask : Form := do need "type" [("b32", ())]; pure (.ins [.activemask (← dst (.b 32))])

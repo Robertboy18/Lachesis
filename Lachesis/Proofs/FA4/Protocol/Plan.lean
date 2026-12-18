@@ -75,7 +75,7 @@ theorem wait_info (ht : Trace d f) (hx : Prefix (ℓ.prog d) runs G) (h : G.Admi
       exact .own hx.events hev rfl
     refine ⟨hword,.inr ⟨Word.bar_named id'.val, m', seat, ?_⟩⟩
     have hget : ownAt runs t i 2 0 = some (.acc ⟨[.bar t.1.val id'],
-        .rmw (.strong (.relaxed,.release) .cta) (.bar n (if n = 0 then 512 else n) 1) none u⟩) := by
+        .rmw (.strong (.relaxed,.release) .cta) (.bar (n, none) 0 (if n = 0 then 512 else n) 1) none u⟩) := by
       rw [ownAt,hr]; rfl
     obtain ⟨a,ha⟩ := hx.earlier hev (by simp [Exec.obj,Exec.acc?,hev,Op.obj,Cond.obj])
       (by simp [Exec.Reads,Exec.acc?,hev,Op.reads]) (.inr ⟨rfl,by change 2 < 3; decide⟩) hget

@@ -1,0 +1,14 @@
+name A tcgen05.st still issues a unit when its two lanes disagree on taddr
+records PTX S:42083-42094. Two participating lanes, no hardware run.
+status PTX
+note The first failing meeting sees two distinct addresses at one pc. No tmem allocation is needed to inspect the failed meeting's record.
+note The failed meeting still records the store unit of the lane whose step reached it (Step meetStep); the failed instruction contributes events.
+expect bad
+block 2
+thread 0 0
+  SEND:
+  mov.u32 %r0, %tid.x;
+  mov.u32 %r1, 1;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+thread 0 1
+  bra SEND;

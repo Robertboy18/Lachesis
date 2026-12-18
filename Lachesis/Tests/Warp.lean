@@ -75,12 +75,12 @@ theorem shfl_two_sites : faultAfter 0 (.shfl .idx 0 1 (.imm 5) (.imm 1) (.imm 31
 /-- `barrier.sync 0` meeting a lane at another line: the fault, the same for `bar.sync` and `barrier.sync`, aligned or
 not (`.aligned` is no field of `Instr.bar`). Wrong reading separated: a barrier's lanes meet by name across lines (the
 layer before, for `barrier.sync`). -/
-theorem bar_two_sites : faultAfter 0 (.bar (.imm 0) (.imm 0) true) (met (inst [(0, ⟨0, 0⟩), (1, ⟨7, 0⟩)]), .num 0, .num 0) =
+theorem bar_two_sites : faultAfter 0 (.bar (.imm 0) (.imm 0) .sync) (met (inst [(0, ⟨0, 0⟩), (1, ⟨7, 0⟩)]), .num 0, .num 0) =
     some (true, 1) := by decide
 
 /-- `bar.sync 0` with both lanes at its line: no fault; the warp's rendezvous (meeting, arrival, wait), then the barrier
 word's arrival and wait. -/
-theorem bar_one_site : faultAfter 0 (.bar (.imm 0) (.imm 0) true) (met (inst [(0, ⟨0, 0⟩), (1, ⟨0, 0⟩)]), .num 0, .num 0) =
+theorem bar_one_site : faultAfter 0 (.bar (.imm 0) (.imm 0) .sync) (met (inst [(0, ⟨0, 0⟩), (1, ⟨0, 0⟩)]), .num 0, .num 0) =
     some (false, 5) := by decide
 
 /-! ## `elect.sync` (S:28680–28683) and `vote.sync` (S:28388–28419) -/
@@ -157,15 +157,15 @@ theorem vote_all : regsAfter 0 (.vote .all 0 (.imm 1) false (.imm full))
 
 /-- `redux.sync.add.u32` over lanes 0, 1 and 4 offering 10, 20 and `2^32 - 1`: their sum truncated to 32 bits, 29
 (S:28573). Wrong readings separated: the sum untruncated, the lane's own value. -/
-theorem redux_add : regsAfter 0 (.redux (.add 32) 0 (.imm 10) (.imm full))
+theorem redux_add : regsAfter 0 (.redux (.add 32) 0 0 (.imm 10) (.imm full))
     (met (inst [(0, ⟨0, 10⟩), (1, ⟨0, 20⟩), (4, ⟨0, 2 ^ 32 - 1⟩)])) =
     some (some 29, none) := by decide
 
 /-- `redux.sync.min.s32` over 1 and `-1` gives `-1` (`0xffffffff`); `.min.u32` over the same, 1. Wrong reading
 separated: `.s32` compared unsigned. -/
-theorem redux_min_signed : regsAfter 0 (.redux (.min 32 true) 0 (.imm 1) (.imm full))
+theorem redux_min_signed : regsAfter 0 (.redux (.min 32 true) (2 ^ 31 - 1) 0 (.imm 1) (.imm full))
       (met (inst [(0, ⟨0, 1⟩), (1, ⟨0, 2 ^ 32 - 1⟩)])) = some (some (2 ^ 32 - 1), none) ∧
-    regsAfter 0 (.redux (.min 32 false) 0 (.imm 1) (.imm full))
+    regsAfter 0 (.redux (.min 32 false) (2 ^ 32 - 1) 0 (.imm 1) (.imm full))
       (met (inst [(0, ⟨0, 1⟩), (1, ⟨0, 2 ^ 32 - 1⟩)])) = some (some 1, none) := by decide
 
 /-! ## Barriers on the instance -/
@@ -189,10 +189,10 @@ theorem warp_sync_one : warpWait (inst [(0, {})]) = some [6] := by decide
 lane 1: the warp's 32 (T895), whoever the instance holds (`weight`). Wrong readings separated: each lane adds 1 (a warp of six lanes
 counting 6); the instance's lanes fixing the weight (lane 0 adding 31 with two present). -/
 def added (t : Nat) (i : Offers) : Option Nat :=
-  (Instr.step (envW t (.bar (.imm 1) (.imm 64) true)) {} (.bar (.imm 1) (.imm 64) true)
-    (met i, .bar ⟨0, 0, 0⟩, .bar ⟨1, 0, 0⟩)).bind
+  (Instr.step (envW t (.bar (.imm 1) (.imm 64) .sync)) {} (.bar (.imm 1) (.imm 64) .sync)
+    (met i, .bar ⟨[], 0, (0, none), 0⟩, .bar ⟨[0], 0, (0, none), 0⟩)).bind
     fun (r, _) => r.own.flatten.findSome? fun e => match e with
-      | .acc ⟨_, .rmw _ (.bar _ _ n) _ _⟩ => some n
+      | .acc ⟨_, .rmw _ (.bar _ _ _ n) _ _⟩ => some n
       | _ => none
 
 theorem count_leader : added 0 (inst [(0, { arg := 1 }), (1, { arg := 1 })]) = some 27 := by decide
@@ -271,7 +271,7 @@ def sP : TState (Fin 3) := { regs := fun r => if r = 2 then some 0 else none }
 joining nothing, so mates that execute the barrier wait for the lane, a hang (S:26734–26737 calls that undefined;
 `Ends.guard_false_split_hangs`), and a guard false for all is fine (`Ends.guard_false_uniform`). Wrong reading
 separated: a skipped `.aligned` barrier undefined (D-AG of the layer before, hunt3 `b1`). -/
-theorem guard_skipped : (step (envW 0 (.bar (.imm 0) (.imm 0) true)) sP (some (2, true)) (.bar (.imm 0) (.imm 0) true)
+theorem guard_skipped : (step (envW 0 (.bar (.imm 0) (.imm 0) .sync)) sP (some (2, true)) (.bar (.imm 0) (.imm 0) .sync)
     (met (inst []), .num 0, .num 0)).map (fun (r, s) => (r.size, s.pc)) = some (0, 1) := by decide
 
 #print axioms shfl_source

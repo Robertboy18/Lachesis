@@ -301,6 +301,21 @@ theorem active {choice : Choice i}
         Bool.false_eq_true,ite_false,ite_true]
     · exact ⟨⟨okRead hs rfl rfl,trivial⟩,rfl,rfl,by simp⟩
     · exact ⟨⟨okRead hs rfl rfl,okRead hv rfl rfl,trivial⟩,rfl,rfl,by simp⟩
+  case redAsync sem k o a b mb =>
+    obtain ⟨_,_⟩ := choice
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
+    obtain ⟨_,ha,ls,he,_,hb,x,hx,lm,hlm,_⟩ := h
+    obtain ⟨u,hu⟩ := Mem.read_exists d M ls
+    cases lm with
+    | none =>
+      refine ⟨(u,[]),?_⟩
+      simp only [Instr.step,ha,he,hb,hx,hlm,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
+      exact ⟨⟨okRead hu rfl rfl,trivial⟩,rfl,rfl,by simp⟩
+    | some lm =>
+      obtain ⟨v,hv⟩ := Mem.read_exists d (M.put ls (((Upd.atom x k).eval u).getD u)) lm
+      refine ⟨(u,[v]),?_⟩
+      simp only [Instr.step,ha,he,hb,hx,hlm,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
+      exact ⟨⟨okRead hu rfl rfl,okRead hv rfl rfl,trivial⟩,rfl,rfl,by simp⟩
   case mma => exact product h
   case tcCp => exact tcCp h
   all_goals

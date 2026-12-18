@@ -108,6 +108,14 @@ theorem mov_safe : Emits mov := by
   unfold mov
   checkForms
 
+theorem cvtUe8m0_safe : Emits cvtUe8m0 := by
+  unfold cvtUe8m0
+  checkForms
+
+theorem redAsync_safe : Emits redAsync := by
+  unfold redAsync
+  checkForms
+
 theorem tcMma_safe : Emits tcMma := by
   unfold tcMma
   checkForms

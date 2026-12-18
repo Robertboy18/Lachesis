@@ -161,7 +161,7 @@ theorem bedge_tail {t : Th B allocs} {n : Nat}
     ∀ u v, (𝕏).BaseEdge u v → (∃ i k x, (𝕏).ev u = .own t (t, i) k x ∧ n ≤ i) →
       ∃ i k x, (𝕏).ev v = .own t (t, i) k x ∧ n ≤ i := by
   rintro u v (⟨⟨t', r, r', k1, k2, x1, y, h1, h2, hor⟩, -⟩ | ⟨⟨hsc | ⟨w, q, hrs, -, -⟩, -, -⟩, -⟩ |
-    ⟨i', j', a', b', kx, ky, ⟨hi', -⟩, -⟩) ⟨i, k, x, hu, hi⟩
+    ⟨i', j', a', b', kx, ky, ⟨hi', -⟩, -⟩ | ⟨⟨-, hi'⟩, -⟩) ⟨i, k, x, hu, hi⟩
   · rw [hu] at h1
     obtain ⟨rfl, rfl, rfl, rfl⟩ := Event.own.inj h1
     obtain ⟨i', j, rfl, -⟩ := ev_pos hr h2
@@ -177,6 +177,7 @@ theorem bedge_tail {t : Th B allocs} {n : Nat}
     | acc a => obtain ⟨fp, a⟩ := a; simp [Exec.rel, hu, hrel _ _ _ _ hm hi fp a rfl, Exec.acc?] at h
     | fence f => exfalso; simpa using pos_recs hm
     | _ => simp [Exec.rel, hu, Exec.acc?] at h
+  · rw [Decided.unitOf_none (Real.no_unit (fun t r hm => recs_units r (hr t ▸ hm)))] at hi'; cases hi'
   · rw [Decided.unitOf_none (Real.no_unit (fun t r hm => recs_units r (hr t ▸ hm)))] at hi'; cases hi'
 
 /-- **The `.relaxed` twin's execution races**: in `Real.X` at the rank `ρ` of runs reading what `Theorem.lean`'s

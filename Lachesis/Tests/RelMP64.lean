@@ -52,12 +52,12 @@ def bar8 : List Loc := [.bar 0, .bar 1, .bar 2, .bar 3, .bar 4, .bar 5, .bar 6, 
 abbrev Reg := Fin 3
 
 def code0 : List (Instr Reg) :=
-  [.st .weak (.sp .shared) 8 (.imm 0) [.imm 0], .mbInit (.imm 8) (.imm 1), .bar (.imm 0) (.imm 0) true,
+  [.st .weak (.sp .shared) 8 (.imm 0) [.imm 0], .mbInit (.imm 8) (.imm 1), .bar (.imm 0) (.imm 0) .sync,
    .st .weak (.sp .shared) 8 (.imm 0) [.imm 0x0101010101010101],
    .arrive (.strong (.relaxed, .release) .cta) (.sp .shared) 0 (.imm 8) (.imm 1) (.imm 0), .exit]
 
 def code1 : List (Instr Reg) :=
-  [.bar (.imm 0) (.imm 0) true, .waitLoop .acquire .cta 1 (.imm 8) .parity (.imm 0) [] 1 false,
+  [.bar (.imm 0) (.imm 0) .sync, .waitLoop .acquire .cta 1 (.imm 8) .parity (.imm 0) [] 1 false,
    .ld .weak (.sp .shared) 8 [2] (.imm 0), .exit]
 
 def env (t : Fin 2) : Env Reg Loc :=
@@ -68,7 +68,7 @@ def env (t : Fin 2) : Env Reg Loc :=
 instance, no arrivals. -/
 def init : Loc → Val
   | .data _ | .bar _ => .leftover
-  | .barrier _ => .bar ⟨0, 0, 0⟩
+  | .barrier _ => .bar ⟨[], 0, (0, none), 0⟩
   | .meet .. => .arrived 0
 
 def P : Prog (Fin 2) Unit Unit Loc Reg :=
@@ -85,7 +85,7 @@ def bar (pc : Nat) (mt : Meet) (u w : Val) (wt : Nat) : StepOut Loc :=
   ⟨[[.meet (.meet 0) { site := pc } mt.1,
       .acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none mt.2.1⟩],
      [.acc ⟨[.meet 0], .read .weak (.wait (.reached 2)) mt.2.2⟩],
-     [.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 32 wt) none u⟩],
+     [.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 wt) none u⟩],
      [.acc ⟨[.barrier 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩]], []⟩
 
 /-- Thread 0's records; `mt`, `u`, `w`: its barrier's (`bar`); `v`: what its arrive reads. -/

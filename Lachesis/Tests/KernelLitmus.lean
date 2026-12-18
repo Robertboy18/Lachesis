@@ -8,7 +8,8 @@ execution costs hundreds of lines (`Proofs/Small/K4/Neg.lean`: 569). Here each t
 proved; of the counter, `ends` and `defined`, its `no_fault` and `output` open) is a litmus file in its own spelling,
 at the smallest launch the checker judges, clean with its output's run found; and each broken copy is the same file
 with one change a programmer makes, judged bad by the witness the checker finds (a bad program is decided by
-exhibiting its bad run). Each theorem is the line `evtchk` prints for the file at its defaults
+exhibiting its bad run, `docs/instruction/model-changes.md`). Each theorem is the line `evtchk` prints for the
+file at its defaults
 (`Defects.report`: 400 steps a thread, 64 programs, the search stopping where the mark is decided): the file's mark
 against its expectation, then its verdict. A right copy's `clean` is a full search's; a broken copy's fault is its
 witness's, however the search ended (`Runner.programOpen`). Each file's notes give the kernel, its simplifications

@@ -40,8 +40,8 @@ theorem collect (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted)
     (done : (ℓ.prog d).Complete runs) (c : Fin ℓ.nctas) :
     Nonempty (Token (ℓ := ℓ) d runs G c) := by
-  have a : Audit ℓ d runs G (fun _ => True) :=
-    ⟨hd,hc.toLaunch,hr,he,.inl ⟨ha,fun _ => trivial⟩⟩
+  have a : Audit ℓ d runs runs G (fun _ => True) :=
+    ⟨hd,hc.toLaunch,hr.1,fun _ => List.prefix_refl _,hr.later,hr.2.1,he,.inl ⟨ha,fun _ => trivial⟩⟩
   let atLane (i : Nat) : Fin ℓ.nctas × Fin ℓ.nthreads :=
     (c,⟨i%256,by rw [hc.nthreads]; omega⟩)
   choose lane ht hrun hu _ using fun i =>

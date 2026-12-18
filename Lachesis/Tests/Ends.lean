@@ -593,8 +593,8 @@ theorem redux_types_undefined : summary reduxTypes = some (["undefined"], true) 
 def reduxF32 : String :=
   "name redux.sync.min.f32\nexpect allowed\nblock 2\nthread 0 0\n  mov.b32 %r1, 1;\n  redux.sync.min.f32 %r2, %r1, 3;\nthread 0 1\n  mov.b32 %r1, 2;\n  redux.sync.min.f32 %r2, %r1, 3;\n"
 
-/-- `.f32` is refused by name; the integer forms above decode. -/
-theorem redux_refusals : refusedWith reduxF32 "redux.sync .f32" = true := by native_decide
+/-- A partial literal membermask is refused by name (D-WARP), at `.f32` too (`Tests/FrontMore.lean` reads the full one). -/
+theorem redux_refusals : refusedWith reduxF32 "a partial membermask" = true := by native_decide
 
 #print axioms addr_two_sites
 #print axioms addr_shared_site

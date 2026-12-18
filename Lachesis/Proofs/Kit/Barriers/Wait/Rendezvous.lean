@@ -126,7 +126,7 @@ theorem meeting (unpaired : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (tri 
       n = 33 ∧ Extra G D (.meet t.1 (t.2.val/32) m)) :
     G.AnswersLast H b := by
   have block := hb.2.2.1
-  rcases (meet_counted unpaired hr he.upTo _ _ m).acc b hit (Exec.not_init_own ev) with
+  rcases (meet_counted unpaired hr.later he.upTo _ _ m).acc b hit (Exec.not_init_own ev) with
     ⟨_,_,_,_,_,event⟩ | ⟨_,_,_,_,_,event⟩ | ⟨u,r,l,sem,n,v,event⟩
   · simp [Exec.blocks,Exec.acc?,event,Op.blocks] at block
   · simp [Exec.blocks,Exec.acc?,event] at block

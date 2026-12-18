@@ -1,5 +1,6 @@
 import Tests.PairRoom.Source
 import Proofs.Exist.Theorem
+import Proofs.Kit.FaultReach
 
 /-!
 # The four threads of the paired allocation test
@@ -186,8 +187,35 @@ theorem remaining (hr : test.core.Runs runs) {s : TState Reg}
     cases exited
   · intro h; rw [h,Exited,(steps test t).2.2]; simp
 
+/-- Every warp has one lane, so a meeting holds its own offer alone: `Met` of records holds of their prefixes. -/
+private theorem met_prefix {issued : Fin 4 → List (StepOut Loc)} (hm : test.core.Met issued)
+    (pre : ∀ t, ∃ tail, issued t = runs t ++ tail) : test.core.Met runs := by
+  have lanes : ∀ u : Fin 4, (test.core.env u).lane = 0 := by cases test <;> native_decide
+  have own {t i k j x} (h : ownAt runs t i k j = some x) : ownAt issued t i k j = some x := by
+    obtain ⟨_,e⟩ := pre t
+    cases hr : (runs t)[i]? with
+    | none => simp [ownAt,hr] at h
+    | some r =>
+      simp only [ownAt,hr,Option.bind_some] at h
+      simp [ownAt,e,List.getElem?_append_left (List.getElem?_eq_some_iff.mp hr).1,hr,h]
+  intro t i k j l x ins at_ q o
+  constructor
+  · intro h
+    obtain ⟨u,_,_,_,_,_,eq⟩ := (hm _ _ _ _ _ _ _ (own at_) q o).1 h
+    obtain rfl := (lanes u).symm.trans eq
+    have here : ins 0 = some x := (hm _ _ _ _ _ _ _ (own at_) 0 x).2 ⟨t,i,k,j,ins,own at_,lanes t⟩
+    cases Option.some.inj (h.symm.trans here)
+    exact ⟨t,i,k,j,ins,at_,lanes t⟩
+  · rintro ⟨u,_,_,_,_,hy,hu⟩
+    exact (hm _ _ _ _ _ _ _ (own at_) q o).2 ⟨u,_,_,_,_,own hy,hu⟩
+
 theorem defined (test : Sample) : ¬test.core.Undefined := by
-  rintro ⟨runs,hr,⟨t,s,run,open_,stuck⟩,_⟩
+  rintro ⟨runs,⟨t,s,run,open_,stuck⟩,issued,hb,hm,hs,-⟩
+  have pre (u) : ∃ tail, issued u = runs u ++ tail := let ⟨_,tail,_,e,_⟩ := hb u; ⟨tail,e⟩
+  have take : (fun u => (issued u).take (runs u).length) = runs := by
+    funext u; obtain ⟨_,e⟩ := pre u; simp [e]
+  have hr : test.core.Runs runs :=
+    ⟨fun u => let ⟨s,_,r,_⟩ := hb u; ⟨s,r⟩,met_prefix hm pre,take ▸ Prog.scheduled_take hs _⟩
   have dif := (remaining hr run).not.mp open_
   obtain ⟨x,rfl⟩ := Flow.of_run run
   have lt := lt_of_le_of_ne (path hr x le_rfl).1 dif

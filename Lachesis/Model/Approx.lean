@@ -45,18 +45,12 @@ def Ex.toRat : Ex → ℚ
   | _ => 0
 
 /-- A finite number (any sign, zero included). -/
-def Ex.fin : Ex → Bool
-  | .num .. => true
-  | _ => false
+def Ex.fin (x : Ex) : Bool := x matches .num ..
 
 /-- A finite nonzero number, and a finite positive one. -/
-def Ex.finNZ : Ex → Bool
-  | .num _ (_ + 1) _ _ => true
-  | _ => false
+def Ex.finNZ (x : Ex) : Bool := x matches .num _ (_ + 1) _ _
 
-def Ex.pos : Ex → Bool
-  | .num false (_ + 1) _ _ => true
-  | _ => false
+def Ex.pos (x : Ex) : Bool := x matches .num false (_ + 1) _ _
 
 /-- One, exactly. -/
 def one : Ex := .num false 1 1 0

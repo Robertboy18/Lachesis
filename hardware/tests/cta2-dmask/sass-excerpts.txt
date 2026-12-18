@@ -1,0 +1,91 @@
+# cta2-dmask dmask.cu: the paired MMA and its commit, cuobjdump -sass of nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a -lcuda (2026-12-16, compile only). The default builds (ISSUER 0, M = 256 and M = 128) have the same cubins and host code as before ISSUER was added, under both ptxas below; an ISSUER=1 build differs from the default build of its M only in the issuer guard (shown first) and branch targets.
+
+## ptxas 13.3.73 (CUDA 13.3)
+
+### -DISSUER=1
+issuer guard (rank == ISSUER && tid == 0), against the default build:
+  default: LOP3.LUT P0, RZ, R12, R3, RZ, 0xfc, !PT ;
+  this:    ISETP.NE.U32.AND P0, PT, R12, 0x1, PT ;
+  this:    ISETP.NE.U32.OR P0, PT, R3, RZ, P0 ;
+
+Function : _Z6kerneljPjS_
+/*16c0*/ @P1 R2UR.BROADCAST UR9, R5 ;
+/*16d0*/ @P1 R2UR.BROADCAST UR8, R4 ;
+/*16e0*/ @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80 ;
+/*16f0*/ PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x80 ;
+/*1700*/ UTCHMMA.2CTA gdesc[UR6], gdesc[UR16], tmem[UR20], tmem[UR24], idesc[UR25], UR8, !UPT ;
+/*1710*/ @P0 BRA.U.ANY 0x1650 ;
+/*1720*/ PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8 ;
+/*1730*/ UMOV UR5, 0x3 ;
+/*1740*/ @P0 ELECT P1, URZ, PT ;
+/*1750*/ UTCBAR.2CTA.MULTICAST [UR22], URZ, UR5 ;
+/*1760*/ @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80 ;
+
+
+### -DMDIM=128u -DISSUER=1
+issuer guard (rank == ISSUER && tid == 0), against the default build:
+  default: LOP3.LUT P0, RZ, R12, R3, RZ, 0xfc, !PT ;
+  this:    ISETP.NE.U32.AND P0, PT, R12, 0x1, PT ;
+  this:    ISETP.NE.U32.OR P0, PT, R3, RZ, P0 ;
+
+Function : _Z6kerneljPjS_
+/*16b0*/ @P1 R2UR.BROADCAST UR9, R5 ;
+/*16c0*/ @P1 R2UR.BROADCAST UR8, R4 ;
+/*16d0*/ @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80 ;
+/*16e0*/ PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x80 ;
+/*16f0*/ UTCHMMA.2CTA gdesc[UR6], gdesc[UR16], tmem[UR18], tmem[UR24], idesc[UR25], UR8, !UPT ;
+/*1700*/ @P0 BRA.U.ANY 0x1640 ;
+/*1710*/ PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8 ;
+/*1720*/ UMOV UR5, 0x3 ;
+/*1730*/ @P0 ELECT P1, URZ, PT ;
+/*1740*/ UTCBAR.2CTA.MULTICAST [UR20], URZ, UR5 ;
+/*1750*/ @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80 ;
+
+
+## ptxas 12.9.86 (CUDA 12.9)
+
+### -DISSUER=1
+issuer guard (rank == ISSUER && tid == 0), against the default build:
+  default: LOP3.LUT P0, RZ, R3, R0, RZ, 0xfc, !PT ;
+  this:    ISETP.NE.AND P0, PT, R3, 0x1, PT ;
+  this:    ISETP.NE.OR P0, PT, R0, RZ, P0 ;
+
+Function : _Z6kerneljPjS_
+/*1850*/ @P1 R2UR.BROADCAST UR9, R5 ;
+/*1860*/ @P1 R2UR.BROADCAST UR8, R4 ;
+/*1870*/ @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80 ;
+/*1880*/ PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x80 ;
+/*1890*/ UTCHMMA.2CTA gdesc[UR6], gdesc[UR16], tmem[UR18], tmem[UR22], idesc[UR23], UR8, !UPT ;
+/*18a0*/ @P0 BRA.U.ANY 0x17e0 ;
+/*18b0*/ S2UR UR7, SR_CgaCtaId ;
+/*18c0*/ UMOV UR6, 0x400 ;
+/*18d0*/ PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8 ;
+/*18e0*/ ULEA UR6, UR7, UR6, 0x18 ;
+/*18f0*/ UMOV UR7, 0x3 ;
+/*1900*/ @P0 ELECT P1, URZ, PT ;
+/*1910*/ UTCBAR.2CTA.MULTICAST [UR6], URZ, UR7 ;
+/*1920*/ @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80 ;
+
+
+### -DMDIM=128u -DISSUER=1
+issuer guard (rank == ISSUER && tid == 0), against the default build:
+  default: LOP3.LUT P0, RZ, R3, R0, RZ, 0xfc, !PT ;
+  this:    ISETP.NE.AND P0, PT, R3, 0x1, PT ;
+  this:    ISETP.NE.OR P0, PT, R0, RZ, P0 ;
+
+Function : _Z6kerneljPjS_
+/*1840*/ @P1 R2UR.BROADCAST UR9, R5 ;
+/*1850*/ @P1 R2UR.BROADCAST UR8, R4 ;
+/*1860*/ @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80 ;
+/*1870*/ PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x80 ;
+/*1880*/ UTCHMMA.2CTA gdesc[UR6], gdesc[UR16], tmem[UR18], tmem[UR22], idesc[UR23], UR8, !UPT ;
+/*1890*/ @P0 BRA.U.ANY 0x17d0 ;
+/*18a0*/ S2UR UR7, SR_CgaCtaId ;
+/*18b0*/ UMOV UR6, 0x400 ;
+/*18c0*/ PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8 ;
+/*18d0*/ ULEA UR6, UR7, UR6, 0x18 ;
+/*18e0*/ UMOV UR7, 0x3 ;
+/*18f0*/ @P0 ELECT P1, URZ, PT ;
+/*1900*/ UTCBAR.2CTA.MULTICAST [UR6], URZ, UR7 ;
+/*1910*/ @P1 PLOP3.LUT P0, PT, P1, PT, PT, 0x8, 0x80 ;
+

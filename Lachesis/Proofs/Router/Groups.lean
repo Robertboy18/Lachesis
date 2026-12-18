@@ -58,7 +58,7 @@ private theorem groupRead (h : Point y 175 7 6 12 (routeRegs y flag)) :
 
 private theorem groupId (hg : Gathered u w (m+1)) (hm : groupLow (m+1)) :
     selected u m ≤ 8 ∧
-    AluOp.apply (.and 32) [reduxOf (.max 32 false) (u (m+1)),65535] = 65535 - selected u m := by
+    AluOp.apply (.and 32) [reduxOf (.max 32 false) 0 (u (m+1)),65535] = 65535 - selected u m := by
   obtain ⟨hl,hr⟩ := hg.groups hm
   simp only [selected,Key.index_winner,pair,Key.not_index hr,Key.and_index hr]
   omega

@@ -1,0 +1,21 @@
+name Message passing through a release red.async to a volatile poll, the FlashInfer MNNVL kernels' counter poll: the poll does not acquire, so the issuer's earlier data store races with the reader's data load
+records PTX S:7167-7170 (the release pattern), S:7172-7202 (acquire patterns: ld.volatile is .relaxed.sys, S:6983-6985, no acquire), S:7265-7280 (synchronization needs an acquire pattern), S:7116-7119 (data race) (no record)
+status PTX
+note As red-async-release-mp, with the reader's poll the kernels' ld.volatile.global (fi-mnnvl-rmsnorm-lamport.ptx:557, fi-mnnvl-allreduce-rmsnorm-oneshot.ptx:4719): a relaxed read heads no acquire pattern, so the reduction synchronizes with nothing and nothing orders the weak store before the weak load.
+expect bad
+program bad
+grid 2
+decl .global .u32 d;
+decl .global .u32 f;
+decl .global .u32 out;
+thread 0 0
+  st.global.u32 [d], 1;
+  red.async.release.gpu.global.add.u32 [f], 1;
+thread 1 0
+  LF:
+  ld.volatile.global.u32 %r1, [f];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra LF;
+  ld.global.u32 %r2, [d];
+  st.global.u32 [out], %r2;
+final out = 0

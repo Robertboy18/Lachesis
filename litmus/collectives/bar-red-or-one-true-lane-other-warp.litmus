@@ -1,0 +1,18 @@
+name bar.red.or.pred over two warps: thread 32's true predicate reaches thread 0, whose result is true
+records T896 T900; hardware/index/collectives.md:5; PTX S:26724-26732
+status HW+ · B A H (T896: an OR phase of barrier.red at count 96 with only thread 95 true answered true at thread 0 in every CTA; T900: 32 alternating AND then OR phases, every answer right)
+note A simplification of T896's OR phase: bar.red (barrier.red.aligned, S:26755-26757) on barrier 0 with no count, one listed lane per warp, so the phase counts the CTA's two warps (S:26693-26694). Thread 0's predicate is false, thread 32's true; thread 0 stores its result. A reduction over the arriving warp alone gives thread 0 false.
+expect allowed
+program clean
+block 33
+decl .global .u32 out;
+thread 0 0
+  W:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 32;
+  bar.red.or.pred %p1, 0, %p0;
+  selp.u32 %r1, 1, 0, %p1;
+  @!%p0 st.global.u32 [out], %r1;
+thread 0 32
+  bra W;
+final out = 1

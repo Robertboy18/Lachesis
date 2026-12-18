@@ -103,12 +103,12 @@ def bodyNoBar : List (Guard Reg × Instr Reg) :=
 def bodySkip : List (Guard Reg × Instr Reg) :=
   [(none, .alu .mov 1 [.reg 0]), (none, .alu (.setp .ne 32 true) 2 [.reg 1, .imm 0]), (some (2, true), .bra 5),
    (none, .alu .mov 3 [.imm 1]), (none, .st .weak (.sp .shared) 4 (.shared 1024) [.reg 3]),
-   (some (2, true), .bar (.imm 0) (.imm 0) true), (none, .alu (.setp .ne 32 true) 4 [.reg 1, .imm 32]), (some (4, true), .bra 12),
+   (some (2, true), .bar (.imm 0) (.imm 0) .sync), (none, .alu (.setp .ne 32 true) 4 [.reg 1, .imm 32]), (some (4, true), .bra 12),
    (none, .ld .weak (.sp .shared) 4 [5] (.shared 1024)),
    (none, .ld .weak (.sp .param) 8 [6] (.imm (2 ^ 18))), (none, .alu .mov 7 [.reg 6]),
    (none, .st .weak (.sp .global) 4 (.disp 7 64 0) [.reg 5]), (none, .exit), (none, .exit)]
 
-theorem bodySkip_eq : bodySkip = body.set 5 (some (2, true), .bar (.imm 0) (.imm 0) true) := rfl
+theorem bodySkip_eq : bodySkip = body.set 5 (some (2, true), .bar (.imm 0) (.imm 0) .sync) := rfl
 
 theorem decodedNoBar : checkText textNoBar bodyNoBar [.tid .x] params = true := by native_decide
 theorem decodedSkip : checkText textSkip bodySkip [.tid .x] params = true := by native_decide
@@ -689,16 +689,16 @@ thread 32 meets alone at warp 1's word, reads its own arrival, and arrives first
 initial state, phase 0 with no arrival, and writing its weight, 32 of the count 64. The values the waits of warp 0 and
 the barrier word's wait read are any: those waits never return. -/
 def bk (env : Env Reg Loc) (t : Nat) : StepOut Loc :=
-  if t < 32 then barRec env 0 5 ins0 (.arrived (t - 1)) (.arrived 31) (.bar ⟨0, 0, 0⟩) (.bar ⟨0, 0, 0⟩)
-  else barRec env 0 5 ins1 (.arrived 0) (.arrived 1) (.bar ⟨0, 0, 0⟩) (.bar ⟨0, 32, 0⟩)
+  if t < 32 then barRec env 0 5 ins0 (.arrived (t - 1)) (.arrived 31) (.bar ⟨[], 0, (0, none), 0⟩) (.bar ⟨[], 0, (0, none), 0⟩)
+  else barRec env 0 5 ins1 (.arrived 0) (.arrived 1) (.bar ⟨[], 0, (0, none), 0⟩) (.bar ⟨[], 32, (0, none), 0⟩)
 
 def insOf (t : Nat) : Offers := if t < 32 then ins0 else ins1
 def u0Of (t : Nat) : Val := if t < 32 then .arrived (t - 1) else .arrived 0
 def w0Of (t : Nat) : Val := if t < 32 then .arrived 31 else .arrived 1
-def wOf (t : Nat) : Val := if t < 32 then .bar ⟨0, 0, 0⟩ else .bar ⟨0, 32, 0⟩
+def wOf (t : Nat) : Val := if t < 32 then .bar ⟨[], 0, (0, none), 0⟩ else .bar ⟨[], 32, (0, none), 0⟩
 
 theorem bk_eq (env : Env Reg Loc) (t : Nat) :
-    bk env t = barRec env 0 5 (insOf t) (u0Of t) (w0Of t) (.bar ⟨0, 0, 0⟩) (wOf t) := by
+    bk env t = barRec env 0 5 (insOf t) (u0Of t) (w0Of t) (.bar ⟨[], 0, (0, none), 0⟩) (wOf t) := by
   unfold bk insOf u0Of w0Of wOf; split_ifs <;> rfl
 
 /-- The complete runs: thread 0's, skipping the barrier; another thread's through its barrier step, then thread 32's
@@ -880,7 +880,7 @@ theorem pos_bar (env : Env Reg Loc) (i : Offers) (u0 w0 u w : Val) :
     [(3, 0, 0, .meet (env.meet 0) { site := 5, arg := 0 } i),
      (3, 0, 1, .acc ⟨[env.meet 0], .rmw .weak .rendezvousArrive none u0⟩),
      (3, 1, 0, .acc ⟨[env.meet 0], .read .weak (.wait (.reached (env.peers))) w0⟩),
-     (3, 2, 0, .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 env.ctaSize (weight env)) none u⟩),
+     (3, 2, 0, .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩),
      (3, 3, 0, .acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩)] :=
   rfl
 
@@ -893,7 +893,7 @@ def Pos (d : KDecoded) (t i k j : Nat) (x : Ev Loc) : Prop :=
     (k = 0 ∧ j = 0 ∧ x = .meet (W (t / 32)) { site := 5, arg := 0 } (insOf t) ∨
      k = 0 ∧ j = 1 ∧ x = .acc ⟨[W (t / 32)], .rmw .weak .rendezvousArrive none (u0Of t)⟩ ∨
      k = 1 ∧ j = 0 ∧ x = .acc ⟨[W (t / 32)], .read .weak (.wait (.reached ((launch.env d 0 t).peers))) (w0Of t)⟩ ∨
-     k = 2 ∧ j = 0 ∧ x = .acc ⟨[RL], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 64 (weight (launch.env d 0 t))) none (.bar ⟨0, 0, 0⟩)⟩ ∨
+     k = 2 ∧ j = 0 ∧ x = .acc ⟨[RL], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 64 (weight (launch.env d 0 t))) none (.bar ⟨[], 0, (0, none), 0⟩)⟩ ∨
      k = 3 ∧ j = 0 ∧ x = .acc ⟨[RL], .read (.strong .acquire .cta) (.wait (.past 0)) (wOf t)⟩))
 
 /-- A thread's event after its barrier step: a load, the store or the exit. -/
@@ -978,7 +978,7 @@ variable (hr : ∀ th : Th, runs th = recs d th.2)
 include hr
 
 theorem ownAt_bar {t : Th} (h0 : (t.2 : Nat) ≠ 0) (k j : Nat) : ownAt runs t 3 k j =
-    ((barRec (launch.env d 0 t.2) 0 5 (insOf t.2) (u0Of t.2) (w0Of t.2) (.bar ⟨0, 0, 0⟩) (wOf t.2)).own[k]?).bind (·[j]?) := by
+    ((barRec (launch.env d 0 t.2) 0 5 (insOf t.2) (u0Of t.2) (w0Of t.2) (.bar ⟨[], 0, (0, none), 0⟩) (wOf t.2)).own[k]?).bind (·[j]?) := by
   simp [ownAt, hr t, recs, h0, bk_eq]
 
 theorem good_bar {t : Th} (h0 : (t.2 : Nat) ≠ 0) {k j : Nat} (hk : k ≤ 3) (hj : j = 0 ∨ (k = 0 ∧ j = 1)) :
@@ -1088,7 +1088,7 @@ theorem sub_writes {w : Sub runs} {l : Loc} (hw : (𝔻).Writes w) (hl : (𝔻).
     (w.1.1 = .init l ∧ (𝔻).wv w = launch.init d l) ∨ l ∈ s4 ∨
     (∃ t : Th, (t.2 : Nat) ≠ 0 ∧ w.1.1 = .own t 3 0 1 ∧ l = W (t.2 / 32) ∧
       (𝔻).wv w = .arrived (if (t.2 : Nat) < 32 then t.2 else 1)) ∨
-    (∃ t : Th, (t.2 : Nat) = 32 ∧ w.1.1 = .own t 3 2 0 ∧ l = RL ∧ (𝔻).wv w = .bar ⟨0, 32, 0⟩) := by
+    (∃ t : Th, (t.2 : Nat) = 32 ∧ w.1.1 = .own t 3 2 0 ∧ l = RL ∧ (𝔻).wv w = .bar ⟨[], 32, (0, none), 0⟩) := by
   rcases sub_pos hr w with ⟨l', hn, he⟩ | ⟨t, i, k, j, y, hn, he, hp, hD⟩
   · have : l = l' := by simpa [Exec.In, Exec.fp, Ev.fp, he] using hl
     subst this
@@ -1114,7 +1114,7 @@ theorem bar_at {t : Th} (h0 : (t.2 : Nat) ≠ 0) :
     ownAt runs t 3 0 1 = some (.acc ⟨[W (t.2 / 32)], .rmw .weak .rendezvousArrive none (u0Of t.2)⟩) ∧
     ownAt runs t 3 1 0 =
       some (.acc ⟨[W (t.2 / 32)], .read .weak (.wait (.reached ((launch.env d 0 t.2).peers))) (w0Of t.2)⟩) ∧
-    ownAt runs t 3 2 0 = some (.acc ⟨[RL], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 64 (weight (launch.env d 0 t.2))) none (.bar ⟨0, 0, 0⟩)⟩) ∧
+    ownAt runs t 3 2 0 = some (.acc ⟨[RL], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 64 (weight (launch.env d 0 t.2))) none (.bar ⟨[], 0, (0, none), 0⟩)⟩) ∧
     ownAt runs t 3 3 0 = some (.acc ⟨[RL], .read (.strong .acquire .cta) (.wait (.past 0)) (wOf t.2)⟩) := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [ownAt_bar hr h0] <;> rfl
 
@@ -1195,7 +1195,7 @@ theorem h_rv_wf (r : Sub runs) (hrd : (𝔻).Reads r) (hi : ¬(𝔻).IsInit r) :
     have hkr : rk runs r = 1 + 3 * 1000 + 2 * 100 + 0 * 40 + t.2 := by simp only [rk, hn, rkN]
     have hl : (𝔻).In r RL := by simp [Exec.In, Exec.fp, Ev.fp, he]
     let w₀ : Sub runs := ⟨⟨.init RL, trivial⟩, trivial⟩
-    have hwv : (𝔻).wv w₀ = .bar ⟨0, 0, 0⟩ := rfl
+    have hwv : (𝔻).wv w₀ = .bar ⟨[], 0, (0, none), 0⟩ := rfl
     refine returns_h (w₀ := w₀) hrd hi hl trivial (List.mem_singleton_self _) (by simp only [hkr]; show 0 < _; omega) (fun w' hw' hl' hlt => ?_)
       (by rw [hwv]; rfl) ?_
     · rcases sub_writes hr hw' hl' with ⟨hn', -⟩ | h | ⟨t'', -, -, hW, -⟩ | ⟨t'', h32', hn', -, -⟩
@@ -1411,10 +1411,10 @@ theorem hang : (Real.X (launch.prog d) runs).HangAt (fun e => DN e.1) := by
         omega
       have hg : Real.Good runs (.own t 3 2 0) := good_bar hr h0 (by decide) (.inl rfl)
       let w₀ : Sub runs := ⟨⟨.own t 3 2 0, hg⟩, Or.inr ⟨le_rfl, Or.inr ⟨h32, by decide⟩⟩⟩
-      have hev : (𝔻).ev w₀ = .own t (t, 3) 2 (.acc ⟨[RL], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 64 (weight (launch.env d 0 t.2))) none (.bar ⟨0, 0, 0⟩)⟩) :=
+      have hev : (𝔻).ev w₀ = .own t (t, 3) 2 (.acc ⟨[RL], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 64 (weight (launch.env d 0 t.2))) none (.bar ⟨[], 0, (0, none), 0⟩)⟩) :=
         Real.On.ev_own rfl (bar_at hr h0).2.2.1
       have hk0' : rkN w₀.1.1 = 1 + 3 * 1000 + 2 * 100 + 0 * 40 + t.2 := rfl
-      have hwv : (𝔻).wv w₀ = .bar ⟨0, 32, 0⟩ := by simp [Exec.wv, hev, Upd.eval, BarState.arrive, h32, weight_32, Exec.acc?]
+      have hwv : (𝔻).wv w₀ = .bar ⟨[], 32, (0, none), 0⟩ := by simp [Exec.wv, hev, Upd.eval, BarState.arrive, h32, weight_32, Exec.acc?]
       have hw : (𝔻).Writes w₀ := by simp [Exec.Writes, Exec.acc?, hev, Op.writes]
       have hwl : (𝔻).In w₀ RL := by simp [Exec.In, Exec.fp, Ev.fp, hev]
       have hbl : (Real.X (launch.prog d) runs).In b RL := by simp [Exec.In, Exec.fp, Ev.fp, he]

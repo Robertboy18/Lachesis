@@ -1,4 +1,5 @@
 import Proofs.Kit.Kit
+import Proofs.Kit.Input
 
 /-!
 # A store guarded by the thread's index
@@ -168,6 +169,13 @@ theorem threads {d : KDecoded} (hD : d.Is body [.ctaid .x, .tid .x] params) :
   ⟨fun _ _ hk => by simp [hk.code_is hD, body], fun _ _ hk hc ht => (annot hk hD hc ht).inv,
     fun _ _ hk f _ _ hA hx hP => progress hk hD f hA hx hP⟩
 
+/-- **Each step isolates its records** (`isolated_param_loads`): the kernel loads only its parameters and stores only to
+`.global`. -/
+theorem isolated {ℓ : KLaunch} {d : KDecoded} (hD : d.Is body [.ctaid .x, .tid .x] params) (t s r u)
+    (h : Valid ((ℓ.prog d).env t) s r u) : Prog.Isolated (fun _ l => ∃ a b, l = .heap a b) t r := by
+  refine isolated_param_loads hD.vars (by decide) (hD.body ▸ by decide) (fun g sp k ds a m => ?_)
+    (fun g k ds a m => ?_) (fun g sp k a xs m => ?_) t h <;> simp [hD.body, body] at m <;> tauto
+
 /-- The records of a launch's thread are plain, and none but thread `(0, 0)` accesses memory. -/
 theorem plain {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {s : TState Reg} {rs : List (StepOut Loc)}
     (hA : KAnn 11 (ann (ℓ.env d c t) c t) s rs) :
@@ -305,10 +313,12 @@ theorem guarded_store
 #print axioms guarded_store
 
 /-- **`k1` is not undefined, for every 1-D launch the contract admits whose second argument `p` points to a 4-byte-aligned word inside an allocation (`hA`, `hp`, `ho`, `hal`)**: no admitted execution of runs of its threads
-stopped anywhere leaves a thread where no step is valid. The store is the one step that could fail (its address must
+stopped anywhere, with records issued past failed lines (each step isolates its records, `isolated`), leaves a thread
+where no step is valid. The store is the one step that could fail (its address must
 name bytes): an admitted execution has no non-initial write before it, so the pointer load returns `p`, whose word has
 bytes. -/
 theorem defined : ¬((launch G B v p allocs).prog d).Undefined := by
+  rw [Prog.undefined_iff_of_isolated (isolated (KDecoded.is_of decoded hd))]
   rintro ⟨runs, ⟨hrun, -⟩, hstuck, E, X, hx, hadm⟩
   obtain ⟨hG0, hG, hB0, hB⟩ := KLaunch.line_shape hℓ
   have hD := KDecoded.is_of decoded hd
@@ -449,7 +459,7 @@ theorem undefined_misaligned (hal' : p % 4 ≠ 0) : ((launch G B v p allocs).pro
   have hcode := (KLaunch.kenv (launch G B v p allocs) d t0.1 t0.2).code_is hD
   have hruns := Prog.runs_of (hD.noCancel (by simp [body])) (fun th => ⟨s th, g th⟩)
     (KLaunch.met_plain hs.plain)
-  refine ⟨rs, hruns, ⟨t0, s t0, g t0, fun hx => ?_, fun r s' hv => ?_⟩,
+  refine Prog.OrdinaryFailure.undefined ⟨rs, hruns, ⟨t0, s t0, g t0, fun hx => ?_, fun r s' hv => ?_⟩,
     _, _, Real.executes fun t r hr => StepOut.Closed.of_nil (hs.plain t r hr).1, hadm⟩
   · have : ((launch G B v p allocs).env d t0.1 t0.2).code[(s t0).pc]? = none := hx
     simp [hcode, h10, body] at this

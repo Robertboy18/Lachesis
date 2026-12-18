@@ -78,9 +78,9 @@ private theorem same_dot (c : Nat)
     (hb : ∀ i < 16, (f16.ex false (b i)).fin = true)
     (hb' : ∀ i < 16, (f16.ex false (b' i)).fin = true)
     (he : ∀ i < 16, b i = b' i ∨ a i = 0) :
-    dot ⟨.tc,f16,f16,f32,f32,16,Env.b300⟩ blackwell ⟨(List.range 16).map a,operand_length⟩
+    dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ blackwell [] [] ⟨(List.range 16).map a,operand_length⟩
       ⟨(List.range 16).map b,operand_length⟩ c =
-    dot ⟨.tc,f16,f16,f32,f32,16,Env.b300⟩ blackwell ⟨(List.range 16).map a,operand_length⟩
+    dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ blackwell [] [] ⟨(List.range 16).map a,operand_length⟩
       ⟨(List.range 16).map b',operand_length⟩ c := by
   obtain ⟨ps,qs,hp,hq,hl,hr⟩ := same_terms (a:=a) (b:=b) (b':=b') (List.range 16)
     (fun i h => ha i (List.mem_range.mp h)) (fun i h => hb i (List.mem_range.mp h))
@@ -89,10 +89,11 @@ private theorem same_dot (c : Nat)
   have hl' := hr.length_eq.symm.trans hl
   have hf (t : Term) := same_fused (List.Forall₂.cons (show related t t from .inl rfl) hr) 25 (-133)
   simp only [dot,hp,hq]
-  simp only [blackwell,show f16.bits = 16 from rfl,Option.bind_eq_bind,Option.bind_some,
+  simp only [blackwell,show f16.bits = 16 from rfl,Key.terms,Option.bind_eq_bind,Option.bind_some,Option.getD_none,
     show (8*32/16 : Nat) = 16 from rfl,show (16+16-1)/16 = (1 : Nat) from rfl,
-    List.range_one,List.map_cons,List.map_nil,zero_mul,List.drop_zero,List.take_of_length_le hl.le,
-    List.take_of_length_le hl'.le,List.foldlM_cons,List.foldlM_nil,addChunk,
+    List.range_one,List.map_cons,List.map_nil,zero_mul,List.drop_zero,← List.map_take,List.take_of_length_le hl.le,
+    List.take_of_length_le hl'.le,plain_anchors,List.foldl_nil,List.map_map,Function.comp_def,List.map_id',
+    List.foldlM_cons,List.foldlM_nil,addChunk,
     show f32 ≠ f16 by decide,↓reduceIte,Option.pure_def]
   cases hc : f32.decode c <;> simp only [Option.bind_none,Option.bind_some,hf]
 
@@ -101,8 +102,8 @@ theorem chain_padding {c j : Nat}
     (hb : ∀ i < 16*j, (f16.ex false (b i)).fin = true)
     (hb' : ∀ i < 16*j, (f16.ex false (b' i)).fin = true)
     (he : ∀ i < 16*j, b i = b' i ∨ a i = 0) :
-    chain (dot ⟨.tc,f16,f16,f32,f32,16,Env.b300⟩ blackwell) a b c j =
-    chain (dot ⟨.tc,f16,f16,f32,f32,16,Env.b300⟩ blackwell) a b' c j := by
+    chain (dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ blackwell [] []) a b c j =
+    chain (dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ blackwell [] []) a b' c j := by
   induction j with
   | zero => rfl
   | succ j ih =>

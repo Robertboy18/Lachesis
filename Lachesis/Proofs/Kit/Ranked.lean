@@ -77,10 +77,11 @@ theorem sync {x y : E} (hs : G.Sync x y) : rk x < rk y := by
   omega
 
 theorem bedge {u v : E} (hb : G.BaseEdge u v) : rk u < rk v := by
-  rcases hb with hp | ⟨hs, -⟩ | hp
+  rcases hb with hp | ⟨hs, -⟩ | hp | ⟨⟨-, hi⟩, -⟩
   · exact h.po _ _ hp.1
   · exact h.sync hs
   · exact h.pipe _ _ hp
+  · exact h.unit _ _ hi
 
 theorem base {u v : E} (hb : G.BasePath u v) : rk u < rk v :=
   trans_rank (fun _ _ e => h.bedge e) hb

@@ -62,7 +62,7 @@ def idesc (m n : Nat) : Nat := 16 + (n / 8) * 2 ^ 17 + (m / 16) * 2 ^ 24
 /-- `tcgen05.mma.kind::f16 [0], desc 0, desc 4096, idesc m n`, the masks `ms`, A in Tensor Memory at `aT`. -/
 def mmaI (m n : Nat) (ms : List Nat := []) (k : MmaKind := .f16) (aT : Option Nat := none)
     (accumulate : Bool := false) : Instr (Fin 3) :=
-  .mma k (.imm 0) 0 (.imm (desc 0)) aT (.imm (desc 4096)) (.imm (idesc m n)) (ms.map .imm)
+  .mma k (.imm 0) 0 (.imm (desc 0)) aT (.imm (desc 4096)) (.imm (idesc m n)) (ms.map .imm) none
     (.imm (if accumulate then 1 else 0))
 
 /-- Each of `u` units' choice on zero operands: A and B's halves read 0, D all zeros (+0 · +0 = +0), `w` words a
@@ -88,7 +88,7 @@ theorem mma_halves :
     shape (mmaRec 2 0 256 16 (zeroC 2048)) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
     shape (mmaRec 2 1 256 16 (zeroC 2048)) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
     (mmaRec 2 0 256 16 (zeroC 2048)).map (·.own) =
-      some [[.issue (.mma 0 (256, 16) none), .issue (.mma 0 (256, 16) none)]] := by native_decide
+      some [[.issue (.mma 0 (256, 16) []), .issue (.mma 0 (256, 16) [])]] := by native_decide
 
 /-- B's N columns: N/2 (8 columns of 16 two-byte elements, 256 bytes) from each CTA at one descriptor offset. Wrong
 reading separated: B split by K, or each CTA's half its own columns only. -/
@@ -148,27 +148,118 @@ theorem mma_accumulate_single :
     (accumulateRec false 0x40400000 0x40c00000).isNone ∧
     (accumulateRec false 0x40800000 0).isNone := by native_decide
 
-/-- No step: under `.cta_group::2` a mask (eight words; refused in the front end), `kind::f8f6f4` (no record of its
-placement), A in Tensor Memory at M = 128 (D135), M = 64; without a peer (a cluster of one CTA); and M = 256 in a
-`.cta_group::1` kernel (no `pair`). One CTA's M = 128 steps. -/
+/-- Each unit's D write: its footprint's size, and whether it holds its CTA's cells at the given addresses. -/
+def written (r : Option (StepOut Nat)) (cs : List Nat) : Option (List (Nat × List Bool)) :=
+  r.bind fun r => r.unit.zipIdx.mapM fun (u, h) => (u.getLast?).map fun a =>
+    (a.fp.length, cs.map fun c => a.fp.contains (cellOf h c))
+
+/-- Each unit's choice on zero operands, A and B's two halves read 0, with its own count of D's words. -/
+def zeroW (ws : List Nat) : List (List Val × List Nat) := ws.map fun w => (List.replicate 3 (.num 0), List.replicate w 0)
+
+/-- The paired disable-output-lane mask's eight words are the pair's 256 lanes, the even CTA's 128 first (S:44171–44189,
+`Mma.on`; T1547: bit `128·c + L` disabled CTA `c`'s lane `L`). At M = 256, N = 16, bit 0 leaves the even unit's lane 0
+(D's row 0, 16 cells) unwritten and the odd unit whole, whichever CTA issues; bit 128 (word 4's bit 0) leaves the odd
+unit's lane 0. The cells checked are lanes 0 and 1 at column 0. Wrong readings separated: words 0–3 for both CTAs (bit
+0 would leave both units' lane 0), the issuer's CTA first (rank 1's bit 0 would leave the odd unit's; T1547 issued from
+the even CTA, so this conjunct decides the model's reading, open on hardware: `Mma.on`), and the eight words given no
+step. -/
+theorem mma_mask_pair :
+    written (mmaRec 2 0 256 16 (zeroW [2032, 2048]) [1, 0, 0, 0, 0, 0, 0, 0]) [0, 2 ^ 16] =
+      some [(2032, [false, true]), (2048, [true, true])] ∧
+    written (mmaRec 2 1 256 16 (zeroW [2032, 2048]) [1, 0, 0, 0, 0, 0, 0, 0]) [0, 2 ^ 16] =
+      some [(2032, [false, true]), (2048, [true, true])] ∧
+    written (mmaRec 2 0 256 16 (zeroW [2048, 2032]) [0, 0, 0, 0, 1, 0, 0, 0]) [0, 2 ^ 16] =
+      some [(2048, [true, true]), (2032, [false, true])] := by native_decide
+
+/-- The mask names lanes, not rows of D: a paired M = 128 D (Layout B) holds row 0's columns 0–7 at lane 0 and its
+columns 8–15 at lane 64, so bit 0 leaves 8 of the even unit's 1024 cells unwritten (lane 0 column 0 not written, lane
+64 column 0 written) and bit 64 the other 8 (T1547: the M = 128 map equals the M = 256 map). Wrong reading separated:
+the mask indexing D's rows (bit 0 would leave all 16 of row 0's cells). -/
+theorem mma_mask_lanes :
+    written (mmaRec 2 0 128 16 (zeroW [1016, 1024]) [1, 0, 0, 0, 0, 0, 0, 0]) [0, 64 * 2 ^ 16] =
+      some [(1016, [false, true]), (1024, [true, true])] ∧
+    written (mmaRec 2 0 128 16 (zeroW [1016, 1024]) [0, 0, 1, 0, 0, 0, 0, 0]) [0, 64 * 2 ^ 16] =
+      some [(1016, [true, false]), (1024, [true, true])] := by native_decide
+
+/-- A paired `.kind::f8f6f4` MMA (e4m3 operands, idesc types 0) takes `.kind::f16`'s placement, PTX choosing the
+paired layout by M, the CTA group and A's sparsity, not by kind (S:42958–42990): at M = 256, N = 16 its units reach the
+CTAs `mma_halves` gives and hold as many bytes, A's 128 rows of K = 32 one-byte elements (4096 bytes) and N/2 columns of
+B (256 bytes) from each CTA; at M = 128 D lies in Layout B (`mma_m128`). Wrong readings separated: no step for the
+kind, K = 16 one-byte elements (A 2048 bytes), Layout A at M = 128. -/
+theorem mma_f8_halves :
+    shape (mmaRec 2 0 256 16 (zeroC 2048) [] .f8f6f4) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
+    ((mmaRec 2 0 256 16 (zeroC 2048) [] .f8f6f4).bind fun r => (r.unit[0]?).map fun u => u.map (·.fp.length)) =
+      some [4096, 256, 256, 2048] ∧
+    ((mmaRec 2 0 128 16 (zeroC 1024) [] .f8f6f4).bind fun r => (r.unit[0]?).bind fun u => (u[3]?).map fun a =>
+      (a.fp.length, a.fp[1]?, a.fp[8]?)) = some (1024, some (cellOf 0 1), some (cellOf 0 (64 * 2 ^ 16))) := by
+  native_decide
+
+/-- A paired M = 256, N = 32 `.kind::f8f6f4` MMA with an MN-major B. -/
+def f8T : Mma :=
+  { dtype := 1, atype := 0, btype := 0, transA := false, transB := true, n := 32, m := 256, kind := .f8f6f4,
+    aTmem := false, d := 0, a := 0, b := 0, accumulate := false, masks := [] }
+
+/-- A paired `.kind::f8f6f4` MMA's N steps (Table 63, S:42596–42609): 16 for a K-major B, 32 for an MN-major one
+(`Mma.ok`). Wrong reading separated: a step of 16 for an MN-major 8-bit B (N = 48 would be read). -/
+theorem mma_f8_steps :
+    f8T.ok 2 = true ∧ { f8T with n := 48 }.ok 2 = false ∧ { f8T with transB := false, n := 48 }.ok 2 = true := by
+  decide
+
+/-- No step: under `.cta_group::2` a mask of four words (S:44181–44189), A in Tensor Memory at M = 128 (D135), M = 64;
+without a peer (a cluster of one CTA); and M = 256 in a `.cta_group::1` kernel (no `pair`). One CTA's M = 128 steps,
+and with eight words has no step. -/
 theorem mma_no_step :
-    (mmaRec 2 0 256 16 (zeroC 2048) (List.replicate 8 0)).isNone ∧
-    (mmaRec 2 0 256 16 (zeroC 2048) [] .f8f6f4).isNone ∧
+    (mmaRec 2 0 256 16 (zeroC 2048) (List.replicate 4 0)).isNone ∧
     (mmaRec 2 0 128 16 (zeroC 1024) [] .f16 (some 0)).isNone ∧
     (mmaRec 2 0 64 16 (zeroC 512)).isNone ∧
     (mmaRec 1 0 256 16 (zeroC 2048)).isNone ∧
     (mmaRec 2 0 256 16 (zeroC 2048 1) (pair := false)).isNone ∧
-    (mmaRec 2 0 128 16 (zeroC 2048 1) (pair := false)).isSome := by native_decide
+    (mmaRec 2 0 128 16 (zeroC 2048 1) (pair := false)).isSome ∧
+    (mmaRec 2 0 128 16 (zeroC 2048 1) (List.replicate 8 0) (pair := false)).isNone := by native_decide
+
+/-- DeepGEMM's `tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [0], desc 0, desc 4096, idesc, [256], [260], 0`:
+M = 256, N = 128, E4M3, UE8M0 scales (idesc `0x10A00000`), scale_A at column 256 and scale_B at 260. -/
+def mxI : Instr (Fin 3) :=
+  .mma .mxf8f6f4 (.imm 0) 0 (.imm (desc 0)) none (.imm (desc 4096)) (.imm 0x10a00000) [] (some ((.imm 256, 0), (.imm 260, 0)))
+    (.imm 0)
+
+/-- Rank `r`'s record of `mxI` on zero operands and scales (+0 in every cell). -/
+def mxRec (r : Nat) : Option (StepOut Nat) :=
+  (Instr.step (envP 2 r mxI) {} mxI (List.replicate 2 (List.replicate 5 (.num 0), List.replicate 16384 0))).map (·.1)
+
+/-- A paired block-scaled MMA's units read their scale factors each from its own CTA's Tensor Memory (T1570): after A
+and B's two halves, scale_A at lane `r`, column 256 + r/32 for its 128 rows, then scale_B for each sub-partition `p` at
+lane 32p + j mod 32, column 260 + j/32 for each of N = 128 columns, and its issue carries both addresses (the copies'
+partners, `pipe_copy_scales`). Wrong readings separated: scales read in the issuer's CTA; scale_B once per CTA, not per
+sub-partition (128 cells). -/
+theorem mma_scaled_halves :
+    shape (mxRec 0) = some [[[0], [0], [1], [0], [0], [0]], [[1], [0], [1], [1], [1], [1]]] ∧
+    shape (mxRec 1) = some [[[0], [0], [1], [0], [0], [0]], [[1], [0], [1], [1], [1], [1]]] ∧
+    ((mxRec 1).bind fun r => (r.unit[0]?).map fun u => u.map (·.fp.length)) = some [4096, 2048, 2048, 128, 512, 16384] ∧
+    ((mxRec 1).bind fun r => (r.unit[1]?).bind fun u => do
+      let fa ← u[3]?; let fb ← u[4]?; pure [fa.fp[0]?, fa.fp[127]?, fb.fp[33]?, fb.fp[133]?]) =
+      some [some (cellOf 1 256), some (cellOf 1 (127 * 2 ^ 16 + 259)), some (cellOf 1 (2 ^ 16 + 261)),
+        some (cellOf 1 (37 * 2 ^ 16 + 260))] ∧
+    (mxRec 0).map (·.own) = some [[.issue (.mma 0 (256, 128) [256, 260]), .issue (.mma 0 (256, 128) [256, 260])]] := by
+  native_decide
 
 /-! ## The paired copy, the commit and the route on steps -/
 
 /-- `tcgen05.cp.cta_group::2.128x256b`: each unit copies its CTA's shared memory to its CTA's cells; no step without a
 peer. -/
 theorem cp_halves :
-    shape ((Instr.step (envP 2 0 (.tcCp (.imm 0) 0 (.imm (desc 0)))) {} (.tcCp (.imm 0) 0 (.imm (desc 0)))
-      [.num 0, .num 0]).map (·.1)) = some [[[0], [0]], [[1], [1]]] ∧
-    ((Instr.step (envP 1 0 (.tcCp (.imm 0) 0 (.imm (desc 0)))) {} (.tcCp (.imm 0) 0 (.imm (desc 0)))
-      [.num 0, .num 0]).map (·.1)).isNone := by native_decide
+    shape ((Instr.step (envP 2 0 (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0)))) {}
+      (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0))) [.num 0, .num 0]).map (·.1)) = some [[[0], [0]], [[1], [1]]] ∧
+    ((Instr.step (envP 1 0 (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0)))) {}
+      (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0))) [.num 0, .num 0]).map (·.1)).isNone := by native_decide
+
+/-- `tcgen05.cp.cta_group::2.32x128b.warpx4`: each CTA's four warp copies are four units, its CTA's shared memory to its
+CTA's cells, the even CTA's first, whichever CTA issues. Wrong reading separated: the multicast to the issuer's CTA
+alone. -/
+theorem cp_warpx4_halves :
+    shape ((Instr.step (envP 2 1 (.tcCp .s32x128b (.imm 0) 0 (.imm (desc 0)))) {}
+      (.tcCp .s32x128b (.imm 0) 0 (.imm (desc 0))) (List.replicate 8 (.num 0))).map (·.1)) =
+      some (List.replicate 4 [[0], [0]] ++ List.replicate 4 [[1], [1]]) := by native_decide
 
 /-- Without a mask the commit signals its mbarrier, one unit; with mask `0b11` the mbarrier at its offset in both CTAs,
 one unit each. Wrong reading separated: the multicast signalling the issuer's CTA only. -/
@@ -693,8 +784,14 @@ theorem mma_handoff_unwaited : Defects.report false 400 64 handoffUnwaited =
 #print axioms mma_accumulate_upper
 #print axioms mma_accumulate_lower
 #print axioms mma_accumulate_single
+#print axioms mma_mask_pair
+#print axioms mma_mask_lanes
+#print axioms mma_f8_halves
+#print axioms mma_f8_steps
 #print axioms mma_no_step
+#print axioms mma_scaled_halves
 #print axioms cp_halves
+#print axioms cp_warpx4_halves
 #print axioms commit_mask
 #print axioms route_cases
 #print axioms alloc_even

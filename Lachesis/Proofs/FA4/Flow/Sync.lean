@@ -26,12 +26,12 @@ private theorem mbar_footprint {c b : Nat} (hw : (Word.mb b).Valid) :
   exact ⟨fun _ hl => .inl (Word.protected_loc hw hl), by simp [mbFp]⟩
 
 private theorem seen_bar {e : Env Nat Loc} {v : State} {w : Bool} {xs : List Nat}
-    (h : Seen e v (some ⟨.bar w, xs⟩)) : ∃ b n, Fired e v (.bar b n w) := by
+    (h : Seen e v (some ⟨.bar w, xs⟩)) : ∃ b n, Fired e v (.bar b n (if w then .sync else .arrive)) := by
   obtain ⟨i, ds, hfire, args, data, hp, -, -⟩ := h
   fun_cases port i <;> simp only [port] at hp
   all_goals try split at hp
   all_goals cases hp
-  exact ⟨_, _, hfire⟩
+  all_goals exact ⟨_, _, hfire⟩
 
 theorem sync_footprint {ℓ : KLaunch} {d : KDecoded} {t : Thread ℓ} {v v' : State} {r : StepOut Loc}
     {ρ : Valuation} {c : Call} {a : Option Act} (hf : v.fault = false)
@@ -68,17 +68,18 @@ theorem sync_footprint {ℓ : KLaunch} {d : KDecoded} {t : Thread ℓ} {v v' : S
       obtain ⟨_, _, _, _, rfl⟩ := h
       obtain ⟨b, n, ⟨g, hc, hg⟩⟩ := seen_bar hseen
       obtain ⟨⟨mt, u, z⟩, hs⟩ := took hc hg hf hv
-      simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at hs
-      obtain ⟨id, _, count, _, size, _, hs⟩ := hs
-      rcases meetStep_cases hs with ⟨_, hstep, _⟩ | ⟨_, _, rfl⟩
-      · obtain ⟨bid, s₀, s₁, p, q, _, hrecord, _, _⟩ := hr
-        have hsuffix := congrArg (fun out : StepOut Loc => out.own.drop 2) (hstep.symm.trans hrecord)
-        simp only [syncEvs, List.cons_append, List.nil_append, List.drop_succ_cons,
-          List.drop_zero] at hsuffix
-        rw [hstep]
-        apply rendezvous_footprint (t := t)
-        rw [hsuffix]
-        cases w <;> simp [SyncOnly, barEvs, Ev.fp, SyncWord, OffWord]
-      · cases hf'
+      cases w <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Bool.false_eq_true,
+        ↓reduceIte, Option.pure_def, Option.bind_some] at hs <;> obtain ⟨id, _, count, _, size, _, hs⟩ := hs <;>
+        rcases meetStep_cases hs with ⟨_, hstep, _⟩ | ⟨_, _, rfl⟩
+      all_goals first
+        | cases hf'
+        | obtain ⟨bid, s₀, s₁, p, q, _, hrecord, _, _⟩ := hr
+          have hsuffix := congrArg (fun out : StepOut Loc => out.own.drop 2) (hstep.symm.trans hrecord)
+          simp only [syncEvs, List.cons_append, List.nil_append, List.drop_succ_cons,
+            List.drop_zero] at hsuffix
+          rw [hstep]
+          apply rendezvous_footprint (t := t)
+          rw [hsuffix]
+          simp [SyncOnly, barEvs, Ev.fp, SyncWord, OffWord]
 
 end Lachesis.FA4.Cut

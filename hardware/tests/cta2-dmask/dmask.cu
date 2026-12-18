@@ -1,7 +1,4 @@
-// Where the paired tcgen05.mma.cta_group::2 disable-output-lane mask (8 words for ::2, PTX S:44170-44189)
-// sends each bit: which CTA's Tensor-Memory lane loses its D output. One SS M=256 N=128 kind::f16 paired MMA
-// (mode 0 of pair_mma_layout.cu), D preset to a sentinel; a lane the mask disables keeps the sentinel, so the
-// bit -> (CTA, lane) map is read directly. One bit set at a time (argv), sweeping representative bits.
+// Where the paired tcgen05.mma.cta_group::2 disable-output-lane mask (8 words for ::2, PTX S:44170-44189) sends each bit: which CTA's Tensor-Memory lane loses its D output. One SS M=256 N=128 kind::f16 paired MMA (mode 0 of pair_mma_layout.cu) issued by rank ISSUER, D preset to a sentinel; a lane the mask disables keeps the sentinel, so the bit -> (CTA, lane) map is read directly. One bit set at a time (argv), sweeping representative bits.
 #include <cstdio>
 #include <cstdint>
 #include <cstdlib>
@@ -28,9 +25,12 @@ __device__ __forceinline__ void cluster_sync() {
 __device__ __forceinline__ float aval(uint32_t i, uint32_t k) { return k == 0 ? (float)i : k == 1 ? 1.0f : 0.0f; }
 __device__ __forceinline__ float bval(uint32_t j, uint32_t k) { return k == 0 ? 1.0f : k == 1 ? 256.0f * (float)j : 0.0f; }
 
-// mode 0 operands. M defaults to 256; build M=128 (the 2x2 atom) with -DMDIM=128u.
+// mode 0 operands. M defaults to 256; build M=128 (the 2x2 atom) with -DMDIM=128u. ISSUER (default 0) is the rank whose thread 0 issues the MMA and its commit; -DISSUER=1 issues from the odd CTA.
 #ifndef MDIM
 #define MDIM 256u
+#endif
+#ifndef ISSUER
+#define ISSUER 0u
 #endif
 #define M MDIM
 #define N 128u
@@ -98,7 +98,7 @@ kernel(uint32_t dbit, uint32_t* raw, uint32_t* info) {
   __syncthreads();
   cluster_sync();
 
-  if (rank == 0 && tid == 0) {
+  if (rank == ISSUER && tid == 0) {
     asm volatile("tcgen05.fence::after_thread_sync;");
     const uint32_t s = (uint32_t)__cvta_generic_to_shared(buf);
     const uint32_t idesc = (1u << 4) | ((N >> 3) << 17) | ((M >> 4) << 24);

@@ -27,7 +27,7 @@ inductive Duty
   deriving DecidableEq
 
 def duty (env : Env R L) (s : TState R) (x : Nat) : Instr R → Duty
-  | .bar _ n w => .cta ⟨x % 16,Nat.mod_lt _ (by decide)⟩ (((s.val env n).getD 0) % 2^32) w
+  | .bar _ n f => .cta ⟨x % 16,Nat.mod_lt _ (by decide)⟩ (((s.val env n).getD 0) % 2^32) (f != .arrive)
   | .cluWait => .cluster
   | .alloc .. => .grant ((nUnits x).getD 0)
   | _ => .immediate
@@ -43,7 +43,7 @@ def check (env : Env R L) (x : Nat) (ins : Offers) : Instr R → Bool
   | _ => true
 
 def legal (env : Env R L) (s : TState R) (x : Nat) : Instr R → Prop
-  | .bar _ n w => ∃ a, s.val env n = some a ∧ (env.barCount (a % 2^32) w).isSome
+  | .bar _ n f => ∃ a, s.val env n = some a ∧ (env.barCount (a % 2^32) (f != .arrive)).isSome
   | .alloc .. => (nUnits x).isSome
   | _ => True
 
@@ -113,7 +113,7 @@ def Tail (P : Prog Th Cta Clu L R) (env : Env R L) (s : TState R)
     ∀ N : Mem L, ∃ ys, accept ys ∧ Scan P.space N (rows ys).flatten ∧
       PreservesBar P N ((rows ys).flatten.foldl Effect.advance N)
   | .cta b k wait =>
-    ∀ u v, accept (barEvs (env.bar b) k (target env.ctaSize k) (weight env) wait u v)
+    ∀ u v, accept (barEvs (env.bar b) (k, none) 0 (target env.ctaSize k) (weight env) wait u v)
   | .cluster =>
     ∀ v, accept [[.acc ⟨[env.round (s.clu / 2)], .read (.strong .acquire .cluster)
       (.wait (.reached env.cluSize)) v⟩]]

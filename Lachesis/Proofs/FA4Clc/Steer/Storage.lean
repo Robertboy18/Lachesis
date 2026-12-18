@@ -1,5 +1,5 @@
 import Proofs.Kit.Barriers.Continue.Grants
-import Proofs.FA4Clc.Launch
+import Proofs.FA4Clc.Steer.Mailbox
 
 /-! # Handle lifetime and storage -/
 
@@ -13,7 +13,7 @@ def storage (d : KDecoded) :=
     laterBarrier d.body a.barrier a.grant && a.check description d.body 200000 budget.liveness
 
 theorem checkedSlot :
-    (decodeKernelText text).toOption.map storage = some true := by native_decide
+    (decodeKernelText text).toOption.map (fun d => storage d && mailbox d) = some true := by native_decide
 
 #print axioms checkedSlot
 

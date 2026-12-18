@@ -5,7 +5,7 @@ import Model.Numerics
 
 Each theorem decides one record's fixed computations: the inputs from its source, D's bits from its output (mma-sync-edges' from the H200's batch-8 output, the B300's being lost; its README says every probe matched). Random campaigns (T032b, T087, T091, T106, T058's counts) print no cells, so they enter only as the paths' basis. The A100's (`sm_80`, MMA-Sim's Ampere parameters) are decided beside the B300's on the inputs where they differ.
 
-Every plausible wrong reading fails one of these vectors: a window of 24 bits (T324, mma-sync-edges) or 26 (T212, T263, T298), an exact sum, renormalized products (T058's cells), `.f32` to nearest (T020), `.f16` toward zero (T298, T945), a saturating overflow (T017, T020), a kept negative zero (T058), a subnormal C at its own exponent (T212, T263, T298), flushed subnormal operands, rounded `.tf32` bits (mma-sync-edges), E4M3 read as IEEE (T324), a floor at the minimum normal exponent (T212, T263, T298). `nonfinite_any` separates a nonfinite operand or running value computed or refused from one giving any value. MMA-Sim's floors themselves (−133 and −21; Ampere's −132 and −20) no fixed vector decides: dropping them changes none of these.
+Every plausible wrong reading fails one of these vectors: a window of 24 bits (T324, mma-sync-edges) or 26 (T212, T263, T298), an exact sum, renormalized products (T058's cells), `.f32` to nearest (T020), `.f16` toward zero (T298, T945), a saturating overflow (T017, T020), a kept negative zero (T058), a subnormal C at its own exponent (T212, T263, T298), flushed subnormal operands, rounded `.tf32` bits (mma-sync-edges), E4M3 read as IEEE (T324), a floor at the minimum normal exponent (T212, T263, T298); for block-scaled MMAs (T1574's fixed vectors; T1570's random cells enter only as the basis), a window of 24 or 26 bits for `.kind::mxf8f6f4`, of 34 or 36 for `.kind::mxf4nvf4`, and a signed UE4M3 scale. `nonfinite_any` separates a nonfinite operand or running value computed or refused from one giving any value. MMA-Sim's floors themselves (−133 and −21; Ampere's −132 and −20) no fixed vector decides: dropping them changes none of these.
 -/
 
 namespace Lachesis.Numerics.Test
@@ -13,20 +13,20 @@ namespace Lachesis.Numerics.Test
 open FloatLib.Floats.Formats.BinaryInterchange
 
 /-- A key with one type for A and B and one for C and D, on the B300 unless named. -/
-def key (i : Instr) (ab cd : Float.Fmt) (k : Nat) (arch : Nat := 103) : Key := ⟨i, ab, ab, cd, cd, k, arch⟩
+def key (i : Instr) (ab cd : Float.Fmt) (k : Nat) (arch : Nat := 103) : Key := ⟨i, ab, ab, cd, cd, k, arch, none⟩
 
 /-- K elements: the given slots, zero elsewhere. -/
 def slots (k : Nat) (xs : List (Nat × Nat)) : List Nat := (List.range k).map fun i => (xs.lookup i).getD 0
 
-/-- D's element on a measured path (`none` for a refused path or a malformed fixture, `some none` when the element is any value). -/
-def eval (x : Key) (a b : List Nat) (c : Nat) : Option (Option Nat) := do
+/-- D's element on a measured path, with the scale codes `sa` and `sb` of a block-scaled one (`none` for a refused path or a malformed fixture, `some none` when the element is any value). -/
+def eval (x : Key) (a b : List Nat) (c : Nat) (sa sb : List Nat := []) : Option (Option Nat) := do
   let arith ← x.check.toOption
   if ha : a.length = x.k then
-    if hb : b.length = x.k then some (arith ⟨a, ha⟩ ⟨b, hb⟩ c) else none
+    if hb : b.length = x.k then some (arith sa sb ⟨a, ha⟩ ⟨b, hb⟩ c) else none
   else none
 
-#check_failure dot (key .sync Float.f16 Float.f32 16) blackwell [0x3c00] ⟨slots 16 [(0, 0x3c00)], operand_length⟩ 0
-#check_failure dot (key .sync Float.f16 Float.f32 16) blackwell ⟨slots 16 [(0, 0x3c00)], operand_length⟩ [0x3c00] 0
+#check_failure dot (key .sync Float.f16 Float.f32 16) blackwell [] [] [0x3c00] ⟨slots 16 [(0, 0x3c00)], operand_length⟩ 0
+#check_failure dot (key .sync Float.f16 Float.f32 16) blackwell [] [] ⟨slots 16 [(0, 0x3c00)], operand_length⟩ [0x3c00] 0
 
 theorem short_operand_vector_rejected :
     let x := key .sync Float.f16 Float.f32 16
@@ -34,7 +34,7 @@ theorem short_operand_vector_rejected :
     let row := slots 16 [(0, 0x3c00)]
     eval x one one 0 = none ∧ eval x one row 0 = none ∧ eval x row one 0 = none ∧
       eval x row row 0 = some (some 0x3f800000) ∧
-      dot x blackwell ⟨row, operand_length⟩ ⟨row, operand_length⟩ 0 = some 0x3f800000 := by
+      dot x blackwell [] [] ⟨row, operand_length⟩ ⟨row, operand_length⟩ 0 = some 0x3f800000 := by
   decide +kernel
 
 /-- Whether each case `(A, B, C, D)` gives D. -/
@@ -242,16 +242,91 @@ theorem t324 : gives (key .tc Float.e4m3 Float.f32 32)
        fun c => (List.replicate 32 0, List.replicate 32 0, c, c)) = true := by
   decide +kernel
 
+/-- `kind::f8f6f4` with E5M2 (`.f32` D, K = 32). T1576's subnormal vector (both ptxas): 2^-16 · 2^-16 anchors the window at its raw exponent −28, so C = 2^-55 is truncated (2^-32; the product's leading bit, −32, would keep it). The window is 25 bits, which T1576's random campaign separated from 24 and 26: 32 products of 2^-5 survive beside C = 2^20 (2^20 + 1) and those of 2^-6 do not. `0x7c` (exponent 31, zero mantissa) is an infinity, so a product with it makes D any value (D37). -/
+theorem t1576 :
+    gives (key .tc Float.e5m2 Float.f32 32)
+      [(slots 32 [(0, 1)], slots 32 [(0, 1)], 0x24000000, 0x2f800000),
+       (List.replicate 32 0x3c, List.replicate 32 0x28, 0x49800000, 0x49800008),
+       (List.replicate 32 0x3c, List.replicate 32 0x24, 0x49800000, 0x49800000)] &&
+    anyValue (key .tc Float.e5m2 Float.f32 32) [(slots 32 [(0, 0x7c)], slots 32 [(0, 0x3c)], 0)] = true := by
+  decide +kernel
+
+/-! ## Block-scaled `tcgen05.mma` (B300) -/
+
+/-- A block-scaled key into `.f32`: elements `ab`, K = `k`, a scale of format `s` per `block` elements. -/
+def scaled (ab : Float.Fmt) (k : Nat) (s : Float.Scale) (block : Nat) (arch : Nat := 103) : Key :=
+  { key .tc ab Float.f32 k arch with scale := some (s, block) }
+
+/-- `.kind::mxf8f6f4` (E4M3, a UE8M0 scale per 32) and `.kind::mxf4nvf4.block16` (E2M1, a UE4M3 scale per 16). -/
+def mx8 : Key := scaled Float.e4m3 32 .ue8m0 32
+def nv4 : Key := scaled Float.e2m1 64 .ue4m3 16
+
+/-- D's element under other parameters `p` (`dot`). -/
+def under (x : Key) (p : Arch) (a b sa sb : List Nat) (c : Nat) : Option Nat :=
+  if ha : a.length = x.k then if hb : b.length = x.k then dot x p sa sb ⟨a, ha⟩ ⟨b, hb⟩ c else none else none
+
+/-- Whether each case `(A, B, scale_A, scale_B, C, D)` gives D. -/
+def givesS (x : Key) (cases : List (List Nat × List Nat × List Nat × List Nat × Nat × Nat)) : Bool :=
+  cases.all fun (a, b, sa, sb, c, d) => eval x a b c sa sb == some (some d)
+
+def ones8 : List Nat := List.replicate 32 0x38
+def ones4 : List Nat := slots 64 ((List.range 16).map (·, 2))
+def cancel : List Nat × List Nat × List Nat :=
+  (slots 64 [(0, 7), (1, 7), (16, 3)], slots 64 [(0, 7), (1, 0xf), (16, 1)], [0x7e, 1, 0x38, 0x38])
+def window35 : List Nat × List Nat × List Nat :=
+  (slots 64 [(0, 2), (16, 3), (32, 2)], slots 64 [(0, 2), (16, 1), (32, 0xa)], [0x78, 1, 0x78, 0x38])
+
+/-- T1574 (both ptxas), `.kind::mxf8f6f4`: scales 2^3 and 2^-10 on 32 unit products give 0.25; 32 products of 2^-5 survive beside C = 2^20 (2^20 + 1) and of 2^-6 do not; 2^-9 · 2^-9 under scales 2^60 · 2^60 gives 2^102. `.kind::mxf4nvf4`: group 0's 36 − 36 under scales 448 · 448 anchors the window, truncating group 1's 3 · 2^-20 to 2^-19; a UE4M3 scale's top bit set reads as unset (16, not −16); ±2^16 groups beside 3 · 2^-20 keep 2^-19. -/
+theorem t1574 : givesS mx8
+      [(ones8, ones8, [0x82], [0x75], 0, 0x3e800000), (ones8, ones8, [0x7d], [0x7c], 0x49800000, 0x49800008),
+       (ones8, ones8, [0x7d], [0x7b], 0x49800000, 0x49800000), (slots 32 [(0, 1)], slots 32 [(0, 1)], [0xbb], [0xbb], 0, 0x72800000)] &&
+    givesS nv4
+      [(cancel.1, cancel.2.1, cancel.2.2, cancel.2.2, 0, 0x36000000), (ones4, ones4, [0xb8, 0x38, 0x38, 0x38], [0x38, 0x38, 0x38, 0x38], 0, 0x41800000),
+       (window35.1, window35.2.1, window35.2.2, window35.2.2, 0, 0x36000000)] = true := by
+  decide +kernel
+
+/-- T1574's wrong readings: `.kind::mxf8f6f4` with a 24-bit window drops the 2^-5 products and with 26 keeps the 2^-6 ones; `.kind::mxf4nvf4` with 34 bits drops 2^-19 and with 36 keeps 1.5 · 2^-19, on both vectors; a signed UE4M3 scale reads `0xb8` as −1. -/
+theorem t1574_wrong :
+    under mx8 { blackwell with F := 24 } ones8 ones8 [0x7d] [0x7c] 0x49800000 = some 0x49800000 ∧
+    under mx8 { blackwell with F := 26 } ones8 ones8 [0x7d] [0x7b] 0x49800000 = some 0x49800004 ∧
+    under nv4 { F := 34, chunk := 32, floor := fun _ => -139, group := some 16 } window35.1 window35.2.1 window35.2.2 window35.2.2 0 =
+      some 0 ∧
+    under nv4 { F := 36, chunk := 32, floor := fun _ => -139, group := some 16 } window35.1 window35.2.1 window35.2.2 window35.2.2 0 =
+      some 0x36400000 ∧
+    under nv4 { F := 36, chunk := 32, floor := fun _ => -139, group := some 16 } cancel.1 cancel.2.1 cancel.2.2 cancel.2.2 0 =
+      some 0x36400000 ∧
+    Float.Scale.decode .ue4m3 0xb8 = Float.Scale.decode .ue4m3 0x38 ∧ Float.Scale.decode .ue4m3 0xb8 ≠ Float.e4m3.decode 0xb8 := by
+  decide +kernel
+
+/-- T1574: a NaN scale (UE8M0 `0xff`, UE4M3 `0x7f`) gave `0x7fffffff`, which the model admits as any value (D37). -/
+theorem t1574_nan_scale :
+    eval mx8 ones8 ones8 0 [0xff] [0x7f] = some none ∧
+    eval nv4 ones4 ones4 0 [0x7f, 0x38, 0x38, 0x38] [0x38, 0x38, 0x38, 0x38] = some none := by
+  decide +kernel
+
+/-- T1575 (both ptxas) and MMA-Sim's `gst_fdpa` (`fdpa.py:261–270`), `.kind::mxf4nvf4`: a group anchors the window at its scales' exponent unless its products or a scale are all zero. C = 1.5 · 2^-40 survives beside four groups of zero products, the first under scales 448 · 448, and beside 6 · 6 under a zero scale_A. Wrong readings separated: anchoring a group of zero products, or one under a zero scale, truncates C to 0. -/
+theorem anchors : givesS nv4
+    [(List.replicate 64 0, List.replicate 64 0, [0x7e, 0x38, 0x38, 0x38], [0x7e, 0x38, 0x38, 0x38], 0x2bc00000, 0x2bc00000),
+     (slots 64 [(0, 7)], slots 64 [(0, 7)], [0, 0x38, 0x38, 0x38], [0x7e, 0x38, 0x38, 0x38], 0x2bc00000, 0x2bc00000)] = true := by
+  decide +kernel
+
 /-! ## Refusals by name -/
 
 /-- The measured paths (`mma.sync` on the A100, the H200 and the B300), and the open ones: `mma.sync` on another architecture (the A10's `sm_86`); `tcgen05.mma` off the B300; mixed A and B; mixed C and D; an `.f16` D on `tcgen05.mma`; `.tf32` on `tcgen05.mma`; m16n8k8 with `.f16` operands; m16n8k32 with E4M3 on `mma.sync`. -/
 theorem paths_decided :
     [key .sync Float.f16 Float.f32 16 90, key .sync Float.bf16 Float.f32 16, key .sync Float.tf32 Float.f32 8, key .sync Float.f16 Float.f16 16 90,
       key .sync Float.f16 Float.f16 16 80, key .sync Float.f16 Float.f32 16 80, key .sync Float.bf16 Float.f32 16 80, key .sync Float.tf32 Float.f32 8 80,
-      key .tc Float.f16 Float.f32 16, key .tc Float.bf16 Float.f32 16, key .tc Float.e4m3 Float.f32 32].all (·.check.toBool) &&
-    [key .sync Float.f16 Float.f32 16 86, key .tc Float.f16 Float.f32 16 100, ⟨.sync, Float.f16, Float.bf16, Float.f32, Float.f32, 16, 103⟩,
-      ⟨.sync, Float.f16, Float.f16, Float.f16, Float.f32, 16, 103⟩, key .tc Float.f16 Float.f16 16, key .tc Float.tf32 Float.f32 8, key .sync Float.f16 Float.f32 8,
+      key .tc Float.f16 Float.f32 16, key .tc Float.bf16 Float.f32 16, key .tc Float.e4m3 Float.f32 32, key .tc Float.e5m2 Float.f32 32].all (·.check.toBool) &&
+    [key .sync Float.f16 Float.f32 16 86, key .tc Float.f16 Float.f32 16 100, ⟨.sync, Float.f16, Float.bf16, Float.f32, Float.f32, 16, 103, none⟩,
+      ⟨.sync, Float.f16, Float.f16, Float.f16, Float.f32, 16, 103, none⟩, key .tc Float.f16 Float.f16 16, key .tc Float.tf32 Float.f32 8, key .sync Float.f16 Float.f32 8,
       key .sync Float.e4m3 Float.f32 32].all (!·.check.toBool) = true := by
+  decide +kernel
+
+/-- The measured block-scaled paths, and the open ones: E5M2 under `.kind::mxf8f6f4`; `.kind::mxf4nvf4` with UE8M0 scales, or a scale per 32 (block32, either format); a K = 32 E2M1 path (`.kind::mxf4`'s); `.kind::mxf8f6f4` off the B300. -/
+theorem scaled_paths_decided :
+    [mx8, nv4].all (·.check.toBool) &&
+    [scaled Float.e5m2 32 .ue8m0 32, scaled Float.e2m1 64 .ue8m0 16, scaled Float.e2m1 64 .ue4m3 32, scaled Float.e2m1 64 .ue8m0 32,
+      scaled Float.e2m1 32 .ue8m0 32, scaled Float.e4m3 32 .ue8m0 32 100].all (!·.check.toBool) = true := by
   decide +kernel
 
 /-- A nonfinite value entering an element makes it any value (D37), each beside its finite twin computed: an infinite `.f16` A element beside zero B (and the twin, 1 · 0), a NaN C beside a nonzero product (C = 1: 2), an infinite C beside one (likewise), an E4M3 NaN in A (0x38, 1.0: 1), a NaN or infinite `.f16` C beside zero products (1.0 kept), and an infinite B element. -/
@@ -295,7 +370,13 @@ theorem zero_times_nonfinite_any :
 #print axioms Lachesis.Numerics.Test.t493_r30
 #print axioms Lachesis.Numerics.Test.f16_half_overflow
 #print axioms Lachesis.Numerics.Test.t324
+#print axioms Lachesis.Numerics.Test.t1576
+#print axioms Lachesis.Numerics.Test.t1574
+#print axioms Lachesis.Numerics.Test.t1574_wrong
+#print axioms Lachesis.Numerics.Test.t1574_nan_scale
+#print axioms Lachesis.Numerics.Test.anchors
 #print axioms Lachesis.Numerics.Test.paths_decided
+#print axioms Lachesis.Numerics.Test.scaled_paths_decided
 #print axioms Lachesis.Numerics.Test.nonfinite_any
 #print axioms Lachesis.Numerics.Test.zero_times_nonfinite_any
 

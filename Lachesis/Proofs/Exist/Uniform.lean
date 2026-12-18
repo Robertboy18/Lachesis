@@ -173,7 +173,7 @@ theorem Present.bar {b k wait} (ht : Present a t i x)
   split at ok
   · rename_i he
     rw [he]
-    cases wait <;> simp at ok ⊢
+    split at ok <;> simp_all
   · rename_i hn
     split at ok
     · exact ⟨by assumption,fun h => (hn h).elim⟩

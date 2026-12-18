@@ -83,7 +83,7 @@ private theorem same (hi : Visit (runs t) i (.meet w.home a m))
     obtain ⟨k',q',o',ins',hown'⟩ := hj.at_event
     have hsame : (f.pos u j).pc = (f.pos t i).pc := by
       rw [T.offer (Fin.ext (hj.location hr).1) hown',T.offer (Fin.ext (hi.location hr).1) hown,
-        (common.same hr ok other hown hown').1]
+        (common.same hr ok other hown hown' (Warp.visit hown).length (Warp.visit hown').length).1]
     rcases Point.trichotomy (f.pos t i) (f.pos u j) with hl | he | hg
     · exact (no_lt hi hj hs hl).elim
     · exact he
@@ -109,7 +109,7 @@ theorem publish (unpaired : d.paired = false) (whole : ℓ.nthreads % 32 = 0)
   obtain ⟨q,hq⟩ := he.own_event wait
   have hv := visit_wait unpaired hr he.upTo hq
   obtain ⟨z,hz,hrf,x,⟨j,k,sem,v,ev,k₀,o,ins,meet⟩,hco⟩ :=
-    joined unpaired whole hr he.upTo (covered he) ha hq (u := u) (by rw [hu,home]) hw
+    joined unpaired whole hr.later he.upTo (covered he) ha hq (u := u) (by rw [hu,home]) hw
   have hj := visit meet
   have eq := T.same live hr common ok other hv hj site
   obtain ⟨j',n,r,hj',hrj,hstage⟩ := he.upTo.own_at ev

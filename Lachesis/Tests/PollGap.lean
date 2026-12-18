@@ -74,7 +74,7 @@ def exampleProgram : Prog Bool Bool Bool L Unit where
     | (false,.byte 8) => .mbar (MbState.fresh 1)
     | (_,.byte _) => .num 1
     | (_,.allocator) => .tmem TmemState.init
-    | (_,.barrier _) => .bar ⟨0,0,0⟩
+    | (_,.barrier _) => .bar ⟨[], 0, (0, none), 0⟩
     | (_,.meeting _) | (_,.round _) => .arrived 0
     | (_,.cell _) => .unheld
   space
@@ -303,6 +303,7 @@ theorem fit : Fit exampleProgram := by
     widths := fun _ _ _ _ hv => ⟨fun _ h _ => ((records hv).2 _ h).1,by simp [(records hv).1]⟩
     nodup := fun _ _ _ _ hv => ⟨fun _ h _ => ((records hv).2 _ h).2,by simp [(records hv).1]⟩
     polls := ?_
+    syncs := fun t _ _ _ _ mem => by cases t <;> simp [exampleProgram,lane,request,poll] at mem
     aligned := ?_
     allocators := fun l h => by
       rcases allocator h with rfl|rfl <;> exact ⟨⟨_,rfl⟩,fun ⟨_,_,h⟩ => by cases h⟩

@@ -79,7 +79,7 @@ theorem fits.count (h : c.fits p) {n u} (hs : p.action = .send n u)
   exact (h.2 k (List.mem_range.mpr hk)).1
 
 theorem fits.bar {count name size k i : Nat} (h : c.fits p)
-    (hs : p.action = .send count (.bar name size 1))
+    (hs : p.action = .send count (.bar (name, none) 0 size 1))
     (hk : k < c.size p.role) (hi : i < c.size p.role) :
     0 < (c.localPulses p k i).length := by
   simp only [fits,hs,Bool.and_eq_true,List.all_eq_true,decide_eq_true_eq,ite_true] at h

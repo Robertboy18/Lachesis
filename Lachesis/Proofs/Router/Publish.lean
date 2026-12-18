@@ -79,7 +79,7 @@ theorem shared_source (hd : decodeKernelText text = .ok d) (hc : Launch ℓ d)
   have hw := bar_word (checked_barrier hd) hc.block hr he t.1
   have pub (u : Fin ℓ.nctas × Fin ℓ.nthreads) (hu : u.1 = t.1) :
       ∃ a j k z, G.ev a = .own u (u,j) k (.acc ⟨[.bar t.1 0],
-        .rmw (.strong (.relaxed,.release) .cta) (.bar 0 256 1) none z⟩) ∧
+        .rmw (.strong (.relaxed,.release) .cta) (.bar (0, none) 0 256 1) none z⟩) ∧
         Published u (wire (ℓ := ℓ) runs t.1 (u.2.val/32)) (runs u) j := by
     obtain ⟨_,_,_,_,_,hcta,-⟩ := id he
     have hct : G.cta u = t.1 := by rw [hcta]; exact congrArg Fin.val hu

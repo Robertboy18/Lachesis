@@ -92,7 +92,7 @@ def sites : Std.HashSet Nat :=
 
 def args : Instr Nat → List (Src Nat)
   | .ld .weak (.sp .shared) 4 [_] a | .st .weak (.sp .shared) 4 a [_] => [a]
-  | .mma _ d _ a _ b desc _ acc => [d,a,b,desc,acc]
+  | .mma _ d _ a _ b desc _ _ acc => [d,a,b,desc,acc]
   | .cpBulk (.sp .shared) _ dst .. => [dst]
   | _ => []
 

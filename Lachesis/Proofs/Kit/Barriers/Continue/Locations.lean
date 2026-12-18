@@ -76,7 +76,8 @@ theorem checked (f : Holds x d ℓ) (supplied : ∀ n ∈ maps, (ℓ.maps.lookup
     | exact init f ha hb ok
     | exact post f (.inl rfl) ha hb ok inputs
     | exact post f (.inr rfl) ha hb ok inputs
-    | exact named ha hb ok
+    | exact named (.inl rfl) ha hb ok
+    | exact named (.inr rfl) ha hb ok
     | exact commit f ha ok
     | exact wait f ha ok inputs
     | exact prefetch supplied ha ok
