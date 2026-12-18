@@ -21,7 +21,7 @@ The error bounds and FlashAttention-4's bit-level results assume input values of
 
 ## Checking the model on real GPUs
 
-A proof is only as good as the model it is checked against, so we tested Lachesis on more than 1,600 small programs that we ran on A100, H200 and B300 GPUs or whose behavior PTX's manual states. The model never rules out a behavior our GPUs showed, with two exceptions: a compiler fusing a multiply and an add, which the model flags, and one fault reached through load buffering, a known gap.
+A proof is only as good as the model it is checked against, so we tested Lachesis on more than 1,600 small programs that we ran on A100, H200 and B300 GPUs or whose behavior PTX's manual states. The model never rules out a behavior our GPUs showed, with one exception: a compiler fusing a multiply and an add, which the model flags.
 
 The FlashAttention-4 error bound also holds on the hardware: on a B300, about 200 million outputs, from random inputs to real Mistral-7B activations, all stayed within it, the closest at about half the bound.
 
