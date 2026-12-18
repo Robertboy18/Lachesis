@@ -54,7 +54,7 @@ def Records (c : Nat) (a : Option Act) (r : StepOut Loc) : Prop :=
   | some (.bar i count wait) =>
     ∃ id : Fin 16, ∃ s₀ s₁ u v,
       id.val = i ∧
-      r = ⟨[s₀,s₁] ++ barEvs (.bar c id) count (if count = 0 then 512 else count) 1 wait u v, []⟩ ∧
+      r = ⟨[s₀,s₁] ++ barEvs (.bar c id) (count, none) 0 (if count = 0 then 512 else count) 1 wait u v, []⟩ ∧
       (∀ e ∈ s₀, OtherEv e) ∧ (∀ e ∈ s₁, OtherEv e)
 
 end Lachesis.FA4

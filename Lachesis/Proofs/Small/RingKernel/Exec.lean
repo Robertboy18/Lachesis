@@ -1,6 +1,8 @@
 import Proofs.Small.RingKernel.Events
 import Proofs.Kit.Round
 import Proofs.Kit.Shape
+import Proofs.Kit.Warp.Sites
+import Proofs.Kit.Warp.Later
 
 /-!
 # The ring kernel's executions: each slot a `Ring`
@@ -17,7 +19,7 @@ events go (`Prog.ExecutesUpTo`), so they hold in a hang's execution of the event
 What follows, in every admitted execution:
 * **The output** (complete runs): round `m`'s load reads round `m`'s store (`load_val`: `Ring.fill` orders the store
   before it, `Ring.free` every later store of the slot after it, `read_between`), the parameters' loads their
-  arguments (`plain_src`, `param_p`, `param_n`), so each reader stores the sum (`output_of`), the one write of its
+  arguments (`param_n` by `plain_src`; `param_p`, past failed lines too, as no step writes a parameter's byte), so each reader stores the sum (`output_of`), the one write of its
   word, since every write of an allocation's byte is a reader's store through the pointer plus `4·%tid.x`
   (`global_store`), so coherence-last (`output`).
 * **No fault** (runs stopped anywhere, `fault_free`): accesses are staged around the barrier (`stage_pre`, `stage_bar`,
@@ -242,7 +244,7 @@ theorem env_R (th : Th B p n allocs) : rl ((launch B p n allocs).env d th.1 th.2
 phase, at its barrier record. -/
 theorem touch_R {th : Th B p n allocs} {i k j : Nat} {x : Ev Loc}
     (hs : Shape ((launch B p n allocs).env d th.1 th.2) B th.2 i k j x) (hl : R ∈ x.fp) :
-    i = pl th.2 ∧ ((k = 2 ∧ ∃ u, x = .acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d th.1 th.2))) none u⟩) ∨
+    i = pl th.2 ∧ ((k = 2 ∧ ∃ u, x = .acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d th.1 th.2))) none u⟩) ∨
       (k = 3 ∧ ∃ q w, x = .acc ⟨[R], .read (.strong .acquire .cta) (.wait (.past q)) w⟩)) := by
   obtain ⟨hR, hS⟩ := env_R (d := d) th
   rcases hs with ⟨-, -, -, v, rfl⟩ | ⟨-, -, -, v, rfl⟩ | ⟨h0, rfl, -, w', hw', ⟨rfl, rfl⟩ | ⟨rfl, c, hc, rfl⟩⟩ |
@@ -606,7 +608,7 @@ theorem strong_cta {a b : E} {t t' : Th B p n allocs} {r r' : Th B p n allocs ×
 
 /-- **What touches the barrier's word**, in an execution: its initial value, a thread's arrival and wait. -/
 theorem at_R {e : E} (hl : X.In e R) : (∃ v, X.ev e = .init R v) ∨ ∃ t : Th B p n allocs,
-    (∃ u, X.ev e = .own t (t, pl t.2) 2 (.acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d t.1 t.2))) none u⟩)) ∨
+    (∃ u, X.ev e = .own t (t, pl t.2) 2 (.acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d t.1 t.2))) none u⟩)) ∨
     (∃ q w, X.ev e = .own t (t, pl t.2) 3 (.acc ⟨[R], .read (.strong .acquire .cta) (.wait (.past q)) w⟩)) := by
   rcases (ev_shape hd hB2 hB hrun).ev_cases hx (th_units hd hB2 hB hrun) e with ⟨l', h⟩ | ⟨t, i, k, j, x, h, hsh⟩
   · have : R = l' := by simpa [Exec.In, Exec.fp, h] using hl
@@ -625,7 +627,7 @@ theorem cta_zero (t : Th B p n allocs) : X.cta t = 0 := by
 /-- A thread's arrival at the barrier's word (`Exec.Arrives`) is its barrier record's third stage (`at_R`). -/
 theorem arr_R {t : Th B p n allocs} {a : E}
     (ha : X.Arrives R 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d t.1 t.2)) t a) :
-    ∃ u, X.ev a = .own t (t, pl t.2) 2 (.acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d t.1 t.2))) none u⟩) := by
+    ∃ u, X.ev a = .own t (t, pl t.2) 2 (.acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((B + 31) / 32)) (weight ((launch B p n allocs).env d t.1 t.2))) none u⟩) := by
   obtain ⟨r, k, u, h⟩ := ha
   rcases at_R hd hB2 hB hrun hx (BarWord.arr_ev ⟨r, k, u, h⟩).2.2.1 with ⟨v, h'⟩ | ⟨t', ⟨u', h'⟩ | ⟨q, w', h'⟩⟩ <;>
     rw [h] at h'
@@ -961,11 +963,22 @@ theorem th_done (hc : ((launch B p n allocs).prog d).Complete runs) (t : Th B p 
   · exact ⟨v0, v1, q, N, c, i, u0, w0, u, w, xs, ys, hl0, hl1, hcnt, .inl ⟨h0, hx0, hr⟩⟩
   · exact ⟨v0, v1, q, N, c, i, u0, w0, u, w, xs, ys, hl0, hl1, hcnt, .inr ⟨h0, ls, hy, hl, hls, hr⟩⟩
 
-/-- **The pointer is the argument's**: a thread's load of the first parameter returns it (`plain_src`). -/
-theorem param_p (hadm : X.Admitted) (hp64 : p < 2 ^ 64) {r : E} {t : Th B p n allocs} {v : Val} {q : Nat}
+omit hB2 hB hrun in
+/-- **The pointer is the argument's**, in an admitted execution of records issued past failed lines too
+(`Prog.Later`): a thread's load of the first parameter returns it, as no step writes a parameter's byte
+(`Warp.param_reads`). -/
+theorem param_p (hL : ∀ th, Prog.Later (((launch B p n allocs).prog d).env th)
+      (((launch B p n allocs).prog d).env th).start (runs th))
+    (hadm : X.Admitted) (hp64 : p < 2 ^ 64) {r : E} {t : Th B p n allocs} {v : Val} {q : Nat}
     (hr : X.ev r = .own t (t, 0) 0 (.acc ⟨p0, .read .weak .ret v⟩)) (hq : Loaded 8 v q) : q = p := by
-  have hsrc := plain_src hd hB2 hB hrun hx.upTo hadm (by unfold pl; split <;> omega) hr fun l hl => by
-    simp only [p0, List.mem_map, List.mem_range] at hl; obtain ⟨j, -, rfl⟩ := hl; exact rfl
+  have hD := KDecoded.is_of decoded hd
+  have hsrc : ∀ w l, X.rf w l r → X.IsInit w := fun w l hrf => by
+    obtain ⟨j, -, rfl⟩ := List.mem_map.1
+      (show l ∈ p0 by simpa [Exec.In, Exec.fp, Ev.fp, hr] using (hadm.wf.rf_wf w l r hrf).2.2.2)
+    refine Warp.param_reads hD.paired (by have h := names; rw [hd] at h; exact of_decide_eq_true (Option.some.inj h))
+      (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
+    rw [hx.space]
+    exact Warp.param_space (v := params[0]) (by rw [hD.params]; simp [params]) j
   obtain ⟨y, rfl, hy2⟩ := load_of_inits hx.upTo hadm hr (by simp [p0]) (init_p0 hd) hsrc
   simp only [Loaded] at hq
   have h8 : p0.length = 8 := rfl
@@ -1093,7 +1106,7 @@ theorem output_of (hadm : X.Admitted) (hp64 : p < 2 ^ 64) (hc : ((launch B p n a
   · exact absurd h ht
   obtain ⟨r0, hr0⟩ := ev_of_rec hd hB2 hB hrun hx (t := t) (i := 0) (x := .acc ⟨p0, .read .weak .ret v0⟩)
     (by rw [hr]; simp [base, pre, ldP])
-  rw [param_p hd hB2 hB hrun hx hadm hp64 hr0 hl0] at hls
+  rw [param_p hd hx (Prog.runs_later hrun) hadm hp64 hr0 hl0] at hls
   obtain ⟨r1, hr1⟩ := ev_of_rec hd hB2 hB hrun hx (t := t) (i := 1) (x := .acc ⟨p1, .read .weak .ret v1⟩)
     (by rw [hr]; simp [base, pre, ldP])
   rw [param_n hd hB2 hB hrun hx.upTo hadm hr1 hl1, Nat.mod_mod] at hys
@@ -1185,7 +1198,7 @@ theorem global_store (hadm : X.Admitted) (hp64 : p < 2 ^ 64) (hc : ((launch B p 
   subst hx'
   obtain ⟨r0, hr0⟩ := ev_of_rec hd hB2 hB hrun hx (t := t) (i := 0) (x := .acc ⟨p0, .read .weak .ret v0⟩)
     (by rw [hrs]; simp [base, pre, ldP])
-  rw [param_p hd hB2 hB hrun hx hadm hp64 hr0 hl0] at hls
+  rw [param_p hd hx (Prog.runs_later hrun) hadm hp64 hr0 hl0] at hls
   have hi : 11 + 18 * ys.length + 5 = 16 + 18 * (n % 2 ^ 32) := by rw [hys, hN]; omega
   rw [hi] at h
   refine ⟨t, ls, _, ?_, h, hls⟩
@@ -1301,7 +1314,7 @@ theorem store_ls (hadm : X.Admitted) (hp64 : p < 2 ^ 64) {e : E} {t : Th B p n a
   obtain ⟨v0, q, hq, hr2, hb⟩ := store_rec hA (ownAt_mem ho) hl hpl
   obtain ⟨r, hr⟩ := ev_of_rec hd hB2 hB hrun hx (t := t) (i := 0) (x := .acc ⟨p0, .read .weak .ret v0⟩)
     (by rw [hr2]; rfl)
-  rwa [param_p hd hB2 hB hrun hx hadm hp64 hr hq] at hb
+  rwa [param_p hd hx (Prog.runs_later hrun) hadm hp64 hr hq] at hb
 
 /-- **No race**, in every admitted execution of runs stopped anywhere, of a launch the contract admits whose pointer
 names `B` aligned words inside an allocation: a thread's accesses are ordered by program order; an access before a
@@ -1598,7 +1611,7 @@ theorem word_rv (hadm : X.Admitted) {l : Loc}
 
 /-- The barrier's word's reads return a state its arrivals are defined on (`Exec.BarWord.rv_bar`). -/
 theorem bar_word_rv (hadm : X.Admitted) {b : E} (hb : X.Reads b) (hbi : ¬X.IsInit b) (hbl : X.In b R) :
-    ∃ s, X.rv b = .bar s ∧ (s.arrived = 0 ∨ s.count = 0) :=
+    ∃ s, X.rv b = .bar s ∧ (s.arrived = 0 ∨ s.form = (0, none)) :=
   (bar_word hd hB2 hB hrun hx.upTo).rv_bar hadm hb hbi hbl
 
 /-- **An mbarrier's reads return its state** (`mb_read`), past the barrier: the slot's word is an `MbWord` of its
@@ -1939,22 +1952,30 @@ theorem output {runs : Th B p n allocs → List (StepOut Loc)} (hc : ((launch B 
   exact LemLast.co_last hadm hwr (not_init_own hst) fun w hw hl hiw hne => absurd (honly w hw hiw hl) hne
 
 /-- **Nothing is stuck**, for every 1-D launch of one CTA of at least 2 threads the contract admits whose pointer names
-`B` 4-byte-aligned words inside an allocation, and every `n`: no admitted execution of runs of its threads, their
-meetings reading the instances read off them (`Prog.Met`), leaves a thread where no step is valid
-(`¬Prog.Undefined`). At the barrier a failed meeting needs an offer at another line, which `Met` excludes
-(`Prog.Met.all`); a reader's store's address is the pointer (`param_p`) plus `4·%tid.x`, a word of the allocation. -/
+`B` 4-byte-aligned words inside an allocation, and every `n`: no admitted execution of runs of its threads, with
+records issued past failed lines, their meetings reading the instances read off them (`Prog.Met`), leaves a thread
+where no step is valid (`¬Prog.Undefined`). Take the stuck lane with the fewest meetings: its meetings' instances hold
+only the runs' records (`Prog.Stuck.prefix_meetings`). At the barrier a failed meeting needs an offer at another line,
+which `Met` excludes (`Prog.Met.all`); a reader's store's address is the pointer (`param_p`) plus `4·%tid.x`, a word
+of the allocation. -/
 theorem defined {a off : Nat} {A' : Alloc} (hA : allocs[a]? = some A') (hp : p = A'.base + off)
     (ho : off + 4 * B ≤ A'.size) (hal : p % 4 = 0) : ¬((launch B p n allocs).prog d).Undefined := by
-  rintro ⟨runs, ⟨hrun, hmet, -⟩, hstuck, E, X, hx, hadm⟩
+  rintro ⟨runs, hstuck, issued, hb, hmet, -, E, X, hx, hadm⟩
   have hB := (KLaunch.line_shape hℓ).2.2.2
   have hD := KDecoded.is_of decoded hd
   have hbelow : p + 4 * B ≤ 2 ^ 64 := by
     obtain ⟨-, -, -, -, hbelow, -⟩ := hℓ
     have := hbelow A' (List.mem_of_getElem? hA); omega
-  refine Prog.not_stuck (fun th => (th_annot hd hB2 hB th).inv) (fun th s hAs hxs => ?_) hstuck
+  have hrun : ∀ th, ∃ s, Run (((launch B p n allocs).prog d).env th) (((launch B p n allocs).prog d).env th).start
+      (runs th) s := fun th => let ⟨s, _, h, _⟩ := hb th; ⟨s, h⟩
+  have hpre : ∀ th, runs th <+: issued th := fun th => let ⟨_, tl, _, he, _⟩ := hb th; ⟨tl, he.symm⟩
+  -- the lowest stuck lane meets only the runs' records (`Prog.Stuck.prefix_meetings`)
+  obtain ⟨th, s, hs, ⟨hxs, hns⟩, hmin⟩ := Prog.Stuck.prefix_meetings (P := (launch B p n allocs).prog d)
+    hstuck hb fun _ _ _ _ h => (Loc.meet.inj h).2.2
+  have hAs := (th_annot hd hB2 hB th).inv.run hs
   have hins : (Offers.all (fun _ => some ({ site := 11, arg := 0 } : Offer)) (·.site == 11) = true ∧ Offers.all (fun _ => some ({ site := 11, arg := 0 } : Offer)) (·.arg == 0) = true) := by decide
   have htB : (th.2 : Nat) < B := by have := th.2.isLt; simpa [KLaunch.nthreads, KLaunch.line] using this
-  refine (fun ⟨r, s', hv, _⟩ => ⟨r, s', hv⟩) (th_progress hd hB2 hB th (fun _ => .num 0)
+  refine (fun ⟨r, s', hv, _⟩ => hns r s' hv) (th_progress hd hB2 hB th (fun _ => .num 0)
     (.num 0, .num 0) (.num 0) _ hins (.num 0) (.num 0) (.num 0) (.num 0) hAs hxs (fun hpc => ?_) (fun hpc => ?_))
   · -- a failed meeting's instance offers line 13 everywhere (`Met`)
     by_contra hf
@@ -1966,27 +1987,29 @@ theorem defined {a off : Nat} {A' : Alloc} (hA : allocs[a]? = some A') (hp : p =
     · have hm := ownAt_of_mem (mem_positions (rs := runs th) (i := pl th.2)
         (x := .meet (wl ((launch B p n allocs).env d th.1 th.2)) { site := 11, arg := 0 } i')
         (by rw [hrs]; unfold pre pl; split <;> simp [bad]))
-      have hoff : ∀ t' i'' k' j' o y, ownAt runs t' i'' k' j' = some (.meet (wl ((launch B p n allocs).env d th.1 th.2)) o y) →
+      have hoff : ∀ t' i'' k' j' o y, ownAt issued t' i'' k' j' = some (.meet (wl ((launch B p n allocs).env d th.1 th.2)) o y) →
           o = { site := 11, arg := 0 } := fun t' i'' k' j' o y hy => by
         obtain ⟨s'', hA'⟩ := th_A hd hB2 hB hrun t'
-        have hsh := shape hA' (ownAt_mem hy)
+        have hsh := shape hA' (ownAt_mem ((ownAt_prefix hpre).2 (hmin _ _ _ _ _ _ hm _ _ _ _ _ _ hy) hy))
         simp only [Shape] at hsh
         rcases hsh with ⟨-, -, -, v, h⟩ | ⟨-, -, -, v, h⟩ | ⟨-, -, -, w', -, ⟨-, h⟩ | ⟨-, c', -, h⟩⟩ |
           ⟨-, -, -, ins, h⟩ | ⟨-, -, -, u0, h⟩ | ⟨-, -, -, w0, h⟩ | ⟨-, -, -, u, h⟩ | ⟨-, -, -, q, w, h⟩ |
           ⟨-, -, m, ⟨-, -, v, h⟩ | ⟨-, -, v, h⟩ | ⟨-, -, h⟩ | ⟨-, -, v, h⟩⟩ |
           ⟨-, -, m, ⟨-, -, v, h⟩ | ⟨-, -, v, h⟩ | ⟨-, -, v, h⟩ | ⟨-, -, v, h⟩⟩ | ⟨-, -, -, -, ls, nn, h, -⟩ | h
         all_goals first | cases h | (simp only [Ev.meet.injEq] at h; obtain ⟨-, rfl, -⟩ := h; rfl)
-      have h1 := hmet.all hm (p := (·.site == 11)) fun _ _ _ _ _ _ hy => by simp [hoff _ _ _ _ _ _ hy]
-      have h2 := hmet.all hm (p := (·.arg == 0)) fun _ _ _ _ _ _ hy => by simp [hoff _ _ _ _ _ _ hy]
+      have h1 := hmet.all ((ownAt_prefix hpre).1 hm) (p := (·.site == 11)) fun _ _ _ _ _ _ hy => by
+        simp [hoff _ _ _ _ _ _ hy]
+      have h2 := hmet.all ((ownAt_prefix hpre).1 hm) (p := (·.arg == 0)) fun _ _ _ _ _ _ hy => by
+        simp [hoff _ _ _ _ _ _ hy]
       rw [h1, h2] at hi; cases hi
   · -- the store's address: the pointer plus `4·%tid.x`
     obtain ⟨-, v0, v1, q, N, c, i, u0, w0, u, w, xs, ys, hl0, -, -, hA56⟩ := hAs
     rw [hpc] at hA56
     simp only [ann] at hA56
     obtain ⟨-, -, h22, -, -, -, hrs⟩ := hA56
-    obtain ⟨r, hr⟩ := ev_of_rec hd hB2 hB hrun hx (t := th) (i := 0) (x := .acc ⟨p0, .read .weak .ret v0⟩)
-      (by rw [hrs]; simp [base, pre, ldP])
-    have hq := param_p hd hB2 hB hrun hx hadm (by omega) hr hl0
+    obtain ⟨r, hr⟩ := hx.own_event ((ownAt_prefix hpre).1 (ownAt_of_mem (mem_positions (rs := runs th) (i := 0)
+      (x := .acc ⟨p0, .read .weak .ret v0⟩) (by rw [hrs]; simp [base, pre, ldP]))))
+    have hq := param_p hd hx (fun th => let ⟨_, _, h, he, ht⟩ := hb th; Prog.issued_later h he ht) hadm (by omega) hr hl0
     rw [num_disp h22, Nat.mod_mod, hq, Nat.mod_eq_of_lt (by omega),
       KLaunch.elem_bytes hD hℓ hA (show p + 4 * th.2 = A'.base + (off + 4 * th.2) by omega) (by omega) (by omega)
         (by decide) th.1 th.2]

@@ -76,7 +76,7 @@ private theorem pool_limit (h : ∀ g ∈ gs, g < 8) (i : Nat) (hi : i ∈ Key.p
 
 theorem ranked (hp : ∀ g < 8, Key.PairRounds s g (pairs g) ∧
       (AluOp.flt .add f32 1 .rn true false).gives
-        ((pairs g).map fun r => Key.unscore (reduxOf (.max 32 false) r.1)) (t g))
+        ((pairs g).map fun r => Key.unscore (reduxOf (.max 32 false) 0 r.1)) (t g))
     (hg : Key.GroupRounds t groups) (he : Key.ExpertRounds s (Key.indices groups) experts)
     (hw : WarpWeights ℓ (picked (fun i => if i < 256 then v i else s (i-256))
       (Key.indices experts)) w)

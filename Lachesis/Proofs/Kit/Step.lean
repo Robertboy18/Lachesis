@@ -99,7 +99,8 @@ theorem Float.f32_round_lt {m : Float.Mode} {ftz sf : Bool} {x : Float.Ex} {r : 
   have hm : Float.f32.maxFin = 0x7F7FFFFF := by decide
   have hi : ∀ neg, Float.f32.inf neg = some (Float.f32.sign neg + 0x7F800000) := by intro neg; cases neg <;> decide
   cases x with
-  | nan c => cases c <;> simp [Float.Fmt.round] at h; rw [← h]; decide
+  | nan c =>
+    cases c <;> simp [Float.Fmt.round, show Float.f32.supportsNaN = true by decide] at h; rw [← h]; decide
   | inf neg =>
     have := hs neg
     simp only [Float.Fmt.round, hi, hm] at h
@@ -297,17 +298,39 @@ theorem tcIssue_cases {s s0 s' : TState R} {i : Instr R} {x : Nat} {mt : Meet} {
   · exact .inl ⟨ho, by simp, rfl⟩
   · exact .inr ⟨ho, by simp, rfl⟩
 
+omit [DecidableEq R] in
+/-- **An MMA without scale factors** (`Instr.mma`'s `none`) has none (`Env.mmaOf`). -/
+theorem mmaOf_plain {k : MmaKind} {d a b i en : Src R} {o : Nat} {aT : Option Nat} {ms : List (Src R)} {x : Mma}
+    (h : env.mmaOf s k d o a aT b i ms none en = some x) : x.scales = none := by
+  simp only [Env.mmaOf, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
+  obtain ⟨_, -, _, -, _, -, _, rfl, _, -, _, -, _, -, _, -, rfl⟩ := h
+  rfl
+
+omit [DecidableEq R] in
+/-- **An MMA's A and B** (`Env.mmaOf`): the values of their sources, A's when not in Tensor Memory. -/
+theorem mmaOf_ab {k : MmaKind} {d a b i en : Src R} {o : Nat} {aT : Option Nat} {ms : List (Src R)}
+    {sc : Option ((Src R × Nat) × (Src R × Nat))} {x : Mma} (h : env.mmaOf s k d o a aT b i ms sc en = some x) :
+    ∃ av bv, s.val env a = some av ∧ s.val env b = some bv ∧ x.aTmem = aT.isSome ∧ (aT = none → x.a = av) ∧
+      x.b = bv := by
+  cases sc <;> simp only [Env.mmaOf, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+    Option.some.injEq, Prod.exists, Prod.mk.injEq] at h
+  · obtain ⟨av, ha, _, -, _, -, _, _, ⟨rfl, rfl⟩, _, -, bv, hb, _, -, _, -, rfl⟩ := h
+    exact ⟨av, bv, ha, hb, rfl, by rintro rfl; rfl, rfl⟩
+  · obtain ⟨av, ha, _, -, _, _, _, _, -, _, -, _, -, _, _, ⟨rfl, rfl⟩, _, -, bv, hb, _, -, _, -, rfl⟩ := h
+    exact ⟨av, bv, ha, hb, rfl, by rintro rfl; rfl, rfl⟩
+
 /-- **A multiply's step, read**, for the multiply `x` the thread's registers give (`Env.mmaOf`): its form and
 arithmetic, its reads and D's cells, the words written those `Mma.outs` gives, its record (one read per operand, one
 write of D's cells) and the next line. -/
 theorem mmaStep_cases {s s' : TState R} {k : MmaKind} {d a b i en : Src R} {o : Nat}
-    {aT : Option Nat} {ms : List (Src R)} {cs : List (List Val × List Nat)} {r : StepOut L} {x : Mma}
-    (hp : env.pair = none) (hx : env.mmaOf s k d o a aT b i ms en = some x)
-    (h : Instr.step env s (.mma k d o a aT b i ms en) cs = some (r, s')) :
+    {aT : Option Nat} {ms : List (Src R)} {sc : Option ((Src R × Nat) × (Src R × Nat))}
+    {cs : List (List Val × List Nat)} {r : StepOut L} {x : Mma}
+    (hp : env.pair = none) (hx : env.mmaOf s k d o a aT b i ms sc en = some x)
+    (h : Instr.step env s (.mma k d o a aT b i ms sc en) cs = some (r, s')) :
     x.ok ∧ ∃ vs ws, cs = [(vs, ws)] ∧ ∃ f, x.arith env.arch = some f ∧ ∃ rd, env.mmaReads x = some rd ∧ ∃ ds, env.mmaCells x = some ds ∧
       vs.length = rd.length ∧ ws.length = (x.outs f vs).length ∧
       (∀ p ∈ (x.outs f vs).zip ws, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2)) ∧
-      r = ⟨[[.issue (.mma x.d (x.m, x.n) (if x.aTmem then some x.a else none))]],
+      r = ⟨[[.issue (.mma x.d (x.m, x.n) x.feeds)]],
         [(rd.zip vs).map (fun ((fp, op), v) => ⟨fp, .read .weak (.feed op) v⟩) ++
           if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩ ∧
       s' = s.adv := by
@@ -403,14 +426,15 @@ theorem tcLdStep_some {s : TState R} {sh : TcShape} {ds : List R} {t : Src R} {o
 arithmetic hold, its reads and D's cells exist, and the values read and words written are as many as its reads and
 outputs, each word 32 bits and the output where it has one. -/
 theorem mmaStep_some {s : TState R} {k : MmaKind} {d a b i en : Src R} {o : Nat} {aT : Option Nat} {ms : List (Src R)}
-    {vs : List Val} {ws : List Nat} {x : Mma} (hp : env.pair = none) (hx : env.mmaOf s k d o a aT b i ms en = some x)
-    (hok : x.ok = true)
-    {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat} (hf : x.arith env.arch = some f)
+    {sc : Option ((Src R × Nat) × (Src R × Nat))} {vs : List Val} {ws : List Nat} {x : Mma} (hp : env.pair = none)
+    (hx : env.mmaOf s k d o a aT b i ms sc en = some x) (hok : x.ok = true)
+    {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
+    (hf : x.arith env.arch = some f)
     {rd : List (List L × AsyncOperand)} (hrd : env.mmaReads x = some rd) {ds : List L} (hds : env.mmaCells x = some ds)
     (h1 : vs.length = rd.length) (h2 : ws.length = (x.outs f vs).length)
     (h3 : ∀ p ∈ (x.outs f vs).zip ws, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2)) :
-    Instr.step env s (.mma k d o a aT b i ms en) [(vs, ws)] =
-      some (⟨[[.issue (.mma x.d (x.m, x.n) (if x.aTmem then some x.a else none))]],
+    Instr.step env s (.mma k d o a aT b i ms sc en) [(vs, ws)] =
+      some (⟨[[.issue (.mma x.d (x.m, x.n) x.feeds)]],
         [(rd.zip vs).map (fun ((fp, op), v) => ⟨fp, .read .weak (.feed op) v⟩) ++
           if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩, s.adv) := by
   have hs : env.sides = some [.own] := by simp [Env.sides, hp]
@@ -452,27 +476,75 @@ theorem flatten_getElem? {β : Type} {n : Nat} : ∀ {zs : List (List β)}, (∀
       show n * r + n + c - n = n * r + c by omega]
     exact flatten_getElem? (fun z' hz' => hl z' (by simp [hz'])) hc
 
-/-- **A single CTA's MMA D element at row `r`, column `c`**, without accumulation and with every row written:
+/-- **An element of D a unit writes** is a row of its CTA's share, a column, and an enabled lane. -/
+theorem Mma.mem_cells {x : Mma} {k h r n : Nat} :
+    (r, n) ∈ x.cells k h ↔ r < x.m / k ∧ n < x.n ∧ x.on h (tmemLane x.d + (x.dAt r n k).1) = true := by
+  simp only [Mma.cells, List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_range, Prod.mk.injEq]
+  constructor
+  · rintro ⟨r', hr, n', ⟨hn, ho⟩, rfl, rfl⟩
+    exact ⟨hr, hn, ho⟩
+  · rintro ⟨hr, hn, ho⟩
+    exact ⟨r, hr, n, ⟨hn, ho⟩, rfl, rfl⟩
+
+/-- **A unit writes each element of D at most once.** -/
+theorem Mma.cells_nodup (x : Mma) (k h : Nat) : (x.cells k h).Nodup := by
+  unfold Mma.cells
+  refine List.nodup_flatMap.2 ⟨fun r _ => (List.nodup_range.filter _).map fun _ _ e => (Prod.mk.inj e).2, ?_⟩
+  refine List.nodup_range.imp fun {a b} ne => List.disjoint_left.2 fun {p} ha hb => ne ?_
+  obtain ⟨_, _, rfl⟩ := List.mem_map.1 ha
+  obtain ⟨_, _, e⟩ := List.mem_map.1 hb
+  exact (Prod.mk.inj e).1.symm
+
+/-- **Without a mask** a unit writes every element of its CTA's rows, row by row. -/
+theorem Mma.cells_of_masks {x : Mma} (hm : x.masks = []) (k h : Nat) :
+    x.cells k h = (List.range (x.m / k)).flatMap fun r => (List.range x.n).map (r, ·) := by
+  simp [Mma.cells, Mma.on, hm]
+
+/-- **Mapping a flattened list** maps each part, then flattens. -/
+theorem flatten_mapM {α β γ : Type} {xs : List α} {f : α → List β} {g : β → Option γ} :
+    (xs.mapM fun x => (f x).mapM g).map List.flatten = (xs.flatMap f).mapM g := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [List.mapM_cons,List.flatMap_cons,List.mapM_append,← ih]
+    cases (f x).mapM g <;> cases xs.mapM (fun x => (f x).mapM g) <;> rfl
+
+/-- **Without a mask**, the cells a single CTA's MMA writes are its rows' cells, row by row. -/
+theorem Env.mmaCells_of_masks {x : Mma} (hm : x.masks = []) (tm : L → Option L) :
+    env.mmaCells x tm = ((List.range x.m).mapM fun r => (List.range x.n).mapM fun n => do
+      tm (← env.locate (.sp .tmem) 1 (tmemAt x.d (x.dAt r n).1 (x.dAt r n).2))).map List.flatten := by
+  unfold Env.mmaCells
+  rw [Mma.cells_of_masks hm, Nat.div_one, ← flatten_mapM]
+  simp only [List.mapM_map]
+  rfl
+
+/-- **Without a mask**, what a single CTA's unit writes at `N·r + c` is row `r`'s column `c`. -/
+theorem Mma.cells_get {x : Mma} (hm : x.masks = []) {r c : Nat} (hr : r < x.m) (hc : c < x.n) :
+    x.cells[x.n * r + c]? = some (r, c) := by
+  rw [Mma.cells_of_masks hm, List.flatMap_def,
+    flatten_getElem? (n := x.n) (fun z hz => by rcases List.mem_map.1 hz with ⟨_, _, rfl⟩; simp) hc]
+  simp [List.getElem?_range hr, List.getElem?_range hc]
+
+/-- **A single CTA's MMA D element at row `r`, column `c`**, without accumulation and without a mask:
 `f` on A's row `r` and B's column `c`, each cut from the value read. -/
-theorem Mma.outs_get {x : Mma} {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
+theorem Mma.outs_get {x : Mma}
+    {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
     {vs : List Val} {vA vB r c : Nat} {ea eb : { xs : List Nat // xs.length = x.kind.k }} (hacc : x.accumulate = false)
-    (hrows : x.rows = List.range x.m) (hA : vs[0]? = some (.num vA)) (hB : vs[1]? = some (.num vB)) (hr : r < x.m)
-    (hc : c < x.n)
-    (hea : ea.1 = (List.range x.kind.k).map fun k => bits (vA / 2 ^ (x.kind.k * (8 * x.kind.bytes) * r) %
-      2 ^ (x.kind.k * (8 * x.kind.bytes))) (8 * x.kind.bytes * k) (8 * x.kind.bytes))
-    (heb : eb.1 = (List.range x.kind.k).map fun k => bits (vB / 2 ^ (x.kind.k * (8 * x.kind.bytes) * c) %
-      2 ^ (x.kind.k * (8 * x.kind.bytes))) (8 * x.kind.bytes * k) (8 * x.kind.bytes)) :
-    (x.outs f vs)[x.n * r + c]? = some (f ea eb 0) := by
+    (hmask : x.masks = []) (hsc : x.scales = none) (hA : vs[0]? = some (.num vA)) (hB : vs[1]? = some (.num vB))
+    (hr : r < x.m) (hc : c < x.n)
+    (hea : ea.1 = (List.range x.kind.k).map fun k => bits (vA / 2 ^ (x.kind.k * x.kind.bits * r) %
+      2 ^ (x.kind.k * x.kind.bits)) (x.kind.bits * k) x.kind.bits)
+    (heb : eb.1 = (List.range x.kind.k).map fun k => bits (vB / 2 ^ (x.kind.k * x.kind.bits * c) %
+      2 ^ (x.kind.k * x.kind.bits)) (x.kind.bits * k) x.kind.bits) :
+    (x.outs f vs)[x.n * r + c]? = some (f [] [] ea eb 0) := by
   obtain ⟨la, pa⟩ := ea
   obtain ⟨lb, pb⟩ := eb
   dsimp only at hea heb
   subst hea heb
   unfold Mma.outs
-  simp only [hacc, hrows, hA, Bool.false_eq_true, ↓reduceIte, List.flatMap_def]
-  rw [flatten_getElem? (n := x.n) (fun z hz => by rcases List.mem_map.1 hz with ⟨⟨_, _⟩, _, rfl⟩; simp) hc]
-  simp only [List.getElem?_map, List.getElem?_zipIdx, List.getElem?_range hr, List.getElem?_range hc,
-    Option.map_some, Option.bind_some, Nat.zero_add, Option.bind_eq_bind]
-  simp only [Nat.div_one, Nat.div_eq_of_lt hc, Nat.mod_eq_of_lt hc, Nat.add_zero, hB]
+  rw [List.getElem?_map, List.getElem?_zipIdx, Mma.cells_get hmask hr hc]
+  simp only [Option.map_some, Nat.zero_add, hacc, hA, hB, hsc, Bool.false_eq_true, ↓reduceIte, Nat.div_one,
+    Nat.div_eq_of_lt hc, Nat.mod_eq_of_lt hc, Nat.add_zero, Option.bind_eq_bind, Option.bind_some]
   rfl
 
 /-- **A `W`-bit cut, then a `b`-bit slice inside it at `a`**, is the slice of the whole. -/
@@ -531,12 +603,12 @@ theorem foldlM_lt {α : Type} {g : Nat → α → Option Nat} {B : Nat} (hg : �
 
 /-- A D element with an `f32` D is a 32-bit word (`Numerics.dot`: every chunk rounds into D's format), from a
 32-bit C element. -/
-theorem dot_lt {K : Numerics.Key} (hK : K.d = Float.f32) {p : Numerics.Arch}
-    {a b : { xs : List Nat // xs.length = K.k }} {c v : Nat} (hc : c < 2 ^ 32) (hv : Numerics.dot K p a b c = some v) :
-    v < 2 ^ 32 := by
+theorem dot_lt {K : Numerics.Key} (hK : K.d = Float.f32) {p : Numerics.Arch} {sa sb : List Nat}
+    {a b : { xs : List Nat // xs.length = K.k }} {c v : Nat} (hc : c < 2 ^ 32)
+    (hv : Numerics.dot K p sa sb a b c = some v) : v < 2 ^ 32 := by
   unfold Numerics.dot at hv
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at hv
-  obtain ⟨ps, -, hv⟩ := hv
+  obtain ⟨ps, -, ts, -, hv⟩ := hv
   refine foldlM_lt (fun c' y v' hv' => ?_) hc hv
   unfold Numerics.addChunk at hv'
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at hv'
@@ -545,7 +617,8 @@ theorem dot_lt {K : Numerics.Key} (hK : K.d = Float.f32) {p : Numerics.Arch}
   exact roundD_f32 hv'
 
 /-- A measured path's function is `Numerics.dot` (`Key.check`). -/
-theorem check_dot {K : Numerics.Key} {g : (a b : { xs : List Nat // xs.length = K.k }) → Nat → Option Nat}
+theorem check_dot {K : Numerics.Key}
+    {g : List Nat → List Nat → (a b : { xs : List Nat // xs.length = K.k }) → Nat → Option Nat}
     (h : K.check = .ok g) : ∃ p, g = Numerics.dot K p := by
   unfold Numerics.Key.check at h
   split at h
@@ -555,32 +628,30 @@ theorem check_dot {K : Numerics.Key} {g : (a b : { xs : List Nat // xs.length = 
 
 /-- **An MMA's D element with an `f32` D is a 32-bit word** (`Mma.arith`: D's format is `.f32` on every path it
 gives), from a 32-bit C element. -/
-theorem arith_lt {x : Mma} {arch : Nat} {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
-    (h : x.arith arch = some f) {a b : { xs : List Nat // xs.length = x.kind.k }} {c v : Nat} (hc : c < 2 ^ 32)
-    (hv : f a b c = some v) : v < 2 ^ 32 := by
+theorem arith_lt {x : Mma} {arch : Nat}
+    {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
+    (h : x.arith arch = some f) {sa sb : List Nat} {a b : { xs : List Nat // xs.length = x.kind.k }} {c v : Nat}
+    (hc : c < 2 ^ 32) (hv : f sa sb a b c = some v) : v < 2 ^ 32 := by
   unfold Mma.arith at h
-  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-  obtain ⟨ea, -, eb, -, u, -, h⟩ := h
-  revert h
-  cases hk : Numerics.Key.check
-    { instr := .tc, a := ea, b := eb, c := Float.f32, d := Float.f32, k := x.kind.k, arch := arch } with
-  | error e => intro h; simp [Except.toOption] at h
-  | ok g =>
-    intro h
-    simp only [Except.toOption, Option.some.injEq] at h
-    subst h
+  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Except.toOption] at h
+  obtain ⟨ea, -, eb, -, u, -, sc, -, h⟩ := h
+  split at h
+  · rename_i g hk
+    cases h
     obtain ⟨p, rfl⟩ := check_dot hk
     exact dot_lt rfl hc hv
+  · cases h
 
 /-- A product result fits in a 32-bit word. When the multiply
 accumulates, its input is a 32-bit slice of the packed read. -/
 theorem Mma.word_of_out {x : Mma} {arch : Nat}
-    {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
-    (hf : x.arith arch = some f) {vs : List Val} {k v : Nat} (h : some v ∈ x.outs f vs k) :
+    {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
+    (hf : x.arith arch = some f) {vs : List Val} {k i v : Nat} (h : some v ∈ x.outs f vs k i) :
     v < 2 ^ 32 := by
   unfold Mma.outs at h
-  simp only [List.mem_flatMap,List.mem_map,List.mem_range] at h
-  obtain ⟨_,_,_,_,h⟩ := h
+  simp only [List.mem_map] at h
+  obtain ⟨⟨⟨_,_⟩,_⟩,_,h⟩ := h
+  dsimp only at h
   cases ha : x.accumulate with
   | false =>
     simp only [ha,Bool.false_eq_true,ite_false,Option.bind_eq_bind,Option.bind_eq_some_iff,
@@ -599,9 +670,9 @@ theorem Mma.word_of_out {x : Mma} {arch : Nat}
 /-- Every product has legal result words, for any number of CTAs.
 Choose the measured value when it is defined and zero otherwise. -/
 theorem Mma.words {x : Mma} {arch : Nat}
-    {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
-    (hf : x.arith arch = some f) (vs : List Val) (k : Nat) :
-    ∀ p ∈ (x.outs f vs k).zip ((x.outs f vs k).map (·.getD 0)),
+    {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
+    (hf : x.arith arch = some f) (vs : List Val) (k : Nat) (i : Nat := 0) :
+    ∀ p ∈ (x.outs f vs k i).zip ((x.outs f vs k i).map (·.getD 0)),
       p.2 < 2 ^ 32 ∧ p.1.all (· == p.2) := by
   rintro ⟨e,w⟩ hp
   obtain rfl : w = e.getD 0 := mem_zip_map (g := fun v : Option Nat => v.getD 0) hp

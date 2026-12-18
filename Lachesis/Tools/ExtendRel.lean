@@ -664,11 +664,13 @@ theorem issueEdge_iff : G'.IssueEdge = Img g G.IssueEdge := by
   · simp only [Exec.IssueEdge, h.isAccess_g, h.unitOf_g, Option.map_eq_some_iff, h.g_inj.eq_iff, exists_eq_right]
 theorem bEdge_iff : G'.BaseEdge = Img g G.BaseEdge := by
   refine eq_img (fun x y hb => ?_) fun a b => ?_
-  · rcases hb with hb | ⟨hb, -⟩ | hb
+  · rcases hb with hb | ⟨hb, -⟩ | hb | ⟨hb, -⟩
     · rw [h.poTc_iff] at hb; exact img_ends hb
     · rw [h.sync_iff] at hb; exact img_ends hb
     · rw [h.pipe_iff] at hb; exact img_ends hb
-  · simp only [Exec.BaseEdge, h.poTc_iff, h.sync_iff, h.pipe_iff, img_g h.g_inj, h.isMbarInitFence_g]
+    · rw [h.issueEdge_iff] at hb; exact img_ends hb
+  · simp only [Exec.BaseEdge, h.poTc_iff, h.sync_iff, h.pipe_iff, h.issueEdge_iff, img_g h.g_inj, h.isMbarInitFence_g,
+      h.rel_g]
 theorem base_iff : G'.BasePath = Img g G.BasePath := by
   funext x y
   apply propext

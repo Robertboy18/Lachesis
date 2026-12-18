@@ -25,7 +25,7 @@ abbrev AccWord (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E
 accumulator rounding between instructions. Q stays in its slot for the
 tile. K is the key batch for this block. -/
 def scoreBits (d : KDecoded) (b : Block ℓ c) (row col : Nat) : Nat → Option Nat :=
-  Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300⟩ Numerics.blackwell)
+  Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
     (inputWord (ℓ := ℓ) d ⟨b.tile,0,.q b.g,b.hg,rfl⟩ c row)
     (inputWord (ℓ := ℓ) d ⟨b.tile,b.z,.kv false,b.hz⟩ c col) 0
 

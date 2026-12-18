@@ -1,0 +1,28 @@
+name Load buffering across two CTAs indexes either aligned row of a one-lane ldmatrix.x1 at s + 16*x
+records none (a check construction, no hardware run). PTX S:7506-7533 (load buffering), S:34919-34924 (natural alignment of ldmatrix rows).
+status PTX S:7506-7533, S:34919-34924
+note Twin of memory/lb-relaxed-gpu-load-feeds-misaligned-ldmatrix-two-ctas. T0 zeroes both rows. T1 can copy only 0 or 1 to x, so either address supplies a 16-byte row. The outcome asks for x = 1 and leaves the fragment unconstrained.
+expect unseen
+program clean
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+local .shared .align 16 .b8 s[32];
+thread 0 0
+  mov.u32 %r3, s;
+  mov.u32 %r9, 0;
+  st.shared.v4.u32 [%r3], {%r9, %r9, %r9, %r9};
+  st.shared.v4.u32 [%r3+16], {%r9, %r9, %r9, %r9};
+  ld.relaxed.gpu.global.u8 %r2, [x];
+  mul.lo.u32 %r7, %r2, 16;
+  add.u32 %r4, %r3, %r7;
+  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r5}, [%r4];
+  mov.u32 %r6, 1;
+  st.relaxed.gpu.global.u8 [y], %r6;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r2, [y];
+  st.relaxed.gpu.global.u8 [x], %r2;
+  exit;
+reads 0 1 _
+values 0 1

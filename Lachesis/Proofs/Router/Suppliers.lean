@@ -27,48 +27,50 @@ noncomputable def wire (runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepO
   if h : ∃ ins t i k j o, ownAt runs t i k j = some (.meet (.meet c w m) o ins)
   then h.choose else fun _ => none
 
-theorem wire_eq (hr : (ℓ.prog d).Runs runs)
+theorem wire_eq (hm : (ℓ.prog d).Met runs)
     (ho : ownAt runs t i k j = some (.meet (.meet c w m) o ins)) :
     ins = wire (ℓ := ℓ) runs c w m := by
   unfold wire
   split
   · rename_i h
     obtain ⟨t',i',k',j',o',ho'⟩ := h.choose_spec
-    exact Warp.met_eq hr.2.1 (Warp.meetIn_of_ownAt ho) (Warp.meetIn_of_ownAt ho')
+    exact Warp.met_eq hm (Warp.meetIn_of_ownAt ho) (Warp.meetIn_of_ownAt ho')
   · rename_i h
     exact (h ⟨_,_,_,_,_,_,ho⟩).elim
 
-theorem wire_own (hr : (ℓ.prog d).Runs runs)
+theorem wire_own (hm : (ℓ.prog d).Met runs)
     (ho : ownAt runs t i k j = some (.meet (.meet c w m) o ins)) :
     wire (ℓ := ℓ) runs c w m (((ℓ.prog d).env t).lane) = some o := by
-  rw [← wire_eq hr ho]
-  exact (hr.2.1 _ _ _ _ _ _ _ ho _ _).2 ⟨t,i,k,j,ins,ho,rfl⟩
+  rw [← wire_eq hm ho]
+  exact (hm _ _ _ _ _ _ _ ho _ _).2 ⟨t,i,k,j,ins,ho,rfl⟩
 
 /-- Even in an incomplete instance each present operand is supplied by a lane. -/
-theorem suppliers (hr : (ℓ.prog d).Runs runs)
+theorem suppliers (hm : (ℓ.prog d).Met runs)
     (ho : ownAt runs t i k j = some (.meet (.meet c w m) o ins))
     (hP : ∀ u i k j o ins, ownAt runs u i k j = some (.meet (.meet c w m) o ins) →
       P ((ℓ.prog d).env u).lane o) :
     ∀ q a, ins q = some a → P q a := by
   intro q a ha
-  obtain ⟨u,i',k',j',ins',hu,rfl⟩ := (hr.2.1 _ _ _ _ _ _ _ ho _ _).1 ha
+  obtain ⟨u,i',k',j',ins',hu,rfl⟩ := (hm _ _ _ _ _ _ _ ho _ _).1 ha
   exact hP u i' k' j' a ins' hu
 
 theorem suppliers_full (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
-    (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) (hm : (ℓ.prog d).Met runs)
+    (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted)
     (ho : ownAt runs t i k j = some (.meet (.meet c w m) o ins)) {b k' sm v}
     (hb : G.ev b = .own t (t,i) k' (.acc ⟨[.meet c w m],.read sm (.wait (.reached 32)) v⟩))
     (hP : ∀ u i k j o ins, ownAt runs u i k j = some (.meet (.meet c w m) o ins) →
       P ((ℓ.prog d).env u).lane o) :
     ∀ q, ∃ a, ins q = some a ∧ P q a := by
   intro q
-  obtain ⟨a,ha⟩ := Option.isSome_iff_exists.1 (Warp.instance_full hpd hw hr he.upTo (Warp.covered he) ha ho hb q)
-  exact ⟨a,ha,suppliers hr ho hP q a ha⟩
+  obtain ⟨a,ha⟩ := Option.isSome_iff_exists.1 (Warp.instance_full hpd hw hL hm he.upTo (Warp.covered he) ha ho hb q)
+  exact ⟨a,ha,suppliers hm ho hP q a ha⟩
 
 /-- A rendezvous that has returned by the time of a stall has, in every
 lane, a supplier that reached the rendezvous through a live prefix. -/
 theorem suppliers_live (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
-    (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) (hm : (ℓ.prog d).Met runs)
+    (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     (ho : ownAt runs t i k j = some (.meet (.meet c w m) o ins)) {b k' sm v}
     (hb : G.ev b = .own t (t,i) k' (.acc ⟨[.meet c w m],.read sm (.wait (.reached 32)) v⟩))
     (hDb : D b)
@@ -81,21 +83,22 @@ theorem suppliers_live (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
   have hb' : H.ev ⟨b,hDb⟩ = .own t (t,i) k' (.acc ⟨[.meet c w m],.read sm (.wait (.reached 32)) v⟩) :=
     hp.own hb
   obtain ⟨_,_,_,u,hl,a,⟨l,k'',_,_,hev,j',o',ins',h'⟩,_⟩ :=
-    Warp.lane_joined hpd hw hr (he.performs hh.2.1 hp) (Warp.covered_restrict he hh.2.1 hp) ha hb' q
+    Warp.lane_joined hpd hw hL (he.performs hh.2.1 hp) (Warp.covered_restrict he hh.2.1 hp) ha hb' q
   have live := Live.before_arrival he hh a.2 (hp.own_iff.1 hev)
-  exact ⟨o',(hr.2.1 _ _ _ _ _ _ _ ho _ _).2 ⟨u,l,k'',j',ins',h',hl⟩,
+  exact ⟨o',(hm _ _ _ _ _ _ _ ho _ _).2 ⟨u,l,k'',j',ins',h',hl⟩,
     hl ▸ hP u l k'' j' o' ins' live h'⟩
 
 /-- The router issues no cancellation. The alternative to exit in the
 definition of `Prog.Hangs` is therefore impossible for every lane. -/
 theorem hang_exit (hc : barrierCheck d) (he : (ℓ.prog d).Executes runs G)
-    (hr : (ℓ.prog d).Runs runs) (done : ∀ e, G.thOf e = some t → D e)
+    (hr : ∀ t, ∃ s, Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t) s)
+    (done : ∀ e, G.thOf e = some t → D e)
     {s : TState Reg}
     (halt : (∀ e, G.thOf e = some t → D e) → Exited ((ℓ.prog d).env t) s ∨
       ∃ e t' q r, D e ∧ G.ev e = .own t' q 0 (.issue (.tryCancel r)) ∧
         (ℓ.prog d).answer r = some (some ((ℓ.prog d).clu ((ℓ.prog d).cta t)))) :
     Exited ((ℓ.prog d).env t) s := by
-  refine he.exited ?_ hr.1 (halt done)
+  refine he.exited ?_ hr (halt done)
   intro u g a mb cm h
   change (g,Instr.tryCancel a mb cm) ∈ d.body at h
   obtain ⟨p,hp⟩ := List.mem_iff_getElem?.1 h

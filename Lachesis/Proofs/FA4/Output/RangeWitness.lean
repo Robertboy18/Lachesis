@@ -120,12 +120,12 @@ set_option maxHeartbeats 3000000 in
 /-- All Q elements are 1/64 and all K elements of the only unmasked key are 1.
 The first operand of the final select is immaterial. -/
 theorem range_witness :
-    let x : Numerics.Key := ⟨.tc,f16,f16,f32,f32,16,Env.b300⟩
+    let x : Numerics.Key := ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩
     let scores := fun j : Nat => if j = 0 then 0x40000000 else 0xff800000
     let test := AluOp.fsetp ⟨true,false,true,false⟩ f32 false 1
     (f16.ex false 0x2400).fin ∧ (f16.ex false 0x3c00).fin ∧ (f32.ex false 0x7f000000).pos ∧
     (val f16 0x2400 = 1 / 64 ∧ val f16 0x3c00 = 1 ∧ val f32 0x7f000000 = 2 ^ 127) ∧
-    Numerics.chain (Numerics.dot x Numerics.blackwell) (fun _ => 0x2400) (fun _ => 0x3c00) 0 8 =
+    Numerics.chain (Numerics.dot x Numerics.blackwell [] []) (fun _ => 0x2400) (fun _ => 0x3c00) 0 8 =
       some 0x40000000 ∧
     (∀ m a n, Center true 0x7f000000 scores 0xff800000 m a n ↔
       m = 0x40000000 ∧ a = 0x3f800000 ∧ n = 0xff800000) ∧

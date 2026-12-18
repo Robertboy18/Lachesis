@@ -1,0 +1,37 @@
+name Production extract (sgl-store-kvcache): an index assertion's trap stops each token before a cache store that would supply the other token's index
+records none (extract of sgl-store-kvcache.ptx:58-135, no hardware run). PTX S:46393-46405 (trap aborts execution).
+status PTX
+note Each thread loads its token's cache index (ld.global, :58), asserts it is in range (:86-108; __assertfail decodes as trap) and stores its token's data at the indexed cache row (:117-129, address = base + stride * index). Simplified: byte indices and data; each token's row base is its own variable (C0, C1) and the stride is 2^18, the launch's variable spacing (Front.Vars.of); in range means index 0; the data, in the kernel loaded from the key input, is an immediate.
+note Layout: C0 at 2^32, C1 at 2^32+2^18, L0 at 2^32+2^19, L1 at 2^32+3*2^18. Initial indices are 0, so no ordinary run traps or races. Past its trap T0 would store 1 at C0+3*2^18 = L1 and T1 3 at C1+2^18 = L0, each supplying the other's index; the trap aborts, so neither store follows it (D-UB stops a thread at a trap it executes). The twin spelling the assertion as a guarded trap is lb-load-index-assert-guarded-trap-before-scatter.
+expect forbidden
+program clean
+grid 2
+decl .global .u8 C0;
+decl .global .u8 C1;
+decl .global .u8 L0;
+decl .global .u8 L1;
+thread 0 0
+  ld.global.u8 %r2, [L0];
+  setp.lt.u32 %p1, %r2, 1;
+  @%p1 bra OK0;
+  trap;
+  OK0:
+  mov.u64 %rd3, C0;
+  mul.wide.u32 %rd4, %r2, 262144;
+  add.u64 %rd5, %rd3, %rd4;
+  mov.u32 %r6, 1;
+  st.global.u8 [%rd5], %r6;
+  exit;
+thread 1 0
+  ld.global.u8 %r2, [L1];
+  setp.lt.u32 %p1, %r2, 1;
+  @%p1 bra OK1;
+  trap;
+  OK1:
+  mov.u64 %rd3, C1;
+  mul.wide.u32 %rd4, %r2, 262144;
+  add.u64 %rd5, %rd3, %rd4;
+  mov.u32 %r6, 3;
+  st.global.u8 [%rd5], %r6;
+  exit;
+reads 0 3

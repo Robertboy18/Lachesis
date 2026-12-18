@@ -107,7 +107,7 @@ def body : List (Guard Reg × Instr Reg) :=
    (none, .alu (.setp .ne 32 false) 6 [.reg 1, .imm 0]),
    (some (6, true), .bra 13),
    (none, .mbInit (.shared 1152) (.imm 1)),
-   (none, .bar (.imm 0) (.imm 0) true),
+   (none, .bar (.imm 0) (.imm 0) .sync),
    (none, .ld .weak (.sp .shared) 4 [7] (.shared 1160)),
    (some (2, true), .bra 30),
    (none, .waitLoop .acquire .cta 8 (.shared 1152) .parity (.imm 0) [] 8 false none),
@@ -120,7 +120,7 @@ def body : List (Guard Reg × Instr Reg) :=
    (none, .alu (.add 64) 13 [.reg 11, .reg 12]),
    (none, .st .weak (.sp .global) 4 (.disp 13 64 0) [.reg 9]),
    (none, .fence .tcBefore),
-   (none, .bar (.imm 0) (.imm 0) true),
+   (none, .bar (.imm 0) (.imm 0) .sync),
    (none, .fence .tcAfter),
    (none, .dealloc (.reg 7) (.imm 32)),
    (none, .exit),
@@ -133,9 +133,9 @@ def body : List (Guard Reg × Instr Reg) :=
    (none, .alu (.or 64) 15 [.reg 15, .imm 70368744177664]),
    (none, .alu .mov 16 [.imm 134348816]),
    (none, .alu (.setp .ne 32 false) 17 [.imm 0, .imm 0]),
-   (none, .mma .f16 (.reg 7) 0 (.reg 15) none (.reg 15) (.reg 16) [] (.reg 17)),
+   (none, .mma .f16 (.reg 7) 0 (.reg 15) none (.reg 15) (.reg 16) [] none (.reg 17)),
    (none, .commit (.shared 1152) none),
-   (none, .bar (.imm 0) (.imm 0) true),
+   (none, .bar (.imm 0) (.imm 0) .sync),
    (none, .exit),
    (none, .exit)]
 
@@ -302,7 +302,7 @@ theorem ws_lt {env : Env Reg Loc} {a : Nat} {rd : List (List Loc × AsyncOperand
 /-- The MMA's record: its issue; its unit's reads, one per operand, and its one write of D's cells, the words packed
 32 bits a cell. -/
 def mmaR (a : Nat) (rd : List (List Loc × AsyncOperand)) (ds : List Loc) (vs : List Val) (ws : List Nat) : StepOut Loc :=
-  ⟨[[.issue (.mma (a % 2 ^ 32) (128, 8) none)]],
+  ⟨[[.issue (.mma (a % 2 ^ 32) (128, 8) [])]],
     [(rd.zip vs).map (fun ((fp, op), v) => ⟨fp, .read .weak (.feed op) v⟩) ++
       if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩
 
@@ -492,7 +492,7 @@ theorem mbCount_one : mbCount 1 = some c1 := by simp [mbCount, c1]
 /-- The multiply thread 32 issues, read off its registers: `xOf` at the address it loaded. -/
 theorem mmaOf_eq {env : Env Reg Loc} {s : TState Reg} {a : Nat} (h7 : s.regs 7 = some a) (h15 : s.regs 15 = some desc)
     (h16 : s.regs 16 = some idesc) (h17 : s.regs 17 = some 0) :
-    env.mmaOf s .f16 (.reg 7) 0 (.reg 15) none (.reg 15) (.reg 16) [] (.reg 17) = some (xOf a) := by
+    env.mmaOf s .f16 (.reg 7) 0 (.reg 15) none (.reg 15) (.reg 16) [] none (.reg 17) = some (xOf a) := by
   simp [Env.mmaOf, xOf, TState.val, h7, h15, h16, h17, idesc]; rfl
 
 @[simp] theorem xOf_m (a : Nat) : (xOf a).m = 128 := by simp only [xOf, IDesc.of, idesc]; decide
@@ -530,15 +530,15 @@ theorem step39 : Step env (vals (.tid .x)) 39 := by
   have hcode := hk.code_is hD
   simp only [ann] at hA
   obtain ⟨hf0, h32, hm, a, rs0, h7, hB, h15, h16, h17, rfl⟩ := hA
-  obtain ⟨cs, hv⟩ := valid_line (i := .mma .f16 (.reg 7) 0 (.reg 15) none (.reg 15) (.reg 16) [] (.reg 17))
+  obtain ⟨cs, hv⟩ := valid_line (i := .mma .f16 (.reg 7) 0 (.reg 15) none (.reg 15) (.reg 16) [] none (.reg 17))
     (by simp [hcode, hpc, body]) hv
   obtain ⟨hok, vs, ws, rfl, f, hf, rd, hrd, ds, hds, hl1, hl2, hws, rfl, rfl⟩ :=
     mmaStep_cases (hk.pair hD.paired) (mmaOf_eq h7 h15 h16 h17) hv
   refine ⟨⟨by simp [TState.adv, hpc], ?_⟩, by simp [μ, TState.adv, hpc, hf0]⟩
   simp only [ann, TState.adv, hpc, hf0, hm, h32, true_and]
   exact ⟨a, rs0, rd, ds, vs, ws, h32 ▸ hB, ⟨hok, f, hf, hrd, hds, hl1, hl2, hws⟩,
-    by simp only [mmaR, xOf_d, xOf_m, xOf_n, xOf_aTmem, Bool.false_eq_true, ite_false, List.append_assoc,
-      List.cons_append, List.nil_append]⟩
+    by simp only [mmaR, xOf_d, xOf_m, xOf_n, show (xOf a).feeds = [] from rfl, List.append_assoc, List.cons_append,
+      List.nil_append]⟩
 
 set_option maxHeartbeats 1000000 in
 /-- Line 40: the commit (`tcgen05.commit`), its one destination the CTA's own `full` (no mask), its one choice the
@@ -557,14 +557,14 @@ theorem step40 : Step env (vals (.tid .x)) 40 := by
 
 /-- A `bar.sync 0` line's step from the annotation's state before it: `barRec` at the thread's meeting `m`, its
 annotation `P` after; or `badRec`, the meeting failed. -/
-theorem bar_line {k m : Nat} (hk' : body[k]? = some (none, .bar (.imm 0) (.imm 0) true))
+theorem bar_line {k m : Nat} (hk' : body[k]? = some (none, .bar (.imm 0) (.imm 0) .sync))
     {s s' : TState Reg} {r : StepOut Loc} (hpc : s.pc = k) (hm : s.meets = m) (hv : Valid env s r s') :
     (∃ ins u0 w0 u w, (ins.all (·.site == k) && ins.all (·.arg == 0)) = true ∧ r = barRec env m k ins u0 w0 u w ∧
       s' = { s with meets := s.meets + 1 }.adv) ∨
     (∃ ins, (ins.all (·.site == k) && ins.all (·.arg == 0)) = false ∧ r = badRec env m k ins ∧
       s' = { s with fault := true }) := by
   have hcode := hk.code_is hD
-  have hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) true) := by
+  have hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) .sync) := by
     rwa [hcode, hpc]
   rw [← hpc]
   exact barSync_step hc hm hv

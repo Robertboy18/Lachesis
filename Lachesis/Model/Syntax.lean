@@ -102,46 +102,40 @@ inductive Fence
 /-- What an issuing instruction starts (S:7226–7232, S:41108–41118): a bulk copy that completes on an mbarrier
 (`complete_tx`); a bulk copy or reduction that completes in a bulk async-group; a `try_cancel`'s response `r`; a
 non-bulk `cp.async`; the signal of `cp.async.mbarrier.arrive`, an arrive-on or a complete-tx (D-CPTX); a
-`tcgen05.mma`, `tcgen05.cp`, `tcgen05.ld` or `tcgen05.st`; or `tcgen05.commit`'s arrive-on.
+`tcgen05.mma`, `tcgen05.cp`, `tcgen05.ld` or `tcgen05.st`; `tcgen05.commit`'s arrive-on; or `.red`, a `red.async`
+reduction (S:28100–28102, `Instr.redAsync`).
 
 A `try_cancel`'s response is written by "the asynchronous copy operations" with "weak async-proxy writes" and completes
 on an mbarrier as they do (S:30354–30363). The response travels with the issue, where `Prog.Cancels` reads it.
 
 An MMA's issue carries what PTX's pipelined pairs compare (S:41163–41197): the Tensor Memory address `d` and the shape
-`(M, N)` of its accumulator D (S:38673–38675; "same accumulator address and shape", S:41177–41181), and A's Tensor
-Memory address `a` when A lies there ("same address", S:41183). K is not part of an accumulator's shape: on the B300,
-MMAs of K16 and K32 at one address and N kept issue order (T942). A `tcgen05.cp`'s issue carries its Tensor Memory
+`(M, N)` of its accumulator D (S:38673–38675; "same accumulator address and shape", S:41177–41181), and the Tensor
+Memory addresses `as` of its A and metadata reads ("same address", S:41183; `Mma.feeds`): A's when A lies there, and a
+block-scaled MMA's scale_A and scale_B, which PTX calls the scale matrices' metadata (S:34215–34216). K is not part of
+an accumulator's shape: on the B300, MMAs of K16 and K32 at one address and N kept issue order (T942). A `tcgen05.cp`'s issue carries its Tensor Memory
 address. -/
 inductive AsyncOp | bulkMb | bulkGroup | tryCancel (r : Nat) | cpAsync | cpArrive
-  | mma (d : Nat) (shape : Nat × Nat) (a : Option Nat)
+  | mma (d : Nat) (shape : Nat × Nat) (as : List Nat)
   | tcCp (d : Nat)
-  | tcLd | tcSt | commit
+  | tcLd | tcSt | commit | red
   deriving DecidableEq, Repr, Inhabited
 
 /-- The issue of a `tcgen05` operation: an MMA, a copy, a load, a store or a commit. -/
-def AsyncOp.tcgen05 : AsyncOp → Bool
-  | .mma .. | .tcCp _ | .tcLd | .tcSt | .commit => true
-  | _ => false
+def AsyncOp.tcgen05 (c : AsyncOp) : Bool := c matches .mma .. | .tcCp _ | .tcLd | .tcSt | .commit
 
 /-- What `tcgen05.commit` tracks (S:41205–41221, S:45128–45135): the thread's MMAs and copies. -/
-def AsyncOp.committed : AsyncOp → Bool
-  | .mma .. | .tcCp _ => true
-  | _ => false
+def AsyncOp.committed (c : AsyncOp) : Bool := c matches .mma .. | .tcCp _
 
 /-- Whether the operation acts in the asynchronous proxy (S:7056–7066): bulk copies and `tcgen05` operations do;
-`cp.async` acts in the generic proxy. -/
-def AsyncOp.asyncProxy : AsyncOp → Bool
-  | .cpAsync | .cpArrive => false
-  | _ => true
+`cp.async` and `red.async` act in the generic proxy (S:20911–20912, S:28104). -/
+def AsyncOp.asyncProxy (c : AsyncOp) : Bool := !(c matches .cpAsync | .cpArrive | .red)
 
 /-- An issue that completes as a bulk copy does (S:20841–20843; `Exec.IsBulk`): a bulk copy or reduction, and a
 `try_cancel`, whose response is written by "the asynchronous copy operations" (S:30359–30360). -/
-def AsyncOp.bulk : AsyncOp → Bool
-  | .bulkMb | .bulkGroup | .tryCancel _ => true
-  | _ => false
+def AsyncOp.bulk (c : AsyncOp) : Bool := c matches .bulkMb | .bulkGroup | .tryCancel _
 
 /-- The operand an asynchronous read names. `tmem` and `acc` are the Tensor Memory operands PTX's pipelined pairs name
-(S:41167–41194): `tmem` an MMA's A or metadata or a `tcgen05.ld`'s source, and `acc` an MMA's C. `src` is a source
+(S:41167–41194): `tmem` an MMA's A or metadata (a block-scaled MMA's scale factors) or a `tcgen05.ld`'s source, and `acc` an MMA's C. `src` is a source
 outside Tensor Memory (S:41411–41413); an MMA's shared memory reads belong to no pair. An MMA's write is its D. -/
 inductive AsyncOperand | src | tmem | acc
   deriving DecidableEq, Repr, Inhabited
@@ -163,9 +157,19 @@ of each; and `.16x32bx2`, two accesses of 16 lanes and 32 bits, the second at `t
 inductive TcShape | s32x32b | s16x256b | s16x32bx2
   deriving DecidableEq, Repr
 
-/-- The `tcgen05.mma` kinds the front end decodes (S:43955–43957): `.kind::f16`, 16-bit elements with K = 16, and
-`.kind::f8f6f4`, 8-bit elements with K = 32 (S:42514–42685). The others are refused by name (D190, at `Front.tcMma`). -/
-inductive MmaKind | f16 | f8f6f4
+/-- The shapes of `tcgen05.cp` the front end decodes, each `lanes × bits` (S:39350–39371, S:42246–42250): `.128x256b` and
+`.128x128b`, 128 lanes of eight or four 32-bit words; and `.32x128b`, which requires `.warpx4` (S:42289–42291), 32
+lanes of four words "multicasted into all 4 warps" (S:42300–42301), each warp of a warpgroup reaching its own 32 lanes
+(S:41649–41670). Its copies are `CpShape.copies`. -/
+inductive CpShape | s128x256b | s128x128b | s32x128b
+  deriving DecidableEq, Repr
+
+/-- The `tcgen05.mma` kinds the front end decodes (S:43955–43969): `.kind::f16`, 16-bit elements with K = 16, and
+`.kind::f8f6f4`, 8-bit elements with K = 32 (S:42514–42685); and with `.block_scale` (S:43195–43228),
+`.kind::mxf8f6f4`, 8-bit elements with K = 32 and one scale factor for each 32 (`.scale_vec::1X`, its only size), and
+`.kind::mxf4nvf4`, 4-bit elements with K = 64 and one for each 16 (`.block16`, `.scale_vec::4X`) (S:44198–44220; Tables
+68 and 69, S:43229–43360). The others are refused by name (D190, at `Front.tcMma`). -/
+inductive MmaKind | f16 | f8f6f4 | mxf8f6f4 | mxf4nvf4
   deriving DecidableEq, Repr
 
 /-- The Tensor Memory address `r` lanes and `c` columns past address `a`. An address is 32 bits, with the lane in bits
@@ -311,10 +315,10 @@ def CvtSrc.ex (ftz : Bool) : CvtSrc → Nat → Float.Ex
 
 /-- A register computation: the integer, bit and predicate instructions (S:9337–10836, S:15540–15885,
 S:16134–16775), `mov` (S:16997–17166), `prmt` (S:17407–17440), integer `cvt`, and the floating-point instructions
-whose result PTX gives exactly or by rounding (`flt`, `fcvt`, `fsetp`; `Model/Float.lean`). Approximate floating-point
-instructions are `Instr.approx` or `Instr.havoc`. A source is cut to the instruction type's `w` bits and read as that
-type, signed when `sg` (S:8661–8667). The result is the type's bits, except for `bfind`, `popc` and `clz`, whose
-result is a `.u32` count. `.pred` is the 1-bit type: `and`, `or`, `xor` and `not` list it among their types
+whose result PTX gives exactly or by rounding (`flt`, `fcvt`, `ue8m0`, `fsetp`; `Model/Float.lean`). Approximate
+floating-point instructions are `Instr.approx` or `Instr.havoc`. A source is cut to the instruction type's `w` bits and
+read as that type, signed when `sg` (S:8661–8667). The result is the type's bits, except for `bfind`, `popc` and `clz`,
+whose result is a `.u32` count. `.pred` is the 1-bit type: `and`, `or`, `xor` and `not` list it among their types
 (S:16162–16321), and these four, with `mov` and `selp` on a predicate, are the operations at `w = 1`. -/
 inductive AluOp
   /-- `mov` (S:17023–17030). -/
@@ -386,13 +390,18 @@ inductive AluOp
   /-- Operation `o` on each of the `k` elements of format `f` in a register, lowest first (S:3537–3588; the semantics
   blocks' `d[i] = fA[i] + fB[i]`). Each source element is read as an exact value (`Float.Fmt.ex`, flushed under
   `.ftz`), and the exact result, clamped under `.sat`, is rounded once in mode `m` (`Float.Fmt.round`). The operations
-  are `add`, `sub`, `mul`, `fma`, `div`, `sqrt`, `neg`, `abs`, `min` and `max` (S:11605–12974, S:13557–14414). -/
+  are `add`, `sub`, `mul`, `fma`, `div`, `sqrt`, `neg`, `abs`, `min` and `max` (S:11605–12974, S:13557–14414), and
+  `cvt`'s rounding to an integral value (S:20078–20080). -/
   | flt (o : Float.Arith) (f : Float.Fmt) (k : Nat) (m : Float.Mode) (ftz sat : Bool)
   /-- `cvt` to floating point (S:19615–20436): each element of `n` sources of `k` elements of `s`, clamped to `[0, 1]`
   under `.sat` (S:20106–20107) and rounded into format `f` in mode `m`, with `.ftz` (`cvtFtz`) and `.satfinite`. The
   result lists the last source's elements lowest: a single source's elements keep their places, and the two-source
   form puts `a` high and `b` low (S:19690–19693). -/
   | fcvt (s : CvtSrc) (f : Float.Fmt) (n k : Nat) (m : Float.Mode) (ftz sat sf : Bool)
+  /-- `cvt.frnd3{.satfinite}.ue8m0x2.f32 d, a, b` (S:19655): each `.f32` source converted to `.ue8m0` (`Float.ue8m0`),
+  rounding up under `.rp` (`up`) and down under `.rz` (S:19675), with `.satfinite` (`sf`); `a`'s code in the high byte,
+  `b`'s in the low (S:19781–19785, S:19882–19885). `.ue8m0` is no `Float.Fmt`, so it is not `fcvt`'s destination. -/
+  | ue8m0 (up sf : Bool)
   /-- `setp` and `set` comparing a floating-point type: `t` where relation `r` holds of the two sources' exact values
   (flushed under `.ftz`), and 0 otherwise (S:15559–15784). -/
   | fsetp (r : Float.Rel) (f : Float.Fmt) (ftz : Bool) (t : Nat)
@@ -478,6 +487,8 @@ def AluOp.apply : AluOp → List Nat → Nat
     ofBits 32 fun i => t.testBit (4 * (x.testBit i).toNat + 2 * (y.testBit i).toNat + (z.testBit i).toNat)
   | .pack w, [x, y] => cat w y x
   | .fsetp r f ftz t, [x, y] => if r.holds ((f.ex ftz x).cmp (f.ex ftz y)) then t else 0
+  -- two 8-bit codes, `a`'s high (S:19781–19785)
+  | .ue8m0 up sf, [x, y] => cat 8 (Float.ue8m0 up sf (Float.f32.ex false x)) (Float.ue8m0 up sf (Float.f32.ex false y))
   | o, xs => match o.lanes xs with
     | some (f, es) => es.foldr (fun e acc => e.getD f.canon + 2 ^ f.bits * acc) 0
     | none => 0
@@ -571,6 +582,22 @@ S:22215–22524). -/
 inductive Span (R : Type) | bytes (k : Src R) | tile (cs : List (Src R))
   deriving DecidableEq, Repr
 
+/-- The 64-bit cache eviction policies (S:19365–19367) a hinted access takes besides those its thread created (D-POL,
+at `Instr.policy`): `0` and CUTLASS's named policies `EVICT_NORMAL`, `EVICT_FIRST` and `EVICT_LAST`, with each of which
+the B300 copied every word exactly in T971. -/
+def cachePolicies : List Nat := [0, 0x1000000000000000, 0x12F0000000000000, 0x14F0000000000000]
+
+/-- A CTA barrier instruction's form (S:26668–26679): `.arrive`, which does not wait for the other warps; `.sync`,
+which does (S:26702–26707); or `.red`, which waits as `.sync` does and writes into `d` the reduction `o` of the phase's
+predicates `{!}c` (`neg`: `!c`), each 1 or 0 (S:26724–26732). `o` is a register computation on those values: `.popc`,
+"the number of threads with a True predicate", is `.add 32`, and `.and` and `.or`, whether all or any of them are true,
+are `.and 1` and `.or 1`. -/
+inductive BarForm (R : Type)
+  | arrive
+  | sync
+  | red (o : AluOp) (d : R) (c : Src R) (neg : Bool)
+  deriving DecidableEq, Repr
+
 /-- The instructions, decoded and typed once by the front end. The launch maps an address operand's value to a
 location (`Env.locate`). -/
 inductive Instr (R : Type)
@@ -649,6 +676,20 @@ inductive Instr (R : Type)
   the individual scalar elements" (S:27886–27888), so a packed type has two and a scalar one. Element `i`'s operands
   are the sources' bits from bit `8k·i`. -/
   | red (sem : Strength (Rd × Wr)) (sp : Win) (k m : Nat) (o : AtomOp) (a : Src R) (srcs : List (Src R))
+  /-- `red.async.sem.scope{.ss}{.completion_mechanism}.op.type [a], b{, [mb]}` (S:28044–28212): the thread issues
+  (`AsyncOp.red`) "an asynchronous reduction operation" (S:28100–28102), performed in the generic proxy (S:28104), on
+  the `k`-byte location at `a` with `b`. The reduction is its unit's read-modify-write at `sem`, in no thread's program
+  order (S:7229–7231), so the thread's later instructions are not ordered after it.
+
+  The form decides the window and the completion. Without `mb`, the `.release` form (S:28181–28193): a strong
+  reduction with release semantics at its scope, on `a` in the global window, as a generic address must fall there
+  (S:28190–28192), and with no completion the thread can observe. Its completion "synchronizes with the end of the
+  CTA" (S:28140–28141), which no instruction of a grid observes: it orders the reduction for later grids, outside
+  one launch. With `mb`, the `.relaxed.cluster` form (S:28152–28178): a relaxed reduction on `a` in the
+  `.shared::cluster` window, then a complete-tx of `k` bytes on the mbarrier at `mb` (S:28134–28138), released at
+  cluster scope (S:28156–28157; `Access.signal`). The destination and the mbarrier must lie in one CTA of the cluster,
+  not the executing thread's (S:28160–28167): otherwise the instruction has no step. -/
+  | redAsync (sem : Strength (Rd × Wr)) (k : Nat) (o : AtomOp) (a b : Src R) (mb : Option (Src R))
   /-- `mbarrier.init.shared::cta.b64 [a], n`: a weak write of a fresh object (S:28747–28750). `n` is a 32-bit operand,
   an immediate or a register's value read at the step, and the count must lie in [1, 2^20 − 1] (S:29127–29130);
   otherwise the instruction has no step (undefined). -/
@@ -703,11 +744,11 @@ inductive Instr (R : Type)
   exits on reading its comparand, or swaps a value for itself. -/
   | casSpin (sem : Strength (Rd × Wr)) (sp : Win) (k : Nat) (d : R) (a : Src R) (srcs : List (Src R)) (t : Cmp)
       (sg : Bool) (n : Src R) (p : R) (pos : Bool)
-  /-- `barrier{.cta}.sync{.aligned} b{, n}` (`wait`) or `barrier{.cta}.arrive{.aligned} b, n`; `bar` is the `.aligned`
-  form (S:26755–26757). `b` names the barrier and `n` counts the threads taking part: 32-bit operands, immediates or
-  registers, read at the step (S:26691–26693). `.aligned` draws no distinction here, since every warp meeting is at one
-  line (D-WARP, `MeetOk`). -/
-  | bar (b n : Src R) (wait : Bool)
+  /-- `barrier{.cta}.sync{.aligned} b{, n}`, `barrier{.cta}.arrive{.aligned} b, n` and
+  `barrier{.cta}.red.op{.aligned}.type d, b{, n}, {!}c`, by form `f`; `bar` is the `.aligned` form (S:26755–26757). `b`
+  names the barrier and `n` counts the threads taking part: 32-bit operands, immediates or registers, read at the step
+  (S:26691–26693). `.aligned` draws no distinction here, since every warp meeting is at one line (D-WARP, `MeetOk`). -/
+  | bar (b n : Src R) (f : BarForm R)
   /-- `barrier.cluster.arrive{.sem}{.aligned}` (S:26895–26898), with order `o`: `.release`, the default, or `.relaxed`
   (S:26929–26937). Its scope is the cluster (synchronization "within a cluster", S:26902–26905).
 
@@ -728,8 +769,8 @@ inductive Instr (R : Type)
   launch does not hold it, faults after its meeting, where PTX leaves its result undefined. PTX: S:17343–17344
   ("results are undefined if a thread sources a register from an inactive thread or a thread that is not in
   membermask"). Basis: simplicity: the step needs no value for it. On hardware such shuffles complete with values that
-  differ between machines (T433), which is consistent with an undefined result. The production kernels studied
-  shuffle on full masks. -/
+  differ between machines (T433), which is consistent with an undefined result. The case needs a full mask in a warp
+  the launch holds in part: a mask not full has no step (D-WARP), and an exited source lane never arrives (D-EX). -/
   | shfl (md : ShflMode) (d p : R) (a b c m : Src R)
   /-- `vote.sync.mode.pred d, {!}a, m` and `vote.sync.ballot.b32 d, {!}a, m` (`neg`: `!a`; S:28372–28419). -/
   | vote (md : VoteMode) (d : R) (a : Src R) (neg : Bool) (m : Src R)
@@ -740,11 +781,12 @@ inductive Instr (R : Type)
   (`TState.elected`). The mask is always the full one (`Instr.mask`), and every lane is present at every instance, so
   every lane keeps the same leader. -/
   | elect (d p : R) (m : Src R)
-  /-- `redux.sync.op.type d, a, m` (S:28559–28568): `d` is operation `o` over the 32-bit `a` of every thread of the
-  mask (`reduxOf`), and the lane waits as `shfl.sync` does. `o` is `.op.type`'s register computation at 32 bits
-  (S:28566–28573): `.add`, `.min`, `.max`, `.and`, `.or` or `.xor`, each associative and commutative
-  (`Front/Memory.lean`'s `redux` builds no other). -/
-  | redux (o : AluOp) (d : R) (a m : Src R)
+  /-- `redux.sync.op.type d, a, m` and `redux.sync.op{.abs}{.NaN}.f32 d, a, m` (S:28559–28584): `d` is operation `o`
+  over the 32-bit `a` of every thread of the mask (`reduxOf`), and the lane waits as `shfl.sync` does. `o` is
+  `.op.type`'s register computation at 32 bits (S:28566–28573), `.add`, `.min`, `.max`, `.and`, `.or` or `.xor`, or the
+  `.f32` pick (S:28575–28584), each associative and commutative, and `e` is its identity: `o.apply [e, x]` is `x` for
+  every `x` `o` does not change (`Front/Memory.lean`'s `redux` builds no other). -/
+  | redux (o : AluOp) (e : Nat) (d : R) (a m : Src R)
   /-- `activemask.b32 d` (S:28512–28524): any 32-bit mask that holds the lane's own bit (`step`). Open: an exited,
   inactive or predicated-off lane "will contribute 0" (S:28523–28524), which the step does not state, so a lane that
   does not exist may contribute 1 (`litmus/collectives/activemask-unlaunched-lane`: forbidden by PTX, admitted). -/
@@ -869,23 +911,28 @@ inductive Instr (R : Type)
   `ARRIVES.LDGSTSBAR.64.ARVCNT` (T1462). T986's runs measured when the update lands before a relayed arrive, not which
   count it raises or either count's limit. -/
   | cpArrive (inc : Bool) (mb : Src R)
-  /-- `tcgen05.mma.cta_group::k.kind [d + o], a, b, i{, ms}, en` (S:43948–43952): the thread issues the MMA
+  /-- `tcgen05.mma.cta_group::k.kind{.block_scale} [d + o], a, b, i{, ms}{, [sa + oa], [sb + ob]}, en`
+  (S:43948–43969): the thread issues the MMA
   (`AsyncOp.mma`, S:41108–41118, S:44143–44144) computing D = A·B + D, or A·B where `en` is false (S:44111–44118;
   `Mma`). The MMA is one unit in each CTA it spans (`Env.sides`): the thread's own, or with `.cta_group::2` both CTAs
   of the pair, "performed on the Tensor Memory of both the current and the peer CTA" (S:44132–44136). Each unit reads
   its CTA's rows of A, from Tensor Memory at `a + o'` where `aT` is `some o'` and otherwise through `a`'s shared memory
   descriptor; B through `b`'s descriptor; and D's cells where `en` holds. The instruction descriptor `i` gives the shape
   and types. Each unit writes its rows of D at `d + o`, except in the lanes the disable-output-lane mask `ms` names
-  (S:44171–44180). -/
-  | mma (k : MmaKind) (d : Src R) (o : Nat) (a : Src R) (aT : Option Nat) (b i : Src R) (ms : List (Src R)) (en : Src R)
-  /-- `tcgen05.cp.cta_group::k.128x256b [d + o], sd` (S:42233–42320): the thread issues the copy (`AsyncOp.tcCp`), one
-  unit in each CTA it spans (`Env.sides`; "from the shared memory of the current and the peer CTA to the Tensor Memory
-  of the respective CTA", S:42261–42266). Each unit reads its CTA's 128 rows of 256 bits that the shared memory
-  descriptor `sd` gives (S:42254–42256), each row eight 32-bit words, and copies word `j` of row `r` to its CTA's cell
-  `r` lanes and `j` columns from `d + o`. PTX gives the source only by its descriptor, and the shape as lanes by bits
-  (S:39350–39371); the model reads it as a K-major matrix of 4-byte elements (`Desc.address`), the simplest reading.
-  Open: no record decides the layout. -/
-  | tcCp (d : Src R) (o : Nat) (sd : Src R)
+  (S:44171–44189; `Mma.on`, `Mma.cells`). A block-scaled kind (`MmaKind`) has no mask and reads its scale factors from
+  Tensor Memory at `sa + oa` and `sb + ob` (`sc`, S:44194–44202; `Mma.scales`). -/
+  | mma (k : MmaKind) (d : Src R) (o : Nat) (a : Src R) (aT : Option Nat) (b i : Src R) (ms : List (Src R))
+      (sc : Option ((Src R × Nat) × (Src R × Nat))) (en : Src R)
+  /-- `tcgen05.cp.cta_group::k.sh{.warpx4} [d + o], sd` (S:42233–42320): the thread issues the copy (`AsyncOp.tcCp`),
+  one unit in each CTA it spans for each of the shape's copies (`Env.sides`, `CpShape.copies`; "from the shared memory
+  of the current and the peer CTA to the Tensor Memory of the respective CTA", S:42261–42266; `.warpx4` "multicasted
+  into all 4 warps", S:42300–42301). Each unit reads its CTA's rows of the shape that the shared memory descriptor `sd`
+  gives (S:42254–42256), each row the shape's 32-bit words, and copies word `j` of row `r` to its CTA's cell `r` lanes
+  and `j` columns from its copy's lanes past `d + o`. PTX gives the source only by its descriptor, and the shape as
+  lanes by bits (S:39350–39371); the model reads it as a K-major matrix of 4-byte elements (`Desc.address`), the
+  simplest reading. The B300 placed `.32x128b.warpx4` so from unswizzled descriptors (T1572: DeepGEMM's and FlashInfer's,
+  16 bytes a row); open: the other shapes and swizzled layouts, which no record decides. -/
+  | tcCp (sh : CpShape) (d : Src R) (o : Nat) (sd : Src R)
   /-- `tcgen05.commit.cta_group::k.mbarrier::arrive::one.shared::cluster{.multicast::cluster}.b64 [mb]{, cm}`
   (S:45111–45156): the thread's earlier MMAs and copies, of the kernel's one CTA group (S:41557), are tracked to an
   arrive-on of the mbarrier `mb` (S:45137–45140). With the CTA mask `cm`, they are tracked to the mbarrier at `mb`'s
@@ -942,6 +989,31 @@ inductive Instr (R : Type)
   their maps: FlashAttention 4's causal kernel and CUTLASS's example 70 take a map parameter's address with
   `cvta.param`, then prefetch it. -/
   | prefetchMap (a : Src R)
+  /-- `createpolicy.fractional.level::primary_priority{.level::secondary_priority}.b64 d{, fraction}`
+  (S:19336–19460): `d` takes a cache eviction policy, "an opaque 64-bit register" (S:19365–19367): any 64-bit value,
+  which the thread then holds as a policy it created (`TState.policies`, D-POL at `policy`). The 32-bit
+  floating-point `fraction` must lie in (0.0, 1.0] (S:19425–19426); otherwise the instruction has no step
+  (undefined). The priorities and the fraction weigh only the cache's evictions, "a performance hint only"
+  (S:17929–17930), so nothing else of them is kept. -/
+  | createPolicy (d : R) (fraction : Src R)
+  /-- The policy an access with `.level::cache_hint` names in its 64-bit `cache_policy` operand `p` (S:17922–17930,
+  S:18158–18166, S:18412–18420, S:20925–20930, S:21299–21307, S:21591–21596, S:22481–22486, S:22742–22747,
+  S:27522–27531, S:27925–27934): a line the front end puts before the access, under the access's guard
+  (`Front.readStmt`). It has no step unless `p` holds one of `cachePolicies` or a policy the thread created
+  (`TState.policies`); the access then runs as it does without the hint.
+
+  Departure from PTX (premise, stricter): D-POL. An access whose `cache_policy` is neither one of `cachePolicies` nor
+  a value the thread's `createpolicy` gave has no step (undefined), a policy another thread created included, where
+  PTX makes every policy "a hint to the cache subsystem" that "does not change the memory consistency behavior of the
+  program" (S:17929–17930). PTX: S:17922–17930, S:19365–19367. Basis: T971 (`hardware/index/accesses.md`). An
+  all-ones policy made `ld` and `st` with `.L2::cache_hint` and a hinted `cp.async.bulk` trap ("an illegal instruction
+  was encountered") on the B300, the A100 and the H200, as did per-thread pseudo-random policies on the B300
+  (`litmus/memory/cache-policy-all-ones-ld-st-hint.litmus`, `bad`), while `cachePolicies`' values and two
+  `createpolicy` results copied every word exactly on the B300. T971 ran `ld`, `st` and `cp.async.bulk`; the other
+  hinted instructions are read alike, PTX giving the operand one wording in each. The production kernels studied pass
+  a `mov.b64` constant (`0` in FlashAttention 4's, `EVICT_NORMAL` in CUTLASS's and DeepGEMM's) or their own
+  `createpolicy` result to their hinted accesses. -/
+  | policy (p : Src R)
   /-- `mma.sync.aligned.{m16n8k16,m16n8k8}.row.col.dty.aty.bty.cty ds, as_, bs, cs` (S:34102–34310): the lane meets
   its warp's instance (`Step.syncEvs`), offering its packed 32-bit `A` and `B` registers `as_ ++ bs`. It reads its `C`
   registers `cs` and writes `D = A·B + C` into `ds` (`mmaSyncOuts`; D15 and D37 at `Model/Numerics.lean`), one `.f32`
@@ -1117,8 +1189,8 @@ def Env.peers {R L : Type} (env : Env R L) : Nat :=
   ((List.finRange 32).filter fun k => env.lanes.testBit k.val).length
 
 /-- The thread's state: its pc; its registers over the register type `R` (`none`: no value); the warp meetings it has
-made; its cluster barrier arrivals and waits; the leader its warp elected (S:28688–28689); and whether a meeting's
-checks failed. -/
+made; its cluster barrier arrivals and waits; the leader its warp elected (S:28688–28689); whether a meeting's checks
+failed; and the cache policies it created. -/
 structure TState (R : Type) where
   pc : Nat := 0
   regs : R → Option Nat := fun _ => none
@@ -1131,6 +1203,9 @@ structure TState (R : Type) where
   elected : Option Nat := none
   /-- A meeting's checks failed (`meetStep`): the behavior is undefined from here, and no step follows. -/
   fault : Bool := false
+  /-- The values the thread's `createpolicy` steps gave, each once, each a policy its hinted accesses may name (D-POL,
+  `Instr.policy`). -/
+  policies : List Nat := []
 
 /-- The thread starts at its entry with the launch's initial register values (S:46520–46522). -/
 def Env.start {R L : Type} (env : Env R L) : TState R := { pc := env.entry, regs := env.initial }
@@ -1200,7 +1275,8 @@ bounds (S:4520–4527; T1434, T1440), and its coordinates must be non-negative (
 x = −8 and at (−8, −2) faulted (T1434).
 
 Departure from PTX (choice, stricter): D-TF. A tile copy has no step where the B300 faults and PTX names no fault:
-where its shared side is not 128-byte aligned, and where its map has 64-byte atoms (`Tmap.Ok`). Nor does a store whose
+where PTX does not guarantee its shared side 128-byte aligned (`locate`: the variable's declared alignment and the
+offset, whatever address the layout gives it), and where its map has 64-byte atoms (`Tmap.Ok`). Nor does a store whose
 tensor's first element names no byte, since the tensor is located alike for both directions, although the B300
 completed such a store when it touched no byte (T1434). PTX: S:4488–4489 (the box 16-byte aligned), S:5474–5517 (the
 swizzle's base offset from the shared address over 128), S:5414–5473 (the 64-byte atom, Table 14). Basis: hardware.
@@ -1308,10 +1384,11 @@ def TState.barId (env : Env R L) (s : TState R) (b : Src R) : Option BarId := do
   if h : n < 16 then some ⟨n, h⟩ else none
 
 /-- The threads a CTA barrier's phase counts, given the count operand's value `n` (S:26693–26696): `n` itself where it
-is a nonzero multiple of the warp size, and for `.sync` (`wait`) with `n` 0, the omitted count, all the CTA's threads
-(`ctaSize`). It is `none` otherwise, where the instruction is undefined: an `.arrive` needs a nonzero count, and a count
-that is not a multiple of 32 faulted on the A100 and the H200 (T433). A count of 0, to which PTX gives no meaning, is
-read as the omitted count, as the machines read it (T894: a run-time 0 on `barrier.sync` acted as the omitted count),
+is a nonzero multiple of the warp size, and for a form that waits (`wait`: `.sync`, `.red`) with `n` 0, the omitted
+count, all the CTA's threads (`ctaSize`). It is `none` otherwise, where the instruction is undefined: an `.arrive` needs
+a nonzero count, and a count that is not a multiple of 32 faulted on the A100 and the H200 (T433). A count of 0, to
+which PTX gives no meaning, is read as the omitted count, as the machines read it (T894: a run-time 0 on `barrier.sync`
+and `barrier.red` acted as the omitted count),
 and the front end decodes an omitted count as 0. A phase's arrivals share the value itself; an omitted count is a count
 of its own (`BarState.arrive`). -/
 def Env.barCount (env : Env R L) (n : Nat) (wait : Bool) : Option Nat :=
@@ -1323,7 +1400,7 @@ instruction, in which the whole warp takes part (S:26702–26703, S:26913–2691
 S:46477–46479). It is `none` for an instruction that meets nothing. A rendezvous step reads it (`Step.meetStep`: no
 step unless it is `full`, D-WARP at `MeetOk`), and so does the checker's bound on a thread's meetings. -/
 def Instr.mask : Instr R → Option (Src R)
-  | .barWarp m | .shfl _ _ _ _ _ _ m | .vote _ _ _ _ m | .elect _ _ m | .redux _ _ _ m => some m
+  | .barWarp m | .shfl _ _ _ _ _ _ m | .vote _ _ _ _ m | .elect _ _ m | .redux _ _ _ _ m => some m
   | .bar .. | .cluArrive _ | .cluWait | .alloc .. | .dealloc .. | .relinquish | .tcLd .. | .tcSt .. | .tcWait _
   | .ldmatrix .. | .stmatrix .. | .mmaSync .. | .setmaxnreg => some (.imm full)
   | _ => none
@@ -1371,13 +1448,12 @@ def voteOf (md : VoteMode) (i : Offers) : Nat := match md with
   | .ballot => ((List.finRange 32).filter fun k => (i k).any (·.arg != 0)).foldl (fun a k => a + 2 ^ k.val) 0
 
 /-- `redux.sync`'s result: `o`'s computation (`.add` truncated to 32 bits, S:28573) over the values the instance's
-lanes offer (S:28566–28568), in lane order. The order does not matter, since `redux.sync`'s operations are each
-associative and commutative (`Instr.redux`). An instance to which no lane offers gives 0, which no run reads: the
-instance a run meets holds the executing lane's offer (`Prog.Met`). -/
-def reduxOf (o : AluOp) (i : Offers) : Nat :=
-  match (List.finRange 32).filterMap fun k => (i k).map (·.arg) with
-  | [] => 0
-  | x :: xs => xs.foldl (fun a y => o.apply [a, y]) x
+lanes offer (S:28566–28568), in lane order, from `o`'s identity `e`. The order does not matter, since `redux.sync`'s
+operations are each associative and commutative (`Instr.redux`). Each offer passes through `o`, a lone one too, so an
+`.f32` reduction whose every input is a NaN gives the canonical NaN (S:28583–28584; `AluOp.apply`). An instance to which
+no lane offers gives `e`, which no run reads: the instance a run meets holds the executing lane's offer (`Prog.Met`). -/
+def reduxOf (o : AluOp) (e : Nat) (i : Offers) : Nat :=
+  ((List.finRange 32).filterMap fun k => (i k).map (·.arg)).foldl (fun a y => o.apply [a, y]) e
 
 /-- The register an operand reads: `r` of `.reg r` and of an address `[r+k]` (`.disp`). -/
 def Src.reg? : Src R → Option R

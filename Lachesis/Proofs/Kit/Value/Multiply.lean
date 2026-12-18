@@ -2,7 +2,7 @@ import Proofs.Kit.Step
 
 /-! # Single-CTA multiply values through the record
 
-A row of the left operand and a column of the right one supply their elements in increasing significance. Each element can therefore be established at its own bit offset in the actual read. The accumulator and the result are indexed by the written rows, skipping any masked rows. Where the measured arithmetic fixes a result, the instruction's guard fixes that cell of the packed destination write.
+A row of the left operand and a column of the right one supply their elements in increasing significance. Each element can therefore be established at its own bit offset in the actual read. The accumulator and the result are indexed by the elements written (`Mma.cells`), skipping any in masked lanes. Where the measured arithmetic fixes a result, the instruction's guard fixes that cell of the packed destination write.
 -/
 
 namespace Lachesis
@@ -46,26 +46,25 @@ theorem Val.subpart {v : Val} {a w r y j : Nat} (hj : j < a)
 
 namespace Mma
 
-variable {x : Mma} {f : (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
+variable {x : Mma} {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
   {row col c n : Nat} {A B : Val} {a b : Nat → Nat}
 
-/-- The result at column `col` of the `i`th written row, with and without accumulation. -/
-theorem outs_cell {vs : List Val} {i : Nat} (hrow : (x.rows)[i]? = some row) (hc : col < x.n)
+/-- The result at the `i`th element written, row `row`'s column `col`, with and without accumulation. -/
+theorem outs_cell {vs : List Val} {i : Nat} (hsc : x.scales = none) (hcell : x.cells[i]? = some (row, col))
     (hA : vs[0]? = some A) (hB : vs[1]? = some B)
-    (ha : ∀ k < x.kind.k, A.part (8*x.kind.bytes) (x.kind.k*row+k) = some (a k))
-    (hb : ∀ k < x.kind.k, B.part (8*x.kind.bytes) (x.kind.k*col+k) = some (b k))
-    (hC : (if x.accumulate then (vs[2]?).bind (·.part 32 (x.n*i+col)) else some 0) = some c) :
-    (x.outs f vs)[x.n*i+col]? = some (f ⟨(List.range x.kind.k).map a,Numerics.operand_length⟩
+    (ha : ∀ k < x.kind.k, A.part (x.kind.bits) (x.kind.k*row+k) = some (a k))
+    (hb : ∀ k < x.kind.k, B.part (x.kind.bits) (x.kind.k*col+k) = some (b k))
+    (hC : (if x.accumulate then (vs[2]?).bind (·.part 32 i) else some 0) = some c) :
+    (x.outs f vs)[i]? = some (f [] [] ⟨(List.range x.kind.k).map a,Numerics.operand_length⟩
       ⟨(List.range x.kind.k).map b,Numerics.operand_length⟩ c) := by
   have hk : 0 < x.kind.k := by cases x.kind <;> decide
   obtain ⟨_,hp,hpa⟩ := Val.parts hk ha
   obtain ⟨_,hq,hpb⟩ := Val.parts hk hb
+  have hc := (mem_cells.1 (List.mem_of_getElem? hcell)).2.1
   unfold outs
-  simp only [List.flatMap_def]
-  rw [flatten_getElem? (n := x.n) (fun z hz => by obtain ⟨⟨_,_⟩,_,rfl⟩ := List.mem_map.mp hz; simp) hc]
-  simp only [List.getElem?_map,List.getElem?_zipIdx,hrow,List.getElem?_range hc,
+  simp only [List.getElem?_map,List.getElem?_zipIdx,hcell,
     Option.map_some,Option.bind_some,Option.bind_eq_bind,Nat.zero_add,Nat.div_one,Nat.div_eq_of_lt hc,
-    Nat.mod_eq_of_lt hc,Nat.add_zero,hA,hB,hp,hq,Nat.mul_comm i x.n,show 1+1 = (2 : Nat) from rfl]
+    Nat.mod_eq_of_lt hc,Nat.add_zero,hA,hB,hp,hq,hsc,show 1+1 = (2 : Nat) from rfl]
   rw [hpa,hpb]
   split at hC
   next h =>
@@ -94,21 +93,21 @@ private theorem packed_cell {ws : List Nat} {os : List (Option Nat)} {j : Nat}
 
 /-- One cell of the recorded destination write, from the recorded A, B, and optional C reads. No assumption on the rest of the result is needed. -/
 theorem cell {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TState R} {r : StepOut L}
-    {k : MmaKind} {d sa sb i en : Src R} {o : Nat} {aT : Option Nat} {ms : List (Src R)}
+    {k : MmaKind} {d sa sb i en : Src R} {o : Nat} {aT : Option Nat} {ms : List (Src R)} {sc : Option ((Src R × Nat) × (Src R × Nat))}
     {cs : List (List Val × List Nat)} {fa fb fd : List L} {oa ob : AsyncOperand} {pos D : Nat}
-    (hp : env.pair = none) (hx : env.mmaOf s k d o sa aT sb i ms en = some x)
-    (hs : Instr.step env s (.mma k d o sa aT sb i ms en) cs = some (r,s'))
-    (hf : x.arith env.arch = some f) (hrows : x.rows = List.range x.m)
+    (hp : env.pair = none) (hx : env.mmaOf s k d o sa aT sb i ms sc en = some x)
+    (hs : Instr.step env s (.mma k d o sa aT sb i ms sc en) cs = some (r,s'))
+    (hf : x.arith env.arch = some f) (hmask : x.masks = []) (hsc : x.scales = none)
     (hr : row < x.m) (hc : col < x.n)
     (hA : (r.unit[0]?).bind (·[0]?) = some ⟨fa,.read .weak (.feed oa) A⟩)
     (hB : (r.unit[0]?).bind (·[1]?) = some ⟨fb,.read .weak (.feed ob) B⟩)
     (hD : (r.unit[0]?).bind (·[pos]?) = some ⟨fd,.write .weak D⟩)
-    (ha : ∀ k < x.kind.k, A.part (8*x.kind.bytes) (x.kind.k*row+k) = some (a k))
-    (hb : ∀ k < x.kind.k, B.part (8*x.kind.bytes) (x.kind.k*col+k) = some (b k))
+    (ha : ∀ k < x.kind.k, A.part (x.kind.bits) (x.kind.k*row+k) = some (a k))
+    (hb : ∀ k < x.kind.k, B.part (x.kind.bits) (x.kind.k*col+k) = some (b k))
     (hC : if x.accumulate then ∃ (C : Val) (fp : List L) (op : AsyncOperand),
       (r.unit[0]?).bind (·[2]?) = some ⟨fp,.read .weak (.feed op) C⟩ ∧
       C.part 32 (x.n*row+col) = some c else c = 0)
-    (hout : f ⟨(List.range x.kind.k).map a,Numerics.operand_length⟩
+    (hout : f [] [] ⟨(List.range x.kind.k).map a,Numerics.operand_length⟩
       ⟨(List.range x.kind.k).map b,Numerics.operand_length⟩ c = some n) :
     (Val.num D).part 32 (x.n*row+col) = some n := by
   obtain ⟨-,vs,ws,-,g,hg,rd,-,ds,-,-,hlen,hz,rfl,-⟩ := mmaStep_cases hp hx hs
@@ -138,8 +137,7 @@ theorem cell {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TState R} {r :
       rw [ite_eq_left h,read hC]
       exact he
     next h => rw [ite_eq_right h,hC]
-  have hi : (x.rows)[row]? = some row := by rw [hrows,List.getElem?_range hr]
-  have ho := outs_cell (f := f) hi hc (read hA) (read hB) ha hb hcin
+  have ho := outs_cell (f := f) hsc (cells_get hmask hr hc) (read hA) (read hB) ha hb hcin
   rw [hout] at ho
   rcases List.mem_append.mp (List.mem_of_getElem? hD) with h | h
   · simp at h

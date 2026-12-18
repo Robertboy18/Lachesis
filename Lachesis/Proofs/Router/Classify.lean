@@ -41,7 +41,7 @@ theorem Trace.store (h : Trace t u rs i k) (hj : j < i)
 theorem Trace.published (h : Trace t u rs i k) (hj : j < i)
     {r : StepOut Loc} (he : rs[j]? = some r) {s p : Nat} {c : Nat} {a : Val}
     (hm : (r.own[s]?).bind (·[p]?) =
-      some (.acc ⟨[.bar c 0],.rmw (.strong (.relaxed,.release) .cta) (.bar 0 256 1) none a⟩)) :
+      some (.acc ⟨[.bar c 0],.rmw (.strong (.relaxed,.release) .cta) (.bar (0, none) 0 256 1) none a⟩)) :
     Published t u rs j := by
   obtain ⟨st,hst,hx⟩ := Warp.bind_getElem_mem hm
   have hs := List.mem_of_getElem? hst

@@ -34,9 +34,9 @@ theorem safe {d : KDecoded} (hd : decodeKernelText text = .ok d) {ℓ : KLaunch}
 theorem complete {d : KDecoded} (hd : decodeKernelText text = .ok d)
     {ℓ : KLaunch} (hc : Contract ℓ d) : realizable ℓ d := by
   have hi : (decodeKernelText text).toOption.map (fun d => d.body.all fun p => match p.2 with
-      | .bar _ x _ => (x matches .imm _) | _ => true) = some true := by native_decide
+      | .bar _ x f => (x matches .imm _) && (f matches .sync | .arrive) | _ => true) = some true := by native_decide
   exact Exist.realizable_of_safe (Exist.fit_of_decoded hd (single_of hd).1
-    (Exist.counts_of_immediate (FA4.of_decode hi hd))
+    (Exist.counts_of_immediate (FA4.of_decode hi hd)) (Exist.syncs_of_immediate (FA4.of_decode hi hd))
     (hc.toForward.elements (FA4.of_decode params_of hd) (by decide))) (safe hd hc)
 
 #print axioms safe

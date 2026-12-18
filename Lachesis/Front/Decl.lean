@@ -383,7 +383,9 @@ def runtimeProto (ts : List Tok) : Except String (List Tok) := do
 A later `.version` is not read, PTX allowing none (S:47932–47933). Not covered: a later `.target`, which PTX allows to
 change the features parsing accepts (S:48023–48026) and ptxas 13.3 rejects after `.address_size` ("Parsing error near
 '.target'"). An `.extern .func` prototype of a CUDA runtime function (`runtime`, D-RT) is read and dropped. Refused by
-name: any other `.func` (S:48558). -/
+name: any other `.func` (S:48558). An `.entry`'s linkage, `.visible` or `.weak`, decides only which module's definition
+a link of several takes, a weak one "only chosen after globally visible symbols" (S:49866–49868, S:49894–49899); the
+front end decodes one module, whose entry either names. -/
 def topsOf (ts : List Tok) : Except String (List Top) := go (ts.length + 1) ts
 where
   go : Nat → List Tok → Except String (List Top)
@@ -396,8 +398,7 @@ where
     if let .word ".extern" :: .word ".func" :: ts := ts then return ← go n (← runtimeProto ts)
     let (it, ts) ← match ts with
       | .word ".address_size" :: .word k :: ts => do pure (Top.addressSize (← natOf k), ts)
-      | .word ".visible" :: .word ".entry" :: ts => entry ts
-      | .word ".entry" :: ts => entry ts
+      | .word ".visible" :: .word ".entry" :: ts | .word ".weak" :: .word ".entry" :: ts | .word ".entry" :: ts => entry ts
       | .word ".func" :: _ | .word ".visible" :: .word ".func" :: _ | .word ".weak" :: .word ".func" :: _ =>
         throw "refused: .func (S:48558)"
       | ts@(.word _ :: _) => do let (dc, ts) ← declStmt ts; pure (.decl dc, ts)

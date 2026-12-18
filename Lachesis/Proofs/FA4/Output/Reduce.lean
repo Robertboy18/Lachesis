@@ -36,10 +36,10 @@ only transports the reduction width from the decoded kind to 16. -/
 def Piece (fmt : Fmt) (a b : Nat → Nat) (row col j v : Nat) (write : Nat → Prop) : Prop :=
   ∃ (env : Env Nat Loc) (r : StepOut Loc) (x : Mma) (cta : Nat),
     x.Record (reads cta x) (dest cta x) r ∧
-    env.pair = none ∧ x.kind = .f16 ∧ x.m = 128 ∧ x.n = 128 ∧ x.rows = List.range x.m ∧
-    HEq (x.arith env.arch) (some (Numerics.dot ⟨.tc,fmt,fmt,f32,f32,16,Env.b300⟩ Numerics.blackwell)) ∧
-    (∃ s s' d u z t idx en cs, env.mmaOf s .f16 d 0 u t z idx [] en = some x ∧
-      Instr.step env s (.mma .f16 d 0 u t z idx [] en) cs = some (r,s')) ∧
+    env.pair = none ∧ x.kind = .f16 ∧ x.m = 128 ∧ x.n = 128 ∧ x.masks = [] ∧
+    HEq (x.arith env.arch) (some (Numerics.dot ⟨.tc,fmt,fmt,f32,f32,16,Env.b300,none⟩ Numerics.blackwell)) ∧
+    (∃ s s' d u z t idx en cs, env.mmaOf s .f16 d 0 u t z idx [] none en = some x ∧
+      Instr.step env s (.mma .f16 d 0 u t z idx [] none en) cs = some (r,s')) ∧
     (∀ A, OperandAt r 0 (left cta x) (if x.aTmem then .tmem else .src) A →
       ∀ k < 16, A.part 16 (16*row+k) = some (a (16*j+k))) ∧
     (∀ B, OperandAt r 1 (right cta x) .src B →
@@ -51,14 +51,14 @@ def Piece (fmt : Fmt) (a b : Nat → Nat) (row col j v : Nat) (write : Nat → P
 theorem reduce (hr : row < 128) (hc : col < 128)
     (step : ∀ j < 8, ∀ v, Prefix W c j v → Piece fmt a b row col j v (W j))
     (hj : j ≤ 8)
-    (h : Numerics.chain (Numerics.dot ⟨.tc,fmt,fmt,f32,f32,16,Env.b300⟩ Numerics.blackwell)
+    (h : Numerics.chain (Numerics.dot ⟨.tc,fmt,fmt,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
       a b c j = some v) : Prefix W c j v := by
   induction j generalizing v with
   | zero => exact Option.some.inj h
   | succ j ih =>
     rw [Numerics.chain] at h
     obtain ⟨u,hprev,hout⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨e,r,x,g,rec₀,hp,hk,hm,hn,hrows,hf,⟨s,s',d,l,z,t,id,en,cs,hx,hs⟩,ha,hb,hc₀,hw⟩ :=
+    obtain ⟨e,r,x,g,rec₀,hp,hk,hm,hn,hmask,hf,⟨s,s',d,l,z,t,id,en,cs,hx,hs⟩,ha,hb,hc₀,hw⟩ :=
       step j hj u (ih (by omega) hprev)
     obtain ⟨_,us,hu,_,read,D,hd⟩ := rec₀
     obtain ⟨A,hA⟩ := read 0 (left g x) (if x.aTmem then .tmem else .src) rfl
@@ -68,7 +68,8 @@ theorem reduce (hr : row < 128) (hc : col < 128)
     specialize ha A (atUnit hA)
     specialize hb B (atUnit hB)
     apply hw D (atUnit hd)
-    obtain ⟨desc,kind,mem,dst,src,src',acc,ms⟩ := x
+    have hsc := mmaOf_plain hx
+    obtain ⟨desc,kind,mem,dst,src,src',acc,ms,scales⟩ := x
     change kind = .f16 at hk
     subst kind
     change desc.m = 128 at hm
@@ -78,7 +79,7 @@ theorem reduce (hr : row < 128) (hc : col < 128)
     unfold AccAt OperandAt at hc₀
     rw [← hn] at hc₀ ⊢
     exact Mma.cell (row:=row) (col:=col) (c:=u) (a:=fun k => a (16*j+k))
-      (b:=fun k => b (16*j+k)) hp hx hs (eq_of_heq hf) hrows hrow hcol
+      (b:=fun k => b (16*j+k)) hp hx hs (eq_of_heq hf) hmask hsc hrow hcol
       (atUnit hA) (atUnit hB) (atUnit hd) ha hb hc₀ hout
 
 #print axioms reduce

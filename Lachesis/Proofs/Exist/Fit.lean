@@ -102,12 +102,16 @@ def PollLayout : Prop :=
 /-- Only the lanes joining this instance, on this visit, need to agree.
 An omitted count is distinct from an explicit one of the same size. -/
 def Counts : Prop :=
-  ∀ t u j g b x wait, Warp P t u → (P.env t).code[j]? = some (g, .bar b x wait) →
+  ∀ t u j g b x f, Warp P t u → (P.env t).code[j]? = some (g, .bar b x f) →
     ∀ (s z : TState R) rs us, s.meets = z.meets → s.pc = j → s.pc = z.pc →
       Run (P.env t) (P.env t).start rs s → Run (P.env u) (P.env u).start us z →
       g.eval (P.env t) s = some true → g.eval (P.env u) z = some true →
       ∀ a a', s.val (P.env t) x = some a → z.val (P.env u) x = some a' →
         a % 2 ^ 32 = a' % 2 ^ 32
+
+/-- No CTA barrier reduces: the serial run is built for `.sync` and `.arrive` alone (`BarForm.red` not yet covered). -/
+def Syncs : Prop :=
+  ∀ t g b n f, (g, Instr.bar b n f) ∈ (P.env t).code → f = .sync ∨ f = .arrive
 
 /-- Launch and operand conditions under which safety gives a serial run. -/
 structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
@@ -130,7 +134,7 @@ structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
     (P.env t).round = (P.env u).round ∧ (P.env t).bar = (P.env u).bar
   /-- The phase starts empty. All users of a word must agree on the
   target for a barrier with an omitted count. -/
-  barriers : ∀ t b, P.init ((P.env t).bar b) = .bar ⟨0,0,0⟩ ∧
+  barriers : ∀ t b, P.init ((P.env t).bar b) = .bar ⟨[], 0, (0, none), 0⟩ ∧
     ∀ u j, (P.env t).bar b = (P.env u).bar j → (P.env t).ctaSize = (P.env u).ctaSize
   /-- Contributions to different counts could split one warp between
   barrier phases, leaving only some lanes able to return. -/
@@ -155,6 +159,8 @@ structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
   /-- A poll needs at least one byte to wait on. A failed first attempt
   must preserve the bytes tested by all numeric polls. -/
   polls : ∀ t g i, (g,i) ∈ (P.env t).code → PollLine P.space (P.env t) i
+  /-- Every CTA barrier is a `.sync` or an `.arrive`. -/
+  syncs : Syncs P
   /-- A retry preserves the possible sources of an mbarrier query. -/
   aligned : PollLayout P
   /-- Each allocator starts with a state on which a grant can ask

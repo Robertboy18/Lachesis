@@ -359,10 +359,10 @@ s!".version 9.0
 
 theorem depot_bounds_gap_and_alignment :
     kernelSummary (depotOffsetKernel 8 "u64") [0] [] = some (true, true, [], false) ∧
-    kernelSummary (depotOffsetKernel 16 "u32") [0] [] = some (true, true, [], true) ∧
-    kernelSummary (depotOffsetKernel 12 "u64") [0] [] = some (true, true, [], true) ∧
-    kernelSummary (depotOffsetKernel 2 "u32") [0] [] = some (true, true, [], true) ∧
-    kernelSummary depotVecMisalignedKernel [0] [] = some (true, true, [], true) ∧
+    kernelSummary (depotOffsetKernel 16 "u32") [0] [] = some (true, false, [], true) ∧
+    kernelSummary (depotOffsetKernel 12 "u64") [0] [] = some (true, false, [], true) ∧
+    kernelSummary (depotOffsetKernel 2 "u32") [0] [] = some (true, false, [], true) ∧
+    kernelSummary depotVecMisalignedKernel [0] [] = some (true, false, [], true) ∧
     kernelSummary (twoLocalsGapKernel true) [0] [some 9] = some (true, false, [], true) ∧
     kernelSummary (twoLocalsGapKernel false) [0] [some 9] = some (true, true, [], false) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide

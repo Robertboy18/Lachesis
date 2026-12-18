@@ -27,7 +27,7 @@ then rule out a first unanswered wait. -/
 theorem no_hang {ℓ : KLaunch} {d : KDecoded} (hd : decodeKernelText text = .ok d)
     (hc : Launch ℓ d) (path : ∀ y : Challenge ℓ d, y.Finished) : ¬(ℓ.prog d).Hangs := by
   rintro ⟨runs,hr,E,G,D,he,hh,halt⟩
-  have a : Audit ℓ d runs G D := ⟨hd,hc,hr,he,.inr hh⟩
+  have a : Audit ℓ d runs runs G D := ⟨hd,hc,hr.1,fun _ => List.prefix_refl _,hr.later,hr.2.1,he,.inr hh⟩
   have hb := checked_barrier hd
   refine no_stall hb hc.block hr he hh ?_
   intro t
@@ -36,7 +36,7 @@ theorem no_hang {ℓ : KLaunch} {d : KDecoded} (hd : decodeKernelText text = .ok
   obtain ⟨z,hz⟩ := of_run hs
   have finish (hl : Live G D t (runs t).length) : Exited ((ℓ.prog d).env t) (z.st (runs t).length) := by
     rw [hz]
-    exact hang_exit hb he hr (Live.all_done he hh hl) hend
+    exact hang_exit hb he hr.1 (Live.all_done he hh hl) hend
   suffices ∃ y : Challenge ℓ d, ¬ y.Finished by
     obtain ⟨y,hy⟩ := this
     exact hy (path y)
@@ -77,7 +77,7 @@ theorem no_hang {ℓ : KLaunch} {d : KDecoded} (hd : decodeKernelText text = .ok
       · exact (Live.warp he hh h.1 h.2 hi hc.block hm hn hcnt ho).resolve_left bad
       exact (Live.bar he hh h.1 h.2 hi hc.block hcnt ho).resolve_left bad
     obtain ⟨ho,hw⟩ := a.sync hi hcnt hv
-    exact ⟨a.gathered hnext.1 ho hw (a.sent (fun y _ => (path y).1) m),hnext⟩
+    exact ⟨a.gathered hnext.1 ho hw (a.sent (fun y _ => (path y).1) m fun _ _ _ _ _ _ _ _ h => (Warp.visit h).length),hnext⟩
   · rintro ⟨⟨hl,hreach⟩,_,_,_,hm⟩
     change (z.st (runs t).length).meets = rounds t.2.val at hm
     change Reached G D t (z.st (runs t).length).meets at hreach

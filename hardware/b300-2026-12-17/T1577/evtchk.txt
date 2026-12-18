@@ -1,0 +1,9 @@
+PASS	litmus/fences/lone-fence-sc-gpu-release-pattern-mp-clean.litmus	forbidden,program clean	clean, outcome forbidden	execs 2	programs 1	6 ms	-	
+PASS	litmus/fences/mp-membar-gl-relaxed-flag-acquire-poll.litmus	forbidden,program clean	clean, outcome forbidden	execs 2	programs 1	4 ms	-	
+PASS	litmus/fences/mp-fence-acq-rel-gpu-relaxed-flag-acquire-poll.litmus	forbidden,program clean	clean, outcome forbidden	execs 2	programs 1	5 ms	-	
+PASS	litmus/fences/mp-relaxed-flag-acquire-poll.litmus	allowed,program bad	bad [race], outcome admitted, search stopped at the witness	execs 2	programs 1	23 ms	checked	outcome checked 20 ms, race checked 20 ms	race thread 0 instruction 1 (st) / thread 1 instruction 5 (ld)
+PASS	litmus/fences/mp-release-gpu-relaxed-poll-fence-sc-gpu.litmus	unseen	no fault found, outcome forbidden (stall search not run)	execs 2	programs 1	5 ms	-	
+PASS	litmus/fences/mp-release-gpu-relaxed-poll-membar-gl.litmus	unseen	no fault found, outcome forbidden (stall search not run)	execs 2	programs 1	4 ms	-	
+PASS	litmus/fences/mp-release-gpu-relaxed-poll-fence-acq-rel-gpu.litmus	forbidden,program clean	clean, outcome forbidden	execs 2	programs 1	7 ms	-	
+PASS	litmus/fences/mp-release-gpu-relaxed-poll.litmus	allowed,program bad	bad [race], outcome admitted, search stopped at the witness	execs 2	programs 1	33 ms	checked	outcome checked 30 ms, race checked 30 ms	race thread 0 instruction 1 (st) / thread 1 instruction 5 (ld)
+PASS	litmus/fences/mp-release-gpu-relaxed-poll-no-branch-strong-load.litmus	allowed,program bad	bad [race], outcome admitted, search stopped at the witness	execs 2	programs 1	24 ms	checked	outcome checked 20 ms, race checked 20 ms	race thread 0 instruction 1 (st) / thread 1 instruction 5 (ld)

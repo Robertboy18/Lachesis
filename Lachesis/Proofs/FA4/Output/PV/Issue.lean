@@ -17,9 +17,9 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
 theorem pv_step (H : History d f G) (ht : Engine f c t) (hj : j < 8)
     (hr : (runs t)[n]? = some r) (hp : f.pos t n = b.mul true j) :
     let e := (ℓ.prog d).env t
-    ∃ v v' u x y z h cs, e.mmaOf v .f16 u 0 x (some (8*j)) y z [] h =
+    ∃ v v' u x y z h cs, e.mmaOf v .f16 u 0 x (some (8*j)) y z [] none h =
         some (Matrix.product (keys ℓ) (b.mul true j)) ∧
-      Instr.step e v (.mma .f16 u 0 x (some (8*j)) y z [] h) cs = some (r,v') := by
+      Instr.step e v (.mma .f16 u 0 x (some (8*j)) y z [] none h) cs = some (r,v') := by
   obtain ⟨s,l,pc,call,base,v,v',hs,hi,_,hm,hp',_,hf,he,hv,-⟩ :=
     (H.book.check Cut.Labels.matrix).step hr
   have eq := hp'.symm.trans hp

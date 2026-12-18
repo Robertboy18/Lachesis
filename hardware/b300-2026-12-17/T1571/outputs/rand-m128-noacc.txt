@@ -1,0 +1,26 @@
+mode rand-m128-noacc: random E4M3, paired M 128 N 128 (2x2 atom), input D disabled
+device NVIDIA B300 SXM6 AC cc 10.3, runtime 13030, driver 13050
+label one-CTA reference (must match): cells 16384 match 16384 mismatch 0 junk 0 unwritten 0 extra 0 missing 0 duplicated 0
+calibration one-CTA, LBO and SBO swapped (must fire): cells 16384 match 0 mismatch 16384 junk 496 unwritten 0 extra 0 missing 12783 duplicated 1
+paired idesc 08200010, issuer rank 0, D at column 0
+pair on SMs 142 and 143
+label paired, split supply (question): cells 16384 match 16384 mismatch 0 junk 0 unwritten 0 extra 0 missing 0 duplicated 0
+  CTA 0 Tensor Memory: A rows from CTA0's half 8192, CTA1's half 0 cells; B columns from CTA0's half 4096, CTA1's half 4096 cells
+  CTA 1 Tensor Memory: A rows from CTA0's half 0, CTA1's half 8192 cells; B columns from CTA0's half 4096, CTA1's half 4096 cells
+alternative M 256 map on the question's data (PASS needs a miss): cells 16384 match 4096 mismatch 12288 junk 0 unwritten 16384 extra 0 missing 0 duplicated 0
+calibration paired, LBO and SBO swapped (must fire): cells 16384 match 0 mismatch 16384 junk 3072 unwritten 0 extra 0 missing 15359 duplicated 1
+alternative paired, B whole in each CTA (PASS needs a miss): cells 16384 match 8192 mismatch 8192 junk 0 unwritten 0 extra 0 missing 8192 duplicated 8192
+alternative paired, A whole in each CTA (PASS needs a miss): cells 16384 match 8192 mismatch 8192 junk 0 unwritten 0 extra 0 missing 8192 duplicated 8192
+placement PASS
+random trials 64 of 64 (8 kinds)
+kind 0 256*256 - 256*256 + 2^-18, C 1 (separates exact): cells 131072 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 0, 26-bit window 0, exact sum RZ 131072, port with C though input D is disabled 131072 | writes outside the predicted cells 0
+kind 1 ... + 2^-9, C 0 (separates 24-bit window): cells 131072 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 131072, 26-bit window 0, exact sum RZ 0, port with C though input D is disabled 0 | writes outside the predicted cells 0
+kind 2 ... + 0, C 2^-149 (separates exact): cells 131072 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 0, 26-bit window 0, exact sum RZ 0, port with C though input D is disabled 0 | writes outside the predicted cells 0
+kind 3 ... + 2^-10 (subnormal times 0.5), C 0 (separates 26-bit window): cells 131072 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 0, 26-bit window 131072, exact sum RZ 131072, port with C though input D is disabled 0 | writes outside the predicted cells 0
+kind 4 random, C (i%7-3) 2^28: cells 131072 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 29768, 26-bit window 15065, exact sum RZ 21999, port with C though input D is disabled 112640 | writes outside the predicted cells 0
+kind 5 random, C 1/5 zero, 1/4 cancelling, else 2^[-12,8]: cells 131072 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 30005, 26-bit window 15244, exact sum RZ 22307, port with C though input D is disabled 97405 | writes outside the predicted cells 0
+kind 6 random, C over all of f32: cells 131072 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 29644, 26-bit window 15048, exact sum RZ 22077, port with C though input D is disabled 70935 | writes outside the predicted cells 0
+kind 7 signed-zero operands, C over all of f32 or signed zero: cells 131072 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 0, 26-bit window 0, exact sum RZ 0, port with C though input D is disabled 65537 | writes outside the predicted cells 0
+total: cells 1048576 | hw vs MMA-Sim port 0 (signed-zero only 0) | paired vs one-CTA hw 0 | one-CTA hw vs port 0 | alternatives (must fire): 24-bit window 220489, 26-bit window 176429, exact sum RZ 328527, port with C though input D is disabled 477589 | writes outside the predicted cells 0
+VERDICT rand-m128-noacc PASS
+exit 0

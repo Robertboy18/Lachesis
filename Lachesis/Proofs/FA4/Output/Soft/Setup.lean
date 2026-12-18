@@ -72,7 +72,7 @@ private theorem Visit.readonly (v : Visit b f x i) (h : Checked inspect d)
     rw [location hp hi,show f.pos t i = _ by simpa using v.atPos 0 (by omega)]
     change 1175 ≤ first (b.z == 0)
     cases (b.z == 0) <;> decide
-  obtain ⟨p,⟨_,_,_,he⟩,_,_,hx,hend⟩ := Slice.interval (bounds h) H x (Slice.first_valid _ _ _)
+  obtain ⟨p,⟨_,_,_,he⟩,_,_,hx,_,hend⟩ := Slice.interval (bounds h) H x (Slice.first_valid _ _ _)
     (fun _ => rfl) (Slice.ready_zero H.decode H.contract x (f.wins t))
   have hl : p.log.length ≤ i := by
     by_contra! hlt

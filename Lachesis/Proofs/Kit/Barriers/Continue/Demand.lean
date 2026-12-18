@@ -26,9 +26,9 @@ def lane (r n k : Nat) : Bool :=
   a == 2^16 * (32 * (r%4)) + j && j+k ≤ 512
 
 def allow (x : Var) (maps : List Nat) (r : Nat) : Instr Nat → List Nat → Bool
-  | .bar _ _ wait,[b,k] =>
+  | .bar _ _ f,[b,k] =>
     let n := k % 2^32
-    b % 2^32 < 16 && (if n = 0 then wait else n % 32 == 0)
+    b % 2^32 < 16 && (if n = 0 then f != .arrive else n % 32 == 0)
   | .mbInit ..,[a,n] | .arrive ..,[a,n] => fits x a 8 && (mbCount (n%2^32)).isSome
   | .commit ..,[a] | .waitLoop ..,[a] => fits x a 8
   | .mapa ..,[a] => (mapaOf 1 a 0).isSome

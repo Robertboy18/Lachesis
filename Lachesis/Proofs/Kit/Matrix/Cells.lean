@@ -78,25 +78,15 @@ theorem locate_span (ℓ : KLaunch) (d : KDecoded) (c t : Nat) (hm : m ≤ 128) 
   obtain ⟨h1,h2⟩ := hp hr hj
   exact locate_cell ℓ d c t (by rw [h1]; omega) (by rw [h2]; omega)
 
-/-- A single CTA's D, including masked and strided rows. -/
+/-- A single CTA's D, including masked and strided rows: each element the unit writes at its row's lane. -/
 theorem locate_D (ℓ : KLaunch) (d : KDecoded) (c t : Nat) {x : Mma}
-    (hd : x.d = 2^16 * off + a) (hr : ∀ r ∈ x.rows, off + x.dRow r < 128) (hc : a + x.n ≤ 512) :
-    (ℓ.env d c t).mmaCells x = some (x.rows.flatMap fun r =>
-      (List.range x.n).map fun j => Loc.cell c (off + x.dRow r) (a+j)) := by
+    (hd : x.d = 2^16 * off + a) (hr : ∀ p ∈ x.cells, off + x.dRow p.1 < 128) (hc : a + x.n ≤ 512) :
+    (ℓ.env d c t).mmaCells x = some (x.cells.map fun p => Loc.cell c (off + x.dRow p.1) (a + p.2)) := by
   unfold Env.mmaCells
-  let cells := fun r => (List.range x.n).map fun j => Loc.cell c (off + x.dRow r) (a+j)
-  have H : (x.rows.mapM fun r => (List.range x.n).mapM fun j => do
-        some (← (ℓ.env d c t).locate (.sp .tmem) 1 (tmemAt x.d (x.dAt r j).1 (x.dAt r j).2))) =
-        some (x.rows.map cells) := by
-    apply mapM_some
-    intro r h
-    unfold cells
-    apply mapM_some
-    intro j hj
-    rw [List.mem_range] at hj
-    simpa [Mma.dAt, hd] using locate_tmemAt ℓ d c t (a := a) (col := j) (hr r h) (by omega)
-  rw [H]
-  rfl
+  apply mapM_some
+  rintro ⟨r, j⟩ h
+  have hj := (Mma.mem_cells.1 h).2.1
+  simpa [Mma.dAt, hd] using locate_tmemAt ℓ d c t (a := a) (col := j) (hr _ h) (by omega)
 
 /-- A lane's consecutive words of the `.32x32b` shape, indexed by the lane within the warpgroup. -/
 theorem locate_lane (ℓ : KLaunch) (d : KDecoded) (c t h : Nat) (ha : a+n ≤ 512) :

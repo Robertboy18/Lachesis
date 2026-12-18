@@ -303,7 +303,8 @@ theorem cvta_param_wrap_clamped_undefined :
 /-! ## 4. No store reaches a parameter (D-PWIN; read-only, `S:2921–2924`, `S:3112–3115`) -/
 
 /-- A generic store to a `cvta.param` address, and a `.global` store after `cvta.to.global(cvta.param(p))`, have no step
-(`undefined = true`, no fault; the outcome, which reads nothing, admitted): no event writes a parameter's byte.
+(`undefined = true`, no fault; no run completes, so the search admits no outcome, and the verdict rests on the program's
+being undefined, `Runner.verdictOfFound`): no event writes a parameter's byte.
 Wrong reading separated: the window naming the parameter's bytes (each store would write one). -/
 def writeParamKernel (generic : Bool) : String :=
 s!".version 9.0
@@ -320,8 +321,8 @@ s!".version 9.0
 "
 
 theorem write_param_undefined :
-    kernelSummary (writeParamKernel true) [7] [] = some (true, true, [], true) ∧
-    kernelSummary (writeParamKernel false) [7] [] = some (true, true, [], true) := by native_decide
+    kernelSummary (writeParamKernel true) [7] [] = some (true, false, [], true) ∧
+    kernelSummary (writeParamKernel false) [7] [] = some (true, false, [], true) := by native_decide
 
 /-! ## 5. Decode boundaries and refusals -/
 

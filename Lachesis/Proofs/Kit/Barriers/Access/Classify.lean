@@ -43,7 +43,7 @@ theorem issue {x : Nat} {mt : Meet} {op : AsyncOp} {u : List (Access L Nat .unit
   have ho := (meet hm (by simp)).1
   simpa [NoPost,separate,hu] using And.intro ho hu
 
-theorem mma {k d o a aT b j ms en} (ht : Took e s (.mma k d o a aT b j ms en) r s') :
+theorem mma {k d o a aT b j ms sc en} (ht : Took e s (.mma k d o a aT b j ms sc en) r s') :
     NoPost r := by
   obtain ⟨_,h⟩ := ht
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,
@@ -249,12 +249,14 @@ theorem NoPost.failed (hv : Valid e s r s') (fault : s'.fault = true)
   all_goals intros
   all_goals try contradiction
   obtain ⟨⟨mt,u,v⟩,he⟩ := ‹Took ..›
-  simp only [Instr.step,meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-    Option.some.injEq] at he
-  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,he⟩ := he
-  split at he <;> obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
-  · exact (Bool.false_ne_true (live.symm.trans fault)).elim
-  · simp [NoPost,separate,meetEv]
+  cases ‹BarForm Nat› <;>
+    simp only [Instr.step,meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+      Option.bind_some,Option.some.injEq] at he <;>
+    repeat obtain ⟨_,_,he⟩ := he
+  all_goals split at he <;> obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
+  all_goals first
+    | exact (Bool.false_ne_true (live.symm.trans fault)).elim
+    | simp [NoPost,separate,meetEv]
 
 end
 

@@ -79,16 +79,18 @@ theorem cause_closed (S : E → Prop) (hpo : ∀ a b, S a → G.po a b → S b) 
   have base : ∀ {x y}, S x → G.BasePath x y → S y := fun hx h => by
     induction h with
     | single h =>
-      rcases h with h | ⟨⟨hs | ⟨w, r, hw, -⟩, -⟩, -⟩ | ⟨i, j, a, b, kx, ky, ⟨hi, -⟩, -⟩
+      rcases h with h | ⟨⟨hs | ⟨w, r, hw, -⟩, -⟩, -⟩ | ⟨i, j, a, b, kx, ky, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
       · exact hpo _ _ hx h.1
       · exact (nsc hx hs).elim
       · have := hw.2.1; rw [hrel _ hx] at this; cases this
       · rw [unitOf_none hu] at hi; cases hi
+      · rw [unitOf_none hu] at hi; cases hi
     | tail _ h ih =>
-      rcases h with h | ⟨⟨hs | ⟨w, r, hw, -⟩, -⟩, -⟩ | ⟨i, j, a, b, kx, ky, ⟨hi, -⟩, -⟩
+      rcases h with h | ⟨⟨hs | ⟨w, r, hw, -⟩, -⟩, -⟩ | ⟨i, j, a, b, kx, ky, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
       · exact hpo _ _ ih h.1
       · exact (nsc ih hs).elim
       · have := hw.2.1; rw [hrel _ ih] at this; cases this
+      · rw [unitOf_none hu] at hi; cases hi
       · rw [unitOf_none hu] at hi; cases hi
   have reach : ∀ {x y}, S x → G.BaseCause x y → S y := fun hx h => by
     obtain ⟨s, i, hs, hi, hb⟩ := h
@@ -778,9 +780,9 @@ abbrev Reg := Fin 6
 def code (t : Fin 2) : List (Instr Reg) :=
   if t = 0 then
     [.st .weak (.sp .shared) 8 (.shared 0) [.imm 0], .st .weak (.sp .shared) 8 (.shared 8) [.imm 0],
-     .bar (.imm 0) (.imm 0) true, .alu .mov 1 [.imm 1], .alu .mov 0 [.imm 1],
+     .bar (.imm 0) (.imm 0) .sync, .alu .mov 1 [.imm 1], .alu .mov 0 [.imm 1],
      .st (.strong .relaxed .cta) (.sp .shared) 8 (.shared 0) [.reg 0, .reg 0], .exit]
-  else [.alu .mov 1 [.imm 0], .alu .mov 1 [.imm 0], .bar (.imm 0) (.imm 0) true,
+  else [.alu .mov 1 [.imm 0], .alu .mov 1 [.imm 0], .bar (.imm 0) (.imm 0) .sync,
     .ld (.strong .relaxed .cta) (.sp .shared) 4 [2, 3, 4, 5] (.shared 0), .exit]
 
 def env (t : Fin 2) : Env Reg Loc :=
@@ -791,7 +793,7 @@ def env (t : Fin 2) : Env Reg Loc :=
 no arrivals. -/
 def init : Loc → Val
   | .x _ => .leftover
-  | .barrier _ => .bar ⟨0, 0, 0⟩
+  | .barrier _ => .bar ⟨[], 0, (0, none), 0⟩
   | .meet .. => .arrived 0
 
 def P : Prog (Fin 2) Unit Unit Loc Reg :=
@@ -808,7 +810,7 @@ def bar (pc : Nat) (i : Meet) (u w : Val) (wt : Nat) : StepOut Loc :=
   ⟨[[.meet (.meet 0) { site := pc } i.1,
       .acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none i.2.1⟩],
     [.acc ⟨[.meet 0], .read .weak (.wait (.reached 2)) i.2.2⟩],
-    [.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 32 wt) none u⟩],
+    [.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 wt) none u⟩],
     [.acc ⟨[.barrier 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩]], []⟩
 
 def recs0 (i : Meet) (u w : Val) : List (StepOut Loc) :=
@@ -909,7 +911,7 @@ theorem ev_cases (e : E) : (∃ l, G.ev e = .init l (init l)) ∨
     G.ev e = .own 0 (0, 2) 0 (.meet (.meet 0) { site := 2 } n0.1) ∨
     G.ev e = .own 0 (0, 2) 0 (.acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none n0.2.1⟩) ∨
     G.ev e = .own 0 (0, 2) 1 (.acc ⟨[.meet 0], .read .weak (.wait (.reached 2)) n0.2.2⟩) ∨
-    G.ev e = .own 0 (0, 2) 2 (.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 32 31) none u⟩) ∨
+    G.ev e = .own 0 (0, 2) 2 (.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 31) none u⟩) ∨
     G.ev e = .own 0 (0, 2) 3 (.acc ⟨[.barrier 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩) ∨
     G.ev e = .own 0 (0, 5) 0 (.acc ⟨(xs 0 8), .write (.strong .relaxed .cta) 1⟩) ∨
     G.ev e = .own 0 (0, 5) 0 (.acc ⟨(xs 8 8), .write (.strong .relaxed .cta) 1⟩) ∨
@@ -917,7 +919,7 @@ theorem ev_cases (e : E) : (∃ l, G.ev e = .init l (init l)) ∨
     G.ev e = .own 1 (1, 2) 0 (.meet (.meet 0) { site := 2 } n1.1) ∨
     G.ev e = .own 1 (1, 2) 0 (.acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none n1.2.1⟩) ∨
     G.ev e = .own 1 (1, 2) 1 (.acc ⟨[.meet 0], .read .weak (.wait (.reached 2)) n1.2.2⟩) ∨
-    G.ev e = .own 1 (1, 2) 2 (.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 32 1) none u'⟩) ∨
+    G.ev e = .own 1 (1, 2) 2 (.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 1) none u'⟩) ∨
     G.ev e = .own 1 (1, 2) 3 (.acc ⟨[.barrier 0], .read (.strong .acquire .cta) (.wait (.past u'.phase)) w'⟩) ∨
     G.ev e = .own 1 (1, 3) 0 (.acc ⟨(xs 0 4), .read (.strong .relaxed .cta) .ret v0⟩) ∨
     G.ev e = .own 1 (1, 3) 0 (.acc ⟨(xs 4 4), .read (.strong .relaxed .cta) .ret v1⟩) ∨

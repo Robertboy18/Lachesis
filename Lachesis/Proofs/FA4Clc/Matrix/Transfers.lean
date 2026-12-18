@@ -95,10 +95,8 @@ theorem cells {g : Exec.Protocol.Schedule Cut Exec.Protocol.LocalWord Nat}
     (ha : G.Admitted) (delivery : Delivers ℓ G)
     (run : ∀ c, Execution (Work.ofStream (ℓ := ℓ) c (v c)) f tape G)
     (c row col : Nat) : G.Protected (.cell c row col) ((ℓ.prog d).Complete runs) ∧ Enclosed G c row col := by
-  have test := checkedSlot
-  rw [hd] at test
-  simp only [Except.toOption,Option.map_some,Option.some.injEq,storage,Option.any_eq_true,
-    Bool.and_eq_true] at test
+  have test := (Bool.and_eq_true_iff.mp (FA4.of_decode checkedSlot hd)).1
+  simp only [storage,Option.any_eq_true,Bool.and_eq_true] at test
   obtain ⟨a,slot,⟨_,order⟩,good⟩ := test
   obtain ⟨id,fresh⟩ := freshBarrier order
   have addr : ∀ t, a.address = (description.crew.memberAt (ℓ := ℓ) (fun _ _ => 0) t).inp.base+280 :=

@@ -230,11 +230,11 @@ initial values first, then the writes in that order. -/
 def w : Cert.Witness (Fin 2) Loc Reg where
   steps t := if t = 0 then
       [⟨.st .weak (.sp .shared) 8 (.shared 0) [.imm 0], ()⟩, ⟨.st .weak (.sp .shared) 8 (.shared 8) [.imm 0], ()⟩,
-       ⟨.bar (.imm 0) (.imm 0) true, ((ins0, .arrived 0, .arrived 2), .bar ⟨0, 0, 0⟩, .bar ⟨1, 0, 0⟩)⟩,
+       ⟨.bar (.imm 0) (.imm 0) .sync, ((ins0, .arrived 0, .arrived 2), .bar ⟨[], 0, (0, none), 0⟩, .bar ⟨[0], 0, (0, none), 0⟩)⟩,
        ⟨.alu .mov 1 [.imm 1], 1⟩, ⟨.alu .mov 0 [.imm 1], 1⟩,
        ⟨.st (.strong .relaxed .cta) (.sp .shared) 8 (.shared 0) [.reg 0, .reg 0], ()⟩, ⟨.exit, ()⟩]
     else [⟨.alu .mov 1 [.imm 0], 0⟩, ⟨.alu .mov 1 [.imm 0], 0⟩,
-       ⟨.bar (.imm 0) (.imm 0) true, ((ins0, .arrived 1, .arrived 2), .bar ⟨0, 31, 0⟩, .bar ⟨1, 0, 0⟩)⟩,
+       ⟨.bar (.imm 0) (.imm 0) .sync, ((ins0, .arrived 1, .arrived 2), .bar ⟨[], 31, (0, none), 0⟩, .bar ⟨[0], 0, (0, none), 0⟩)⟩,
        ⟨.ld (.strong .relaxed .cta) (.sp .shared) 4 [2, 3, 4, 5] (.shared 0),
         [(.num 0, 0), (.num 0, 0), (.num 0, 0), (.num 0, 0)]⟩, ⟨.exit, ()⟩]
   rf := [(.init (.meet 0), .meet 0, .own 0 2 0 1), (.own 0 2 0 1, .meet 0, .own 1 2 0 1),

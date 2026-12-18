@@ -4,14 +4,18 @@ import Proofs.FA4.Memory
 import Proofs.FA4.Warp.Hang
 import Proofs.FA4.Warp.Publish
 import Proofs.Kit.Coherent
+import Proofs.Kit.Warp.Retry
 
 /-!
 # FA4 safety
 
 The finite path checks yield one profile for all threads. For an admitted
 execution it gives the exit bound and the next step, and locates both sides
-of each hand-off. For a proposed stall it ranks the unanswered waits. Only
-the restriction to events already done must be admitted in that case.
+of each hand-off. For issued records, the only possible failure left by
+the paths and returned waits is a final deallocation. Its later effects
+supply no ordinary prefix. For a proposed stall the profile ranks the
+unanswered waits. Only the restriction to events already done must be
+admitted in that case.
 -/
 
 namespace Lachesis.FA4
@@ -51,6 +55,18 @@ theorem safe {d : KDecoded} (hd : decodeKernelText text = .ok d) {ℓ : KLaunch}
   have hn := hc.threads hd
   obtain ⟨hcanc,hnc⟩ := exclusions hd ℓ
   apply Prog.safe_of_waits (d.body.length * (tiles ℓ + 1) * (2^24 + 1)) hcanc
+  · obtain ⟨nodup,nowrite,_,_,C,ok⟩ := warp_facts hd
+    apply Warp.ordinary_of_inputs (single_of hd).2 hc.admits nodup nowrite (full_warps hd hc)
+      ok (warp_block hd hc)
+    intro runs hr inputs
+    obtain ⟨f,h⟩ := Cut.paths cert hd hc hr inputs
+    constructor
+    · intro t x live no
+      by_contra absent
+      obtain ⟨r,v,hv⟩ := h.next cert (x := x) ⟨le_rfl,live⟩ no.1
+        (fun code _ => (absent ⟨_,_,_,code⟩).elim)
+      exact no.2 r v hv
+    · exact fun _ x _ le hf _ _ _ code => h.retire cert (x := x) ⟨le,hf⟩ code
   · intro runs hr E G he ha
     have inputs : Warp.Inputs ℓ d runs := warp_inputs hd hc hr he ha
     obtain ⟨f,h⟩ := Cut.paths cert hd hc hr inputs

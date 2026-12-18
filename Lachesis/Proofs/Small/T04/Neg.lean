@@ -59,7 +59,7 @@ def bodyNeg : List (Guard Reg × Instr Reg) :=
    (none, .alu .mov 16 [.shared 1024]),
    (none, .alu (.add 32) 17 [.reg 16, .reg 15]),
    (none, .st .weak (.sp .shared) 4 (.disp 17 32 0) [.reg 11]),
-   (none, .bar (.imm 0) (.imm 0) true),
+   (none, .bar (.imm 0) (.imm 0) .sync),
    (none, .alu (.shr 32 false) 18 [.reg 6, .imm 1]),
    (none, .alu (.setp .eq 32 true) 19 [.reg 18, .imm 0]),
    (some (19, true), .bra 34),
@@ -71,7 +71,7 @@ def bodyNeg : List (Guard Reg × Instr Reg) :=
    (none, .ld .weak (.sp .shared) 4 [24] (.disp 22 32 0)),
    (none, .alu (.flt .add Float.f32 1 .rn false false) 25 [.reg 24, .reg 23]),
    (none, .st .weak (.sp .shared) 4 (.disp 17 32 0) [.reg 25]),
-   (none, .bar (.imm 0) (.imm 0) true),
+   (none, .bar (.imm 0) (.imm 0) .sync),
    (none, .alu (.shr 32 false) 18 [.reg 18, .imm 1]),
    (none, .alu (.setp .ne 32 true) 26 [.reg 18, .imm 0]),
    (some (26, true), .bra 22),
@@ -197,10 +197,10 @@ def ins1 : Offers := fun q => if q.val = 0 then some { site := 30, arg := 0 } el
 thread 1 then finds thread 0's weight 31 of the count 32), and each wait reads both arrivals: the warp's two, the CTA's
 phase 0 completed. -/
 def bar0 (env : Env Reg Loc) (t : Nat) : StepOut Loc :=
-  barRec env 0 18 ins0 (.arrived t) (.arrived 2) (.bar ⟨0, 31 * t, 0⟩) (.bar ⟨1, 0, 0⟩)
+  barRec env 0 18 ins0 (.arrived t) (.arrived 2) (.bar ⟨[], 31 * t, (0, none), 0⟩) (.bar ⟨[0], 0, (0, none), 0⟩)
 /-- Thread 0's second barrier: it arrives alone at its warp's word; the waits never return, so what they read is any
 value (here its own arrival at the warp's word, and phase 1 at the CTA's word). -/
-def bar1 (env : Env Reg Loc) : StepOut Loc := barRec env 1 30 ins1 (.arrived 0) (.arrived 1) (.bar ⟨1, 0, 0⟩) (.bar ⟨2, 0, 0⟩)
+def bar1 (env : Env Reg Loc) : StepOut Loc := barRec env 1 30 ins1 (.arrived 0) (.arrived 1) (.bar ⟨[0], 0, (0, none), 0⟩) (.bar ⟨[0, 0], 0, (0, none), 0⟩)
 
 /-- Thread 0's sum of its slot and slot 1, both 0: `add.rn.f32`'s value. -/
 def fsum : Nat := (AluOp.flt .add Float.f32 1 .rn false false).apply [0, 0]
@@ -283,7 +283,7 @@ theorem run0 : ∃ sf, Run (launch.env d 0 0) (launch.env d 0 0).start (recs (la
   fstepw [(.num 4096, 4096)]
   fstepw [(.num 0, 0)]
   iterate 11 fstep
-  fstepw ((ins0, .arrived 0, .arrived 2), .bar ⟨0, 0, 0⟩, .bar ⟨1, 0, 0⟩)
+  fstepw ((ins0, .arrived 0, .arrived 2), .bar ⟨[], 0, (0, none), 0⟩, .bar ⟨[0], 0, (0, none), 0⟩)
   iterate 7 fstep
   fstepw [(.num 0, 0)]
   fstepw [(.num 0, 0)]
@@ -292,7 +292,7 @@ theorem run0 : ∃ sf, Run (launch.env d 0 0) (launch.env d 0 0).start (recs (la
   simp (config := { decide := true }) [step, Guard.eval, Instr.step, TState.num,
     TState.val, fsum_gives]
   fstep
-  fstepw ((ins1, .arrived 0, .arrived 1), .bar ⟨1, 0, 0⟩, .bar ⟨2, 0, 0⟩)
+  fstepw ((ins1, .arrived 0, .arrived 1), .bar ⟨[0], 0, (0, none), 0⟩, .bar ⟨[0, 0], 0, (0, none), 0⟩)
   iterate 5 fstep
   fstepw [(.num 0, 0)]
   iterate 5 fstep
@@ -331,7 +331,7 @@ theorem run1 : ∃ sf, Run (launch.env d 0 1) (launch.env d 0 1).start (recs (la
   fstepw [(.num 4096, 4096)]
   fstepw [(.num 0, 0)]
   iterate 11 fstep
-  fstepw ((ins0, .arrived 1, .arrived 2), .bar ⟨0, 31, 0⟩, .bar ⟨1, 0, 0⟩)
+  fstepw ((ins0, .arrived 1, .arrived 2), .bar ⟨[], 31, (0, none), 0⟩, .bar ⟨[0], 0, (0, none), 0⟩)
   iterate 11 fstep
   exact fwd_nil (by simp [Exited, hcode, bodyNeg])
 
@@ -352,16 +352,16 @@ def evsL (w0 w1 r : Loc) (p n wt t : Nat) : List (Nat × Nat × Nat × Ev Loc) :
    (14, 0, 0, .meet w0 { site := 18, arg := 0 } ins0),
    (14, 0, 1, .acc ⟨[w0], .rmw .weak .rendezvousArrive none (.arrived t)⟩),
    (14, 1, 0, .acc ⟨[w0], .read .weak (.wait (.reached p)) (.arrived 2)⟩),
-   (14, 2, 0, .acc ⟨[r], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 n wt) none (.bar ⟨0, 31 * t, 0⟩)⟩),
-   (14, 3, 0, .acc ⟨[r], .read (.strong .acquire .cta) (.wait (.past 0)) (.bar ⟨1, 0, 0⟩)⟩)] ++
+   (14, 2, 0, .acc ⟨[r], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 n wt) none (.bar ⟨[], 31 * t, (0, none), 0⟩)⟩),
+   (14, 3, 0, .acc ⟨[r], .read (.strong .acquire .cta) (.wait (.past 0)) (.bar ⟨[0], 0, (0, none), 0⟩)⟩)] ++
   if t = 0 then
     [(22, 0, 0, .acc ⟨(slot 0 0), .read .weak .ret (.num 0)⟩), (23, 0, 0, .acc ⟨(slot 0 1), .read .weak .ret (.num 0)⟩),
      (25, 0, 0, .acc ⟨(slot 0 0), .write .weak (fsum % 2 ^ 32)⟩),
      (26, 0, 0, .meet w1 { site := 30, arg := 0 } ins1),
      (26, 0, 1, .acc ⟨[w1], .rmw .weak .rendezvousArrive none (.arrived 0)⟩),
      (26, 1, 0, .acc ⟨[w1], .read .weak (.wait (.reached p)) (.arrived 1)⟩),
-     (26, 2, 0, .acc ⟨[r], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 n wt) none (.bar ⟨1, 0, 0⟩)⟩),
-     (26, 3, 0, .acc ⟨[r], .read (.strong .acquire .cta) (.wait (.past 1)) (.bar ⟨2, 0, 0⟩)⟩),
+     (26, 2, 0, .acc ⟨[r], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 n wt) none (.bar ⟨[0], 0, (0, none), 0⟩)⟩),
+     (26, 3, 0, .acc ⟨[r], .read (.strong .acquire .cta) (.wait (.past 1)) (.bar ⟨[0, 0], 0, (0, none), 0⟩)⟩),
      (32, 0, 0, .acc ⟨(slot 0 0), .read .weak .ret (.num 0)⟩), (36, 0, 0, .acc ⟨word, .write .weak (0 % 2 ^ 32)⟩),
      (37, 0, 0, .exit)]
   else [(25, 0, 0, .exit)]
@@ -537,7 +537,7 @@ theorem sub_writes {w : Sub runs} {l : Loc} (hw : (𝔻).Writes w) (hl : (𝔻).
     ∃ t : Th, (w.1.1 = .own t 13 0 0 ∧ l ∈ slot 0 t.2 ∧ (𝔻).wv w = .num 0) ∨
       ((t.2 : Nat) = 0 ∧ w.1.1 = .own t 25 0 0 ∧ l ∈ slot 0 0) ∨
       (w.1.1 = .own t 14 0 1 ∧ l = W0 ∧ (𝔻).wv w = .arrived (t.2 + 1)) ∨
-      (w.1.1 = .own t 14 2 0 ∧ l = RW ∧ (𝔻).wv w = .bar (if (t.2 : Nat) = 0 then ⟨0, 31, 0⟩ else ⟨1, 0, 0⟩)) ∨
+      (w.1.1 = .own t 14 2 0 ∧ l = RW ∧ (𝔻).wv w = .bar (if (t.2 : Nat) = 0 then ⟨[], 31, (0, none), 0⟩ else ⟨[0], 0, (0, none), 0⟩)) ∨
       ((t.2 : Nat) = 0 ∧ w.1.1 = .own t 26 0 1 ∧ l = W1 ∧ (𝔻).wv w = .arrived 1) := by
   rcases sub_pos hr w with ⟨l', hn, he⟩ | ⟨t, i, k, j, y, hn, he, hp, hD⟩
   · have : l = l' := by simpa [Exec.In, Exec.fp, Ev.fp, he] using hl
@@ -611,7 +611,7 @@ theorem init_word {l : Loc} (h : l = W0 ∨ l = W1) : launch.init d l = .arrived
 
 omit hr in
 /-- The CTA's word starts at phase 0, no arrival. -/
-theorem init_rw : launch.init d RW = .bar ⟨0, 0, 0⟩ := rfl
+theorem init_rw : launch.init d RW = .bar ⟨[], 0, (0, none), 0⟩ := rfl
 
 omit hr in
 /-- Two slots share a byte only if they are one. -/
@@ -758,7 +758,7 @@ theorem h_rv_wf (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) (r : S
   · obtain rfl := th_eq0 h0
     objinit RW init_rw
   · obtain rfl := th_eq0 h0
-    objw T1 14 2 0 (.acc ⟨[RW], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 32 1) none (.bar ⟨0, 31, 0⟩)⟩) RW
+    objw T1 14 2 0 (.acc ⟨[RW], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 1) none (.bar ⟨[], 31, (0, none), 0⟩)⟩) RW
   · exact slot_read hr (t := t) (by simp [Exec.fp, he, Ev.fp, h0]) (by simp [Exec.rv, he, Op.rv?, Exec.acc?]) (by rw [hkr]; omega)
       (by rw [hkr]; omega)
   · exact slot_read hr (t := T1) (by simp [Exec.fp, he, Ev.fp, T1, i1]) (by simp [Exec.rv, he, Op.rv?, Exec.acc?])
@@ -773,9 +773,9 @@ theorem h_rv_wf (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) (r : S
   · obtain rfl := th_eq1 h0
     objw T1 14 0 1 (.acc ⟨[W0], .rmw .weak .rendezvousArrive none (.arrived 1)⟩) W0
   · obtain rfl := th_eq1 h0
-    objw T0 14 2 0 (.acc ⟨[RW], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 32 31) none (.bar ⟨0, 0, 0⟩)⟩) RW
+    objw T0 14 2 0 (.acc ⟨[RW], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 31) none (.bar ⟨[], 0, (0, none), 0⟩)⟩) RW
   · obtain rfl := th_eq1 h0
-    objw T1 14 2 0 (.acc ⟨[RW], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 32 1) none (.bar ⟨0, 31, 0⟩)⟩) RW
+    objw T1 14 2 0 (.acc ⟨[RW], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 1) none (.bar ⟨[], 31, (0, none), 0⟩)⟩) RW
 
 /-- **The stall's execution performs the events done and is admitted** (`Exec.HangAt`'s `RestrictsTo` and `Admitted`):
 `Real.performs`, and `Real.On.admitted` from the stall's rank's facts (`h_ne`, `h_po`), that no event done is a
@@ -806,7 +806,7 @@ theorem h_admitted (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) :
     all_goals simp [he, Exec.acc?] at ha
     all_goals subst ha
     all_goals try first | (exfalso; simp [Op.blocks] at hb; done) | (exfalso; omega)
-    all_goals simp [Op.answers, Cond.eval]
+    all_goals simp [Op.answers, Cond.eval, BarState.phase]
 
 /-- What waits for what here: a blocking event, for its thread's later events. -/
 theorem g_waits_for {a e : Real.Node runs} (h : (Real.X (launch.prog d) runs).Enables a e) :

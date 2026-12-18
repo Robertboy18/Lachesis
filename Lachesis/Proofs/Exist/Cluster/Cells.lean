@@ -176,17 +176,13 @@ theorem Frame.pairSpan (geo : Frame ℓ d) (hp : d.paired)
 /-- In a paired MMA with 128 rows, the column's half selects the
 upper or lower 64 lanes. In a 256-row MMA it stays in its own row. -/
 private theorem mma_index {x : Mma} {k : Nat} (ho : x.ok k) {r i s j}
-    (hr : r ∈ x.rows k) (hi : i ∈ List.range x.n)
-    (hs : s ∈ x.rows k) (hj : j ∈ List.range x.n)
+    (rr : r < x.m / k) (hi : i < x.n) (rs : s < x.m / k) (hj : j < x.n)
     (he : tmemAt x.d (x.dAt r i k).1 (x.dAt r i k).2 =
       tmemAt x.d (x.dAt s j k).1 (x.dAt s j k).2) : r = s ∧ i = j := by
   have hm := ho
   simp only [Mma.ok,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hm
-  obtain ⟨⟨⟨⟨⟨⟨⟨_,shape⟩,low⟩,hi'⟩,div⟩,_⟩,_⟩,_⟩ := hm
-  have rr := List.mem_range.mp (List.mem_filter.mp hr).1
-  have rs := List.mem_range.mp (List.mem_filter.mp hs).1
-  rw [List.mem_range] at hi hj
-  rcases shape with ⟨rfl,hk⟩ | ⟨⟨⟨⟨rfl,hk⟩,_⟩,_⟩,_⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨_,shape⟩,low⟩,hi'⟩,div⟩,_⟩,_⟩,_⟩,_⟩ := hm
+  rcases shape with ⟨rfl,hk⟩ | ⟨⟨rfl,hk⟩,_⟩
   · have bound (r : Nat) (hr : r < x.m / 1) : x.dRow r < 128 := by
       simp only [Mma.dRow,beq_iff_eq]
       split <;> omega
@@ -221,19 +217,20 @@ private theorem after_side (side : SideAt c u b) {n l}
   exact ⟨r,j,hl,Option.some.inj (eq.symm.trans (side.cells _ _))⟩
 
 theorem Frame.mmaCells (geo : Frame ℓ d) (valid : c < ℓ.nctas) (side : SideAt c u b)
-    {x : Mma} {k : Nat} (ho : x.ok k) (h : (ℓ.env d c t).mmaCells x b.tm k = some ls) :
+    {x : Mma} {k h : Nat} (ho : x.ok k) (hl : (ℓ.env d c t).mmaCells x b.tm k h = some ls) :
     ls.Nodup ∧ ∀ l ∈ ls, Data (.sp .tmem) l := by
-  let addr (r i) := tmemAt x.d (x.dAt r i k).1 (x.dAt r i k).2
-  let xs := (x.rows k).flatMap fun r => (List.range x.n).map (addr r)
+  let addr (p : Nat × Nat) := tmemAt x.d (x.dAt p.1 p.2 k).1 (x.dAt p.1 p.2 k).2
+  let xs := (x.cells k h).map addr
   have nd : xs.Nodup := by
-    apply grid (List.nodup_range.filter _) List.nodup_range
-    intro r hr i hi s hs j hj he
-    exact mma_index ho hr hi hs hj (not_not.mp he)
+    refine (Mma.cells_nodup x k h).map_on fun ⟨r,i⟩ hp ⟨s,j⟩ hq he => ?_
+    obtain ⟨rr,hi,-⟩ := Mma.mem_cells.1 hp
+    obtain ⟨rs,hj,-⟩ := Mma.mem_cells.1 hq
+    obtain ⟨rfl,rfl⟩ := mma_index ho rr hi rs hj he
+    rfl
   have lookup : (xs.mapM fun n => do b.tm (← (ℓ.env d c t).locate (.sp .tmem) 1 n)) = some ls := by
     unfold xs
-    rw [← flatten_mapM]
     simp only [List.mapM_map]
-    exact h
+    exact hl
   have hh := mapped (p := id) (P := CellAt u) lookup (by simpa using nd)
   have inj (m) (_ : m ∈ xs) (n) (_ : n ∈ xs) l
       (hm : (do b.tm (← (ℓ.env d c t).locate (.sp .tmem) 1 m)) = some l)

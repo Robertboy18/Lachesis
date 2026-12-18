@@ -103,7 +103,7 @@ theorem no_race_full (hd : decodeKernelText text = .ok d) (h : X.Admitted) {a b 
     · exact .inr (.inl (init_cause hA hx hd h ha h00 b hrb (fun l' => by simp only [Exec.In, hfr hrb, hfa]) hib))
     rcases full_writer hA hx (hmb.resolve_left hrb) hib hlb h8 with ⟨t1, h10, hb⟩ | ⟨t1, ic', x', v', -, -, hb⟩
     · obtain rfl : t1 = t0 := KLaunch.line_th_eq (h10.trans h00.symm)
-      exact absurd (own_unique hA hx ha hb 0 fun jj z hz _ => by
+      exact absurd (own_unique hA (fun _ => .refl) hx ha hb (hx.upTo.own_lt ha) 0 fun jj z hz _ => by
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, h00, ↓reduceIte] at hz
         cases_type* Or And Exists <;> omega) hab
     · exact absurd (hsig hb).1 hrb
@@ -137,7 +137,7 @@ theorem tile4_name {nm : String} {p : Option (Nat × Option Nat)} {b t : Nat} (h
 
 /-- **Thread 32's multiply issue** (record 15): of the shape's instruction. -/
 theorem mma_issue {i : E} {t : Th fill out} {x : Ev Loc} (hi : X.ev i = .own t (t, 15) 0 x) (h32 : (t.2 : Nat) = 32) :
-    ∃ a, x = .issue (.mma a (128, 8) none) := by
+    ∃ a, x = .issue (.mma a (128, 8) []) := by
   obtain ⟨ii, jj, hr, -, hsh⟩ := own_shape hA hx hi
   obtain rfl : (15 : Nat) = ii := (Prod.mk.inj hr).2
   simp only [Shape, Shape1, o32, h32, ↓reduceIte] at hsh
@@ -219,12 +219,12 @@ theorem no_race_glob (hd : decodeKernelText text = .ok d) (h : X.Admitted) {a b 
   rcases glob_acc hA hx hd hg hmb hib hlb with ⟨-, hp⟩ | ⟨t', ls', n', ht', hb⟩
   · obtain ⟨nm, j, rfl⟩ : ∃ nm j, l = .byte nm none j := by
       rcases hp with hp | hp <;> obtain ⟨j, -, rfl⟩ := List.mem_map.1 hp <;> exact ⟨_, j, rfl⟩
-    exact hia (param_init hA hx hd hwa hla)
+    exact hia (param_init hA (fun _ => .refl) hx hd hwa hla)
   · have hlast : ∀ {e : E} {t : Th fill out} {ls : List Loc} {n : Nat}, (t.2 : Nat) < 32 →
         X.ev e = .own t (t, 23 + o0 t.2) 0 (.acc ⟨ls, .write .weak n⟩) →
         ∀ w, X.Writes w → X.Overlap w e → w ≠ e → X.co w e := fun {e t ls n} ht he => by
       obtain ⟨st, ls', m, hls, hst⟩ := out_store hA hx hd h t ht (by have := hx.upTo.own_lt he; omega)
-      obtain rfl : e = st := own_unique hA hx he hst 0 fun jj z hz _ => by
+      obtain rfl : e = st := own_unique hA (fun _ => .refl) hx he hst (hx.upTo.own_lt he) 0 fun jj z hz _ => by
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv] at hz
         unfold o0 o32 at hz
         split_ifs at hz <;> cases_type* Or And Exists <;> omega
@@ -243,7 +243,7 @@ theorem shared_acc (hd : decodeKernelText text = .ok d) {e : E} {nm : String} {b
     (∃ (t : Th fill out) (bb : Nat), (t.2 : Nat) = 0 ∧ X.ev e = .own t (t, 3) 4 (.acc ⟨ta4, .write .weak (32 * bb)⟩)) ∨
     (∃ (t : Th fill out) (n : Nat), (t.2 : Nat) < 32 ∧ X.ev e = .own t (t, 8) 0 (.acc ⟨tile4 t.2, .write .weak n⟩)) ∨
     ∃ (t32 : Th fill out) (j : E) (a : Nat) (fp : List Loc) (op : AsyncOperand) (v : Val), (t32.2 : Nat) = 32 ∧
-      X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) none)) ∧ X.ev e = .unit j ⟨fp, .read .weak (.feed op) v⟩ ∧
+      X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])) ∧ X.ev e = .unit j ⟨fp, .read .weak (.feed op) v⟩ ∧
       ∀ l ∈ fp, ∃ jb < 128, l = tileB jb := by
   cases hev : X.ev e with
   | init l v => exact absurd ⟨l, v, hev⟩ hi
@@ -288,10 +288,10 @@ theorem ta4_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t0 : Th
     {t : Th fill out} {r : E} {va : Val} (hr : X.ev r = .own t (t, bp 0 t.2 + 1) 0 (.acc ⟨ta4, .read .weak .ret va⟩)) :
     X.Cause g r := by
   classical
-  have hbw := bar_word hA hx hd
+  have hbw := bar_word hA (fun _ => .refl) hx hd
   have hlt := hx.upTo.own_lt hr
-  obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA hx hd h t (m := 0) (by norm_num) (by omega)
-  obtain ⟨a0, ha0, hr0⟩ := arr_at hA hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0
+  obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA (fun _ => .refl) hx hd h t (m := 0) (by norm_num) (by omega)
+  obtain ⟨a0, ha0, hr0⟩ := arr_at hA (fun _ => .refl) hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0 (.inr rfl)
   have hbp0 : bp 0 t0.2 = 13 := by simp [bp, o0, h00]
   rw [hbp0] at ha0
   exact hbw.publish h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
@@ -329,7 +329,7 @@ theorem no_race_shared (hd : decodeKernelText text = .ok d) (h : X.Admitted) {a 
     · subst hn'
       exact .inr (.inl (ta4_cause hA hx hd h h00 ha hb))
     · obtain rfl := KLaunch.line_th_eq (h10.trans h00.symm)
-      exact absurd (own_unique hA hx ha hb 0 fun jj z hz _ => by
+      exact absurd (own_unique hA (fun _ => .refl) hx ha hb (hx.upTo.own_lt ha) 0 fun jj z hz _ => by
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, h00, ↓reduceIte] at hz
         cases_type* Or And Exists <;> omega) hab
     · exact absurd (hn.symm.trans (tile4_name (hin hb hlb)).1) hapart
@@ -342,7 +342,7 @@ theorem no_race_shared (hd : decodeKernelText text = .ok d) (h : X.Admitted) {a 
     · exact absurd ((ta4_name (hin hb hlb)).symm.trans hn) hapart
     · exact absurd ((ta4_name (hin hb hlb)).symm.trans hn) hapart
     · obtain rfl := KLaunch.line_th_eq (hq.symm.trans (tile4_name (hin hb hlb)).2)
-      exact absurd (own_unique hA hx ha hb 0 fun jj z hz _ => by
+      exact absurd (own_unique hA (fun _ => .refl) hx ha hb (hx.upTo.own_lt ha) 0 fun jj z hz _ => by
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv] at hz
         unfold o0 at hz
         split_ifs at hz <;> cases_type* Or And Exists <;> omega) hab
@@ -381,11 +381,11 @@ theorem grant_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
     X.Cause g y := by
   classical
   have hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := by obtain ⟨-, -, -, -, hro, -⟩ := hx; exact hro
-  have hbw := bar_word hA hx hd
+  have hbw := bar_word hA (fun _ => .refl) hx hd
   have h18 := hx.upTo.own_lt hi
   have hbpt : bp 0 t.2 = 12 + o0 t.2 := by simp [bp, ht]
-  obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA hx hd h t (m := 0) (by norm_num) (by rw [hbpt]; omega)
-  obtain ⟨a0, ha0, hr0⟩ := arr_at hA hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0
+  obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA (fun _ => .refl) hx hd h t (m := 0) (by norm_num) (by rw [hbpt]; omega)
+  obtain ⟨a0, ha0, hr0⟩ := arr_at hA (fun _ => .refl) hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0 (.inr rfl)
   have hbp0 : bp 0 t0.2 = 13 := by simp [bp, o0, h00]
   rw [hbp0] at ha0
   rw [hbpt] at hbw'
@@ -444,10 +444,10 @@ after its init (`run_lead`). -/
 theorem lead_init (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th fill out}
     (hl : bp 0 t.2 + 2 ≤ (runs t).length) :
     ∃ (t0 : Th fill out) (i0 : E), (t0.2 : Nat) = 0 ∧ X.ev i0 = .own t0 (t0, 12) 0 (.acc ⟨full8, .fresh c1⟩) := by
-  obtain ⟨-, bw, w, -, -, hbw⟩ := bar_at hA hx hd h t (m := 0) (by norm_num) hl
+  obtain ⟨-, bw, w, -, -, hbw⟩ := bar_at hA (fun _ => .refl) hx hd h t (m := 0) (by norm_num) hl
   obtain ⟨t0, h00⟩ : ∃ t : Th fill out, (t.2 : Nat) = 0 :=
     ⟨(⟨0, by simp [KLaunch.nctas, KLaunch.line]⟩, ⟨0, by simp [KLaunch.nthreads, KLaunch.line]⟩), rfl⟩
-  obtain ⟨a0, ha0, -⟩ := arr_at hA hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw⟩ t0
+  obtain ⟨a0, ha0, -⟩ := arr_at hA (fun _ => .refl) hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw⟩ t0 (.inr rfl)
   have hbp0 : bp 0 t0.2 = 13 := by simp [bp, o0, h00]
   rw [hbp0] at ha0
   have h14 := hx.upTo.own_lt ha0
@@ -486,7 +486,7 @@ theorem commit_of_wait (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0
         have hl8 : l ∈ full8 := by simpa [Exec.In, Exec.fp, hi0, Ev.fp] using hl0
         rcases full_writer hA hx hw' hwi hlw hl8 with ⟨t', ht', hw''⟩ | ⟨t', i', x', v'', ht', hi', hw''⟩
         · obtain rfl : t' = t0 := KLaunch.line_th_eq (by omega)
-          refine .inr (.inl (own_unique hA hx hw'' hi0 0 fun jj z hz _ => ?_))
+          refine .inr (.inl (own_unique hA (fun _ => .refl) hx hw'' hi0 (hx.upTo.own_lt hw'') 0 fun jj z hz _ => ?_))
           simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, h00, ↓reduceIte] at hz
           cases_type* Or And Exists <;> omega
         · exact absurd ⟨i', w', v'', hw''⟩ hc)
@@ -514,11 +514,11 @@ theorem full_ups (hd : decodeKernelText text = .ok d) {i0 : E} {t0 : Th fill out
     have hl8 : l ∈ full8 := by simpa [Exec.In, Exec.fp, hi0, Ev.fp] using hl0
     rcases full_writer hA hx hw' hwi hlw hl8 with ⟨t', ht', hw''⟩ | ⟨t', i', x', v'', ht', hi', hw''⟩
     · obtain rfl : t' = t0 := KLaunch.line_th_eq (by omega)
-      refine .inr (.inl (own_unique hA hx hw'' hi0 0 fun jj z hz _ => ?_))
+      refine .inr (.inl (own_unique hA (fun _ => .refl) hx hw'' hi0 (hx.upTo.own_lt hw'') 0 fun jj z hz _ => ?_))
       simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, h00, ↓reduceIte] at hz
       cases_type* Or And Exists <;> omega
     · obtain rfl : t' = t32 := KLaunch.line_th_eq (by omega)
-      have hic' : i' = ic := own_unique hA hx hi' hic 0 fun jj z hz _ => by
+      have hic' : i' = ic := own_unique hA (fun _ => .refl) hx hi' hic (hx.upTo.own_lt hi') 0 fun jj z hz _ => by
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, o32, h32, ↓reduceIte] at hz
         cases_type* Or And Exists <;> omega
       subst hic'
@@ -544,7 +544,7 @@ theorem full_ups (hd : decodeKernelText text = .ok d) {i0 : E} {t0 : Th fill out
 (`lead_init`). -/
 theorem mma_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32)
     {j x : E} {a : Nat} {ds : List Loc} {n : Nat} {lx : Loc}
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) none))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) []))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
     (hlx : lx ∈ ds) (hcell : ∃ c ln col, lx = .cell c ln col) {t : Th fill out} (ht : (t.2 : Nat) < 32) {i y : E}
     {v : Val} {ly : Loc} (hi : X.ev i = .own t (t, 17 + o0 t.2) 0 (.issue .tcLd))
     (hy : X.ev y = .unit i ⟨[ly], .read .weak (.feed .tmem) v⟩) (hly : ∃ c ln col, ly = .cell c ln col) :
@@ -567,7 +567,7 @@ after-fence (`run_wait`), so the commit arrived (`commit_of_wait`); the commit's
 instruction, D-ORD and D-TW); both generic (`proxy_tmem`). -/
 theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32)
     {j x : E} {a : Nat} {ds : List Loc} {n : Nat} {lx : Loc}
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) none))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) []))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
     (hlx : lx ∈ ds) (hcell : ∃ c ln col, lx = .cell c ln col) {t0 : Th fill out} (h00 : (t0.2 : Nat) = 0) {g : E}
     {a' : Nat} {cs : List Loc} {u : Val}
     (hg : X.ev g = .own t0 (t0, 28) 2 (.acc ⟨cs, .rmw .weak (.dealloc a' 1) none u⟩)) : X.Cause x g := by
@@ -593,7 +593,7 @@ theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
       (fun S hS h1 _ => Finset.eq_of_subset_of_card_le hS (by
         rw [← Finset.card_eq_sum_ones] at h1; rw [Finset.card_singleton, h1]; decide)) hq hql sg hsA)
     (hs sg hsA q hrd hql (not_init_own hq))
-  have hrep : X.CompletedBy x sg := commit_reports (c := .mma a (128, 8) none) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
+  have hrep : X.CompletedBy x sg := commit_reports (c := .mma a (128, 8) []) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
     ⟨_, _, hxw, rfl⟩ rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg
   have hns : ¬X.IsMbarInitFence sg := fun ⟨_, _, _, h'⟩ => by rw [hsg] at h'; cases h'
   have hbase : X.BasePath sg g := (Sync.base hsync hns).trans (CausalPo.base ⟨Prog.po_own hro hq hg (.inl (by omega)),
@@ -625,7 +625,7 @@ theorem no_race_cell (hd : decodeKernelText text = .ok d) (h : X.Admitted)
         ((launch fill out).env d t.1 t.2).span a 128 32 = some cs ∧
         X.ev e = .own t (t, 28) 2 (.acc ⟨cs, .rmw .weak (.dealloc a 1) none u⟩)) ∨
       (∃ (t : Th fill out) (j : E) (a : Nat) (ds : List Loc) (n : Nat), (t.2 : Nat) = 32 ∧
-        X.ev j = .own t (t, 15) 0 (.issue (.mma a (128, 8) none)) ∧ X.ev e = .unit j ⟨ds, .write .weak n⟩) ∨
+        X.ev j = .own t (t, 15) 0 (.issue (.mma a (128, 8) [])) ∧ X.ev e = .unit j ⟨ds, .write .weak n⟩) ∨
       ∃ (t : Th fill out) (i : E) (v : Val), (t.2 : Nat) < 32 ∧ X.ev i = .own t (t, 17 + o0 t.2) 0 (.issue .tcLd) ∧
         X.ev e = .unit i ⟨[.cell c ln col], .read .weak (.feed .tmem) v⟩ := fun {e} hm hi hl => by
     by_cases hw : X.Writes e
@@ -644,7 +644,7 @@ theorem no_race_cell (hd : decodeKernelText text = .ok d) (h : X.Admitted)
     rcases kind hmb hib hlb with ⟨t1, bb', cs', u', h10, hcs', hb⟩ | ⟨t1, a1, cs', u', h10, hcs', hb⟩ |
         ⟨t32, j, a'', ds, n, h32, hj, hb⟩ | ⟨t, i, v, ht, hi, hb⟩
     · obtain rfl := KLaunch.line_th_eq (h10.trans h00.symm)
-      exact absurd (own_unique hA hx ha hb 0 fun jj z hz _ => by
+      exact absurd (own_unique hA (fun _ => .refl) hx ha hb (hx.upTo.own_lt ha) 0 fun jj z hz _ => by
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, h00, ↓reduceIte] at hz
         cases_type* Or And Exists <;> omega) hab
     · obtain rfl := KLaunch.line_th_eq (h10.trans h00.symm)
@@ -666,7 +666,7 @@ theorem no_race_cell (hd : decodeKernelText text = .ok d) (h : X.Admitted)
     · exact .inr (.inr (grant_cause hA hx hd h hb h10 h32 hj ha (hlx ha hla) ⟨_, _, _, rfl⟩))
     · exact .inr (.inl (mma_free hA hx hd h h32 hj ha (hlx ha hla) ⟨_, _, _, rfl⟩ h10 hb))
     · obtain rfl : t32' = t32 := KLaunch.line_th_eq (h32'.trans h32.symm)
-      obtain rfl : j' = j := own_unique hA hx hj' hj 0 fun jj z hz _ => by
+      obtain rfl : j' = j := own_unique hA (fun _ => .refl) hx hj' hj (hx.upTo.own_lt hj') 0 fun jj z hz _ => by
         simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, o32, h32, ↓reduceIte] at hz
         cases_type* Or And Exists <;> omega
       exact absurd (mma_write_unique hA hx hj ha hb hwa (by simp [Exec.Writes, Exec.acc?, hb, Op.writes])) hab

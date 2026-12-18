@@ -179,7 +179,7 @@ private theorem Rounds.ranked {pads : Fin 32 → Nat} {lanes : Fin 32 → List N
 
 private theorem Rounds.high {pads : Fin 32 → Nat} {lanes : Fin 32 → List Nat}
     (h : Rounds pads lanes rs) (hp : ∀ q, pads q < 2^64) (hq : ∀ q, Queue (lanes q)) :
-    ∀ r ∈ rs, winner r / 2^32 = reduxOf (.max 32 false) r.1 := by
+    ∀ r ∈ rs, winner r / 2^32 = reduxOf (.max 32 false) 0 r.1 := by
   intro r hr
   have ho := h.preserves (P := fun _ x => x < 2^64) hp
     (fun q => ⟨(hq q).ne,(hq q).fit⟩) r hr
@@ -190,7 +190,7 @@ private theorem Rounds.high {pads : Fin 32 → Nat} {lanes : Fin 32 → List Nat
 /-- The winning high words decode to the two highest-scoring experts of the group. -/
 theorem PairRounds.top (h : PairRounds s g rs) (hg : g < 8) (hf : FiniteScores 256 s) :
     Top (pool [g]) (fun i => encode (s i) i) (indices rs) ∧
-    rs.map (fun r => unscore (reduxOf (.max 32 false) r.1)) = (indices rs).map s := by
+    rs.map (fun r => unscore (reduxOf (.max 32 false) 0 r.1)) = (indices rs).map s := by
   have small (i) (hi : i ∈ pool [g]) : i < 256 := by
     rw [mem_pool,List.mem_singleton] at hi
     omega
@@ -214,7 +214,7 @@ theorem PairRounds.top (h : PairRounds s g rs) (hg : g < 8) (hf : FiniteScores 2
       dsimp only
       rw [show 32*g+i%32 = i by omega])
   refine ⟨ht,?_⟩
-  have hr : rs.map (fun r => unscore (reduxOf (.max 32 false) r.1)) =
+  have hr : rs.map (fun r => unscore (reduxOf (.max 32 false) 0 r.1)) =
       (rs.map winner).map (fun x => unscore (x/2^32)) := by
     rw [List.map_map]
     apply List.map_congr_left
@@ -352,7 +352,7 @@ groups supply 128 experts, and the eight winning IDs are distinct. -/
 theorem routing
     (hp : ∀ g < 8, PairRounds s g (pairs g) ∧
       (AluOp.flt .add f32 1 .rn true false).gives
-        ((pairs g).map fun r => unscore (reduxOf (.max 32 false) r.1)) (t g))
+        ((pairs g).map fun r => unscore (reduxOf (.max 32 false) 0 r.1)) (t g))
     (hg : GroupRounds t groups) (he : ExpertRounds s (indices groups) experts)
     (hs : FiniteScores 256 s) (ht : FiniteScores 8 t) :
     (∀ g < 8, (indices (pairs g)).length = 2 ∧

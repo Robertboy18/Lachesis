@@ -52,7 +52,7 @@ theorem Least.bar (h : Least d f G D rank q) (hp : G.RestrictsTo D H)
   subst b
   have hqev := At.single hq h.executes.upTo hi hpos (by rfl)
   have harr : ownAt runs t i 2 0 = some (.acc ⟨[.bar t.1.val id],
-      .rmw (.strong (.relaxed,.release) .cta) (.bar n (if n = 0 then 512 else n) 1) none u⟩) := by
+      .rmw (.strong (.relaxed,.release) .cta) (.bar (n, none) 0 (if n = 0 then 512 else n) 1) none u⟩) := by
     rw [ownAt,hi]; rfl
   obtain ⟨a,ha⟩ := h.prior hp hqev (by change 2 < 3; decide) harr
   have ht : At f H t p 2 a := ⟨i,_,(List.getElem?_eq_some_iff.mp hi).1,hpos,ha⟩

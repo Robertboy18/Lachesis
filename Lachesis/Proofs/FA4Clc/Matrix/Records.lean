@@ -52,13 +52,14 @@ theorem operands (space : Footprints.Holds Out.storage d ℓ) (b : Block w) (o :
       omega
   have hd : (ℓ.env d c u).mmaCells x = some (FA4.Matrix.dest c x) := by
     rw [locate_D ℓ d c u (off := 0) (a := x.d) (by simp) _ ha]
-    · simp [FA4.Matrix.dest,rectangle,Mma.rows,Mma.dRow,hm,hn,hw,List.getD]
-    · simp [Mma.rows,Mma.dRow,hm,hw,List.getD]
-  refine ⟨hd,mmaReads_at (KLaunch.window_one space.1 _ _ _) ?_ ?_ hd (dest_ne c _)⟩
+    · simp [FA4.Matrix.dest,rectangle,Mma.cells_of_masks hw,Mma.dRow,hm,hn,List.map_flatMap,Function.comp_def]
+    · rintro ⟨r,n⟩ hp
+      simpa [Mma.dRow,hm] using (Mma.mem_cells.1 hp).1
+  refine ⟨hd,mmaReads_at (KLaunch.window_one space.1 _ _ _) (by cases o <;> rfl) ?_ ?_ hd (dest_ne c _)⟩
   · cases o
     · exact operand space (q_in_tile hg hj) (by unfold qBase; omega)
     · simp only [x,Block.product,Paths.product,FA4.Matrix.pv,FA4.Matrix.left,FA4.Matrix.shape,
-        MmaKind.k,MmaKind.bytes,↓reduceIte]
+        MmaKind.k,MmaKind.bits,↓reduceIte]
       exact locate_span ℓ d c u (m := 128) (n := 8) (a := 64+128*b.g+8*j)
         (by decide) (by omega)
   · have hs : (2*b.phase + o.toNat)%3 < 3 := Nat.mod_lt _ (by decide)
@@ -71,8 +72,8 @@ private theorem bit (b : Bool) : (b.toNat != 0) = b := by cases b <;> rfl
 
 private theorem mmaOf {e : Env Nat Loc} {s : State} {i : Instr Nat} {ds : List Nat}
     (h : Matches e s i (b.mulEffect o j) ds) (hj : j < 8) :
-    ∃ u a aT v q en, i = .mma .f16 u 0 a aT v q [] en ∧
-      e.mmaOf s .f16 u 0 a aT v q [] en = some (b.product o j) := by
+    ∃ u a aT v q en, i = .mma .f16 u 0 a aT v q [] none en ∧
+      e.mmaOf s .f16 u 0 a aT v q [] none en = some (b.product o j) := by
   have hg := b.hg
   have h := h.matrix
   cases o <;> simp only [Block.mulEffect,Paths.operands,Bool.false_eq_true,↓reduceIte,mapM_head] at h <;>
@@ -97,8 +98,8 @@ theorem Trace.mul_step (T : Trace w f tape)
     (hi : (runs t)[n]? = some r) (eng : Engine f w.home.val t) (hj : j < 8)
     (hp : f.pos t n = b.mul o j) :
     let e := (ℓ.prog d).env t
-    ∃ s s' u a aT v q en cs, e.mmaOf s .f16 u 0 a aT v q [] en = some (b.product o j) ∧
-      Instr.step e s (.mma .f16 u 0 a aT v q [] en) cs = some (r,s') := by
+    ∃ s s' u a aT v q en cs, e.mmaOf s .f16 u 0 a aT v q [] none en = some (b.product o j) ∧
+      Instr.step e s (.mma .f16 u 0 a aT v q [] none en) cs = some (r,s') := by
   obtain ⟨i,ds,⟨g,hg,hon⟩,hm⟩ := T.mul b eng hj (List.getElem?_eq_some_iff.mp hi).1 hp
   obtain ⟨u,a,aT,v,q,en,rfl,hx⟩ := mmaOf hm hj
   have hv := (tape t).step hi

@@ -393,8 +393,7 @@ def readHeader (src : String) : Except String LRead := do
         let (strides, r) ← group "strides" r
         let (box, r) ← group "box" r
         let (steps, r) ← group "steps" r
-        if (match r.reverse with | .word "nan" :: .word "fill" :: _ => true | _ => false)
-            || (match r with | .word "swizzle" :: .word "96" :: _ => true | _ => false) then
+        if (r.reverse matches .word "nan" :: .word "fill" :: _) || (r matches .word "swizzle" :: .word "96" :: _) then
           throw s!"refused: a tensor map's fill or swizzle mode: tensormap {rest}"
         let some (span, atom) := (match r with
           | [.word "swizzle", .word "none"] => some (16, 16)

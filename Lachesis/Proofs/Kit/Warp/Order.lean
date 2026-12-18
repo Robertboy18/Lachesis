@@ -30,7 +30,7 @@ theorem ordered (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) (hx : (�
     (hcta : u.1 = t.1) (hz : G.Arrival (.meet c w m) z) (hrf : G.rf z (.meet c w m) b)
     (hco : a = z ∨ G.co a z) : G.BasePath a b := by
   classical
-  have hC := meet_counted hpd hr hx c w m
+  have hC := meet_counted hpd hr.later hx c w m
   obtain ⟨A, hA⟩ : ∃ A : Finset E, ∀ a, a ∈ A ↔ G.Arrival (.meet c w m) a :=
     ⟨(hx.finite_own (Q := G.Arrival (.meet c w m)) fun a ⟨th, r, k, s, u, he⟩ =>
       ⟨th, r, k, _, he⟩).toFinset, fun _ => by simp⟩

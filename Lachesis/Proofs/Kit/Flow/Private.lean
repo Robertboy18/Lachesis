@@ -55,7 +55,8 @@ def windows : Instr Nat → Bool
 theorem param_space (d : KDecoded) : ∀ q ∈ d.params, q.space = .param :=
   fun _ h => by simpa using (List.mem_filter.mp h).2
 
-/-- In an admitted execution of the private-data proof, parameter loads return their host words and each noninitial write belongs to its thread. -/
+/-- In an admitted execution of the private-data proof over records issued past each thread's prefix (`Prog.Later`),
+parameter loads return their host words and each noninitial write of the prefixes belongs to its thread. -/
 theorem private_execution (own : Fin ℓ.nctas × Fin ℓ.nthreads → Loc → Prop) (n : Nat)
     (ha : ℓ.Admits d) (hv : d.V.vars.filter (·.space != .shared) = d.params)
     (hn : (d.params.map (·.name)).Nodup)
@@ -64,23 +65,26 @@ theorem private_execution (own : Fin ℓ.nctas × Fin ℓ.nthreads → Loc → P
     (hp : ∀ t l, own t l → ¬d.ParamByte l)
     (run : ∀ t, BoundedFrom ((ℓ.prog d).env t) (Inputs ℓ d) (Private d (own t)) n
       ((ℓ.prog d).env t).start)
-    {runs : (Fin ℓ.nctas × Fin ℓ.nthreads) → List (StepOut Loc)} (hR : (ℓ.prog d).Runs runs)
+    {runs issued : (Fin ℓ.nctas × Fin ℓ.nthreads) → List (StepOut Loc)}
+    (hR : ∀ t, ∃ s, Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t) s)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (issued t)) (hpre : ∀ t, runs t <+: issued t)
     {E : Type} {X : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
-    (hx : (ℓ.prog d).Executes runs X) (hadm : X.Admitted) :
-    (∀ t, ∀ r ∈ runs t, Inputs ℓ d r) ∧
+    (hx : (ℓ.prog d).Executes issued X) (hadm : X.Admitted) :
+    (∀ t, ∀ r ∈ issued t, Inputs ℓ d r) ∧
       Sep runs own d.ParamByte (fun t o l => d.ParamByte l ∨ own t l ∧ o.readOp) ∧
       (∀ t, (runs t).length ≤ n) ∧ ¬(ℓ.prog d).Stuck runs := by
-  have hu := runs_units hc hR
+  have hu := runs_units hc hL
   have stores : ∀ g sp k a xs, (g, Instr.st .weak sp k a xs) ∈ d.body → sp = .sp .global :=
     fun g sp k a xs h => of_decide_eq_true (hw _ h)
-  have writes := writes_heap hv (param_space d) hc stores hR
-  have inputs : ∀ t, ∀ r ∈ runs t, Inputs ℓ d r := by
+  have writes := writes_heap hv (param_space d) hc stores hL
+  have inputs : ∀ t, ∀ r ∈ issued t, Inputs ℓ d r := by
     rintro t _ hm i q o k w n hq hk hl rfl
     obtain ⟨j,hj⟩ := List.mem_iff_getElem?.mp hm
     exact load_param hx hadm ha hn _ hu writes hq (by rintro b ⟨_,_,h⟩; contradiction) hk (mem_positions hj) hl
+  have prefix_inputs (t) : ∀ r ∈ runs t, Inputs ℓ d r := fun r h => inputs t r ((hpre t).subset h)
   have each (t) : (runs t).length ≤ n ∧ ∀ r ∈ runs t, Private d (own t) r := by
-    obtain ⟨s,g⟩ := hR.1 t
-    obtain ⟨hl,hr,_⟩ := run t g (inputs t)
+    obtain ⟨s,g⟩ := hR t
+    obtain ⟨hl,hr,_⟩ := run t g (prefix_inputs t)
     exact ⟨hl,hr⟩
   have acc : ∀ t i k j fp (o : Op Empty .thread), (i,k,j,Ev.acc ⟨fp,o⟩) ∈ positions (runs t) →
       ∀ l ∈ fp, (o.reads → d.ParamByte l ∨ own t l ∧ o.readOp) ∧ (o.writes → own t l) := by
@@ -97,11 +101,11 @@ theorem private_execution (own : Fin ℓ.nctas × Fin ℓ.nthreads → Loc → P
       intro t g sp k a xs h
       rw [stores g sp k a xs h]
       exact hglobal _ _) (fun _ => hglobal _ _)
-  refine ⟨inputs,⟨hu,ev,?_,?_,apart,hd,hp⟩, fun t => (each t).1, ?_⟩
+  refine ⟨inputs,⟨fun t r h => hu t r ((hpre t).subset h),ev,?_,?_,apart,hd,hp⟩, fun t => (each t).1, ?_⟩
   · exact fun t i k j fp o h hr l hl => (acc t i k j fp o h l hl).1 hr
   · exact fun t i k j fp o h hw l hl => (acc t i k j fp o h l hl).2 hw
   · rintro ⟨t,s,g,hne,stuck⟩
-    obtain ⟨r,z,hv⟩ := (run t g (inputs t)).2.2.resolve_left hne
+    obtain ⟨r,z,hv⟩ := (run t g (prefix_inputs t)).2.2.resolve_left hne
     exact stuck r z hv
 
 /-- Reduce launch safety to one bounded thread proof for each thread. -/
@@ -117,8 +121,8 @@ theorem private_safe (own : Fin ℓ.nctas × Fin ℓ.nthreads → Loc → Prop) 
   refine Sep.prog_safe (read := fun t o l => d.ParamByte l ∨ own t l ∧ o.readOp)
     own d.ParamByte n hc (fun _ h => h.init ℓ) ?_
     (fun t _ l h => h.imp_right fun ⟨ho,hr⟩ => ⟨ho,hr,hinit t l ho⟩)
-  intro runs hR E X hx hadm
-  exact (private_execution own n ha hv hn hc hw hd hp run hR hx hadm).2
+  intro runs issued hR hL hpre _ _ E X hx hadm
+  exact (private_execution own n ha hv hn hc hw hd hp run hR hL hpre hx hadm).2
 
 #print axioms private_execution
 

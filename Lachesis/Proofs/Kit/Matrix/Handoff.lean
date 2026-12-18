@@ -94,7 +94,7 @@ theorem Issued.wait_before {w : Bool} {t : I.Th} {r r' : I.Rec} {k k' : Nat}
   cases w <;> simp [TrackedByArm,hs,his]
 
 theorem Pipe.toBase (h : G.Pipe x y) : G.BaseCause x y :=
-  ⟨x,y,.refl,.refl,.single (.single (.inr (.inr h)))⟩
+  ⟨x,y,.refl,.refl,.single (.single (.inr (.inr (.inl h))))⟩
 
 theorem BaseCause.on_cell {l : I.Loc} (h : G.BaseCause x y) (hx : G.In x l) (hy : G.In y l)
     (hl : G.space l = .tmem) (hne : x ≠ y) : G.Cause x y := by

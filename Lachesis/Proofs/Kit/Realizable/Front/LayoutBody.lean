@@ -154,10 +154,9 @@ theorem tops {xs} (e : topsOf.go n ts = .ok xs) : ∀ x ∈ xs, LegalTop x := by
       split at e
       · obtain ⟨_,_,e⟩ := bind_ok.mp e
         exact step e trivial
-      · obtain ⟨⟨it,r⟩,hi,e⟩ := bind_ok.mp e
-        exact step (it := it) e (entry hi)
-      · obtain ⟨⟨it,r⟩,hi,e⟩ := bind_ok.mp e
-        exact step (it := it) e (entry hi)
+      iterate 3
+        · obtain ⟨⟨it,r⟩,hi,e⟩ := bind_ok.mp e
+          exact step (it := it) e (entry hi)
       all_goals try cases e
       obtain ⟨⟨dc,r⟩,hd,e⟩ := bind_ok.mp e
       exact step e (stmt_decl hd)

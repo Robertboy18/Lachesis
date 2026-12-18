@@ -1,6 +1,7 @@
 import Proofs.Kit.StepFacts
 import Proofs.Kit.Events
 import Proofs.Kit.Faults
+import Proofs.Kit.Ordinary
 
 /-!
 # Safety by local orders and a rank on blocked waits
@@ -48,9 +49,12 @@ namespace Prog
 variable {Th Cta Clu L R : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [DecidableEq R]
   [Inhabited Cta] [Inhabited Clu] [Inhabited L] {P : Prog Th Cta Clu L R}
 
-/-- A launch with no cancellation or non-coherent loads. The rank is local to the proposed stall and can depend on its records. -/
+/-- A launch with no cancellation or non-coherent loads. Reduce a failure
+with issued effects to one on ordinary runs, where the prefix proof gives
+a next step. The rank can depend on the proposed stall's records. -/
 theorem safe_of_waits (n : Nat)
     (hc : ∀ t, (P.env t).NoCancel)
+    (ordinary : P.Undefined → P.OrdinaryFailure)
     (prefixes : ∀ runs, P.Runs runs → ∀ {E : Type} {G : Exec (ids Th Cta Clu L) E}, P.Executes runs G →
       G.Admitted →
         (∀ t, (runs t).length ≤ n ∧ ∀ s, Run (P.env t) (P.env t).start (runs t) s →
@@ -65,7 +69,8 @@ theorem safe_of_waits (n : Nat)
     P.Safe := by
   classical
   refine ⟨?_, ⟨n, ?_⟩, ?_⟩
-  · rintro ⟨runs, hr, ⟨t, s, hs, hx, hv⟩, E, G, he, ha⟩
+  · intro h
+    obtain ⟨runs, hr, ⟨t, s, hs, hx, hv⟩, E, G, he, ha⟩ := ordinary h
     obtain ⟨r, s', step⟩ := ((prefixes runs hr he ha |>.1 t).2 s hs).resolve_left hx
     exact hv r s' step
   · intro runs hr E G he ha

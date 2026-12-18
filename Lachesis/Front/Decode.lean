@@ -145,7 +145,7 @@ def Loc.init (byte : String → Nat → Val) (heap : Nat → Nat → Val) : Loc 
   | .heap k b => heap k b
   | .cell .. => .unheld
   | .cround .. | .meet .. => .arrived 0
-  | .bar .. => .bar ⟨0, 0, 0⟩
+  | .bar .. => .bar ⟨[], 0, (0, none), 0⟩
   | .alloc _ => .tmem TmemState.init
   | .wg .. => .wg 0 0
   | .hand _ => .num 0

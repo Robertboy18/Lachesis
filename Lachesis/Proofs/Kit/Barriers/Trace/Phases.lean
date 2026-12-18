@@ -68,7 +68,7 @@ theorem named_read (unpaired : d.paired = false) (B : Exec.Protocol.Prefix (ℓ.
   | acc x =>
     have inX : Loc.bar c id ∈ x.fp := by simpa [Exec.In,Exec.fp,ev,Ev.fp] using hit
     obtain ⟨_,_,_,hop⟩ := (Warp.named_record unpaired hv).1 hx inX
-    rcases hop with ⟨_,_,_,_,eq⟩ | ⟨p,y,eq⟩
+    rcases hop with ⟨_,_,_,_,_,eq⟩ | ⟨p,y,eq⟩
     · simp [Exec.Writes,Exec.acc?,ev,eq,Op.mapR,Op.writes] at ro
     obtain ⟨fp,o⟩ := x
     change o = _ at eq

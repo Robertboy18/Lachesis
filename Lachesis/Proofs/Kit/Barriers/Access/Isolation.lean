@@ -176,16 +176,14 @@ open Front
 variable {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {p : Marked ℓ d c t}
   {s s' : State} {r : StepOut Loc} {g : Guard Nat}
   {dst a b i en : Src Nat} {o : Nat} {atmem : Option Nat} {k : MmaKind}
-  {ms : List (Src Nat)} {x : Mma} {fp : List Loc}
+  {ms : List (Src Nat)} {sc : Option ((Src Nat × Nat) × (Src Nat × Nat))} {x : Mma} {fp : List Loc}
 
 local notation "e" => ℓ.env d c t
 
 private theorem output (h : (e).mmaCells x = some fp) : p.loc ∉ fp := by
   intro mem
-  obtain ⟨rows,found,rfl⟩ := Option.map_eq_some_iff.mp h
-  obtain ⟨row,part,here⟩ := List.mem_flatten.mp mem
-  obtain ⟨_,_,line⟩ := mapM_mem found _ part
-  obtain ⟨_,_,hit⟩ := mapM_mem line _ here
+  unfold Env.mmaCells at h
+  obtain ⟨_,_,hit⟩ := mapM_mem h _ mem
   obtain ⟨_,atL,eq⟩ := Option.bind_eq_some_iff.mp hit
   cases eq
   exact nonshared (by decide) atL
@@ -211,10 +209,19 @@ private theorem safeReads {rd : List (List Loc × AsyncOperand)} {op : AsyncOper
     obtain ⟨as,has,hm⟩ := Option.bind_eq_some_iff.mp hm
     obtain ⟨bs,hbs,hm⟩ := Option.bind_eq_some_iff.mp hm
     split at hm
-    case' isTrue =>
-      obtain ⟨cs,hcs,hm⟩ := Option.bind_eq_some_iff.mp hm
-      cases hm
-    case' isFalse => cases hm
+    case' isTrue => obtain ⟨cs,hcs,hm⟩ := Option.bind_eq_some_iff.mp hm
+  all_goals
+    split at hm
+    case' h_2 =>
+      simp only [Option.bind_eq_some_iff,mapM_some_self,Option.some.injEq] at hm
+      obtain ⟨_,⟨fa,hfa,rfl⟩,_,⟨fb,hfb,rfl⟩,rfl⟩ := hm
+      rcases List.mem_append.mp part with part | scale
+      swap
+      · simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at scale
+        rcases scale with ⟨rfl,-⟩ | ⟨rfl,-⟩ <;> intro mem
+        · obtain ⟨_,_,loc⟩ := mapM_mem hfa _ mem; exact nonshared (by decide) loc
+        · obtain ⟨_,_,loc⟩ := mapM_mem hfb _ mem; exact nonshared (by decide) loc
+    case' h_1 => cases hm; rw [List.append_nil] at part
   all_goals
     rcases List.mem_cons.mp part with ma | later
     · obtain ⟨_,hit,rfl⟩ := Option.map_eq_some_iff.mp has
@@ -239,28 +246,26 @@ private theorem safeReads {rd : List (List Loc × AsyncOperand)} {op : AsyncOper
          exact output hit)
 
 private theorem descriptors
-    (h : p.Inspected g (.mma k dst o a atmem b i ms en) s)
-    (hx : (e).mmaOf s k dst o a atmem b i ms en = some x) :
+    (h : p.Inspected g (.mma k dst o a atmem b i ms sc en) s)
+    (hx : (e).mmaOf s k dst o a atmem b i ms sc en = some x) :
     (x.aTmem = false → p.band.descriptor x.a) ∧ p.band.descriptor x.b := by
-  simp only [Env.mmaOf,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-    Option.some.injEq] at hx
-  obtain ⟨av,ha,_,_,bv,hb,_,_,_,_,_,_,_,_,rfl⟩ := hx
+  obtain ⟨av,bv,ha,hb,tmem,hxa,rfl⟩ := mmaOf_ab hx
   cases atmem
   · obtain ⟨_,v,test⟩ := h rfl
     obtain ⟨_,_,h₁,h₂,rfl⟩ := Warp.mapM_two v
     cases h₁.symm.trans hb
     cases h₂.symm.trans ha
     obtain ⟨highB,highA⟩ := Bool.and_eq_true_iff.mp test
-    exact ⟨fun _ => highA,highB⟩
+    exact ⟨fun _ => hxa rfl ▸ highA,highB⟩
   · obtain ⟨_,v,test⟩ := h rfl
     obtain ⟨_,h₁,rfl⟩ := Warp.mapM_one v
     cases h₁.symm.trans hb
-    exact ⟨(by intro eq; cases eq),test⟩
+    exact ⟨(by intro eq; rw [tmem] at eq; cases eq),test⟩
 
 theorem multiply
-    (h : p.Inspected g (.mma k dst o a atmem b i ms en) s)
-    (ht : Took e s (.mma k dst o a atmem b i ms en) r s') :
-    p.Fits (g,.mma k dst o a atmem b i ms en) r := by
+    (h : p.Inspected g (.mma k dst o a atmem b i ms sc en) s)
+    (ht : Took e s (.mma k dst o a atmem b i ms sc en) r s') :
+    p.Fits (g,.mma k dst o a atmem b i ms sc en) r := by
   obtain ⟨cs,step⟩ := ht
   obtain ⟨x,hx,_⟩ := Option.bind_eq_some_iff.mp step
   obtain ⟨ha,hb⟩ := descriptors h hx
@@ -331,6 +336,7 @@ theorem inspected {u} (A : Addressed e inp place) (supports : uses i = some u)
     · exact init h ht
     · exact arrive (.inl rfl) h ht
     · exact parity h ht
+    · exact unchanged (fun _ => rfl) ht
     · exact unchanged (fun _ => rfl) ht
     · exact unchanged (fun _ => rfl) ht
     · exact unchanged (fun _ => rfl) ht

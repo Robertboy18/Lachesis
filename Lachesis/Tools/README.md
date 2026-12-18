@@ -1,13 +1,13 @@
 # The tools
 
-Nothing here is trusted. The checker searches a litmus test's runs for what the model allows, and every run a verdict rests on is handed to a check proved against the model's own definitions. Run both executables from `Lachesis/`.
+Nothing here is trusted. The checker searches a litmus test's runs for what the model allows, and every run a verdict rests on is handed to a check proved against the model's own definitions. Run `evtchk` from `Lachesis/`.
 
 ## `evtchk`: litmus tests against the model
 
 `lake exe evtchk FILE...` reads each `.litmus` file with the front end and decides it in two steps.
 
-1. **The search** ([Search.lean](Search.lean), [Check.lean](Check.lean)) runs the thread step over the test's threads, trying only the values the test itself writes, and judges each execution it builds with the checker, which restates the model's relations over numbers. It looks for the test's outcome, for faults, for a thread left with no valid step and for hangs.
-2. **The check** ([Cert.lean](Cert.lean)) takes each run the verdict rests on, re-runs its steps through the thread relation `Valid`, and decides the model's own definitions on the execution they make. A yes is a theorem about the model, given that Lean compiles the check correctly, as with `native_decide`: `Cert.admits` (complete runs with an admitted execution showing the outcome) or `Cert.not_safe` (`¬Prog.Safe`, by something wrong, a fault at the end, a thread with no valid step, or a hang).
+1. **The search** ([Search.lean](Search.lean), [Check.lean](Check.lean)) runs the thread step over the test's threads, trying only the values the test itself writes, and judges each execution it builds with the checker, which restates the model's relations over numbers. It looks for the test's outcome, for faults, for a thread left with no valid step and for hangs. For undefinedness alone it also grows effects past failed steps. It tries fall-through, changes of pc and registers taken from other steps of the same line seen while replaying a run, and the successors a branch or other step taking nothing from outside the thread reaches with its operands given the test's values; past a failure, a copy also stops where the growth cannot go on.
+2. **The check** ([Cert.lean](Cert.lean)) takes each run the verdict rests on, replays its choices through `Valid` and checks any failure crossings against `Prog.NoStep` and `Prog.Past`, and decides the model's own definitions on the execution they make. A yes is a theorem about the model, given that Lean compiles the check correctly, as with `native_decide`: `Cert.admits` (complete runs with an admitted execution showing the outcome) or `Cert.not_safe` (`¬Prog.Safe`, by something wrong, a fault at the end, a thread with no valid step, or a hang). `Cert.undefined_of_failure` proves `Prog.Undefined` with effects across one or more failed steps, checked on the issued records.
 
 Each file gets one line: its mark, the file, its expectation, the verdict, the search's size and time, and the check's word.
 
@@ -17,9 +17,6 @@ Each file gets one line: its mark, the file, its expectation, the verdict, the s
 
 `--audit` ([Audit.lean](Audit.lean)) covers the other direction: on the checker's candidate executions it decides the model's definitions and reports wherever the model says yes and the checker no, the side a `forbidden` or `clean` verdict rests on. `--time S` stops the search after `S` seconds, and `--full` runs the full search instead of stopping once the mark is decided. Given a `.ptx` file, `evtchk` only decodes it, printing `DECODED`, `REFUSED` or `NOTCOV`.
 
-## `frontcorpus`: the front end over its kernels
-
-`lake exe frontcorpus` ([Corpus.lean](Corpus.lean)) decodes every kernel the kernels folder's `index.json` marks `central`, printing `DECODED` (with the decode's warnings) or the reason it does not decode; a kernel `refusedCentral` lists passes by being refused by name instead. It then regenerates one probe statement for every spelling the table reads and compares each with [ReadProbes.tsv](ReadProbes.tsv), so a slip in one form shows. It exits 1 if either check fails.
 
 ## The litmus file format
 
@@ -28,3 +25,4 @@ The format is documented in [Runner.lean](Runner.lean)'s module comment, and the
 ## Other modules
 
 [Extend.lean](Extend.lean) and [ExtendRel.lean](ExtendRel.lean) carry the check's judgments from an execution over the locations a run touches to every location; [Exact.lean](Exact.lean) shows why the search's reductions change no verdict, some steps proved and the rest argued in its comment; [ApproxCheck.lean](ApproxCheck.lean) gives the check its witnesses for approximate results, and [ApproxMono.lean](ApproxMono.lean) proves that rounding to nearest into `.f32` is monotone, a lemma the decided programs on approximations use.
+

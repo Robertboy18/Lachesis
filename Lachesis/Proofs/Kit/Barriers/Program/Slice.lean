@@ -82,7 +82,7 @@ def uses : Instr Nat → Option Uses
       let k := n % 2^32
       let word := LocalWord.bar (id % 2^32)
       let size := if k = 0 then inp.blockSize else k
-      return [.post word (.bar k size 1)] ++ if w then [.wait word none] else [] }
+      return [.post word (.bar (k, none) 0 size 1)] ++ if w then [.wait word none] else [] }
     | .commit => return onAddress p.inputs fun _ a _ => some [.post (.mb a) (.mb 1 0)]
     | .loadBox => return onAddress [← p.inputs[2]?,← p.inputs[1]?] fun inp a ns => do
       let [src] := ns | none

@@ -1,4 +1,5 @@
 import Proofs.Kit.Phased
+import Proofs.Kit.Warp.Sites
 
 /-!
 # `kernels/t04-bar-tree-reduce.ptx`, proved through the barrier's rounds
@@ -44,7 +45,7 @@ def body : List (Guard Reg × Instr Reg) :=
    (none, .alu .mov 16 [.shared 1024]),
    (none, .alu (.add 32) 17 [.reg 16, .reg 15]),
    (none, .st .weak (.sp .shared) 4 (.disp 17 32 0) [.reg 11]),
-   (none, .bar (.imm 0) (.imm 0) true),
+   (none, .bar (.imm 0) (.imm 0) .sync),
    (none, .alu (.shr 32 false) 18 [.reg 6, .imm 1]),
    (none, .alu (.setp .eq 32 true) 19 [.reg 18, .imm 0]),
    (some (19, true), .bra 34),
@@ -56,7 +57,7 @@ def body : List (Guard Reg × Instr Reg) :=
    (none, .ld .weak (.sp .shared) 4 [24] (.disp 22 32 0)),
    (none, .alu (.flt .add Float.f32 1 .rn false false) 25 [.reg 24, .reg 23]),
    (none, .st .weak (.sp .shared) 4 (.disp 17 32 0) [.reg 25]),
-   (none, .bar (.imm 0) (.imm 0) true),
+   (none, .bar (.imm 0) (.imm 0) .sync),
    (none, .alu (.shr 32 false) 18 [.reg 18, .imm 1]),
    (none, .alu (.setp .ne 32 true) 26 [.reg 18, .imm 0]),
    (some (26, true), .bra 22),
@@ -88,6 +89,10 @@ aligned to 16 at shared address 1024, its bytes the launch's (`KDecoded.vars`). 
 theorem decoded_s : (decodeKernelText text).toOption.map (fun d =>
     (d.ext, (d.V.vars.filter (·.space == .shared)).map fun v => (v.name, v.size, v.align, v.base))) =
     some (some "s", [("s", 0, 16, 1024)]) := by native_decide
+
+/-- The decode's variables have distinct names (`Warp.param_reads`' premise). -/
+theorem names : (decodeKernelText text).toOption.map (fun d => decide (d.V.vars.map (·.name)).Nodup) = some true := by
+  native_decide
 
 /-! ## The records -/
 
@@ -2098,9 +2103,12 @@ theorem no_param_write {w : E} {l : Loc} (hw : X.Writes w) (hwi : ¬X.IsInit w) 
 
 include hadm
 
-/-- **A parameter's load returns its argument**: each byte it reads is the launch's, the argument's (`KLaunch.init`),
-since no store writes a parameter's byte (`no_param_write`). -/
-theorem param_read {th : Th G B D args allocs} {r : E} {i k : Nat} {ls : List Loc} {w : Val} {a : Nat}
+omit hrun in
+/-- **A parameter's load returns its argument**, in an admitted execution of records issued past failed lines too
+(`Prog.Later`): each byte it reads is the launch's, the argument's (`KLaunch.init`), since no step writes a parameter's
+byte (`Warp.param_reads`). -/
+theorem param_read (hL : ∀ th, Prog.Later (((KLaunch.line G B D args allocs).prog d).env th)
+      (((KLaunch.line G B D args allocs).prog d).env th).start (runs th)) {th : Th G B D args allocs} {r : E} {i k : Nat} {ls : List Loc} {w : Val} {a : Nat}
     (hr : X.ev r = .own th (th, i) k (.acc ⟨ls, .read .weak .ret w⟩))
     (hp : (ls, a) ∈ [p0, p1, p2].zip args) : ∃ y, w = .num y ∧ y % 256 ^ ls.length = a := by
   have hD := KDecoded.is_of decoded hd
@@ -2117,13 +2125,11 @@ theorem param_read {th : Th G B D args allocs} {r : E} {i k : Nat} {ls : List Lo
     · exact ⟨params[2], by simp [params], rfl, by simp [params]⟩
   have hsrc : ∀ w' l, X.rf w' l r → X.IsInit w' := by
     intro w' l hrf
-    by_contra hwi
-    obtain ⟨hw, -, hwl, hrl⟩ := hadm.wf.rf_wf w' l r hrf
     obtain ⟨b, -, rfl⟩ : ∃ b, b < q.size ∧ l = .byte q.name none b := by
-      simpa [Exec.In, Exec.fp, Ev.fp, hr, Var.locs, eq_comm] using hrl
-    refine no_param_write hd hℓ hdyn hrun hx hw hwi hwl ?_
-    obtain ⟨-, -, -, -, -, -, -, hsp, -⟩ := hx
-    rw [hsp]
+      simpa [Exec.In, Exec.fp, Ev.fp, hr, Var.locs, eq_comm] using (hadm.wf.rf_wf w' l r hrf).2.2.2
+    refine Warp.param_reads hD.paired (by simpa [hd, Except.toOption] using names)
+      (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
+    rw [hx.space]
     exact space_param hd hq b
   obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr
     (by simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -2134,13 +2140,15 @@ theorem param_read {th : Th G B D args allocs} {r : E} {i k : Nat} {ls : List Lo
   have := hℓ.2.2.2.1 q a (List.mem_of_find?_eq_some hfind)
   simpa [Var.locs] using this
 
+omit hrun in
 /-- A parameter load's value, as the thread holds it (`Loaded`), is its argument. -/
-theorem arg_of {th : Th G B D args allocs} {j : Nat} {ls : List Loc} {w : Val} {a q : Nat}
+theorem arg_of (hL : ∀ th, Prog.Later (((KLaunch.line G B D args allocs).prog d).env th)
+      (((KLaunch.line G B D args allocs).prog d).env th).start (runs th)) {th : Th G B D args allocs} {j : Nat} {ls : List Loc} {w : Val} {a q : Nat}
     (hj : (runs th)[j]? = some (ld ls w)) (hp : (ls, a) ∈ [p0, p1, p2].zip args) (hq : Loaded ls.length w q) :
     q = a := by
   obtain ⟨r, hr⟩ := hx.own_event (t := th) (i := j) (k := 0) (j := 0) (x := .acc ⟨ls, .read .weak .ret w⟩)
     (by simp [ownAt, hj, ld])
-  obtain ⟨y, rfl, hy⟩ := param_read hd hℓ hdyn hrun hx hadm hr hp
+  obtain ⟨y, rfl, hy⟩ := param_read hd hℓ hdyn hx hadm hL hr hp
   simp only [Loaded] at hq
   rw [hq, ← hy, pow_mul]; norm_num
 
@@ -2196,7 +2204,7 @@ theorem nc_free (hb : Buffers G B args allocs)
 /-- **No `ld.global.nc` read's byte is written** (`NcWritten`), for the launches `Buffers` states (`nc_free`). -/
 theorem nc_written (hb : Buffers G B args allocs) : ¬X.NcWritten :=
   fun ⟨_, _, ⟨_, _, _, _, _, hi⟩, hw, hwi, _, hwl, hil⟩ =>
-    nc_free hd hℓ hdyn hrun hx hb (fun _ _ _ _ _ _ hj hp hq => arg_of hd hℓ hdyn hrun hx hadm hj hp hq) hi hw hwi hwl hil
+    nc_free hd hℓ hdyn hrun hx hb (fun _ _ _ _ _ _ hj hp hq => arg_of hd hℓ hdyn hx hadm (Prog.runs_later hrun) hj hp hq) hi hw hwi hwl hil
 
 /-- **No data race**, for the launches `Buffers` states: two threads' accesses of one byte of the array, one a write, are
 of one CTA and two rounds (`shared_rule`); of a byte no CTA owns, the only writes are thread 0's stores, one output
@@ -2222,7 +2230,7 @@ theorem race_free (hb : Buffers G B args allocs) : ¬X.Race := by
       simp [Loc.ByteAt] at hb
     · exact (hnb _ hl' none hb).elim
     obtain ⟨-, h4, -⟩ := pre_get hpre
-    obtain rfl : pout = q1 := (arg_of hd hℓ hdyn hrun hx hadm h4 (by simp) (by simpa [p1] using h1)).symm
+    obtain rfl : pout = q1 := (arg_of hd hℓ hdyn hx hadm (Prog.runs_later hrun) h4 (by simp) (by simpa [p1] using h1)).symm
     obtain ⟨hc, -⟩ := th_lt th
     have hoa : oaddr pout th.1 = pout + 4 * th.1 := oaddr_eq (by omega) (by omega)
     rw [hoa] at hbytes
@@ -2300,8 +2308,8 @@ theorem no_leftover (hb : Buffers G B args allocs) (i : E) : ¬X.ReadsLeftover i
       have hl' : l ∈ fp := by simpa [Exec.In, Exec.fp, Ev.fp, h] using hil
       obtain ⟨w0, w1, w2, q0, n', h0, h2, hpre, hpast, hbytes⟩ := nc_of hd hℓ hdyn hrun hx h
       obtain ⟨h3, -, h5⟩ := pre_get hpre
-      obtain rfl : pin = q0 := (arg_of hd hℓ hdyn hrun hx hadm h3 (by simp) (by simpa [p0] using h0)).symm
-      obtain rfl : n = n' := (arg_of hd hℓ hdyn hrun hx hadm h5 (by simp) (by simpa [p2] using h2)).symm
+      obtain rfl : pin = q0 := (arg_of hd hℓ hdyn hx hadm (Prog.runs_later hrun) h3 (by simp) (by simpa [p0] using h0)).symm
+      obtain rfl : n = n' := (arg_of hd hℓ hdyn hx hadm (Prog.runs_later hrun) h5 (by simp) (by simpa [p2] using h2)).symm
       have hAi64 := hℓ.2.2.2.2.1 Ai hAi
       have hn32 : n < 2 ^ 32 := by
         have := hℓ.2.2.2.1 params[2] n (by rw [hD.params]; simp [params, KLaunch.line])

@@ -73,7 +73,7 @@ theorem member (h : WarpPoints d f S) (hd : decodeKernelText text = .ok d) (hc :
   have hi := visit_wait (single_of hd).2 hr hx hb
   obtain ⟨ht1, ht2⟩ := hi.location hr
   obtain ⟨z, hz, hrf, a, ⟨j, k', s, x, he, k0, o, ins, hm⟩, hco⟩ :=
-    joined (single_of hd).2 (full_warps hd hc) hr hx hcov ha hb (u := u) (by rw [hu, ht1]) (hw.trans ht2)
+    joined (single_of hd).2 (full_warps hd hc) hr.later hx hcov ha hb (u := u) (by rw [hu, ht1]) (hw.trans ht2)
   have hj := visit hm
   exact ⟨j, a, k', s, x, hj.length, (h.same hd hc hr hP hi hj hs).symm, he, z, hz, hrf, hco⟩
 

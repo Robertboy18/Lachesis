@@ -1,0 +1,17 @@
+name A red.async whose destination and mbarrier lie in different CTAs of the cluster is undefined
+records PTX S:28158-28167 (the destination and the mbarrier must belong to the same CTA; otherwise undefined) (no record)
+status PTX
+note The destination is rank 1's word, the mbarrier rank 0's (the issuer's own), so the instruction has no step (Instr.redAsync's guard).
+expect bad
+program bad
+grid 2
+cluster 2
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 w;
+thread 0 0
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  mov.u32 %r7, w;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  red.async.relaxed.cluster.shared::cluster.mbarrier::complete_tx::bytes.add.u32 [%r8], 1, [%r6];

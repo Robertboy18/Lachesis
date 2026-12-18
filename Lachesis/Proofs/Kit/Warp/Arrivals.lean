@@ -1,4 +1,5 @@
 import Proofs.Kit.Warp.Sites
+import Proofs.Kit.Warp.Later
 
 /-!
 # The contributors to a returned rendezvous wait
@@ -17,18 +18,19 @@ open Lachesis.Front
 variable {d : KDecoded} {ℓ : KLaunch} {C : Cert}
   {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
 
-/-- **A run's event is a `Valid` step's**: the record it lies in is the thread's step from some state. -/
-theorem ownAt_step (hr : (ℓ.prog d).Runs runs) {th : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j : Nat} {e : Ev Loc}
-    (h : ownAt runs th i k j = some e) :
+/-- **An issued record's event is a `Valid` step's**: the record it lies in is the thread's step from some state, since
+passing a failed line emits nothing (`Prog.Later`, `later_at`). -/
+theorem ownAt_step (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
+    {th : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j : Nat} {e : Ev Loc} (h : ownAt runs th i k j = some e) :
     ∃ r s0 s1, (runs th)[i]? = some r ∧ Valid ((ℓ.prog d).env th) s0 r s1 ∧ (r.own[k]?).bind (·[j]?) = some e := by
   unfold ownAt at h
   cases hrn : (runs th)[i]? with
   | none => simp [hrn] at h
   | some r =>
     rw [hrn, Option.bind_some] at h
-    obtain ⟨s, hs⟩ := hr.1 th
-    obtain ⟨s0, s1, hv⟩ := valid_at hs hrn
-    exact ⟨r, s0, s1, rfl, hv, h⟩
+    rcases later_at (hL th) hrn with ⟨s0, s1, hv⟩ | rfl
+    · exact ⟨r, s0, s1, rfl, hv, h⟩
+    · simp at h
 
 /-- **A launch's access at a meeting word** lies in its step's rendezvous (`Fp.meetAt`; no placed location is a
 meeting word, `placed_nm`): the thread's warp's word of its count, the record's one meeting at its stage. -/
@@ -49,7 +51,8 @@ theorem meet_word (hpd : d.paired = false) {t : Fin ℓ.nctas × Fin ℓ.nthread
 
 /-- **Every event at a meeting word is a lane's meeting, arrival or wait there**, besides its initial value
 (`meet_word`; no unit's access is at one, `step_fp`). -/
-theorem meet_events (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) {E : Type}
+theorem meet_events (hpd : d.paired = false)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) {E : Type}
     {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E} (hx : (ℓ.prog d).ExecutesUpTo runs G) (c w m : Nat)
     (e : E) (hel : G.In e (.meet c w m)) (hi : ¬G.IsInit e) :
     G.Arrival (.meet c w m) e ∨ (∃ t r k o i, G.ev e = .own t r k (.meet (.meet c w m) o i)) ∨
@@ -60,7 +63,7 @@ theorem meet_events (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) {E : 
   | own th rr k x =>
     obtain ⟨n, j, rfl, -, hj⟩ := Prog.own_name hn hev
     have hel' : Loc.meet c w m ∈ x.fp := by simpa [Exec.In, Exec.fp, hev] using hel
-    obtain ⟨r, s0, s1, -, hv, hj'⟩ := ownAt_step hr hj
+    obtain ⟨r, s0, s1, -, hv, hj'⟩ := ownAt_step hL hj
     clear hj
     cases x
     all_goals try (simp [Ev.fp] at hel'; done)
@@ -81,18 +84,19 @@ theorem meet_events (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) {E : 
     obtain ⟨th, n, u, j, r, b0, -, hrn, hb0, -, heq⟩ := Prog.unit_name hn hev
     have hel' : Loc.meet c w m ∈ b0.fp := by
       rw [← congrArg Access.fp heq]; simpa [Exec.In, Exec.fp, hev] using hel
-    obtain ⟨s, hs⟩ := hr.1 th
-    obtain ⟨s0, s1, hv⟩ := valid_at hs hrn
+    obtain ⟨s0, s1, hv⟩ | rfl := later_at (hL th) hrn
+    swap; · simp at hb0
     obtain ⟨g, ins, -, hu, -⟩ := step_fp (env_pair hpd th) hv
     obtain ⟨us, hus, hb⟩ := bind_getElem_mem hb0
     exact (placed_nm (hu us (List.mem_of_getElem? hus) b0 (List.mem_of_getElem? hb) _ hel') c w m rfl).elim
 
 /-- **A meeting word is counted** (`Exec.Counted`): its initial value counts no arrival (`Loc.init`'s `.meet` arm), and
 every other event at it is a lane's meeting, arrival or wait there (`meet_events`). -/
-theorem meet_counted (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) {E : Type}
+theorem meet_counted (hpd : d.paired = false)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) {E : Type}
     {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E} (hx : (ℓ.prog d).ExecutesUpTo runs G) (c w m : Nat) :
     G.Counted (.meet c w m) := by
-  refine ⟨?_, meet_events hpd hr hx c w m⟩
+  refine ⟨?_, meet_events hpd hL hx c w m⟩
   rintro w' ⟨l', v, hw⟩ hwl
   simp only [Exec.In, Exec.fp, hw, List.mem_singleton] at hwl
   subst hwl
@@ -100,14 +104,15 @@ theorem meet_counted (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) {E :
 
 /-- **An arrival at a meeting word is its warp's, beside its meeting** (`meet_word`: `syncEvs`' first stage holds the
 record's meeting). -/
-theorem arrive_meets (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) {E : Type}
+theorem arrive_meets (hpd : d.paired = false)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) {E : Type}
     {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E} (hx : (ℓ.prog d).ExecutesUpTo runs G) {c w m : Nat}
     {th : Fin ℓ.nctas × Fin ℓ.nthreads} {a : E} {r k s u}
     (ha : G.ev a = .own th r k (.acc ⟨[.meet c w m], .rmw s .rendezvousArrive none u⟩)) :
     (th.1 : Nat) = c ∧ (th.2 : Nat) / 32 = w ∧ ∃ i k j o y, ownAt runs th i k j = some (.meet (.meet c w m) o y) := by
   obtain ⟨name, -, -, hn, -⟩ := hx
   obtain ⟨n, j, rfl, -, hj⟩ := Prog.own_name hn ha
-  obtain ⟨r, s0, s1, hrn, hv, hj⟩ := ownAt_step hr hj
+  obtain ⟨r, s0, s1, hrn, hv, hj⟩ := ownAt_step hL hj
   obtain ⟨pre, y, ord, mt, post, he, ⟨h1, h2, h3⟩, -⟩ := meet_word hpd hv hj (List.mem_singleton_self _)
   refine ⟨h1, h2, n, pre.length, 0, ⟨s0.pc, y⟩, mt.1, ?_⟩
   simp [ownAt, hrn, he, syncEvs, meetEv, env_meet, h1, h2, h3]
@@ -115,12 +120,14 @@ theorem arrive_meets (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) {E :
 /-- **An arrival at a meeting word shares its stage with its record's meeting there, or follows its record's rendezvous
 wait there** (`meet_word`): `syncEvs`' first stage, or a `tcgen05.alloc` leader's second arrival, after `syncEvs`'
 wait. -/
-theorem arrive_stage (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) {th : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j c w m : Nat} {s u}
+theorem arrive_stage (hpd : d.paired = false)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
+    {th : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j c w m : Nat} {s u}
     (ha : ownAt runs th i k j = some (.acc ⟨[.meet c w m], .rmw s .rendezvousArrive none u⟩)) :
     (∃ j' o y, ownAt runs th i k j' = some (.meet (.meet c w m) o y)) ∨
       ∃ k' < k, ∃ j' sem v, ownAt runs th i k' j' =
         some (.acc ⟨[.meet c w m], .read sem (.wait (.reached ((ℓ.prog d).env th).peers)) v⟩) := by
-  obtain ⟨r, s0, s1, hrn, hv, hj⟩ := ownAt_step hr ha
+  obtain ⟨r, s0, s1, hrn, hv, hj⟩ := ownAt_step hL ha
   obtain ⟨pre, y, ord, mt, post, he, ⟨h1, h2, h3⟩, -, -, hc⟩ := meet_word hpd hv hj (List.mem_singleton_self _)
   rcases hc with ⟨rfl, -, -⟩ | ⟨hk, -⟩ | ⟨_, _, _, hop⟩
   · exact .inl ⟨0, ⟨s0.pc, y⟩, mt.1, by simp [ownAt, hrn, he, syncEvs, meetEv, env_meet, h1, h2, h3]⟩
@@ -128,27 +135,25 @@ theorem arrive_stage (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) {th 
     simp [ownAt, hrn, he, syncEvs, env_meet, h1, h2, h3]
   · cases hop
 
-/-- **One record of a run meets at a word**, where distinct counts have distinct words: a later record's meetings are
-at a later count (`meets_ge`, `StepFacts.meets`). -/
+/-- **One issued record meets at a word**, where distinct counts have distinct words: a later record's meetings are
+at a later count, past failed lines too (`valid_meets`, `later_meets`). -/
 theorem meet_record {env : Env Reg Loc} (hinj : ∀ m m', env.meet m = env.meet m' → m = m') :
-    ∀ {rs : List (StepOut Loc)} {s t : TState Reg}, Run env s rs t → ∀ {i i' k k' j j' : Nat} {l : Loc}
+    ∀ {rs : List (StepOut Loc)} {s : TState Reg}, Prog.Later env s rs → ∀ {i i' k k' j j' : Nat} {l : Loc}
       {o o' : Offer} {y y' : Offers}, ((rs[i]?).bind fun r => (r.own[k]?).bind (·[j]?)) = some (.meet l o y) →
       ((rs[i']?).bind fun r => (r.own[k']?).bind (·[j']?)) = some (.meet l o' y') → i = i'
-  | [], _, _, _, i, _, _, _, _, _, _, _, _, _, _, h, _ => by simp at h
-  | r0 :: rs, s, t, ⟨s1, hv, hr⟩, i, i', k, k', j, j', l, o, o', y, y', h, h' => by
-    obtain ⟨-, g, ins, -, hF⟩ := stepFacts hv
+  | [], _, _, i, _, _, _, _, _, _, _, _, _, _, h, _ => by simp at h
+  | r0 :: rs, s, ⟨z, s1, hv, hr⟩, i, i', k, k', j, j', l, o, o', y, y', h, h' => by
     -- a meeting of the first record and a later one at one word: counts `s.meets` and at least `s.meets + 1`
     have hlate : ∀ {q kq jq k0 j0 : Nat} {oq o0 : Offer} {yq y0 : Offers},
         (r0.own[k0]?).bind (·[j0]?) = some (.meet l o0 y0) →
         ((rs[q]?).bind fun r => (r.own[kq]?).bind (·[jq]?)) = some (.meet l oq yq) → False := by
       intro q kq jq k0 j0 oq o0 yq y0 h0 hq
-      have hin : MeetIn rs l oq yq := meetIn_of_ownAt (rs := fun _ : Unit => rs) (t := ()) hq
-      obtain ⟨m, hm1, hlm⟩ := meets_ge hr hin
-      have h0' := hF.meet l o0 y0 ⟨k0, j0, h0⟩
-      have hs1 := hF.meets (fault_of_meetIn hr hin)
-      simp only [h0'.1, h0'.2.1, and_self, ↓reduceIte] at hs1
-      have := hinj _ _ (h0'.2.2.1.symm.trans hlm)
-      omega
+      rcases hv with hv | ⟨-, rfl, -⟩
+      · obtain ⟨m, hm1, -, hlm⟩ := (later_meets hr).2 l oq yq (meetIn_of_ownAt (rs := fun _ : Unit => rs) (t := ()) hq)
+        obtain ⟨hl0, hlt⟩ := (valid_meets hv).2 l o0 y0 ⟨k0, j0, h0⟩
+        have := hinj _ _ (hl0.symm.trans hlm)
+        omega
+      · simp at h0
     cases i with
     | zero =>
       cases i' with
@@ -157,7 +162,7 @@ theorem meet_record {env : Env Reg Loc} (hinj : ∀ m m', env.meet m = env.meet 
     | succ i =>
       cases i' with
       | zero => exact (hlate (by simpa using h') (by simpa using h)).elim
-      | succ i' => exact congrArg (· + 1) (meet_record hinj hr (by simpa using h) (by simpa using h'))
+      | succ i' => exact congrArg (· + 1) (meet_record hinj ⟨z, hr⟩ (by simpa using h) (by simpa using h'))
 
 /-- **An arrival at a meeting word sharing its stage with a meeting there** is the stage's second event, and every
 meeting of the record lies in that stage (`meet_word`). -/
@@ -178,16 +183,17 @@ theorem arrive_beside (hpd : d.paired = false) {t : Fin ℓ.nctas × Fin ℓ.nth
 /-- **A lane arrives once beside its meeting at a word**: two arrivals of one thread at one meeting word, each in a stage
 holding its record's meeting there, are one (one record meets at the word, `meet_record`; one stage of it, with one
 arrival, `arrive_beside`). -/
-theorem arrive_once (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) {th : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j j1 i' k' j' j1' c w m : Nat}
+theorem arrive_once (hpd : d.paired = false)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
+    {th : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j j1 i' k' j' j1' c w m : Nat}
     {s u s' u'} {o o' : Offer} {y y' : Offers}
     (ha : ownAt runs th i k j = some (.acc ⟨[.meet c w m], .rmw s .rendezvousArrive none u⟩))
     (hm : ownAt runs th i k j1 = some (.meet (.meet c w m) o y))
     (ha' : ownAt runs th i' k' j' = some (.acc ⟨[.meet c w m], .rmw s' .rendezvousArrive none u'⟩))
     (hm' : ownAt runs th i' k' j1' = some (.meet (.meet c w m) o' y')) : i = i' ∧ k = k' ∧ j = j' := by
-  obtain ⟨st, hst⟩ := hr.1 th
-  obtain rfl : i = i' := meet_record (fun a b h => by simpa [env_meet] using h) hst hm hm'
-  obtain ⟨r, s0, s1, hrn, hv, hj⟩ := ownAt_step hr ha
-  obtain ⟨r', s0', s1', hrn', hv', hj'⟩ := ownAt_step hr ha'
+  obtain rfl : i = i' := meet_record (fun a b h => by simpa [env_meet] using h) (hL th) hm hm'
+  obtain ⟨r, s0, s1, hrn, hv, hj⟩ := ownAt_step hL ha
+  obtain ⟨r', s0', s1', hrn', hv', hj'⟩ := ownAt_step hL ha'
   obtain rfl : r = r' := Option.some.inj (hrn.symm.trans hrn')
   have hm1 : (r.own[k]?).bind (·[j1]?) = some (.meet (.meet c w m) o y) := by simpa [ownAt, hrn] using hm
   have hm1' : (r.own[k']?).bind (·[j1']?) = some (.meet (.meet c w m) o' y') := by simpa [ownAt, hrn] using hm'

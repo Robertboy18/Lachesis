@@ -159,7 +159,7 @@ A theorem here rests on Lean and the trusted part of Lachesis alone. You trust L
 - every place the model departs from the manual;
 - every premise it adds;
 - every construct it refuses;
-- every known gap left open, such as the load-buffering one below.
+- every known gap left open.
 
 Each of these is also marked in the Lean. Likewise, the model cites the manual by line (`S:` citations); `reference/README.md` explains how to rebuild the text those lines number.
 
@@ -169,7 +169,6 @@ The main limits:
 - **Each theorem covers one grid:** its inputs are in place at launch, and no other grid writes its memory while it runs.
 - **"Never hangs" assumes fair progress:** a thread waiting on memory eventually reads the latest write, and all CTAs of a launch run at once. The latter matters only where a CTA waits on another, since the GPU starts the rest as earlier ones finish.
 - **Some orders come from our tests alone.** The manual does not grant them, but our GPUs never broke them; an order seen on one machine only is marked provisional.
-- **One class of faults can be missed:** an undefined step that a thread reaches only through load buffering. The model judges such a program clean, though its litmus test faulted on a B300, and a kernel theorem's `Safe` inherits the gap.
 - **Tensor-core arithmetic follows [MMA-Sim](https://arxiv.org/abs/2511.10909)**, a model fitted to hardware measurements; for `tcgen05`, to B300 measurements only.
 - **Some constructs are refused**, for example Hopper's `wgmma` and instructions that edit a tensor map in memory; `Lachesis/SURFACE.md` lists them. A kernel that uses one cannot be checked until the model defines it.
 

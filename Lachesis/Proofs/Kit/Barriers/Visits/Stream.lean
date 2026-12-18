@@ -121,8 +121,12 @@ def observations (tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t))
     (t : Fin ℓ.nctas × Fin ℓ.nthreads) :=
   acquires (tape t) (input t) (.mb w)
 
-theorem Responses.agree (R : Responses G tape input (.mb w) index)
-    (history : ∀ j, History G index j (v j)) (loads : LoadedPrefix G tape stop)
+variable {pay : Fin ℓ.nctas → Nat → Nat}
+  (read : ∀ {t i}, i < stop t →
+    ReplyAt (tape t) (input t) (.mb w) (pay t.1) i)
+
+include read in
+private theorem vector_agree
     (le : ∀ t, stop t ≤ (runs t).length)
     {t u : Fin ℓ.nctas × Fin ℓ.nthreads} {i j} {z : Flow.Line} (cta : t.1 = u.1)
     (hi : i < stop t) (hj : j < stop u)
@@ -137,8 +141,8 @@ theorem Responses.agree (R : Responses G tape input (.mb w) index)
   · contradiction
   have lt := hi.trans_le (le t)
   have lu := hj.trans_le (le u)
-  have a := R.vector (history t.1) lt line (loads hi line)
-  have b := R.vector (history u.1) lu line' (loads hj line')
+  have a := read hi line
+  have b := read hj line'
   obtain ⟨⟨meeting,bits,_⟩,_,age⟩ := state
   unfold observations at age
   dsimp only at a b
@@ -152,23 +156,23 @@ theorem Responses.agree (R : Responses G tape input (.mb w) index)
   exact ⟨if C.cv q then q else C.J q,by by_cases h : C.cv q <;> simp [Warp.Cert.inRegion,h],
     by by_cases h : C.cv q <;> simp [Warp.Cert.inRegion,h]⟩
 
-theorem Responses.common (R : Responses G tape input (.mb w) index)
-    (history : ∀ j, History G index j (v j)) (loads : LoadedPrefix G tape stop)
+private theorem evidence
     (le : ∀ t, stop t ≤ (runs t).length)
     (base : ∀ t u, (input t).base = (input u).base)
     (src : ∀ t u, (input t).source = (input u).source)
-    (check : maskCheck d C) (single : d.paired = false) (block : Warp.Blk ℓ) (ha : ℓ.Admits d)
-    (names : (d.V.vars.map (·.name)).Nodup) (clean : d.body.all (fun gi => !Warp.writesParam gi.2))
-    (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).ExecutesUpTo runs G) (adm : G.Admitted) :
-    Warp.Common C tape stop := by
+    (check : maskCheck d C)
+    (param : ∀ {t i r}, i < stop t → (runs t)[i]? = some r →
+      Warp.ParamOk (Warp.paramVal d ℓ) ((ℓ.prog d).env t) ((tape t).st i) r)
+    (agree : ∀ {t u : Fin ℓ.nctas × Fin ℓ.nthreads} {i j z}, t.1 = u.1 →
+      i < stop t → j < stop u → ((tape t).st i).pc = ((tape u).st j).pc →
+      d.body[((tape t).st i).pc]? = some z → d.body[((tape u).st j).pc]? = some z →
+      Warp.Joint C tape (observations tape input w) t u i j → replyLoad z →
+      Warp.WSync C d.body.length ((tape t).st (i+1)) ((tape u).st (j+1))) :
+    Warp.Evidence C replyLoad tape stop (observations tape input w) := by
   obtain ⟨rules,conv⟩ := Bool.and_eq_true_iff.mp check
   have atLine {p z} (line : d.body[p]? = some z) : consistent C p z :=
     List.all_eq_true.mp conv _ (List.mk_mem_zipIdx_iff_getElem?.mpr line)
-  apply Warp.Evidence.common (special := replyLoad) (count := observations tape input w) _ hr.2.1 block
-  refine ⟨rules,le,fun t => rfl,?_,?_,?_⟩
-  · intro t i r lt atI
-    exact Warp.param_step single ha names clean hr hx adm atI ((tape t).step atI)
-      (fun _ _ _ _ _ atL j _ _ _ ev => loads lt atL j _ ev)
+  refine ⟨rules,le,fun t => rfl,param,?_,?_⟩
   · intro t i lt off
     obtain ⟨_,g,z,line,_⟩ := Warp.stepFacts ((tape t).step (List.getElem?_eq_getElem (lt.trans_le (le t))))
     rw [observations,acquires_succ]
@@ -178,11 +182,46 @@ theorem Responses.common (R : Responses G tape input (.mb w) index)
     have good := atLine line
     simp [consistent,off] at good
   intro t u i j z cta warp hi hj same line line' state
-  refine ⟨?_,R.agree history loads le cta hi hj same line line' state⟩
+  refine ⟨?_,agree cta hi hj same line line' state⟩
   obtain ⟨g,z⟩ := z
   have window := (Warp.mates (ℓ := ℓ) (d := d) (t := t) (t' := u) (congrArg Fin.val cta) warp).window
   have eq := state.equal
   unfold observations at eq ⊢
   rw [acquires_succ,acquires_succ,eq,bump.same line line' (atLine line) state.regs.2.1 window (base _ _) (src _ _)]
+
+include read in
+/-- Only vector replies through the stop must agree. Parameter reads are
+checked in the execution of all issued records, including later effects. -/
+theorem prefix_evidence {issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
+    (le : ∀ t, stop t ≤ (runs t).length)
+    (base : ∀ t u, (input t).base = (input u).base)
+    (src : ∀ t u, (input t).source = (input u).source)
+    (check : maskCheck d C) (single : d.paired = false) (ha : ℓ.Admits d)
+    (names : (d.V.vars.map (·.name)).Nodup) (clean : d.body.all (fun gi => !Warp.writesParam gi.2))
+    (sub : ∀ t, runs t <+: issued t)
+    (hl : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (issued t))
+    (he : (ℓ.prog d).Executes issued G) (adm : G.Admitted) :
+    Warp.Evidence C replyLoad tape stop (observations tape input w) := by
+  refine evidence le base src check ?_ (vector_agree read le)
+  intro t i r lt atI
+  exact Warp.param_steps single ha names clean sub hl he adm atI ((tape t).step atI)
+    ((tape t).prior (lt.le.trans (le t)))
+
+theorem Responses.common (R : Responses G tape input (.mb w) index)
+    (history : ∀ j, History G index j (v j)) (loads : LoadedPrefix G tape stop)
+    (le : ∀ t, stop t ≤ (runs t).length)
+    (base : ∀ t u, (input t).base = (input u).base)
+    (src : ∀ t u, (input t).source = (input u).source)
+    (check : maskCheck d C) (single : d.paired = false) (block : Warp.Blk ℓ) (ha : ℓ.Admits d)
+    (names : (d.V.vars.map (·.name)).Nodup) (clean : d.body.all (fun gi => !Warp.writesParam gi.2))
+    (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).ExecutesUpTo runs G) (adm : G.Admitted) :
+    Warp.Common C tape stop := by
+  have read {u i} (lt : i < stop u) : ReplyAt (tape u) (input u) (.mb w) (v u.1).payload i :=
+    R.vector (t := u) (history u.1) loads (le u) lt
+  refine (evidence le base src check ?_
+    (vector_agree (pay := fun j => (v j).payload) read le)).common hr.2.1 block
+  intro t i r lt atI
+  exact Warp.param_step single ha names clean hr.later hx adm atI ((tape t).step atI)
+    (fun _ _ _ _ _ atL j _ _ _ ev => loads lt atL j _ ev)
 
 end Lachesis.Flow.Barriers.Mailbox

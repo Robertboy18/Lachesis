@@ -26,7 +26,7 @@ def weightAt (P : Prog Th Cta Clu L R) (u : Th) := weight (P.env u)
 
 def rowsAt (P : Prog Th Cta Clu L R) (c : Th) (b : Fin 16) (k : Th → Nat)
     (wait : Bool) (u : Th) (v w : Val) :=
-  barEvs ((P.env c).bar b) (k u) (target (P.env c).ctaSize (k u))
+  barEvs ((P.env c).bar b) (k u, none) 0 (target (P.env c).ctaSize (k u))
     (weightAt P u) wait v w
 
 omit [DecidableEq Th] [DecidableEq L] [DecidableEq R] in
@@ -60,7 +60,7 @@ theorem arrivals (k : Th → Nat) (nd : us.Nodup) (eq : (M ((P.env c).bar b)).2 
       exact ⟨Single.okRead (bar_read eq) rfl rfl,trivial⟩
     have adv : (Timeline.events first).foldl Effect.advance M = N := by
       rw [Timeline.events_at]
-      change M.put [(P.env c).bar b] (((Upd.bar (k u) (target cta (k u)) w).eval (.bar s)).getD (.bar s)) = N
+      change M.put [(P.env c).bar b] (((Upd.bar ((k u), none) 0 (target cta (k u)) w).eval (.bar s)).getD (.bar s)) = N
       rw [write_eq]
     have hit : (N ((P.env c).bar b)).2 = .bar z := by simp [N,Mem.put]
     obtain ⟨hu,nd⟩ := List.nodup_cons.mp nd
@@ -97,7 +97,7 @@ omit [DecidableEq Th] in
 private theorem after_credit (fit : Fit P) {N : Mem L} {z : BarState} (hc : Cut.Credit P M)
     (away : ∀ l, l ≠ (P.env c).bar b → N l = M l) (last : (N ((P.env c).bar b)).2 = .bar z)
     (good : z.arrived % 32 = 0 ∧
-      (z.arrived = 0 ∨ z.arrived < target (P.env c).ctaSize z.count)) :
+      (z.arrived = 0 ∨ z.arrived < target (P.env c).ctaSize z.form.1)) :
     Cut.Credit P N := by
   intro c' b'
   by_cases he : (P.env c').bar b' = (P.env c).bar b
@@ -145,7 +145,7 @@ theorem release (fit : Fit P) (nd : us.Nodup) (credit : Cut.Credit P M) (eq : (M
     (samePhase : same (P.env c).ctaSize s.phase s
       (us.map fun u => (k u,weightAt P u)))
     (fill : (us.map fun u => (k u,weightAt P u)).foldl
-      (join (P.env c).ctaSize) s = ⟨s.phase+1,0,0⟩) :
+      (join (P.env c).ctaSize) s = ⟨s.done ++ [0], 0, (0, none), 0⟩) :
     Returned P M c b us k true := by
   obtain ⟨xs,scan,away,last,on,off⟩ := arrivals k nd eq
   rw [fill] at last
@@ -158,9 +158,9 @@ theorem release (fit : Fit P) (nd : us.Nodup) (credit : Cut.Credit P M) (eq : (M
     exact after_credit fit credit away last ⟨rfl,.inl rfl⟩
   · intro u hu
     obtain ⟨v,hv,hp⟩ := on u hu
-    refine ⟨.bar v,.bar ⟨s.phase+1,0,0⟩,?_⟩
+    refine ⟨.bar v,.bar ⟨s.done ++ [0], 0, (0, none), 0⟩,?_⟩
     rw [Timeline.column_append,cols,ite_eq_left hu,hv]
-    simp only [rowsAt,barEvs,ite_true,Val.phase,hp _ samePhase]
+    simp only [rowsAt,barEvs,ite_true,Val.phase,BarState.phase_next,hp _ samePhase]
     rfl
   · intro u hu
     rw [Timeline.column_append,cols,ite_eq_right hu,off _ hu]
@@ -188,7 +188,7 @@ theorem pending (nd : us.Nodup) (eq : (M ((P.env c).bar b)).2 = .bar s)
   intro Z hl
   have he : v.phase = z.phase := (hp _ samePhase).trans short.symm
   refine ⟨[[.acc ⟨[(P.env c).bar b],.rmw (.strong (.relaxed,.release) .cta)
-    (.bar (k u) (target (P.env c).ctaSize (k u)) (weightAt P u)) none (.bar v)⟩]],_,
+    (.bar ((k u), none) 0 (target (P.env c).ctaSize (k u)) (weightAt P u)) none (.bar v)⟩]],_,
     rfl,rfl,.test (.inl (by simp [Clean])) (by simp [Clean]) rfl (by simp)
       (bar_read (s := z) (by rw [hl]; exact last)) ?_⟩
   simp [Op.withVal,Op.answers,Cond.eval,Val.phase,he]

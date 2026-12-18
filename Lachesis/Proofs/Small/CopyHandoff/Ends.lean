@@ -92,14 +92,14 @@ the phase its arrival read (record 5). -/
 theorem arrives (t : Th B src dst allocs) (h6 : ∃ ins u0 w0 u w, (runs t)[5]? =
     some (barRec ((launch B src dst allocs).env d t.1 t.2) 0 5 ins u0 w0 u w)) :
     (∃ a r k s u, X.ev a = .own t r k (.acc ⟨[.meet 0 (t.2 / 32) 0], .rmw s .rendezvousArrive none u⟩)) ∧
-      ∃ a b u w, X.ev a = .own t (t, 5) 2 (.acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((B + 31) / 32)) (weight ((launch B src dst allocs).env d t.1 t.2))) none u⟩) ∧
+      ∃ a b u w, X.ev a = .own t (t, 5) 2 (.acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((B + 31) / 32)) (weight ((launch B src dst allocs).env d t.1 t.2))) none u⟩) ∧
         X.ev b = .own t (t, 5) 3 (.acc ⟨[.bar 0 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩) := by
   obtain ⟨i, u0, w0', u, w, hrs⟩ := h6
   obtain ⟨a1, e1⟩ := hx.own_event (t := t) (i := 5) (k := 0) (j := 1)
     (x := .acc ⟨[.meet 0 (t.2 / 32) 0], .rmw .weak .rendezvousArrive none u0⟩)
     (by simp [ownAt, hrs, barRec, meet_env t])
   obtain ⟨a2, e2⟩ := hx.own_event (t := t) (i := 5) (k := 2) (j := 0)
-    (x := .acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((B + 31) / 32)) (weight ((launch B src dst allocs).env d t.1 t.2))) none u⟩)
+    (x := .acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((B + 31) / 32)) (weight ((launch B src dst allocs).env d t.1 t.2))) none u⟩)
     (by simp [ownAt, hrs, barRec, (bar_env t).1, (bar_env t).2])
   obtain ⟨b2, e3⟩ := hx.own_event (t := t) (i := 5) (k := 3) (j := 0)
     (x := .acc ⟨[.bar 0 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩)

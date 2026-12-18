@@ -1,0 +1,23 @@
+name An aligned word would supply the low address bit of the store that writes it
+records PTX S:5611-5614 (masking the low bits), S:7474-7533 (load buffering)
+status CO only. ptxas 12.9, 13.0–13.3 for sm_80, sm_90a, sm_100a and sm_103a kept the low bit in the computation of the store address. One .entry with a branch on %ctaid.x and one thread per CTA, .version 8.8. No GPU run.
+note Two CTAs as in mlc-ai/tx-verify#9. The address of the only store to y is y plus the low bit of x. A machine rounding the address down, or an optimizer using natural alignment, could issue the same store for either bit. If this breaks the dependency, the copy can give x the value 1, and the address before rounding is misaligned. Whether a real target can do that remains open. D-UB issues no access for a failed store.
+expect unseen
+grid 2
+decl .global .u8 x;
+decl .global .align 2 .b8 y[4];
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  and.b32 %r0, %r0, 1;
+  cvt.u64.u32 %rd0, %r0;
+  mov.u64 %rd1, y;
+  add.u64 %rd2, %rd1, %rd0;
+  st.relaxed.gpu.global.u16 [%rd2], 1;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u16 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+  exit;
+reads 0 1
+reads 1 1
+values 0 1

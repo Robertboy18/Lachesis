@@ -579,32 +579,32 @@ first phase holding the weights of the arrivals coherence-before it, at the coun
 (`CountedFp.count`). -/
 theorem bar_state (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
     (hw : ∀ w, G.Writes w → G.In w l → G.IsInit w ∨ w ∈ A) {q n : Nat} {wt : E → Nat}
-    (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar q n (wt a)) none u⟩))
-    (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨0, 0, 0⟩)
+    (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar (q, none) 0 n (wt a)) none u⟩))
+    (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨[], 0, (0, none), 0⟩)
     (hsum : ∑ b ∈ A, wt b ≤ n) (hpos : ∀ a ∈ A, 0 < wt a) : ∀ a ∈ A,
-      ∃ c, G.rv a = .bar ⟨0, ∑ b ∈ A.filter (G.co · a), wt b, c⟩ ∧ (c = q ∨ ∑ b ∈ A.filter (G.co · a), wt b = 0) := by
+      ∃ c, G.rv a = .bar ⟨[], ∑ b ∈ A.filter (G.co · a), wt b, c, 0⟩ ∧ (c = (q, none) ∨ ∑ b ∈ A.filter (G.co · a), wt b = 0) := by
   classical
   have hc := CountedFp.of_word h hw fun a ha => let ⟨t, r, k, s, u, he⟩ := harr a ha
     ⟨t, r, k, s, _, u, he, rfl, fun v => by cases v <;> simp [Upd.eval]⟩
-  have hev : ∀ a ∈ A, G.wv a = ((Upd.bar q n (wt a)).eval (G.rv a)).getD (G.rv a) := fun a ha => by
+  have hev : ∀ a ∈ A, G.wv a = ((Upd.bar (q, none) 0 n (wt a)).eval (G.rv a)).getD (G.rv a) := fun a ha => by
     obtain ⟨t, r, k, s, u, he⟩ := harr a ha
     simp [Exec.wv, Exec.rv, he, Op.rv?, Exec.acc?]
   -- an arrival writes the first phase while the arrivals up to it weigh less than the count
   have H := hc.count h (P := fun S v => ∑ b ∈ S, wt b < n →
-      ∃ c, v = .bar ⟨0, ∑ b ∈ S, wt b, c⟩ ∧ (c = q ∨ ∑ b ∈ S, wt b = 0))
+      ∃ c, v = .bar ⟨[], ∑ b ∈ S, wt b, c, 0⟩ ∧ (c = (q, none) ∨ ∑ b ∈ S, wt b = 0))
     (fun a ha hinit' _ => by
       obtain ⟨hrd, -, -, hai, -⟩ := hc.rmw a ha
       obtain ⟨w, hrf⟩ := h.wf.rf_total a l hrd hai ((hc.mem_fp ha).2 (List.mem_singleton_self l))
       have hwl : G.In w l := (h.wf.rf_wf w l a hrf).2.2.1
       have hwi := hinit' l w hrf
-      refine ⟨0, ?_, .inr (by simp)⟩
+      refine ⟨(0, none), ?_, .inr (by simp)⟩
       rw [h.rv_one hone hrf hai (by simp [hinit w hwi hwl, Val.obj]), hinit w hwi hwl]
       simp)
     (fun a ha hP hlt => by
       have hn : a ∉ A.filter (G.co · a) := fun hm => h.wf.co_irrefl a (Finset.mem_filter.1 hm).2
       rw [Finset.sum_insert hn] at hlt ⊢
       obtain ⟨c, hcv, hc'⟩ := hP (by omega)
-      refine ⟨q, ?_, .inl rfl⟩
+      refine ⟨(q, none), ?_, .inl rfl⟩
       rw [hev a ha, hcv]
       rcases hc' with rfl | hc0
       · simp [Upd.eval, BarState.arrive, Nat.add_comm] <;> omega
@@ -621,8 +621,8 @@ theorem bar_state (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → 
 every arrival reads the first phase. -/
 theorem bar_phase (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
     (hw : ∀ w, G.Writes w → G.In w l → G.IsInit w ∨ w ∈ A) {q n : Nat} {wt : E → Nat}
-    (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar q n (wt a)) none u⟩))
-    (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨0, 0, 0⟩)
+    (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar (q, none) 0 n (wt a)) none u⟩))
+    (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨[], 0, (0, none), 0⟩)
     (hsum : ∑ b ∈ A, wt b ≤ n) (hpos : ∀ a ∈ A, 0 < wt a) : ∀ a ∈ A, (G.rv a).phase = 0 := fun a ha => by
   obtain ⟨c, hc, -⟩ := bar_state h hone hw harr hinit hsum hpos a ha
   rw [hc]; rfl
@@ -633,14 +633,14 @@ completion (`Cond.past 0`) that answers reads the arrival completing the phase, 
 arrival is coherence-before it (`bar_state`) and in its history (`CountedFp.chain`). -/
 theorem bar_obs (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
     (hw : ∀ w, G.Writes w → G.In w l → G.IsInit w ∨ w ∈ A) {q n : Nat} {wt : E → Nat}
-    (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar q n (wt a)) none u⟩))
-    (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨0, 0, 0⟩)
+    (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar (q, none) 0 n (wt a)) none u⟩))
+    (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨[], 0, (0, none), 0⟩)
     (hsum : ∑ b ∈ A, wt b ≤ n) (hpos : ∀ a ∈ A, 0 < wt a) {t : I.Th} {r : I.Rec} {k : Nat} {sb : Strength Rd}
     {v : Val} (hb : G.ev b = .own t r k (.acc ⟨[l], .read sb (.wait (.past 0)) v⟩)) :
     ∀ a ∈ A, Relation.TransGen (fun a b => (∃ l, G.rf a l b) ∧ G.AtomicWith a b) a b := by
   classical
   intro a ha
-  have hev : ∀ a ∈ A, G.wv a = ((Upd.bar q n (wt a)).eval (G.rv a)).getD (G.rv a) := fun a ha => by
+  have hev : ∀ a ∈ A, G.wv a = ((Upd.bar (q, none) 0 n (wt a)).eval (G.rv a)).getD (G.rv a) := fun a ha => by
     obtain ⟨t, r, k, s, u, he⟩ := harr a ha
     simp [Exec.wv, Exec.rv, he, Op.rv?, Exec.acc?]
   have hrd : G.Reads b := by simp [Exec.Reads, Exec.acc?, hb, Op.reads]
@@ -655,7 +655,7 @@ theorem bar_obs (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l'
   · have hrv : G.rv b = G.wv w := h.rv_one hone hrf hbi (by simp [hinit w hwi hlw, Val.obj])
     rw [hrv0, hinit w hwi hlw] at hrv
     rw [hrv] at hans
-    simp [Cond.eval] at hans
+    simp [Cond.eval, BarState.phase] at hans
   · obtain ⟨c, hcw, hc⟩ := bar_state h hone hw harr hinit hsum hpos w hwA
     have hwn : w ∉ A.filter (G.co · w) := fun hm' => h.wf.co_irrefl w (Finset.mem_filter.1 hm').2
     have hsub : insert w (A.filter (G.co · w)) ⊆ A := Finset.insert_subset hwA (Finset.filter_subset _ _)
@@ -664,7 +664,7 @@ theorem bar_obs (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l'
     -- the wait answers, so `w` completed the phase: its weight with those before it reach the count
     have hfull : n ≤ ∑ x ∈ A.filter (G.co · w), wt x + wt w := by
       by_contra hlt
-      have hwv : G.wv w = .bar ⟨0, ∑ x ∈ A.filter (G.co · w), wt x + wt w, q⟩ := by
+      have hwv : G.wv w = .bar ⟨[], ∑ x ∈ A.filter (G.co · w), wt x + wt w, (q, none), 0⟩ := by
         rw [hev w hwA, hcw]
         rcases hc with rfl | hc0
         · simp [Upd.eval, BarState.arrive]; omega
@@ -672,7 +672,7 @@ theorem bar_obs (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l'
       have hrv : G.rv b = G.wv w := h.rv_one hone hrf hbi (by simp [hwv, Val.obj])
       rw [hrv0, hwv] at hrv
       rw [hrv] at hans
-      simp [Cond.eval] at hans
+      simp [Cond.eval, BarState.phase] at hans
     -- so every arrival is `w` or coherence-before it: the rest would weigh more than none
     have hA : insert w (A.filter (G.co · w)) = A := by
       by_contra hne
@@ -1030,18 +1030,19 @@ theorem meetStep_ok {p : Guard R × Instr R} {i : Instr R} {x : Nat} {ord ok : B
 /-- A `bar.sync b` with the count omitted in a run that ends exited: its warp's rendezvous, then its arrival at the
 barrier's word counting the CTA's threads (`Env.barCount`), and its wait for the phase it joined. -/
 theorem valid_barSync {n : Nat}
-    (hc : env.code[s.pc]? = some (none, .bar (.imm n) (.imm 0) true)) (h : Valid env s r s')
+    (hc : env.code[s.pc]? = some (none, .bar (.imm n) (.imm 0) .sync)) (h : Valid env s r s')
     (g : Run env s' rs s'') (hx : Exited env s'') (hn : n < 16 := by decide) :
     ∃ mt u w, r = ⟨syncEvs env s n false mt ++
-        barEvs (env.bar ⟨n, hn⟩) 0 env.ctaSize (weight env) true u w, []⟩ ∧
+        barEvs (env.bar ⟨n, hn⟩) (0, none) 0 env.ctaSize (weight env) true u w, []⟩ ∧
       s' = { s with meets := s.meets + 1 }.adv := by
   obtain ⟨⟨mt, u, w⟩, h⟩ := valid_line hc h
   have hb : s.barId env (.imm n) = some ⟨n, hn⟩ := by
     have hm : n % 4294967296 = n := Nat.mod_eq_of_lt (by omega)
     simp [TState.barId, TState.val, hm, hn]
-  have hc0 : env.barCount (0 % 2 ^ 32) true = some env.ctaSize := by
+  have hc0 : env.barCount 0 true = some env.ctaSize := by
     simp [Env.barCount]
-  simp only [Instr.step, hb, TState.val, hc0, Option.bind_eq_bind, Option.bind_some] at h
+  simp only [Instr.step, hb, TState.val, Nat.zero_mod, show ((BarForm.sync : BarForm R) != .arrive) = true from rfl, hc0,
+    Option.bind_eq_bind, Option.bind_some, Option.pure_def] at h
   exact ⟨mt, u, w, meetStep_ok hc h g hx⟩
 
 /-- An exit's record is its exit alone, at stage 0 (it performs no access, S:26586–26588). -/

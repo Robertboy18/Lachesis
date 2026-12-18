@@ -26,7 +26,7 @@ theorem Fit.writesOnly (fit : Fit P) {t s r z} (h : Valid (P.env t) s r z)
   exact ((fit.locate t w n l loc).1 res).elim
 
 theorem Fit.control (fit : Fit P) {l} (loc : Control P l) :
-    P.space l = .res ∧ (P.init l = .arrived 0 ∨ P.init l = .bar ⟨0,0,0⟩ ∨ ∃ s, P.init l = .tmem s) := by
+    P.space l = .res ∧ (P.init l = .arrived 0 ∨ P.init l = .bar ⟨[], 0, (0, none), 0⟩ ∨ ∃ s, P.init l = .tmem s) := by
   rcases loc with ⟨t,n,rfl⟩|⟨t,b,rfl⟩|al
   · exact ⟨(fit.words.1 t n).1,.inl (fit.fresh t n)⟩
   · exact ⟨(fit.words.2.1 t b).1,.inr (.inl (fit.barriers t b).1)⟩

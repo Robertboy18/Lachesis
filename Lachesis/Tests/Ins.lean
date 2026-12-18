@@ -76,10 +76,14 @@ open), the value PTX gives admitted and a plausible wrong reading's not:
   address aligned to the copy size (S:20891–20892; `Vars.locate`): `cp_src_short`.
 * **Refused by name** (each needing a design of its own; the front end's forms): a 32-bit `cvta` of a shared, parameter or local address, a strong or vector `.b128` access,
   unmeasured `mma.sync` paths, `brx.idx.uni`, `.branchtargets` range shorthand (`refusals`), an offset of `2^18` or more
-  from a variable (`sym_offset_range`), `tcgen05.mma`'s `.collector::*` (`collector_refused`), and `.L2::cache_hint`
-  (`cache_hint_refused`; tensor copies in `Tests/Tmap.lean`; a `.multicast::cluster` bulk copy and
+  from a variable (`sym_offset_range`), `tcgen05.mma`'s `.collector::*` usages but the default `::discard` (`collector_refused`) and its block-scaled forms outside the measured blocks (`block_scale_read`, where DeepGEMM's and FlashInfer's spellings decode; a `.multicast::cluster` bulk copy and
   `clusterlaunchcontrol` decode: `Tests/Clc.lean`; `ldmatrix` and `stmatrix` decode: `Tests/Matrix.lean`; `.local`
   accesses and 64-bit `cvta` `.local` decode: `Tests/Local.lean`).
+* **`.L2::cache_hint` and `createpolicy`** (D-POL, T971): each hinted access decodes with its policy in the last operand
+  (`cache_hint_decodes`; tensor copies in `Tests/Tmap.lean`); it runs with a policy of `cachePolicies` and has no step
+  with any other constant, nor `createpolicy` with a fraction outside (0.0, 1.0] (`cache_policy_values`); a policy the
+  thread created passes, whatever 64 bits `createpolicy` gave (`created_policy_steps`), and those bits are open
+  (`created_policy_bits`).
 * **`brx.idx` with `.branchtargets`** (`Instr.brx`, `Front.codeOf`, S:26371–26406, S:48777–48784):
   zero-based unsigned 32-bit dispatch to forward and backward labels (`brx_dispatch`), out-of-range `index ≥ length`
   and negative `.s32` bit patterns undefined (`brx_oob`, `brx_mask32`), false guard skipping both `D82` and bounds check
@@ -838,27 +842,122 @@ theorem sym_offset_range :
     refused (oneLine "  mov.u64 %rd1, y+-4;\n") = false := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
-/-- `tcgen05.mma` without `.collector::*` decodes; each `.collector::{a,b,b0..b3}::{fill,use,lastuse,discard}` qualifier
+/-- `tcgen05.mma` without `.collector::*` decodes, and so it does with PTX's default usages, `.collector::a::discard` and
+`.collector::b::discard` (S:44262–44263); each other `.collector::{a,b,b0..b3}::{fill,use,lastuse,discard}` qualifier
 is refused by name (S:42430–42462, S:44234–44265, S:44799–44818). -/
 theorem collector_refused :
     decodes (oneLine "  mov.u32 %r1, 0;\n  mov.u64 %rd1, 0;\n  setp.eq.u32 %p1, %r1, 1;\n  tcgen05.mma.cta_group::1.kind::f16 [%r1], %rd1, %rd1, %r1, %p1;\n") = true ∧
-    (["a::fill", "a::use", "a::lastuse", "a::discard", "b::fill", "b0::use", "b3::discard"].all fun c =>
+    (["a::discard", "b::discard"].all fun c =>
+      decodes (oneLine s!"  mov.u32 %r1, 0;\n  mov.u64 %rd1, 0;\n  setp.eq.u32 %p1, %r1, 1;\n  tcgen05.mma.cta_group::1.kind::f16.collector::{c} [%r1], %rd1, %rd1, %r1, %p1;\n")) = true ∧
+    (["a::fill", "a::use", "a::lastuse", "b::fill", "b0::use", "b3::discard"].all fun c =>
       refused (oneLine s!"  mov.u32 %r1, 0;\n  mov.u64 %rd1, 0;\n  setp.eq.u32 %p1, %r1, 1;\n  tcgen05.mma.cta_group::1.kind::f16.collector::{c} [%r1], %rd1, %rd1, %r1, %p1;\n")) = true := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
+/-- A block-scaled `tcgen05.mma` (S:43959–43969) decodes, its scale factors' Tensor Memory addresses in place of the
+disable-output-lane vector: `.kind::mxf8f6f4.block_scale` bare (DeepGEMM's spelling, a block of 32 by default), with
+`.scale_vec::1X` or `.block32`, and `.kind::mxf4nvf4.block_scale.block16.collector::a::discard` (FlashInfer's) or with
+`.scale_vec::4X`. Refused by name: `.kind::mxf4nvf4` without a vector size (S:44219–44220) or with a block of 32, and
+`.kind::mxf4` (D190); `.kind::mxf8f6f4` with `.scale_vec::2X` or without `.block_scale`, and `.kind::f16.block_scale`
+(S:43969, S:44198–44220); another collector usage. -/
+theorem block_scale_read :
+    let mk (q : String) := oneLine s!"  mov.u32 %r1, 0;\n  mov.u64 %rd1, 0;\n  setp.eq.u32 %p1, %r1, 1;\n  tcgen05.mma.cta_group::1.{q} [%r1], %rd1, %rd1, %r1, [%r1], [%r1], %p1;\n"
+    (["kind::mxf8f6f4.block_scale", "kind::mxf8f6f4.block_scale.scale_vec::1X", "kind::mxf8f6f4.block_scale.block32",
+      "kind::mxf4nvf4.block_scale.block16.collector::a::discard", "kind::mxf4nvf4.block_scale.scale_vec::4X"].all
+      fun q => decodes (mk q)) = true ∧
+    (["kind::mxf4nvf4.block_scale", "kind::mxf4nvf4.block_scale.block32", "kind::mxf4nvf4.block_scale.scale_vec::2X",
+      "kind::mxf4.block_scale.scale_vec::2X", "kind::mxf8f6f4.block_scale.scale_vec::2X", "kind::mxf8f6f4",
+      "kind::f16.block_scale", "kind::mxf8f6f4.block_scale.collector::a::fill"].all fun q => refused (mk q)) = true := by
   refine ⟨?_, ?_⟩ <;> native_decide
 
-/-- Plain `ld`, `st`, `cp.async`, `cp.async.bulk`, `atom` and `red` decode; their `.L2::cache_hint` twins (a polled load
-in a spin loop included) are refused by name (S:17922–17930, S:18158–18166,
-S:18412–18420, S:20925–20930, S:21299–21307, S:27522–27531, S:27925–27934; T971). -/
-theorem cache_hint_refused :
-    decodes (oneLine "  ld.global.u32 %r1, [y];\n  st.global.u32 [y], %r1;\n  cp.async.ca.shared.global [tile], [y], 16;\n  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [y], 16, [bar];\n  atom.global.add.u32 %r2, [y], 1;\n  red.global.add.u32 [y], 1;\n") = true ∧
-    refused (oneLine "  mov.u64 %rd1, 0;\n  ld.global.L2::cache_hint.u32 %r1, [y], %rd1;\n") = true ∧
-    refused (oneLine "  mov.u64 %rd1, 0;\n  L:\n  ld.acquire.gpu.global.L2::cache_hint.u32 %r1, [y], %rd1;\n  setp.eq.u32 %p1, %r1, 0;\n  @%p1 bra L;\n") = true ∧
-    refused (oneLine "  mov.u64 %rd1, 0;\n  st.global.L2::cache_hint.u32 [y], 1, %rd1;\n") = true ∧
-    refused (oneLine "  mov.u64 %rd1, 0;\n  cp.async.ca.shared.global.L2::cache_hint [tile], [y], 16, %rd1;\n") = true ∧
-    refused (oneLine "  mov.u64 %rd1, 0;\n  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.L2::cache_hint [tile], [y], 16, [bar], %rd1;\n") = true ∧
-    refused (oneLine "  mov.u64 %rd1, 0;\n  atom.global.L2::cache_hint.add.u32 %r2, [y], 1, %rd1;\n") = true ∧
-    refused (oneLine "  mov.u64 %rd1, 0;\n  red.global.L2::cache_hint.add.u32 [y], 1, %rd1;\n") = true := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+/-- `ld`, `st`, `cp.async`, `cp.async.bulk`, `atom` and `red` with `.L2::cache_hint` (S:17922–17930, S:18412–18420,
+S:20925–20930, S:21299–21307, S:27522–27531, S:27925–27934) decode with their policy in the last operand, a polled
+load in a spin loop included (D-POL; `Front.readStmt`). -/
+theorem cache_hint_decodes :
+    decodes (oneLine "  mov.u64 %rd1, 0;\n  ld.global.L2::cache_hint.u32 %r1, [y], %rd1;\n") = true ∧
+    decodes (oneLine "  mov.u64 %rd1, 0;\n  L:\n  ld.acquire.gpu.global.L2::cache_hint.u32 %r1, [y], %rd1;\n  setp.eq.u32 %p1, %r1, 0;\n  @%p1 bra L;\n") = true ∧
+    decodes (oneLine "  mov.u64 %rd1, 0;\n  st.global.L2::cache_hint.u32 [y], 1, %rd1;\n") = true ∧
+    decodes (oneLine "  mov.u64 %rd1, 0;\n  cp.async.ca.shared.global.L2::cache_hint [tile], [y], 16, %rd1;\n") = true ∧
+    decodes (oneLine "  mov.u64 %rd1, 0;\n  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.L2::cache_hint [tile], [y], 16, [bar], %rd1;\n") = true ∧
+    decodes (oneLine "  mov.u64 %rd1, 0;\n  atom.global.L2::cache_hint.add.u32 %r2, [y], 1, %rd1;\n") = true ∧
+    decodes (oneLine "  mov.u64 %rd1, 0;\n  red.global.L2::cache_hint.add.u32 [y], 1, %rd1;\n") = true := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- One thread copies `x` (7) to `y` by `ld` and `st` with `.L2::cache_hint` and the policy `make` leaves in `%rd1`, the
+two lines guarded by `@%p1` where `guard` holds `setp`'s test; the outcome `y = 7`. As
+`litmus/memory/cache-policy-all-ones-ld-st-hint.litmus` (T971). -/
+def hintCopy (make : String) (guard : Option String := none) : String :=
+  "name cache hint copy\nexpect allowed\ndecl .global .u32 x = {7};\ndecl .global .u32 y;\nthread 0 0\n" ++ make ++
+  match guard with
+  | some t => s!"  mov.u32 %r5, 0;\n  setp.{t}.u32 %p1, %r5, 0;\n  @%p1 ld.global.L2::cache_hint.u32 %r1, [x], %rd1;\n" ++
+      "  @%p1 st.global.L2::cache_hint.u32 [y], %r1, %rd1;\n"
+  | none => "  ld.global.L2::cache_hint.u32 %r1, [x], %rd1;\n  st.global.L2::cache_hint.u32 [y], %r1, %rd1;\nfinal y = 7\n"
+
+/-- A policy constant in `%rd1`. -/
+def polConst (v : Nat) : String := s!"  mov.b64 %rd1, {v};\n"
+
+/-- A policy from `createpolicy.fractional.L2::evict_last` (S:19353–19354), its fraction the `.f32` bits `f` in a register,
+or omitted (1.0). -/
+def polMade (f : Option Nat) : String :=
+  match f with
+  | some f => s!"  mov.b32 %r2, {f};\n  createpolicy.fractional.L2::evict_last.L2::evict_unchanged.b64 %rd1, %r2;\n"
+  | none => "  createpolicy.fractional.L2::evict_last.b64 %rd1;\n"
+
+/-- D-POL on both sides. The copy runs, and `y = 7` is admitted, with each of `cachePolicies` (`0`, `EVICT_NORMAL`,
+`EVICT_FIRST`, `EVICT_LAST`); it has no step with all ones (T971's trap), with `0xDEADBEEFCAFEF00D` (accepted by the
+B300 only, T971) and with 1. With a created policy it runs at a fraction of 1.0, written or omitted, and of the least
+subnormal, and `createpolicy` has no step with a fraction of +0, −0, 1.5, +∞, a NaN or −0.5 (S:19425–19426). A statement whose guard is false runs neither line, the policy's included, so all ones there is clean.
+Wrong readings separated: the hint dropped (all ones clean), only `createpolicy` results valid (`0` undefined), the
+fraction's interval closed at 0 or open at 1, its upper end unchecked (1.5 clean), the check outside the statement's
+guard. -/
+theorem cache_policy_values :
+    ([(hintCopy (polConst 0), ([], true)),
+      (hintCopy (polConst 0x1000000000000000), ([], true)),
+      (hintCopy (polConst 0x12F0000000000000), ([], true)),
+      (hintCopy (polConst 0x14F0000000000000), ([], true)),
+      (hintCopy (polConst 0xFFFFFFFFFFFFFFFF), (["undefined"], true)),
+      (hintCopy (polConst 0xDEADBEEFCAFEF00D), (["undefined"], true)),
+      (hintCopy (polConst 1), (["undefined"], true)),
+      (hintCopy (polMade none), ([], true)),
+      (hintCopy (polMade (some 0x3F800000)), ([], true)),
+      (hintCopy (polMade (some 1)), ([], true)),
+      (hintCopy (polMade (some 0)), (["undefined"], true)),
+      (hintCopy (polMade (some 0x80000000)), (["undefined"], true)),
+      (hintCopy (polMade (some 0x3FC00000)), (["undefined"], true)),
+      (hintCopy (polMade (some 0x7F800000)), (["undefined"], true)),
+      (hintCopy (polMade (some 0x7FC00000)), (["undefined"], true)),
+      (hintCopy (polMade (some 0xBF000000)), (["undefined"], true)),
+      (hintCopy (polConst 0xFFFFFFFFFFFFFFFF) (some "ne"), ([], true)),
+      (hintCopy (polConst 0xFFFFFFFFFFFFFFFF) (some "eq"), (["undefined"], true))] :
+      List (String × List String × Bool)).all (fun (t, v) => summary t == some v) = true := by native_decide
+
+/-- A policy the thread created passes its hinted accesses (D-POL): after `createpolicy` steps on any choice `n`, a
+policy line naming its destination steps. Wrong readings separated: a created policy checked against `cachePolicies`
+alone (no step for `n` outside it), the created value kept unrecorded. -/
+theorem created_policy_steps {env : Env Nat Nat} {s s1 : TState Nat} {d : Nat} {fr : Src Nat} {r : StepOut Nat}
+    {n : Nat} (h : Instr.step env s (.createPolicy d fr) n = some (r, s1)) :
+    (Instr.step env s1 (.policy (.reg d)) ()).isSome := by
+  simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
+    Prod.mk.injEq] at h
+  obtain ⟨_, -, _, -, -, rfl⟩ := h
+  simp [Instr.step, TState.val, TState.set, TState.adv]
+
+/-- `createpolicy`'s 64 bits are opaque (S:19365–19367): a thread that compares its created policy with what ptxas
+builds for `.L2::evict_first.L2::evict_unchanged` at 0.5 on the A100 and the B300 (`0x1270000000000000`, T971's
+SASS) and stores on equality races with another thread's store. Wrong reading separated: `createpolicy` giving one of
+`cachePolicies` (no race). -/
+def createdBits : String :=
+  "name created bits\nexpect bad\nblock 64\ndecl .global .u32 x;\nthread 0 0\n" ++
+  "  createpolicy.fractional.L2::evict_first.L2::evict_unchanged.b64 %rd1, 0f3F000000;\n" ++
+  "  setp.eq.u64 %p1, %rd1, 0x1270000000000000;\n  @%p1 st.global.u32 [x], 1;\nthread 0 32\n  st.global.u32 [x], 2;\n"
+
+theorem created_policy_bits : ((verdictOf createdBits 64).toOption.map (·.1.faults)) = some ["race"] := by
+  native_decide
+
+-- `createpolicy`'s other kinds are refused by name; a priority PTX does not spell, or a second primary, is not read
+#guard refused (oneLine "  createpolicy.range.L2::evict_last.L2::evict_first.b64 %rd1, [y], 16, 32;\n")
+#guard refused (oneLine "  createpolicy.cvt.L2.b64 %rd1, %rd2;\n")
+#guard !decodes (oneLine "  createpolicy.fractional.L2::evict_last.L2::evict_normal.b64 %rd1, 0f3F800000;\n")
+#guard decodes (oneLine "  createpolicy.fractional.L2::evict_first.L2::evict_unchanged.b64 %rd1, 0f3F000000;\n")
 
 /-- A `.shared` store through `[%rd1+4]`, `%rd1` being `dst`'s address plus `hi`, then a load of `dst[1]`. -/
 def sharedHigh (hi : String) (v : Nat) : String :=
@@ -1040,10 +1139,11 @@ theorem brx_sort_decode :
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
 
 /-- `Runner.reachFrom` reaches every `.branchtargets` target regardless of table width (`edges`, not `2 * code.length`),
-and `Runner.succs` includes fallthrough `k + 1` iff `.brx` is guarded (`S:26308`, `S:26400–26402`), as the lines a
+and `Runner.succs` includes fallthrough `k + 1` after every `.brx`, guarded or not, since a failed one, its guard
+never written or its index out of range, falls through (`Prog.Past`, `S:26308`, `S:26400–26402`), as the lines a
 decoded thread reaches from its entry (whose keys the launch numbers, `Runner.locsOf`) show: a 25-entry table's last
-entry reaches its `bar.sync 0, 64`; guarded `@%p1 brx.idx` falls through to `bar.sync 0, 64` (failing wrong reading
-`=> ts`), whereas unguarded `brx.idx` skips it (failing wrong reading `=> (k + 1) :: ts`). -/
+entry reaches its `bar.sync 0, 64`; guarded `@%p1 brx.idx` and unguarded `brx.idx` fall through to `bar.sync 0, 64`
+(failing wrong readings `=> ts` and, for the unguarded, `if g.isSome then (k + 1) :: ts else ts`). -/
 def brxWideReach : String :=
   let pad := String.join (List.replicate 24 "L0, ")
   oneLine (s!"  mov.u32 %r1, 0;\n  TB: .branchtargets {pad}L1;\n  brx.idx %r1, TB;\n" ++
@@ -1057,12 +1157,12 @@ def brxFallthroughReach (g : String) : String :=
 def reachesCounted (text : String) : Bool := Id.run do
   let some R := (Front.readLitmus text).toOption | return false
   return (R.d.threads[0]?).any fun th =>
-    (reachFrom th.env.code [th.env.entry]).any fun k => (th.env.code[k]?).any fun (_, i) => i matches .bar _ (.imm 64) true
+    (reachFrom th.env.code [th.env.entry]).any fun k => (th.env.code[k]?).any fun (_, i) => i matches .bar _ (.imm 64) .sync
 
 theorem brx_reach_barrier :
     reachesCounted brxWideReach = true ∧
     reachesCounted (brxFallthroughReach "@%p1 ") = true ∧
-    reachesCounted (brxFallthroughReach "") = false := by
+    reachesCounted (brxFallthroughReach "") = true := by
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
 
 #print axioms addr_sum
@@ -1117,7 +1217,11 @@ theorem brx_reach_barrier :
 #print axioms disp_range
 #print axioms sym_offset_range
 #print axioms collector_refused
-#print axioms cache_hint_refused
+#print axioms block_scale_read
+#print axioms cache_hint_decodes
+#print axioms cache_policy_values
+#print axioms created_policy_steps
+#print axioms created_policy_bits
 #print axioms shared_width
 #print axioms shared_mismatch
 #print axioms sreg_label

@@ -108,15 +108,11 @@ theorem placed_matrixCells {tr : Bool} {n : Nat} {ins : Offers} {ls : List (List
     exact placed_bytes hb (by simp) l hl
   · cases hj
 
-theorem placed_mmaCells {x : Mma} {k : Nat} {ds : List L} (h : env.mmaCells x some k = some ds) {wr : Bool} :
+theorem placed_mmaCells {x : Mma} {k h : Nat} {ds : List L} (hm : env.mmaCells x some k h = some ds) {wr : Bool} :
     ∀ l ∈ ds, Placed env i wr l := by
-  unfold Env.mmaCells at h
-  simp only [Option.map_eq_some_iff] at h
-  obtain ⟨lss, hlss, rfl⟩ := h
+  unfold Env.mmaCells at hm
   intro l hl
-  obtain ⟨row, hrow, hrl⟩ := List.mem_flatten.1 hl
-  obtain ⟨_, -, hr⟩ := mapM_mem hlss row hrow
-  obtain ⟨_, -, hc⟩ := mapM_mem hr l hrl
+  obtain ⟨_, -, hc⟩ := mapM_mem hm l hl
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at hc
   obtain ⟨_, hloc, rfl⟩ := hc
   exact .loc hloc (by simp)
@@ -128,7 +124,8 @@ theorem placed_mmaReads {x : Mma} {h : Nat} {rs : List (List L × AsyncOperand)}
   obtain ⟨c, hc, hm⟩ := Option.bind_eq_some_iff.1 hm
   obtain rfl : c = .own := by simpa using List.mem_of_getElem? hc
   have hsh : ∀ {d : Nat} {tr : Bool} {m : Nat} {fp : List L} {f : Nat → Nat → Nat → Nat},
-      ((Desc.of d).bind fun dc => ((List.range m).flatMap fun r => (List.range x.kind.k).flatMap fun k =>
+      ((Desc.of d).bind fun dc => ((List.range m).flatMap fun r =>
+        (List.range (x.kind.k * x.kind.bits / 8 / x.kind.bytes)).flatMap fun k =>
         (List.range x.kind.bytes).map fun j => f (dc.address tr x.kind.bytes r k) j k).mapM
           fun a => ((Side.own : Side L).sh a).bind fun p => env.locate p.1 1 p.2) = some fp →
       ∀ l ∈ fp, Placed env i wr l := by
@@ -136,6 +133,13 @@ theorem placed_mmaReads {x : Mma} {h : Nat} {rs : List (List L × AsyncOperand)}
     obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
     obtain ⟨_, -, h⟩ := mapM_mem h l hl
     exact .loc h (by simp)
+  have tm : ∀ {ts : List Nat} {fp : List L},
+      ((ts.mapM (env.locate (.sp .tmem) 1)).bind fun a => a.mapM some) = some fp → ∀ l ∈ fp, Placed env i wr l := by
+    intro ts fp h l hl
+    obtain ⟨cs, hcs, hm⟩ := Option.bind_eq_some_iff.1 h
+    obtain rfl := Option.some.inj ((mapM_some_self _).symm.trans hm)
+    obtain ⟨_, -, hloc⟩ := mapM_mem hcs l hl
+    exact .loc hloc (by simp)
   intro p hp l hl
   split at hm
   all_goals
@@ -144,8 +148,20 @@ theorem placed_mmaReads {x : Mma} {h : Nat} {rs : List (List L × AsyncOperand)}
     split at hm
   all_goals
     obtain ⟨cs, hcs, hm⟩ := Option.bind_eq_some_iff.1 hm
-    simp only [Option.pure_def, Option.some.injEq] at hm
+    obtain ⟨fs, hfs, hm⟩ : ∃ fs, (∀ q ∈ fs, ∀ l ∈ q.1, Placed env i wr l) ∧ some (as :: bs ++ cs ++ fs) = some rs := by
+      split at hm
+      · exact ⟨[], by simp, by simpa using hm⟩
+      · obtain ⟨fa, hfa, hm⟩ := Option.bind_eq_some_iff.1 hm
+        obtain ⟨fb, hfb, hm⟩ := Option.bind_eq_some_iff.1 hm
+        refine ⟨_, ?_, by simpa only [Option.pure_def, Option.bind_some] using hm⟩
+        simp only [List.mem_cons, List.mem_nil_iff, or_false]
+        rintro q (rfl | rfl)
+        exacts [tm hfa, tm hfb]
+    simp only [Option.some.injEq] at hm
     subst hm
+    rcases List.mem_append.1 hp with hp | hp
+    swap
+    · exact hfs p hp l hl
     rcases List.mem_cons.1 hp with rfl | hp
     · first
       | (simp only [Option.map_eq_some_iff] at has
@@ -308,6 +324,26 @@ theorem instr_fp (hp : env.pair = none) {c : Choice i} (h : Instr.step env s i c
     · split at hb
       · simp at hb
       · simp at hb; subst hb; exact hloc hlf l hl
+  case redAsync _ _ _ _ _ mb =>
+    obtain ⟨_, _⟩ := c
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
+    obtain ⟨_, -, ls, hls, _, -, _, -, lm, hlm, h⟩ := h
+    simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨_, -, rfl, -⟩ := h
+    refine Fp.plain (fun u hu b hb l hl => ?_) (by simp [Beside])
+    simp only [List.mem_singleton] at hu; subst hu
+    rcases List.mem_cons.1 hb with rfl | hb
+    · exact placed_bytes hls (fun _ hw => by split at hw <;> cases hw) l hl
+    · obtain ⟨⟨l', v⟩, hz, rfl⟩ := List.mem_map.1 hb
+      have hl' := (List.of_mem_zip hz).1
+      rcases mb with _ | m
+      · simp at hlm; subst hlm; simp at hl'
+      · simp only [Option.mapM_some, Option.map_eq_map, Option.map_eq_some_iff] at hlm
+        obtain ⟨b', hb', rfl⟩ := hlm
+        simp at hl'; subst hl'
+        simp only [Option.bind_eq_some_iff] at hb'
+        obtain ⟨_, -, _, -, hm⟩ := hb'
+        exact placed_bytes hm (by simp) l hl
   case mma =>
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
       Prod.mk.injEq] at h
@@ -330,8 +366,10 @@ theorem instr_fp (hp : env.pair = none) {c : Choice i} (h : Instr.step env s i c
     obtain ⟨_, -, _, -, _, -, ss, hss', _, -, us, hus, rfl, -⟩ := h
     rw [hss] at hss'; cases hss'
     refine Fp.plain (fun u hu b hb l hl => ?_) (by simp [Beside])
-    obtain ⟨⟨c, _⟩, hx, he⟩ := mapM_mem hus u hu
-    obtain rfl : c = .own := by simpa using (List.of_mem_zip hx).1
+    obtain ⟨⟨⟨c, _⟩, _⟩, hx, he⟩ := mapM_mem hus u hu
+    have hc := (List.of_mem_zip hx).1
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.mem_map, Prod.mk.injEq] at hc
+    obtain ⟨_, -, rfl, rfl⟩ := hc
     simp only [Option.bind_eq_some_iff, Option.some.injEq] at he
     obtain ⟨ls, hls, sp, hsp, cs, hcs, rfl⟩ := he
     simp at hb; rcases hb with rfl | rfl
@@ -383,6 +421,7 @@ theorem instr_fp (hp : env.pair = none) {c : Choice i} (h : Instr.step env s i c
     · simp only [List.mem_singleton] at he; subst he
       exact .inr ⟨rfl, rfl, rfl, .inl ⟨_, _, rfl⟩⟩
   case' clcQuery fld => cases fld
+  case' bar f => cases f
   all_goals
     simp only [Instr.step, loadStep, Env.peerWait_unpaired hp, Option.bind_eq_bind, Option.bind_eq_some_iff,
       Option.pure_def, Option.some.injEq, Prod.mk.injEq] at h

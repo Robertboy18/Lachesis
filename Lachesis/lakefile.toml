@@ -36,8 +36,3 @@ needs = ["Tools.Runner"]
 [[lean_exe]]
 name = "evtchk"
 root = "Tools.Main"
-
-# The front end over its corpus (`Tools/Corpus.lean`): `lake exe frontcorpus` decodes the central kernels and compares the probes generated from the table with `Tools/ReadProbes.tsv`.
-[[lean_exe]]
-name = "frontcorpus"
-root = "Tools.Corpus"

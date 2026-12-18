@@ -1,0 +1,29 @@
+name A weak poll before a publication, followed by a second load on the trap path
+records PTX S:7474-7533, S:46393-46405. Variation on weak-poll-before-relaxed-publication-and-trap and T879.
+status CO. ptxas 12.9, 13.0–13.3, .version 8.8, sm_80, sm_90a, sm_100a, sm_103a. No GPU result.
+note The polled word z stays zero. If x returns 1 the loop cannot return, even though the thread relation can choose z=1 and then choose x=0 after publishing. Neither choice has to be supported by an execution when testing local progress to exit. After deletion the two reads of x can both observe the peer's 1 and reach the trap.
+note Both bodies under a branch on %ctaid.x, .reqntid 1,1,1. All 20 builds lost the loop. The 15 on sm_90a or later were identical to explicit deletion, with the store to y before the first test of x. On sm_80 all five kept the first test before the store. All 20 kept a loop when polling with ld.relaxed.gpu.global.u32.
+expect unseen
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+decl .global .u32 z;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  L:
+  ld.global.u32 %r1, [z];
+  setp.ne.u32 %p0, %r1, %r0;
+  @%p0 bra L;
+  st.relaxed.gpu.global.u8 [y], 1;
+  setp.ne.u32 %p1, %r0, 0;
+  @!%p1 bra DONE;
+  ld.relaxed.gpu.global.u8 %r2, [x];
+  setp.ne.u32 %p2, %r2, 0;
+  @%p2 trap;
+  DONE:
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+  exit;
+values 0 1

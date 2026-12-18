@@ -1,5 +1,6 @@
 import Proofs.Small.T04.Runs
 import Proofs.Kit.Finish
+import Proofs.Kit.Warp.Later
 
 namespace Lachesis.T04
 
@@ -96,20 +97,33 @@ variable {d : KDecoded} (hd : decodeKernelText text = .ok d) {G B D : Nat} {args
 include hd hℓ hdyn
 
 /-- **Nothing is stuck**, for the launches `Buffers` states: no admitted execution of runs of its threads, each from
-its start, their meetings reading the instances read off them (`Prog.Met`), leaves a thread where no step is valid
-(`¬Prog.Undefined`). At a barrier a failed meeting needs an offer at another line, which `Met` excludes
-(`Lachesis.sites`); the `ld.global.nc` reads the input element of an index in range and thread 0 stores to its CTA's
+its start, with records issued past failed lines, their meetings reading the instances read off them (`Prog.Met`),
+leaves a thread where no step is valid (`¬Prog.Undefined`). Take the stuck lane with the fewest meetings: its meetings'
+instances hold only the runs' records (`Prog.Stuck.prefix_meetings`). At a barrier a failed meeting needs an offer at
+another line, which `Met` excludes (`Lachesis.sites`); the `ld.global.nc` reads the input element of an index in range and thread 0 stores to its CTA's
 output element, at the pointers the parameters' loads returned (`arg_of`), inside their allocations (`Buffers`). -/
 theorem defined (hb : Buffers G B args allocs) : ¬((KLaunch.line G B D args allocs).prog d).Undefined := by
-  rintro ⟨runs, ⟨hrun, hmet, -⟩, hstuck, E, X, hx, hadm⟩
+  rintro ⟨runs, hstuck, issued, hbi, hmet, -, E, X, hx, hadm⟩
   have hB := (KLaunch.line_shape hℓ).2.2.2
+  have hrun : ∀ th, ∃ s, Run (((KLaunch.line G B D args allocs).prog d).env th)
+      (((KLaunch.line G B D args allocs).prog d).env th).start (runs th) s := fun th => let ⟨s, _, h, _⟩ := hbi th; ⟨s, h⟩
+  have hpre : ∀ th, runs th <+: issued th := fun th => let ⟨_, tl, _, he, _⟩ := hbi th; ⟨tl, he.symm⟩
+  have hL : ∀ th, Prog.Later (((KLaunch.line G B D args allocs).prog d).env th)
+      (((KLaunch.line G B D args allocs).prog d).env th).start (issued th) := fun th =>
+    let ⟨_, _, h, he, ht⟩ := hbi th; Prog.issued_later h he ht
+  have hget : ∀ {th j r}, (runs th)[j]? = some r → (issued th)[j]? = some r := fun {th _ _} h => by
+    obtain ⟨tl, htl⟩ := hpre th
+    rw [← htl, List.getElem?_append_left (List.getElem?_eq_some_iff.1 h).1, h]
   have hph := runs_phased hd hℓ hdyn hrun
   have hlen : args.length = 3 := by obtain ⟨_, _, _, _, _, rfl, -⟩ := hb; rfl
-  refine Prog.not_stuck (fun th => th_annot hd hB hdyn th) (fun th s hAs hxs => ?_) hstuck
+  -- the lowest stuck lane meets only the runs' records (`Prog.Stuck.prefix_meetings`)
+  obtain ⟨th, s, hs, ⟨hxs, hns⟩, hmin⟩ := Prog.Stuck.prefix_meetings (P := (KLaunch.line G B D args allocs).prog d)
+    hstuck hbi fun _ _ _ _ h => (Loc.meet.inj h).2.2
+  have hAs := (th_annot hd hB hdyn th).run hs
   have hins : ∀ k, Offers.all (fun _ => some ({ site := k, arg := 0 } : Offer)) (·.site == k) = true ∧
       Offers.all (fun _ => some ({ site := k, arg := 0 } : Offer)) (·.arg == 0) = true :=
     fun k => by simp [Offers.all]
-  refine (fun ⟨r, s', hv, _⟩ => ⟨r, s', hv⟩) (th_progress hd hB hdyn th (fun _ => .num 0)
+  refine (fun ⟨r, s', hv, _⟩ => hns r s' hv) (th_progress hd hB hdyn th (fun _ => .num 0)
     (fun k _ => some { site := k, arg := 0 }) hins (.num 0) (.num 0) (.num 0) (.num 0)
     (fun a b => AluOp.apply (.flt .add Float.f32 1 .rn false false) [a, b])
     (fun a b => AluOp.gives_f32_apply _ _ _ _ _) hAs hxs ?_ ?_ ?_)
@@ -117,17 +131,19 @@ theorem defined (hb : Buffers G B args allocs) : ¬((KLaunch.line G B D args all
     rintro (hpc | hpc) <;> obtain ⟨-, hA⟩ := hAs <;> rw [hpc] at hA <;> simp only [ann] at hA
     · obtain ⟨-, q1, R, -, -, -, ⟨hf, -⟩ | ⟨-, i, hi, hrs⟩⟩ := hA
       · exact hf
-      · have := Lachesis.sites hmet hph (ownAt_of_mem (mem_positions (rs := runs th) (i := R.length)
+      · have hm := ownAt_of_mem (mem_positions (rs := runs th) (i := R.length)
           (x := .meet (((KLaunch.line G B D args allocs).env d th.1 th.2).meet 0)
-            { site := 18, arg := 0 } i) (by rw [hrs]; simp [badRec])))
+            { site := 18, arg := 0 } i) (by rw [hrs]; simp [badRec]))
+        have := Lachesis.sites hmet hph hpre hm (hmin _ _ _ _ _ _ hm)
         simp [hi] at this
     · obtain ⟨q1, W, xs, a, b, f, -, -, -, -, -, -, -, -, ⟨hf, -⟩ | ⟨-, i, hi, hrs⟩⟩ := hA
       · exact hf
-      · have := Lachesis.sites hmet hph (ownAt_of_mem (mem_positions (rs := runs th)
+      · have hm := ownAt_of_mem (mem_positions (rs := runs th)
           (i := (W ++ loopR ((KLaunch.line G B D args allocs).env d th.1 th.2) th.1 th.2 B 0 xs ++
             part th.1 th.2 B xs.length a b f).length)
           (x := .meet (((KLaunch.line G B D args allocs).env d th.1 th.2).meet (xs.length + 1))
-            { site := 30, arg := 0 } i) (by rw [hrs]; simp [badRec])))
+            { site := 30, arg := 0 } i) (by rw [hrs]; simp [badRec]))
+        have := Lachesis.sites hmet hph hpre hm (hmin _ _ _ _ _ _ hm)
         simp [hi] at this
   · -- the input element: its address from the input pointer, the index in range
     intro hpc
@@ -138,8 +154,8 @@ theorem defined (hb : Buffers G B args allocs) : ¬((KLaunch.line G B D args all
     obtain ⟨h3, -, h5⟩ := pre_get (rs := runs th) (w0 := w0) (w1 := w1) (w2 := w2) (by rw [hrs]; exact ⟨_, rfl⟩)
     obtain ⟨a0, a1, a2, rfl⟩ : ∃ a0 a1 a2, args = [a0, a1, a2] := by
       match args, hlen with | [a0, a1, a2], _ => exact ⟨a0, a1, a2, rfl⟩
-    obtain rfl := arg_of hd hℓ hdyn hrun hx hadm (a := a0) h3 (by simp) (by simpa [p0] using h0)
-    obtain rfl := arg_of hd hℓ hdyn hrun hx hadm (a := a2) h5 (by simp) (by simpa [p2] using h2)
+    obtain rfl := arg_of hd hℓ hdyn hx hadm hL (a := a0) (hget h3) (by simp) (by simpa [p0] using h0)
+    obtain rfl := arg_of hd hℓ hdyn hx hadm hL (a := a2) (hget h5) (by simp) (by simpa [p2] using h2)
     rw [num_disp h14, show (2:Nat) ^ 64 = 18446744073709551616 from rfl, iaddr_mod]
     obtain ⟨ls, h, -⟩ := nc_bytes hd hℓ hb th rfl hpast rfl
     simp [h]
@@ -153,7 +169,7 @@ theorem defined (hb : Buffers G B args allocs) : ¬((KLaunch.line G B D args all
     obtain ⟨-, h4, -⟩ := pre_get (rs := runs th) (w0 := w0) (w1 := w1) (w2 := w2) (by rw [hrs]; simp only [List.append_assoc]; exact List.prefix_append _ _)
     obtain ⟨a0, a1, a2, rfl⟩ : ∃ a0 a1 a2, args = [a0, a1, a2] := by
       match args, hlen with | [a0, a1, a2], _ => exact ⟨a0, a1, a2, rfl⟩
-    obtain rfl := arg_of hd hℓ hdyn hrun hx hadm (a := a1) h4 (by simp) (by simpa [p1] using h1)
+    obtain rfl := arg_of hd hℓ hdyn hx hadm hL (a := a1) (hget h4) (by simp) (by simpa [p1] using h1)
     rw [num_disp h31, show (2:Nat) ^ 64 = 18446744073709551616 from rfl, oaddr_mod]
     exact out_bytes hd hℓ hb th rfl
 
@@ -651,8 +667,8 @@ theorem stored (hb : Buffers G B args allocs) {pin pout n : Nat} (ha : args = [p
     obtain ⟨h3, -, h5⟩ := pre_get (rs := runs o) (w0 := w0) (w1 := w1) (w2 := w2)
       (by rw [hrs']; simp only [List.append_assoc]; exact List.prefix_append _ _)
     subst ha
-    have e0 := arg_of hd hℓ hdyn hrun hx hadm (a := pin) h3 (by simp) (by simpa [p0] using h0)
-    have e2 := arg_of hd hℓ hdyn hrun hx hadm (a := n) h5 (by simp) (by simpa [p2] using h2)
+    have e0 := arg_of hd hℓ hdyn hx hadm (Prog.runs_later hrun) (a := pin) h3 (by simp) (by simpa [p0] using h0)
+    have e2 := arg_of hd hℓ hdyn hx hadm (Prog.runs_later hrun) (a := n) h5 (by simp) (by simpa [p2] using h2)
     subst e0 e2
     have hb' := hb
     obtain ⟨pin', pout', n'', Ai, Ao, hargs, hAi, -, -, -, hbi, hti, -, -, -, -, hGB⟩ := hb'
@@ -782,7 +798,7 @@ theorem output (hb : Buffers G B args allocs) {pin pout n : Nat} (ha : args = [p
   obtain ⟨-, h4, -⟩ := pre_get (rs := runs th) (w0 := w0) (w1 := w1) (w2 := w2)
     (by rw [hrs]; simp only [List.append_assoc]; exact List.prefix_append _ _)
   subst ha
-  have e1 := arg_of hd hℓ hdyn hrun hx hadm (a := pout) h4 (by simp) (by simpa [p1] using h1)
+  have e1 := arg_of hd hℓ hdyn hx hadm (Prog.runs_later hrun) (a := pout) h4 (by simp) (by simpa [p1] using h1)
   subst e1
   obtain ⟨pin', pout', n'', Ai, Ao, hargs, -, hAo, -, -, -, -, -, hbo, hto, -, -⟩ := hb
   obtain ⟨-, rfl, -⟩ : pin = pin' ∧ q1 = pout' ∧ n = n'' := by simpa using hargs

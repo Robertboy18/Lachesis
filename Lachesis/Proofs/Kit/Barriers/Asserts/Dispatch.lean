@@ -15,25 +15,29 @@ namespace Lachesis.Flow.Barriers.Walk.Intervals
 open Front Exec.Protocol Mailbox
 
 variable {E Q K : Type} {ℓ : KLaunch} {d : KDecoded} {stride : Nat}
-  {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
+  {runs issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
   {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
   {tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t)}
   {t : Fin ℓ.nctas × Fin ℓ.nthreads}
   {s : Description Q} {name : String} {last : Q} {p : Program}
-  {index : (Fin ℓ.nctas × Fin ℓ.nthreads) → (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat → Nat}
-  {win : Nat → Nat → Fin 32} {v : Stream} {box : Mailbox}
+  {win : Nat → Nat → Fin 32} {box : Mailbox}
   {w : Intervals K} {g : Schedule Q LocalWord Nat} {frame : Frame}
 
+/-- Intervals use only the pair loaded at each read in this lane.
+Agreement with a serial history is one way to supply these values. -/
 theorem responding [DecidableEq Q] (h : Blocks s d ℓ name last) (ready : s.Evidence d g)
     (ha : ℓ.Admits d) (slots : Warp.slots stride d)
     (names : (d.V.vars.map (·.name)).Nodup) (clean : d.body.all (fun gi => !Warp.writesParam gi.2))
     (pairs : ∀ {pc : Nat} {g : Guard Nat} {l h : Nat} {src},
       d.body[pc]? = some (g,Instr.ld .weak (.sp .shared) 8 [l,h] src) → g = none)
     (sync : broadcasts d p) (code : p.code = d.body.toArray) (tested : w.ready p d.body)
-    (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G) (adm : G.Admitted)
+    (hr : (ℓ.prog d).Runs runs) (sub : runs t <+: issued t)
+    (he : (ℓ.prog d).Executes issued G)
+    (hl : ∀ u, Prog.Later ((ℓ.prog d).env u) ((ℓ.prog d).env u).start (issued u)) (adm : G.Admitted)
     (el : Warp.Elections ℓ d runs (fun t => t.2.val%32 == (win t.1 (t.2.val/32)).val))
-    (R : Responses G tape (fun t => (s.crew.memberAt (ℓ := ℓ) win t).inp) (.mb box.full) index)
-    (hist : History G index t.1 v)
+    (pay : Nat → Nat)
+    (vector : ∀ {n}, n < (runs t).length →
+      ReplyAt (tape t) (s.crew.memberAt (ℓ := ℓ) win t).inp (.mb box.full) pay n)
     (scan : box.Scanned (s.crew.memberAt (ℓ := ℓ) win t).inp.base (tape t))
     (seg : ∃ zs, Segment (tape t) (s.crew.memberAt (ℓ := ℓ) win t).inp 0 (runs t).length zs)
     (ctx : Nat → Valuation) (tag : Nat → K)
@@ -44,8 +48,8 @@ theorem responding [DecidableEq Q] (h : Blocks s d ℓ name last) (ready : s.Evi
     (correct : ∀ i, Rules.Correct (valuation ℓ stride (ctx i)) (w.external (tag i)).rules)
     (args : ∀ i, (w.external (tag i)).parameters = parameter)
     (returns : ∀ i {x y}, (w.external (tag (i+1))).pair 0 = some (x,y) →
-      x.eval (valuation ℓ stride (ctx (i+1))) = bits (v.payload i) 0 64 ∧
-      y.eval (valuation ℓ stride (ctx (i+1))) = bits (v.payload i) 64 64) :
+      x.eval (valuation ℓ stride (ctx (i+1))) = bits (pay i) 0 64 ∧
+      y.eval (valuation ℓ stride (ctx (i+1))) = bits (pay i) 64 64) :
     let l := s.crew.memberAt (ℓ := ℓ) win t
     w.Facts p l.inp frame (tape t)
       ⟨current (tape t) l.inp (.mb box.full),tag,fun i => valuation ℓ stride (ctx i)⟩ := by
@@ -70,10 +74,11 @@ theorem responding [DecidableEq Q] (h : Blocks s d ℓ name last) (ready : s.Evi
   · rintro x ds k rfl
     dsimp only
     rw [args]
-    exact parameter_at h.unpaired ha slots names clean hr he.upTo adm (LoadedPrefix.full he) le_rfl lt line onGuard _
+    exact parameter_prefix (tape := tape) (t := t) h.unpaired ha slots names clean sub hl he.upTo adm
+      lt (fun _ _ ev => he.own_event ev) line onGuard _
   rintro lo hi src x y rfl found
   obtain rfl := pairs line
-  have pair := R.vector hist lt line ((LoadedPrefix.full (tape := tape) he) lt line)
+  have pair := vector lt line
   obtain ⟨_,eq⟩ := Mailbox.advance scan seg lt line rfl
   dsimp only at pair found ⊢
   rw [eq] at found ⊢

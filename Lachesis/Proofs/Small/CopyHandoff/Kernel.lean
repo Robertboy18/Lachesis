@@ -83,7 +83,7 @@ def body : List (Guard Reg × Instr Reg) :=
    (none, .ld .weak (.sp .param) 8 [2] (.imm (2 ^ 19))),
    (none, .alu .mov 3 [.reg 0]),
    (none, .alu (.setp .ne 32 false) 4 [.reg 3, .imm 0]), (some (4, false), .mbInit (.shared 1024) (.imm 1)),
-   (none, .bar (.imm 0) (.imm 0) true), (some (4, true), .bra 9),
+   (none, .bar (.imm 0) (.imm 0) .sync), (some (4, true), .bra 9),
    (none, .arrive (.strong (.relaxed, .release) .cta) (.sp .shared) 5 (.shared 1024) (.imm 1) (.imm 16)),
    (none, .cpBulk (.sp .shared) (.sp .global) (.shared 1040) (.disp 1 64 0) (.bytes (.imm 16)) (some (.shared 1024)) none false),
    (none, .waitLoop .acquire .cta 6 (.shared 1024) .parity (.imm 0) [] 6 false none),
@@ -125,6 +125,10 @@ theorem decoded_w : (decodeKernelText text).toOption.map (fun d =>
 
 /-- It names no `.extern .shared` array, so it reads no dynamic shared memory (`KDecoded.vars_none`). -/
 theorem decoded_ext : (decodeKernelText text).toOption.map (·.ext) = some none := by native_decide
+
+/-- The decode's variables have distinct names (`Warp.param_reads`' premise). -/
+theorem names : (decodeKernelText text).toOption.map (fun d => decide (d.V.vars.map (·.name)).Nodup) = some true := by
+  native_decide
 
 /-! ## A thread -/
 

@@ -1,11 +1,20 @@
 """Check the message rows' machine code, from `nvdisasm -g -hex`.
 
 Per row: the instructions from the payload store to the flag store (W) and from the flag load to the payload load (R), with the
-scoreboards each sets (w, r) and waits on. A row is bad if one of the four accesses is missing, repeated or out of order, or if a
-relaxed row has a fence or cache control between them.
+scoreboards each sets (w, r) and waits on. A row is bad if one of the four accesses is missing, repeated or out of order, if a
+side message-probes.py's ROWS gives neither a fence nor a release or acquire flag access has a fence or cache control, or a
+fence side no MEMBAR.
+`held` says whether an instruction after the flag load, to the payload load, waits on the flag load's scoreboard: if so, the
+compiled code orders the two loads.
 """
+import importlib.util
 import re
 import sys
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("probes", Path(__file__).with_name("message-probes.py"))
+probes = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(probes)
 
 ORDERING = r"MEMBAR[.\w]*|CCTL[.\w]*|FENCE[.\w]*|(?:CGA)?ERRBAR|DEPBAR[.\w]*"
 SHOWN = re.compile(r"\b(LDG|STG|LDS|STS|LD|ST|ATOM\w*|RED\w*|NOP|BRA|BSYNC|BAR|WARPSYNC|SYNCS)\b|" + ORDERING)
@@ -49,6 +58,12 @@ def show(window):
     return "; ".join(shown)
 
 
+def sides(name):
+    """Per side, the step between its two accesses and its flag access's semantics, from the row's entry in ROWS."""
+    wstep, release, acquire, rstep, _ = probes.ROWS[max((f for f in probes.ROWS if name.endswith("_" + f)), key=len)]
+    return (wstep, release), (rstep, acquire)
+
+
 bad = 0
 rows = {name: code for name, code in rows.items() if name.startswith("mp_")}
 for name, code in rows.items():
@@ -62,9 +77,13 @@ for name, code in rows.items():
         continue
     write, read = show(code[at[0][0]:at[1][0] + 1]), show(code[at[2][0]:at[3][0] + 1])
     ordering = sorted(set(re.findall(ORDERING, write + read)))
-    if name.endswith("_relaxed") and "release" not in name and ordering:
-        bad += 1
-        print("BAD: relaxed row with", ordering, name)
-    print(name, "| W:", write, "| R:", read, "| ordering:", ",".join(ordering) or "none")
+    for (kind, semantics), side in zip(sides(name), (write, read)):
+        fence = kind not in ("", "spin")
+        if not fence and semantics == "relaxed" and re.search(ORDERING, side) or fence and "MEMBAR" not in side:
+            bad += 1
+            print("BAD:", kind or semantics, "side with", sorted(set(re.findall(ORDERING, side))) or "no MEMBAR", name)
+    sb = code[at[2][0]][2]
+    held = sb != 7 and any(x[4] >> sb & 1 for x in code[at[2][0] + 1:at[3][0] + 1])
+    print(name, "| W:", write, "| R:", read, "| ordering:", ",".join(ordering) or "none", "| held:", "yes" if held else "no")
 print("rows", len(rows), "bad", bad)
 sys.exit(bad != 0)

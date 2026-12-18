@@ -12,13 +12,19 @@ the neighbours it still does not read.
   `.extern .func` prototypes read and dropped; any other callee or `.func` refused by name.
 * **`brkpt`** (S:46281–46299): a `trap`.
 * **`%envreg<32>`** (S:47557–47585): any 32-bit value (`varying`).
+* **`redux.sync.{min,max}{.abs}{.NaN}.f32`** (S:28554–28555, S:28575–28584): the `.f32` pick over the lanes, `.abs` of
+  absolute values, the canonical NaN of an all-NaN reduction, a lone lane's included, or, under `.NaN`, of one meeting a
+  NaN; every reduction folds its offers from the operation's identity (`reduxOf`).
+* **`.weak .entry`** (S:49894–49899): the entry, as `.visible .entry` is; linkage decides only a link of several modules.
 * **`isspacep`** (S:19469–19493): `.local`, `.shared{::cta}`, `.shared::cluster` the windows `genericWindow` gives, in a
   cluster of `x`, `y` and `z` too (`isspacep_blocks`);
   `.global`, `.param`, `.const` and a `.u32` address refused by name.
 * **`min`/`max` `.xorsign.abs`** (S:12544–12551, S:14305–14353): the pick of absolute values, its sign the sources'
   sign bits' xor; with `.NaN` refused by name.
-* **`cvt.{rni,rzi,rmi,rpi}` between floating-point types of one size** (S:19974–19994): refused by name (the float
-  layer computes no rounding to an integral value).
+* **Decimal floating-point literals** (S:2433–2442): read where the type holds the value exactly; refused where it would
+  round.
+* **`cvt.{rni,rzi,rmi,rpi}` between floating-point types of one size** (S:19974–19994): read, rounding to an integral
+  value (`Float.Arith.rint`; its values in `Tests/Cvt.lean`); from another size or an integer, not read.
 -/
 
 open Lachesis Lachesis.PTX Lachesis.Front Lachesis.PTX.FormProbes Runner
@@ -119,6 +125,91 @@ theorem assert_reached_bad : summary (assertLitmus 0) = some (["undefined"], tru
 #guard verdict (kern "  add.u32 %r1, %envreg1, 1;\n") == "fail"
 -- a declaration naming one is refused (`Decl.of`)
 #guard verdict (kern "  .reg .b32 %envreg3;\n") == "refused"
+
+/-! ## `redux.sync` on `.f32`, and every reduction's lone offer -/
+
+/-- Lanes 0 and 1, one body (`JOIN`), reduce `a` and `b` by `redux.sync.op.f32` (`op` its qualifiers), lane 0 storing
+the result to `s`; the outcome `s = v`. -/
+def reduxF (op : String) (a b v : Nat) : String :=
+  s!"name redux.sync.{op}.f32\nexpect allowed\nblock 2\ndecl .global .u32 s;\nthread 0 0\n  JOIN:\n" ++
+  s!"  mov.u32 %r3, %tid.x;\n  setp.eq.u32 %p0, %r3, 0;\n  @%p0 mov.b32 %r1, {a};\n  @!%p0 mov.b32 %r1, {b};\n" ++
+  s!"  redux.sync.{op}.f32 %r2, %r1, 0xffffffff;\n  @%p0 st.global.u32 [s], %r2;\nthread 0 1\n  bra JOIN;\nfinal s = {v}\n"
+
+/-- The pick over the lanes (1.0 above -2.0; +0 above -0), a NaN giving way, an all-NaN reduction the canonical NaN
+`0x7FFFFFFF`, under `.NaN` a NaN the canonical one, under `.abs` of absolute values. Wrong readings separated: the
+integer `max` (`-2.0`'s bits are the larger), a NaN absorbing without `.NaN`, a NaN's payload kept, `.abs` dropped
+(`-3.0` the lesser), `.abs` keeping the sign. -/
+theorem redux_f32_values :
+    ([((reduxF "max" 0x3F800000 0xC0000000 0x3F800000), ([], true)),
+     ((reduxF "max" 0x3F800000 0xC0000000 0xC0000000), ([], false)),
+     ((reduxF "min" 0x3F800000 0xC0000000 0xC0000000), ([], true)),
+     ((reduxF "max" 0x00000000 0x80000000 0x00000000), ([], true)),
+     ((reduxF "min" 0x00000000 0x80000000 0x80000000), ([], true)),
+     ((reduxF "max" 0x7FC00001 0xC0000000 0xC0000000), ([], true)),
+     ((reduxF "max" 0x7FC00001 0xFFC00002 0x7FFFFFFF), ([], true)),
+     ((reduxF "max" 0x7FC00001 0xFFC00002 0x7FC00001), ([], false)),
+     ((reduxF "max.NaN" 0x7FC00001 0x3F800000 0x7FFFFFFF), ([], true)),
+     ((reduxF "min.abs" 0xC0400000 0x40000000 0x40000000), ([], true)),
+     ((reduxF "max.abs" 0xC0400000 0x40000000 0x40400000), ([], true)),
+     ((reduxF "max.abs.NaN" 0xC0400000 0x40000000 0x40400000), ([], true))] : List (String × List String × Bool)).all
+      (fun (t, v) => summary t == some v) = true := by native_decide
+
+/-- One lane alone (`block 1`) reduces `a` by `redux.sync.op.ty` and traps where the result is `v`. -/
+def reduxLone (op ty : String) (a v : Nat) : String :=
+  s!"name redux.sync.{op}.{ty}, one lane\nexpect allowed\nblock 1\nthread 0 0\n  mov.b32 %r1, {a};\n" ++
+  s!"  redux.sync.{op}.{ty} %r2, %r1, 0xffffffff;\n  setp.eq.u32 %p1, %r2, {v};\n  @%p1 trap;\n"
+
+/-- A lone offer passes through the operation from its identity (`reduxOf`). witness (item 7): a lone NaN
+under `.max.f32` gives the canonical NaN (S:28583–28584), so the trap is reached; under `.NaN` too (S:28580–28581); a
+lone number is itself, −0, −∞ and +∞ included, under `.abs` its magnitude; each integer operation's lone offer is itself, its identity never
+showing. Wrong readings separated: a lone offer kept unchanged (the NaN's payload, no trap), the identity's NaN or
+infinity showing through (−0 made +0, −∞ under `.max.NaN`), a fold from 0 (`min.u32` and `and` give 0), from the wrong
+extreme (`max.s32` of −2^31 gives 0), and the offer combined with itself (`add` doubles, `xor` gives 0). -/
+theorem redux_lone_values :
+    ([(reduxLone "max" "f32" 0x7FC00001 0x7FFFFFFF, (["undefined"], true)),
+      (reduxLone "max" "f32" 0x7FC00001 0x7FC00001, ([], true)),
+      (reduxLone "max.NaN" "f32" 0x7FC00001 0x7FFFFFFF, (["undefined"], true)),
+      (reduxLone "min.abs" "f32" 0xC0400000 0x40400000, (["undefined"], true)),
+      (reduxLone "max" "f32" 0x80000000 0x80000000, (["undefined"], true)),
+      (reduxLone "max" "f32" 0x80000000 0x00000000, ([], true)),
+      (reduxLone "max.NaN" "f32" 0xFF800000 0xFF800000, (["undefined"], true)),
+      (reduxLone "min.NaN" "f32" 0x7F800000 0x7F800000, (["undefined"], true)),
+      (reduxLone "min" "f32" 0x3F800000 0x3F800000, (["undefined"], true)),
+      (reduxLone "add" "u32" 7 7, (["undefined"], true)),
+      (reduxLone "add" "u32" 7 14, ([], true)),
+      (reduxLone "min" "u32" 5 5, (["undefined"], true)),
+      (reduxLone "min" "u32" 5 0, ([], true)),
+      (reduxLone "min" "s32" 0x7FFFFFFF 0x7FFFFFFF, (["undefined"], true)),
+      (reduxLone "max" "s32" 0x80000000 0x80000000, (["undefined"], true)),
+      (reduxLone "max" "s32" 0x80000000 0, ([], true)),
+      (reduxLone "max" "u32" 0 0, (["undefined"], true)),
+      (reduxLone "and" "b32" 0x0F0F 0x0F0F, (["undefined"], true)),
+      (reduxLone "and" "b32" 0x0F0F 0, ([], true)),
+      (reduxLone "or" "b32" 6 6, (["undefined"], true)),
+      (reduxLone "xor" "b32" 6 6, (["undefined"], true)),
+      (reduxLone "xor" "b32" 6 0, ([], true))] : List (String × List String × Bool)).all
+      (fun (t, v) => summary t == some v) = true := by native_decide
+
+-- the forms PTX does not spell are not read: `.add.f32`, `.abs` on an integer type, `.f64`; `.f32` with a partial mask
+-- refused (D-WARP)
+#guard verdict (kern "  redux.sync.add.f32 %f1, %f2, -1;\n") == "fail"
+#guard verdict (kern "  redux.sync.max.abs.u32 %r1, %r2, -1;\n") == "fail"
+#guard verdict (kern "  redux.sync.max.NaN.s32 %r1, %r2, -1;\n") == "fail"
+#guard verdict (kern "  .reg .f64 %fd<2>;\n  redux.sync.max.f64 %fd1, %fd0, -1;\n") == "fail"
+#guard verdict (kern "  redux.sync.max.f32 %f1, %f2, 1;\n") == "refused"
+#guard verdict (kern "  redux.sync.max.abs.NaN.f32 %f1, %f2, -1;\n") == "read"
+
+/-! ## `.weak .entry` -/
+
+-- an entry's linkage names the same body (S:49866–49868, S:49894–49899): `.weak` decodes to `.visible`'s code, and so
+-- does an entry with neither; `.weak .func` stays refused (S:48558), `.extern .entry` with a body is not read
+#guard verdict ((kern "  st.shared.u64 [tile], %rd1;\n").replace ".visible .entry" ".weak .entry") == "read" &&
+  kcode ((kern "  st.shared.u64 [tile], %rd1;\n").replace ".visible .entry" ".weak .entry") ==
+    kcode (kern "  st.shared.u64 [tile], %rd1;\n") &&
+  kcode ((kern "  st.shared.u64 [tile], %rd1;\n").replace ".visible .entry" ".entry") ==
+    kcode (kern "  st.shared.u64 [tile], %rd1;\n")
+#guard verdict (head ++ ".weak .func f()\n{\n  ret;\n}\n" ++ entry "") == "refused"
+#guard verdict ((kern "").replace ".visible .entry" ".extern .entry") == "fail"
 
 /-! ## `isspacep` -/
 
@@ -252,13 +343,33 @@ theorem xorsign_values :
 #guard verdict (kern "  max.xorsign.abs.f32 %f1, %f2, %f3, %f0;\n") == "fail"
 #guard verdict (kern "  max.ftz.xorsign.abs.bf16x2 %r1, %r2, %r3;\n") == "fail"
 
+/-! ## Decimal floating-point literals
+
+A decimal literal at a floating-point type is its value's bits where the type holds it exactly (`Front.litAt`,
+S:2433–2442): `1.5`, `-0.0`, `1e3`, `2.5E-1` as their `0f` spellings, `createpolicy`'s `1.0` as `0f3F800000`. One the
+type would round (`0.1` at `.f32` and `.f64`, `1.0e39` past `.f32`'s range), or at an integer type, is refused. -/
+
+#guard kcode (kern "  mov.f32 %f1, 1.5;\n") == kcode (kern "  mov.f32 %f1, 0f3FC00000;\n") &&
+  kcode (kern "  mov.f32 %f1, -0.0;\n") == kcode (kern "  mov.f32 %f1, 0f80000000;\n") &&
+  kcode (kern "  mov.f32 %f1, 1e3;\n") == kcode (kern "  mov.f32 %f1, 0f447A0000;\n") &&
+  kcode (kern "  mov.f32 %f1, 2.5E-1;\n") == kcode (kern "  mov.f32 %f1, 0f3E800000;\n") &&
+  kcode (kern "  createpolicy.fractional.L2::evict_last.b64 %rd1, 1.0;\n") ==
+    kcode (kern "  createpolicy.fractional.L2::evict_last.b64 %rd1, 0f3F800000;\n") &&
+  kcode (kern "  mov.f32 %f1, 1.5;\n") != "fail"
+#guard verdict (kern "  mov.f32 %f1, 0.1;\n") == "refused"
+#guard verdict (kern "  .reg .f64 %fd<2>;\n  mov.f64 %fd1, 0.1;\n") == "refused"
+#guard verdict (kern "  mov.f32 %f1, 1.0e39;\n") == "refused"
+#guard verdict (kern "  mov.u32 %r1, 1.0;\n") == "refused"
+#guard kcode (kern "  .reg .f64 %fd<2>;\n  mov.f64 %fd1, 0.375;\n") ==
+  kcode (kern "  .reg .f64 %fd<2>;\n  mov.f64 %fd1, 0d3FD8000000000000;\n")
+
 /-! ## `cvt` rounding to an integral value -/
 
-#guard verdict (kern "  cvt.rni.f32.f32 %f1, %f2;\n") == "refused"
-#guard verdict (kern "  cvt.rzi.f32.f32 %f1, %f2;\n") == "refused"
-#guard verdict (kern "  cvt.rmi.f32.f32 %f1, %f2;\n") == "refused"
-#guard verdict (kern "  cvt.rpi.ftz.f32.f32 %f1, %f2;\n") == "refused"
-#guard verdict (kern "  .reg .f64 %fd<2>;\n  cvt.rni.f64.f64 %fd1, %fd0;\n") == "refused"
+#guard verdict (kern "  cvt.rni.f32.f32 %f1, %f2;\n") == "read"
+#guard verdict (kern "  cvt.rzi.f32.f32 %f1, %f2;\n") == "read"
+#guard verdict (kern "  cvt.rmi.f32.f32 %f1, %f2;\n") == "read"
+#guard verdict (kern "  cvt.rpi.ftz.f32.f32 %f1, %f2;\n") == "read"
+#guard verdict (kern "  .reg .f64 %fd<2>;\n  cvt.rni.f64.f64 %fd1, %fd0;\n") == "read"
 -- to an integer, still any value (D-FL); to a float from another size or from an integer, illegal (S:19974–19976): not
 -- read
 #guard verdict (kern "  cvt.rzi.s32.f32 %r1, %f2;\n") == "read"
@@ -268,6 +379,8 @@ theorem xorsign_values :
 end Lachesis.PTX.MoreProbes
 
 #print axioms Lachesis.PTX.MoreProbes.assert_reached_bad
+#print axioms Lachesis.PTX.MoreProbes.redux_f32_values
+#print axioms Lachesis.PTX.MoreProbes.redux_lone_values
 #print axioms Lachesis.PTX.MoreProbes.isspacep_values
 #print axioms Lachesis.PTX.MoreProbes.isspacep_cluster
 #print axioms Lachesis.PTX.MoreProbes.isspacep_blocks

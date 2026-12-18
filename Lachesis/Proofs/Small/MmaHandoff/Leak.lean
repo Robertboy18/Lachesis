@@ -96,7 +96,7 @@ theorem free_wv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t0 : Th f
   have hv' := dealloc_rv hx h hg hf hv hw
   have e15 : bp 0 0 + 1 = bp 0 t0.2 + 1 := by rw [h00]
   rw [e15] at hr
-  obtain rfl : va = .num (32 * b) := taddr_val hA hx hd h h00 hg4 hr
+  obtain rfl : va = .num (32 * b) := taddr_val hA (fun _ => .refl) hx hd h h00 hg4 hr
   rw [hv] at hfit
   have hb : b < 16 := by simp [Val.fits, TmemState.fits, allocUnits, tmemCols, unitCols] at hfit; omega
   have ha : a = 32 * b := by simp only [Loaded, Nat.reduceMul, Nat.reducePow] at hva; omega
@@ -133,7 +133,7 @@ theorem no_leak (hd : decodeKernelText text = .ok d) (h : X.Admitted) (hc : ((la
       simp [Shape, Shape0, Shape1, SyncEv, BarEv] at this
   rw [h00] at hF0
   obtain ⟨jf, yf, hyf⟩ := full_free hF0
-  have hbw := bar_word hA hx hd
+  have hbw := bar_word hA (fun _ => .refl) hx hd
   have h0 : ∀ t : Th fill out, (t.1 : Nat) = 0 := fun t => KLaunch.line_cta t.1
   cases hev : X.ev w with
   | init l v =>
@@ -179,7 +179,7 @@ theorem no_leak (hd : decodeKernelText text = .ok d) (h : X.Admitted) (hc : ((la
          simp [Exec.rv, Exec.acc?, hev, Op.rv?] at hs'
          subst hs'
          simp only [Exec.wv, Exec.acc?, hev, Upd.eval] at hwv
-         cases hsa : BarState.arrive 0 ((launch fill out).env d t.1 t.2).ctaSize
+         cases hsa : BarState.arrive (0, none) 0 ((launch fill out).env d t.1 t.2).ctaSize
            (weight ((launch fill out).env d t.1 t.2)) s <;> simp [hsa, Val.owed] at hwv)
   | unit i b =>
     obtain ⟨t, n, x, hxi, ⟨-, rfl, a', rd, ds, vs, ws, -, -, ⟨p, -, rfl⟩ | ⟨-, rfl⟩⟩ | ⟨h32, rfl, v, rfl⟩ |

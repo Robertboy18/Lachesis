@@ -280,12 +280,13 @@ def Bank.learnt (B : Bank R) : Guard R → Bool → List (Fact R)
 instruction, read apart by `take`, or one not read). -/
 def writes : Instr R → Option (List R)
   | .alu _ d _ | .arrive _ _ d _ _ _ | .havoc _ d _ | .approx _ _ d _ | .atom _ _ _ _ d _ _
-  | .test _ d _ _ _ _ | .activemask d | .mapa d _ _ | .vote _ d _ _ _ | .redux _ d _ _ | .clcQuery d _ _ _ => some [d]
+  | .test _ d _ _ _ _ | .activemask d | .mapa d _ _ | .vote _ d _ _ _ | .redux _ _ d _ _ | .clcQuery d _ _ _
+  | .createPolicy d _ | .bar _ _ (.red _ d _ _) => some [d]
   | .ld _ _ _ ds _ | .ldNc _ ds _ | .unpack _ ds _ => some ds
-  | .st .. | .mbInit .. | .fence _ | .bar .. | .barWarp _ | .stmatrix .. | .cpBulk .. | .cpReduce ..
+  | .st .. | .mbInit .. | .fence _ | .bar _ _ .sync | .bar _ _ .arrive | .barWarp _ | .stmatrix .. | .cpBulk .. | .cpReduce ..
   | .groupCommit _ | .asyncWait _ | .red .. | .mbInval _ | .mbTx .. | .cpArrive .. | .tryCancel ..
   | .prefetchMap _ | .mma .. | .tcCp .. | .commit .. | .cluArrive _ | .cluWait | .tcWait _ | .setmaxnreg | .alloc ..
-  | .dealloc .. | .relinquish | .cpAsync .. => some []
+  | .dealloc .. | .relinquish | .cpAsync .. | .policy _ => some []
   | .tcLd _ ds _ _ _ | .mmaSync _ _ ds _ _ _ | .ldmatrix _ ds _ => some ds
   | .tcSt .. => some []
   | .elect d p _ | .spin _ _ _ d _ _ _ _ p _ | .casSpin _ _ _ d _ _ _ _ _ p _ | .shfl _ d p _ _ _ _ => some [d, p]
@@ -499,6 +500,14 @@ theorem step_frame {i : Instr R} {c : Choice i} {ds : List R} (hw : writes i = s
   case clcQuery => simp only [writes, Option.some.injEq] at hw; subst hw; exact clcQuery_frame h
   case cpAsync => simp only [writes, Option.some.injEq] at hw; subst hw; exact cpAsync_frame h
   case ldmatrix => simp only [writes, Option.some.injEq] at hw; subst hw; exact ldmatrix_frame h
+  case bar f =>
+    cases f <;> simp only [writes, Option.some.injEq] at hw <;> subst hw <;>
+      simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.bind_some] at h <;>
+      (try casesm* _ ∧ _, ∃ _, _)
+    · exact Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl
+    · exact Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl
+    · exact Frame.meet (meetStep_frame (by assumption)) (by rfl) fun x hx => by
+        simp only [List.mem_singleton] at hx; simp [TState.set, hx]
   all_goals simp only [writes, reduceCtorEq, Option.some.injEq] at hw <;> subst hw <;>
     simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
       Option.some.injEq, Prod.mk.injEq] at h <;> (try casesm* _ ∧ _, ∃ _, _) <;> subst_vars
@@ -506,10 +515,11 @@ theorem step_frame {i : Instr R} {c : Choice i} {ds : List R} (hw : writes i = s
     exact Frame.of (set_frame _ _ _ (fun _ hp => (List.of_mem_zip hp).1) s).1
       (set_frame _ _ _ (fun _ hp => (List.of_mem_zip hp).1) s).2
   case alu | arrive | havoc | approx | atom | test | activemask | mapa => exact Frame.set s (List.mem_singleton_self _) _
+  case createPolicy => exact .inr ⟨rfl, fun x hx => by simp_all [TState.adv, TState.set]⟩
   case st | fence | groupCommit | asyncWait | mbInit | cpReduce | cpBulk | red | mbInval | mbTx | cpArrive | tryCancel
-    | prefetchMap | mma | tcCp | commit => exact Frame.adv s _
+    | prefetchMap | mma | tcCp | commit | policy => exact Frame.adv s _
   case waitLoop => exact Frame.loop ‹_›
-  case bar | barWarp | tcWait | setmaxnreg => exact Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl
+  case barWarp | tcWait | setmaxnreg => exact Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl
   case alloc | dealloc | relinquish => exact tcStep_frame ‹_›
   case tcSt => exact tcIssue_frame ‹_› rfl fun _ _ => rfl
   case tcLd =>
@@ -894,6 +904,7 @@ theorem take_sound {i : Instr R} {c : Choice i} {ns : List (Nat × Bank R)} (h :
     simp only [take, Option.some.injEq] at ht; subst ht
     obtain ⟨h1, h2⟩ := load_sound (fun l v n hl hn => hl l v n (.inr rfl) hn) h ha hB
     exact .inr ⟨_, List.mem_singleton_self _, h1, h2⟩
+  case' bar f => cases f
   all_goals simp only [take, writes, Option.map_some, Option.map_none, Option.some.injEq, reduceCtorEq] at ht
   all_goals
     subst ht
@@ -1012,19 +1023,21 @@ theorem check_cut {ini : R → Bool} {A : Ann R} {F : Nat} {e : Nat} (hc : check
   have hm : (c, C) ∈ A.cuts := mem_of_lookup hC
   simpa using hc.2 _ hm
 
-/-- **The step keeps `Good`.** -/
-theorem good_step {ini : R → Bool} (hi : ∀ r, ini r = true → (env.initial r).isSome) {A : Ann R} {F : Nat}
-    (hc : check env.code env.entry ini A F = true) (hg : Good env μ ini A s) (hv : Valid env s r s')
-    (ha : ∀ st ∈ r.own, ∀ x ∈ st, Agrees μ x) : Good env μ ini A s' := by
-  rcases hg with hf | ⟨σ, B, Φ, f, hB, hΦ, -, hl⟩
-  · simp [Valid.fault hv] at hf
+/-- **A successor the line's successors cover keeps `Good`**: from a good state, a state that every bank and facts
+describing it, through `next`, cover (or a failed meeting). -/
+theorem good_covers {ini : R → Bool} (hi : ∀ r, ini r = true → (env.initial r).isSome) {A : Ann R} {F : Nat}
+    (hc : check env.code env.entry ini A F = true) (hg : Good env μ ini A s) (hf : s.fault = false)
+    (hcov : ∀ σ B Φ ns, B.Holds env μ σ s → (∀ g ∈ Φ, g.Holds env μ σ) → next env.code A.regs s.pc B Φ = some ns →
+      s'.fault = true ∨ Covers env μ σ ns s') : Good env μ ini A s' := by
+  rcases hg with hg | ⟨σ, B, Φ, f, hB, hΦ, -, hl⟩
+  · simp [hf] at hg
   cases f with
   | zero => simp [longest] at hl
   | succ f =>
     obtain ⟨N, hN⟩ := Option.isSome_iff_exists.1 hl
     simp only [longest, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at hN
     obtain ⟨ns, hns, bs, hbs, -⟩ := hN
-    rcases next_sound hv ha hB hΦ hns with hf | ⟨p, hp, h1, h2, h3⟩
+    rcases hcov σ B Φ ns hB hΦ hns with hf | ⟨p, hp, h1, h2, h3⟩
     · exact .inl hf
     · obtain ⟨b, -, hb⟩ := mapM_some_mem hbs _ hp
       right
@@ -1038,6 +1051,12 @@ theorem good_step {ini : R → Bool} (hi : ∀ r, ini r = true → (env.initial 
       | none =>
         simp only [hC] at hb
         exact ⟨σ, p.2.1, p.2.2, f, h2, h3, (fun C' hC' => by rw [h1, hC] at hC'; cases hC'), by rw [h1, hb]; rfl⟩
+
+/-- **The step keeps `Good`.** -/
+theorem good_step {ini : R → Bool} (hi : ∀ r, ini r = true → (env.initial r).isSome) {A : Ann R} {F : Nat}
+    (hc : check env.code env.entry ini A F = true) (hg : Good env μ ini A s) (hv : Valid env s r s')
+    (ha : ∀ st ∈ r.own, ∀ x ∈ st, Agrees μ x) : Good env μ ini A s' :=
+  good_covers hi hc hg (Valid.fault hv) fun _ _ _ _ hB hΦ hn => next_sound hv ha hB hΦ hn
 
 /-- **Soundness, proved once**: under a passing check, `Good` holds of every state a run from the start reaches whose
 loads read `μ`. -/

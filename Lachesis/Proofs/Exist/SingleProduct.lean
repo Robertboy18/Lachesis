@@ -15,9 +15,9 @@ variable {R L : Type} [DecidableEq R] [DecidableEq L] {d : L → Space} {M : Mem
   {fail : Nat} {env : Env R L} {s z : TState R} {r : StepOut L}
 
 set_option maxHeartbeats 850000 in
-theorem product {k dst o a aT b i ms en cs}
-    (h : Instr.step env s (.mma k dst o a aT b i ms en) cs = some (r,z)) :
-    ∃ choice, Accepted d M fail s (Instr.step env s (.mma k dst o a aT b i ms en) choice) := by
+theorem product {k dst o a aT b i ms sc en cs}
+    (h : Instr.step env s (.mma k dst o a aT b i ms sc en) cs = some (r,z)) :
+    ∃ choice, Accepted d M fail s (Instr.step env s (.mma k dst o a aT b i ms sc en) choice) := by
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some',
     Option.pure_def] at h
   obtain ⟨x,hx,ss,hss,_,⟨ok,hlen⟩,f,hf,_,hu,_⟩ := h
@@ -30,10 +30,11 @@ theorem product {k dst o a aT b i ms en cs}
       (P := fun p v => Mem.Read d N p.1 v) (Q := fun _ => True) (fun p _ => by
         obtain ⟨v,hv⟩ := Mem.read_exists d N p.1
         exact ⟨v,hv,trivial⟩)
-    let ws := (x.outs f vs ss.length).map (·.getD 0)
+    let ws := (x.outs f vs ss.length j).map (·.getD 0)
     have hg := (Option.guard_eq_some' (p := vs.length = rs.length ∧
-      ws.length = (x.outs f vs ss.length).length ∧
-      ∀ p ∈ (x.outs f vs ss.length).zip ws, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2)) ()).mpr ⟨hv,List.length_map _,Mma.words hf vs ss.length⟩
+      ws.length = (x.outs f vs ss.length j).length ∧
+      ∀ p ∈ (x.outs f vs ss.length j).zip ws, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2)) ()).mpr
+      ⟨hv,List.length_map _,Mma.words hf vs ss.length j⟩
     refine ⟨(vs,ws),?_⟩
     simp only [hr,hj,hd,hg,Option.bind_some,Option.some.injEq,exists_eq_left']
     let inputs : List (Access L Nat .unit) :=
@@ -67,9 +68,9 @@ theorem product {k dst o a aT b i ms en cs}
   exact ⟨issues hs,rfl,rfl,by simp⟩
 
 set_option maxHeartbeats 450000 in
-theorem tcCp {dd o sd vs}
-    (h : Instr.step env s (.tcCp dd o sd) vs = some (r,z)) :
-    ∃ q, Accepted d M fail s (Instr.step env s (.tcCp dd o sd) q) := by
+theorem tcCp {sh dd o sd vs}
+    (h : Instr.step env s (.tcCp sh dd o sd) vs = some (r,z)) :
+    ∃ q, Accepted d M fail s (Instr.step env s (.tcCp sh dd o sd) q) := by
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,
     Option.guard_eq_some',Option.pure_def] at h
   obtain ⟨_,ha,_,hd,_,hc,_,hside,_,hlen,_,hu,_⟩ := h

@@ -20,7 +20,7 @@ private def Signal (e : Env Nat Loc) (v : State) (eff : Effect) : Prop :=
   | .parity => ∃ z a q hint, Fired e v (.waitLoop .acquire .cta z a .parity q [] z false hint) ∧
       [a,q].mapM val = some eff.args ∧ (hint.mapM val).isSome
   | .commit => ∃ a, Fired e v (.commit a none) ∧ [a].mapM val = some eff.args
-  | .bar w => ∃ b n, Fired e v (.bar b n w) ∧ [b,n].mapM val = some eff.args
+  | .bar w => ∃ b n, Fired e v (.bar b n (if w then .sync else .arrive)) ∧ [b,n].mapM val = some eff.args
   | _ => True
 
 private theorem hint_some {x : Option (Src Nat)} (h : (x.toList.mapM (v.val e)).isSome) :

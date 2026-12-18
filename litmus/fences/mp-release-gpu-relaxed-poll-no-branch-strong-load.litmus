@@ -1,0 +1,22 @@
+name MP across SMs with no branch and no fence: each poll iteration loads the flag relaxed and then x ld.relaxed.gpu, from L2; the iteration that reads the flag reads x = 0
+records T1577; hardware/index/fences.md:19; PTX S:7099-7108, S:7116-7119
+status HW+ · B
+note T1577's global_xcta_nodep release_strong, the calibration of the no-branch fence rows: stale in 61,605 (ptxas 13.3), 60,835 (12.9) and 218,414 (the driver JIT) of 909,312,000, none under lever 0, most under the levers storing to other bytes of the flag's line (32, 41, 160). The load of x reads L2, not an L1 copy, so a stale read is the two loads answered out of order.
+note Program bad (PTX): the weak store of x and the strong load are not morally strong (S:7099-7108) and no pattern orders them: a data race (S:7116-7119).
+note T1577's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
+expect allowed
+program bad
+grid 2
+decl .global .align 128 .u64 x;
+decl .global .align 128 .u32 flag;
+thread 0 0
+  mov.u64 %rd1, 0x5566778811223344;
+  st.global.u64 [x], %rd1;
+  st.release.gpu.global.u32 [flag], 1;
+thread 1 0
+  LP:
+  ld.relaxed.gpu.global.u32 %r0, [flag];
+  ld.relaxed.gpu.global.u64 %rd0, [x];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+reads 1 1 0

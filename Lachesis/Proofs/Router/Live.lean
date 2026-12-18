@@ -163,13 +163,13 @@ the CTA arrival, unless the lane is waiting for one of them. -/
 theorem bar (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     (hl : Live G D t i) (hr : Reached G D t 6) (hi : (runs t)[i]? = some r)
     (hb : ℓ.block = (256,1,1)) (hs : s.meets = 6) {u v : Val}
-    (ho : r.own = syncEvs ((ℓ.prog d).env t) s arg false mt ++ barEvs (.bar t.1 0) 0 256 1 true u v) :
+    (ho : r.own = syncEvs ((ℓ.prog d).env t) s arg false mt ++ barEvs (.bar t.1 0) (0, none) 0 256 1 true u v) :
     AtStop G D t ∨ Live G D t (i+1) ∧ Reached G D t 7 := by
   have hn : 6 < rounds t.2.val := by unfold rounds; split <;> decide
   rcases sync he hh hl hr hi hb hn hs ho with h | ⟨early,h⟩
   · exact .inl h
   have h2 : ownAt runs t i 2 0 = some (.acc ⟨[.bar t.1 0],
-      .rmw (.strong (.relaxed,.release) .cta) (.bar 0 256 1) none u⟩) := by
+      .rmw (.strong (.relaxed,.release) .cta) (.bar (0, none) 0 256 1) none u⟩) := by
     simp [ownAt,hi,ho,syncEvs,barEvs]
   obtain ⟨a,ha⟩ := he.own_event h2
   have harr : G.Arrives (.bar t.1 0) 0 256 1 t a := ⟨_,_,_,ha⟩

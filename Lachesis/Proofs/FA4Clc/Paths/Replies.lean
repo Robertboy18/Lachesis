@@ -54,7 +54,7 @@ theorem replies (hd : decodeKernelText text = .ok d) (ha : ℓ.Admits d)
   simp only [bits, Nat.pow_zero, Nat.div_one]
   refine Warp.shuffle_of_agreement hr ?_ recAt step hf
   intro u k j i' k' j' l x y ins ins' me him site
-  exact (M.same hr cover noMask me him).2
+  exact (M.same hr cover noMask me him (Warp.visit me).length (Warp.visit him).length).2
     (by simp [Warp.Checked,Warp.checkedI,site,line]) (by simp [site,line])
 
 end Lachesis.FA4Clc.Proof.Paths

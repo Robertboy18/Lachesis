@@ -1,0 +1,29 @@
+name Production extract twin (vllm-reshape-and-cache-flash shape): with no bound on the loaded index, two tokens' cache stores supply each other's index in an ordinary run
+records none (extract of sgl-store-kvcache.ptx:58-135 without its assertion, no hardware run). PTX S:7472-7504 (No Thin Air).
+status PTX S:7472-7504
+note Each thread loads its token's cache index (ld.global, :58) and stores its token's data at the indexed cache row (:117-129, address = base + stride * index); sgl-store-kvcache's assertion (:86-108) is dropped, as vllm-reshape-and-cache-flash bounds its slot only below. Simplified as lb-load-index-assert-trap-before-scatter.
+note Layout: C0 at 2^32, C1 at 2^32+2^18, L0 at 2^32+2^19, L1 at 2^32+3*2^18. Initial indices are 0, and a run reading them does not race. T0 stores 1 at C0+3*2^18 = L1 and T1 stores 3 at C1+2^18 = L0: each supplies the other's index. PTX's No Thin Air forbids the self-justifying indices; the model's Dep has no address edge (D-NTA), so the run is admitted and the loads race with the stores.
+expect forbidden departs D-NTA
+program clean
+grid 2
+decl .global .u8 C0;
+decl .global .u8 C1;
+decl .global .u8 L0;
+decl .global .u8 L1;
+thread 0 0
+  ld.global.u8 %r2, [L0];
+  mov.u64 %rd3, C0;
+  mul.wide.u32 %rd4, %r2, 262144;
+  add.u64 %rd5, %rd3, %rd4;
+  mov.u32 %r6, 1;
+  st.global.u8 [%rd5], %r6;
+  exit;
+thread 1 0
+  ld.global.u8 %r2, [L1];
+  mov.u64 %rd3, C1;
+  mul.wide.u32 %rd4, %r2, 262144;
+  add.u64 %rd5, %rd3, %rd4;
+  mov.u32 %r6, 3;
+  st.global.u8 [%rd5], %r6;
+  exit;
+reads 0 3

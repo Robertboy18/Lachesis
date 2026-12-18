@@ -49,7 +49,7 @@ structure Handoffs (D : Timeline ℓ B E) (c : Nat) (d : KDecoded) (f : Profile 
     (G.operand? e = none ∨ G.operand? e = some .acc)
   pack : ∀ {t i e b j col}, D.feed t i e b j col →
     Engine f c t ∧ j < 8 ∧ At f G t (D.mul b true j) 0 i ∧
-    G.Issued e i (.mma (baseCol true (D.group b)) (128,128) (some (64+128*D.group b+8*j))) ∧
+    G.Issued e i (.mma (baseCol true (D.group b)) (128,128) [64+128*D.group b+8*j]) ∧
     G.operand? e = some .tmem ∧ 64+128*D.group b+8*j ≤ col ∧ col < 64+128*D.group b+8*j+8
   transfer : ∀ {t i e b j op row col}, D.move t i e b j op row col →
     t.1.val = c ∧ t.2.val = 128 * (if op.output then 2 else D.group b) + row ∧

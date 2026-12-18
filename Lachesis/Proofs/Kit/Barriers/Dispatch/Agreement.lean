@@ -150,19 +150,6 @@ theorem Responses.history (hx : (ℓ.prog d).ExecutesUpTo runs G) (ha : G.Admitt
   exact ⟨⟨pay,Nat.find ex,threshold⟩,Nat.find_min' ex upper,fun h => existsAt _ ((threshold _).mpr h),
     fun req ev => correct _ _ _ _ _ _ req ev⟩
 
-include R in
-theorem Responses.vector {v : Stream} {t : Fin ℓ.nctas × Fin ℓ.nthreads} {n l h src}
-    (actual : History G index t.1 v)
-    (lt : n < (runs t).length)
-    (line : d.body[((tape t).st n).pc]? = some (none,.ld .weak (.sp .shared) 8 [l,h] src))
-    (done : Present runs G t n) :
-    let r := v.payload (turn (tape t) (input t) w n)
-    (tape t).st (n+1) = ((((tape t).st n).set l (bits r 0 64)).set h (bits r 64 64)).adv := by
-  obtain ⟨lo,hi,i,step,req,⟨_,_,ev,_⟩,low,high⟩ := R.read lt line done
-  dsimp only
-  rw [actual.2.2 req ev]
-  exact step.trans (by rw [← low,← high])
-
 end
 
 /-!
@@ -193,6 +180,17 @@ def LoadedPrefix (G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc)
 theorem LoadedPrefix.full (he : (ℓ.prog d).Executes runs G) :
     LoadedPrefix G tape (fun t => (runs t).length) :=
   by intro t n lt g sem sp k ds src line l o hit; exact he.own_event hit
+
+/-- A recorded history determines every vector load through the loaded prefix. -/
+theorem Responses.vector {v : Stream} {input w index} {stop : Fin ℓ.nctas × Fin ℓ.nthreads → Nat}
+    (R : Responses G tape input w index) (actual : History G index t.1 v)
+    (loads : LoadedPrefix G tape stop) (le : stop t ≤ (runs t).length) (lt : n < stop t) :
+    ReplyAt (tape t) (input t) w v.payload n := by
+  intro l h src line
+  obtain ⟨lo,hi,i,step,req,⟨_,_,ev,_⟩,low,high⟩ := R.read (lt.trans_le le) line (loads lt line)
+  dsimp only
+  rw [actual.2.2 req ev]
+  exact step.trans (by rw [← low,← high])
 
 private theorem passive {g sem sp k ds src y j b}
     (line : d.body[((tape t).st n).pc]? = some (g,.ld sem sp k ds src))

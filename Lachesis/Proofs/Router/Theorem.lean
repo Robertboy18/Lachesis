@@ -68,7 +68,7 @@ among those events that PTX's memory model allows.
   well formed, answers each wait, and satisfies PTX's memory-model axioms (S:7401–7662)
   and the model's time order (D-TIME).
 * `Safe`. No admitted execution, stopped at any point, leaves a thread with no valid next
-  step. That rules out, among other things, an access outside every allocation and every
+  step, even counting what threads could issue past such a step (D-UB). That rules out, among other things, an access outside every allocation and every
   variable, and a read of a never-written register. It does not confine accesses to the
   caller's arrays inside an allocation; the second conjunct of `router` adds that for
   writes. No such execution races, reads leftover memory or does anything else

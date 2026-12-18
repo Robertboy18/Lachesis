@@ -26,7 +26,7 @@ set_option linter.unusedSectionVars false
 /-- **`bar.sync 0`'s step forward**: at a barrier's line, no fault, an instance offering the line everywhere gives
 `barRec`, the thread one meeting on (`barSync_step`'s first case). -/
 theorem barSync_valid {env : Env Reg Loc} {s : TState Reg}
-    (hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) true))
+    (hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) .sync))
     (hf : s.fault = false) {ins : Offers} (hins : ins.all (·.site == s.pc) = true ∧ ins.all (·.arg == 0) = true) (u0 w0 u w : Val) :
     Valid env s (barRec env s.meets s.pc ins u0 w0 u w) ({ s with meets := s.meets + 1 }.adv) := by
   have hb : full.testBit env.lane.val = true := by
@@ -81,7 +81,7 @@ theorem progress (f : List Loc → Val) (ins : Nat → Offers) (hins : ∀ k, (i
     by_contra h; exact hx (List.getElem?_eq_none_iff.2 (by omega))
   by_cases hb : k = 18 ∨ k = 30
   · have hf := hbar hb
-    have hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) true) := by
+    have hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) .sync) := by
       rw [hcode, hpc]; rcases hb with rfl | rfl <;> rfl
     refine ⟨_, _, barSync_valid hc hf (hpc ▸ hins k) u0 w0 u w, by simp [ReadsBy, barRec], by simp [nc, barRec],
       fun _ => by rw [hpc],

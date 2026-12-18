@@ -128,18 +128,26 @@ end Decoded
 
 /-- A literal count has the same value in every participating lane. -/
 theorem counts_of_immediate
-    (hi : d.body.all fun p => match p.2 with | .bar _ x _ => (x matches .imm _) | _ => true) :
+    (hi : d.body.all fun p => match p.2 with | .bar _ x f => (x matches .imm _) && (f matches .sync | .arrive) | _ => true) :
     Counts (ℓ.prog d) := by
   intro t u j g b x w _ h s z rs us _ _ _ _ _ _ _ a a' ha ha'
   have lit := List.all_eq_true.mp hi _ (List.mem_of_getElem? h)
   cases x <;> try cases lit
   exact congrArg (· % 2 ^ 32) ((Option.some.inj ha).symm.trans (Option.some.inj ha'))
 
+/-- A body whose CTA barriers are each a `.sync` or an `.arrive`. -/
+theorem syncs_of_immediate
+    (hi : d.body.all fun p => match p.2 with | .bar _ x f => (x matches .imm _) && (f matches .sync | .arrive) | _ => true) :
+    Syncs (ℓ.prog d) := by
+  intro t g b n f h
+  have lit := List.all_eq_true.mp hi _ h
+  cases f <;> first | exact .inl rfl | exact .inr rfl | simp at lit
+
 /-- Fitness on any grid tiled by the decoded cluster shape. Decoding
 ensures that if a CTA needs a peer, the cluster contains one. The
 remaining checks concern counts and map widths. -/
 theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
-    (tiles : (ℓ.clusters d).Tiles) (hc : Counts (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
+    (tiles : (ℓ.clusters d).Tiles) (hc : Counts (ℓ.prog d)) (hs : Syncs (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
     Fit (ℓ.prog d) := by
   have geo := Cluster.frame hd tiles hm
   have record (t : Th ℓ) (s r z) (hv : Valid ((ℓ.prog d).env t) s r z) :=
@@ -158,6 +166,7 @@ theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
     widths := fun _ _ _ _ hv => Decoded.widths (record _ _ _ _ hv)
     nodup := ?_
     polls := fun _ _ _ h => Decoded.polls hd h
+    syncs := hs
     aligned := geo.polls hd
     allocators := ?_
     cells := ?_
@@ -215,9 +224,9 @@ theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
 
 /-- A one-CTA cluster tiles any grid. -/
 theorem fit_of_decoded {text : String} (hd : decodeKernelText text = .ok d)
-    (h1 : d.cluster = (1,1,1)) (hc : Counts (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
+    (h1 : d.cluster = (1,1,1)) (hc : Counts (ℓ.prog d)) (hs : Syncs (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
     Fit (ℓ.prog d) :=
-  fit_of_tiled hd (by simp [Clusters.Tiles,h1,Nat.mod_one]) hc hm
+  fit_of_tiled hd (by simp [Clusters.Tiles,h1,Nat.mod_one]) hc hs hm
 
 #print axioms fit_of_tiled
 #print axioms fit_of_decoded

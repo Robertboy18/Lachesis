@@ -101,7 +101,7 @@ theorem answers (h : ProgressPoints d f)
     {c w : Nat} (hin : G.In b (.meet c w m)) : G.AnswersLast H b := by
   obtain ⟨_,_,_,_,hthread⟩ := hb.1
   have hblk := hb.2.2.1
-  rcases (meet_counted (single_of hd).2 hr hx.upTo c w m).acc b hin (Exec.not_init_own hthread) with
+  rcases (meet_counted (single_of hd).2 hr.later hx.upTo c w m).acc b hin (Exec.not_init_own hthread) with
     ⟨_,_,_,_,_,he⟩ | ⟨_,_,_,_,_,he⟩ | ⟨t,r,k,sem,n,v,he⟩
   · simp [Exec.blocks,Exec.acc?,he,Op.blocks] at hblk
   · simp [Exec.blocks,Exec.acc?,he] at hblk

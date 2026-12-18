@@ -1,0 +1,44 @@
+mode types: one-CTA M 128 N 128 under each f8f6f4 element type (E4M3 the control, E5M2, E2M3, E3M2, E2M1), accumulate
+device NVIDIA B300 SXM6 AC cc 10.3, runtime 13030, driver 13050
+label one-CTA reference (must match): cells 16384 match 16384 mismatch 0 junk 0 unwritten 0 extra 0 missing 0 duplicated 0
+calibration one-CTA, LBO and SBO swapped (must fire): cells 16384 match 0 mismatch 16384 junk 496 unwritten 0 extra 0 missing 12783 duplicated 1
+placement PASS
+SELFCHECK predictor: 47 of 47 checks pass
+TYPES type=e4m3 code=0 layout=byte trials=2 cells=32768 mm_sim=0 mm_F24=9139 mm_F26=5754 mm_exact=11061 outside=0
+SUBNORMAL type=e4m3 layout=byte A[0][0]=B[0][0]=code 1 C=0x1p-40 D=36800000 sim=36800000 normalized=36800002 PASS
+VERDICT types type=e4m3 layout=byte PASS
+TYPES type=e5m2 code=1 layout=byte trials=2 cells=32768 mm_sim=0 mm_F24=9116 mm_F26=6230 mm_exact=11529 outside=0
+SUBNORMAL type=e5m2 layout=byte A[0][0]=B[0][0]=code 1 C=0x1p-55 D=2f800000 sim=2f800000 normalized=2f800001 PASS
+VERDICT types type=e5m2 layout=byte PASS
+EDGE types type=e2m3 layout=byte trial=0 D[0][0] hw=c17f4000 sim=c01a0000 F24=c01a0000 F26=c01a0000 exact=c019ffff C=0x1.96a814p-70 A=083b1329160b22001f23362f333802182f2f0f3d240e032a07111b0730233139 B=042133180c153f0f02391e04052f25232f2f1b190e091f2e24341c3927122406 (element codes)
+EDGE types type=e2m3 layout=byte trial=0 D[0][1] hw=4145c000 sim=c0e08000 F24=c0e08000 F26=c0e08000 exact=c0e07fff C=0x1.b53142p-36 A=083b1329160b22001f23362f333802182f2f0f3d240e032a07111b0730233139 B=0c2810050a30043709070b0622113c3b000a37351001242e1e3a0a3828210d00 (element codes)
+EDGE types type=e2m3 layout=byte trial=0 D[0][4] hw=41d8e000 sim=41e9e000 F24=41e9e000 F26=41e9e000 exact=41e9e000 C=0x1.e5f59p-87 A=083b1329160b22001f23362f333802182f2f0f3d240e032a07111b0730233139 B=021404231c282f001e0b0a1f001b28242b29153c0e38233c172c2c3d1210351a (element codes)
+TYPES type=e2m3 code=3 layout=byte trials=2 cells=32768 mm_sim=26513 mm_F24=26511 mm_F26=26545 mm_exact=29551 mm_container=26488 outside=0
+TYPES type=e2m3 code=3 layout=packed trials=2 cells=32768 mm_sim=0 mm_F24=1430 mm_F26=783 mm_exact=7620 outside=0
+PADDING type=e2m3 layout=byte cells=16384 differing=10131
+PADDING type=e2m3 layout=packed cells=16384 differing=0
+SUBNORMAL type=e2m3 layout=packed A[0][0]=B[0][0]=code 1 C=0x1p-28 D=3c800000 sim=3c800000 normalized=3c800002 PASS
+VERDICT types type=e2m3 layout=byte FAIL
+VERDICT types type=e2m3 layout=packed PASS
+EDGE types type=e3m2 layout=byte trial=0 D[0][0] hw=43933980 sim=43f24a00 F24=43f24a00 F26=43f24a00 exact=43f249ff C=-0x1.0670dp-74 A=3a323f2b282d032d00361404311a2f282b2b251800341a300e2b323b2138172b B=331a32102735121b06112815151a01291a3e391e2b0215240a2b222938302409 (element codes)
+EDGE types type=e3m2 layout=byte trial=0 D[0][1] hw=4cbd2b4a sim=4cbd2b49 F24=4cbd2b48 F26=4cbd2b49 exact=4cbd2b48 C=0x1.7a5682p+26 A=3a323f2b282d032d00361404311a2f282b2b251800341a300e2b323b2138172b B=321311030a3b1f3a3f2e082f012510081e2d1c070b3716320a161f012725190d (element codes)
+EDGE types type=e3m2 layout=byte trial=0 D[0][2] hw=41714766 sim=442ca3dd F24=442ca3dd F26=442ca3dd exact=442ca3dd C=0x1.6ecc64p-5 A=3a323f2b282d032d00361404311a2f282b2b251800341a300e2b323b2138172b B=2f0e3e11263e0a1d0a152209191436372b38242b33150c32322a22023201242a (element codes)
+TYPES type=e3m2 code=4 layout=byte trials=2 cells=32768 mm_sim=26508 mm_F24=26492 mm_F26=26538 mm_exact=29571 mm_container=26486 outside=0
+TYPES type=e3m2 code=4 layout=packed trials=2 cells=32768 mm_sim=0 mm_F24=1854 mm_F26=1069 mm_exact=8191 outside=0
+PADDING type=e3m2 layout=byte cells=16384 differing=10139
+PADDING type=e3m2 layout=packed cells=16384 differing=0
+SUBNORMAL type=e3m2 layout=packed A[0][0]=B[0][0]=code 1 C=0x1p-31 D=3b800000 sim=3b800000 normalized=3b800001 PASS
+VERDICT types type=e3m2 layout=byte FAIL
+VERDICT types type=e3m2 layout=packed PASS
+EDGE types type=e2m1 layout=byte trial=0 D[0][1] hw=45502620 sim=45521220 F24=45521220 F26=45521220 exact=45521220 C=0x1.9c4c4p+11 A=08040d090c020b0e0b07000a010f0e0d0e09010b0b090a07080600040c0f0401 B=0804010c030c03090b060a0d0e09020d0d0c08070e0d06030b090c02000c0109 (element codes)
+EDGE types type=e2m1 layout=byte trial=0 D[0][2] hw=413c0000 sim=41c00000 F24=41c00000 F26=41c00000 exact=41bfffff C=-0x1.1896c6p-33 A=08040d090c020b0e0b07000a010f0e0d0e09010b0b090a07080600040c0f0401 B=00080e000400030d020001070a0e0a010900050d060b0a0a010e0b08010b0a00 (element codes)
+EDGE types type=e2m1 layout=byte trial=0 D[0][3] hw=49302544 sim=4930258c F24=4930258c F26=4930258c exact=4930258c C=0x1.604798p+19 A=08040d090c020b0e0b07000a010f0e0d0e09010b0b090a07080600040c0f0401 B=0f080d0e040f0d08030801010b000f080101040c0f0e0e020d0b030f09000c01 (element codes)
+TYPES type=e2m1 code=5 layout=byte trials=2 cells=32768 mm_sim=26269 mm_F24=26232 mm_F26=26305 mm_exact=29448 mm_container=25991 outside=0
+TYPES type=e2m1 code=5 layout=packed trials=2 cells=32768 mm_sim=0 mm_F24=1465 mm_F26=855 mm_exact=7859 outside=0
+PADDING type=e2m1 layout=byte cells=16384 differing=9919
+PADDING type=e2m1 layout=packed cells=16384 differing=0
+SUBNORMAL type=e2m1 layout=packed A[0][0]=B[0][0]=code 1 C=-0x1p-27 D=3e800000 sim=3e800000 normalized=3e7fffff PASS
+VERDICT types type=e2m1 layout=byte FAIL
+VERDICT types type=e2m1 layout=packed PASS
+VERDICT types PASS
+exit 0

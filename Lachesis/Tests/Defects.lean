@@ -485,7 +485,7 @@ def envOne (i : Instr (Fin 3)) : Env (Fin 3) Nat :=
 def descOne : Nat := 8 * 2 ^ 16 + 16 * 2 ^ 32 + 2 ^ 46
 def idesc64x8 : Nat := 16 + 2 ^ 17 + 4 * 2 ^ 24
 
-def mma64 : Instr (Fin 3) := .mma .f16 (.imm 0) 0 (.imm descOne) none (.imm descOne) (.imm idesc64x8) [] (.imm 0)
+def mma64 : Instr (Fin 3) := .mma .f16 (.imm 0) 0 (.imm descOne) none (.imm descOne) (.imm idesc64x8) [] none (.imm 0)
 
 theorem mma_open_word :
     (choices (envOne mma64) {} (fun _ => 0) (fun _ => some .leftover) (fun _ => none) [0, 1] mma64).2 = true ∧

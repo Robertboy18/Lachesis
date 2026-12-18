@@ -177,6 +177,7 @@ theorem exit_live (hv : Valid e s r s') (exit : Exited e s') : s'.fault = false 
   obtain ⟨z,ht⟩ := took hi (facts.meet _ _ _ hm).2.1 live hv
   suffices pc : s'.pc = s.pc by simp [Exited,pc,hi] at exit
   cases i <;> try contradiction
+  case' bar => cases ‹BarForm _› <;> simp only [Instr.step,Option.bind_eq_bind,Option.pure_def,Option.bind_some] at ht
   all_goals
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at ht
     try cases_type* And Exists

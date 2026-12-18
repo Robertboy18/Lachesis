@@ -10,9 +10,16 @@ open Lachesis.Front
 variable {d : KDecoded} {ℓ : KLaunch} {C : Cert} {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
   {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
 
-theorem fault_cases (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
-    (hw : ℓ.nthreads % 32 = 0) (hr : (ℓ.prog d).Runs runs) (hP : Inputs ℓ d runs)
+/-- For a fault it is enough to compare the offers at its own record.
+The warp's other visits need no agreement past the relevant stop. -/
+theorem fault_cases (hw : ℓ.nthreads % 32 = 0) (hr : (ℓ.prog d).Runs runs)
+    (regular : ∀ {p g z}, d.body[p]? = some (g,z) → z.mask.isSome → C.line true d.body.length p g z)
     {t : Fin ℓ.nctas × Fin ℓ.nthreads} {n : Nat} {r : StepOut Loc} {s0 s1 : TState Reg}
+    (same : ∀ {k j l o ins t' n' k' j' o' ins'},
+      ownAt runs t n k j = some (.meet l o ins) → ownAt runs t' n' k' j' = some (.meet l o' ins') →
+      o.site = o'.site ∧ (Checked d.body o.site = true →
+        (∀ g a z, d.body[o.site]? = some (g, .dealloc a z) →
+          (Nat.unpair o.arg).2 = (Nat.unpair o'.arg).2) → o.arg = o'.arg))
     (hri : (runs t)[n]? = some r) (hv : Valid ((ℓ.prog d).env t) s0 r s1) (hf : s1.fault = true) :
     ∃ k j x ins, ownAt runs t n k j = some (.meet (.meet t.1 (t.2 / 32) s0.meets) ⟨s0.pc, x⟩ ins) ∧
       ((∃ g a z t' n' k' j' o' ins', d.body[s0.pc]? = some (g, .dealloc a z) ∧
@@ -27,10 +34,10 @@ theorem fault_cases (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
   refine ⟨k, j, x, ins, hown, ?_⟩
   apply or_iff_not_imp_left.2
   intro hfree
-  obtain ⟨hsite, hargs⟩ := offers_agree hc hb hr hP hown (fun g a z hc t' n' k' j' o' ins' h' =>
+  obtain ⟨hsite, hargs⟩ := offers_of_same hr hown (fun h => same hown h) (fun g a z hc t' n' k' j' o' ins' h' =>
     Classical.byContradiction fun h => hfree ⟨g, a, z, t', n', k', j', o', ins', hc, h', h⟩)
   rw [env_code] at hcode
-  have hline := line_of_ok hc hcode
+  have hline := regular hcode hmask
   rcases hfail with hf1 | ⟨hck, hf2⟩ | ⟨tr, ds, a, rfl⟩ | ⟨tr, a, xs, rfl⟩ | ⟨⟨hl,q,hq⟩, k', j', sem, v, hwt⟩
   · have h1 : MeetOk s0 ins = true := hsite
     rw [hf1] at h1
@@ -50,11 +57,12 @@ theorem no_fault_step (hpd : d.paired = false) (hc : C.ok true true d.body d.sre
     {t : Fin ℓ.nctas × Fin ℓ.nthreads} {n : Nat} {r : StepOut Loc} {s0 s1 : TState Reg}
     (hri : (runs t)[n]? = some r) (hv : Valid ((ℓ.prog d).env t) s0 r s1) : s1.fault = false := by
   by_contra hf
-  obtain ⟨k, j, x, ins, hm, he⟩ := fault_cases hc hb hw hr hP hri hv (by simpa using hf)
+  obtain ⟨k, j, x, ins, hm, he⟩ := fault_cases (C := C) hw hr (fun line _ => line_of_ok hc line)
+    (fun h h' => meet_sites hc hb hr hP h h') hri hv (by simpa using hf)
   rcases he with ⟨g, a, z, t', n', k', j', o', ins', hcode, h', hne⟩ | ⟨k', j', sem, v, q, hwt, hq,_⟩
   · exact hne (hd t n k j t' n' k' j' _ _ _ _ _ _ _ _ hm h' hcode)
   · obtain ⟨b, hb⟩ := hx.own_event hwt
-    have := instance_full hpd hw hr hx.upTo (covered hx) ha hm hb q
+    have := instance_full hpd hw hr.later hr.2.1 hx.upTo (covered hx) ha hm hb q
     simp [hq] at this
 
 theorem no_fault (hpd : d.paired = false) (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)

@@ -28,21 +28,21 @@ private def literals : Env Nat Unit where
   meet := fun _ => ()
 
 def build (k : MmaKind) (o : Nat) (atmem : Option Nat) (dst a b i : Nat) (acc : Bool) :=
-  literals.mmaOf {} k (.imm dst) o (.imm a) atmem (.imm b) (.imm i) [] (.imm acc.toNat)
+  literals.mmaOf {} k (.imm dst) o (.imm a) atmem (.imm b) (.imm i) [] none (.imm acc.toNat)
 
 def inBounds (x : Var) (kind : MmaKind) (a : Nat) (tr : Bool) (size : Nat) : Bool :=
   (Desc.of a).any fun dc => (dc.offsets kind tr size).all fun j => Footprints.fits x j 1
 
 def check (x : Var) (arch : Nat) (u : Mma) :=
-  u.ok && (u.arith arch).isSome && !u.rows.isEmpty &&
+  u.ok && (u.arith arch).isSome && !u.cells.isEmpty &&
     (u.aTmem || inBounds x u.kind u.a u.transA u.m) && inBounds x u.kind u.b u.transB u.n
 
 def sources : Instr Nat → Option (List (Src Nat))
-  | .mma _ d _ a _ b i [] _ => some [d,a,b,i]
+  | .mma _ d _ a _ b i [] none _ => some [d,a,b,i]
   | _ => none
 
 def allow (x : Var) (arch : Nat) : Instr Nat → List Nat → Bool
-  | .mma k _ o _ atmem _ _ [] _,[dst,a,b,i] =>
+  | .mma k _ o _ atmem _ _ [] none _,[dst,a,b,i] =>
     [false,true].all fun acc => (build k o atmem dst a b i acc).any (check x arch)
   | .shfl ..,_ | _,[] => true
   | _,_ => false

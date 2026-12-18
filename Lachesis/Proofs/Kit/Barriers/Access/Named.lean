@@ -79,7 +79,7 @@ theorem named_record (unpaired : d.paired = false) {s s' : TState Reg} {r : Step
       t.1.val = c ∧ a.fp = [.bar c b] ∧
       (∃ g p n wait, ((ℓ.prog d).env t).code[s.pc]? = some (g,.bar p n wait) ∧
         s.barId ((ℓ.prog d).env t) p = some b) ∧
-      ((∃ m n w u, a.op = .rmw (.strong (.relaxed,.release) .cta) (.bar m n w) none u) ∨
+      ((∃ k x n w u, a.op = .rmw (.strong (.relaxed,.release) .cta) (.bar k x n w) none u) ∨
         ∃ p v, a.op = .read (.strong .acquire .cta) (.wait (.past p)) v)) ∧
     ∀ {i j : Nat} {a : Access Loc Nat .unit}, (r.unit[i]?).bind (·[j]?) = some a → Loc.bar c b ∉ a.fp := by
   let e := (ℓ.prog d).env t
@@ -106,26 +106,27 @@ theorem named_record (unpaired : d.paired = false) {s s' : TState Reg} {r : Step
         obtain ⟨us,hs,ha⟩ := bind_getElem_mem ha
         exact miss _ (hf.1 _ (List.mem_of_getElem? hs) _ (List.mem_of_getElem? ha) _ hl)
       obtain ⟨mt,u,v⟩ := z
-      simp only [Instr.step,meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,
-        Option.pure_def,Option.some.injEq] at h
-      obtain ⟨id,hid,_,_,_,_,_,_,_,_,_,_,h⟩ := h
-      split at h <;> obtain ⟨rfl,rfl⟩ := Prod.mk.inj h
-      · refine ⟨?_,by simp⟩
+      cases wait <;>
+        simp only [Instr.step,meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,
+          Option.pure_def,Option.bind_some,Option.some.injEq] at h <;>
+        obtain ⟨id,hid,h⟩ := h <;>
+        repeat obtain ⟨_,_,h⟩ := h
+      all_goals split at h <;> obtain ⟨rfl,rfl⟩ := Prod.mk.inj h
+      all_goals try (simp [meetEv]; done)
+      all_goals
+        refine ⟨?_,by simp⟩
         intro k j a ha hl
         obtain ⟨st,hs,ha⟩ := bind_getElem_mem ha
         have member := List.mem_of_getElem? hs
         have got := List.mem_of_getElem? ha
-        cases wait <;> simp [syncEvs,barEvs,env_meet,env_bar] at member
-        · rcases member with rfl|rfl|rfl
-          all_goals simp [meetEv] at got
-          all_goals subst a; simp at hl
-          obtain ⟨h1,h2⟩ := hl; subst c b; simp [hc,hid]
-        rcases member with rfl|rfl|rfl|rfl
+        simp [syncEvs,barEvs,env_meet,env_bar] at member
+        first
+          | (rcases member with rfl|rfl|rfl|rfl)
+          | (rcases member with rfl|rfl|rfl)
         all_goals simp [meetEv] at got
         all_goals subst a
         all_goals simp at hl
         all_goals obtain ⟨h1,h2⟩ := hl; subst c b; simp [hc,hid]
-      · simp [meetEv]
     simp
   next => contradiction
 
@@ -163,10 +164,10 @@ theorem Prefix.named (unpaired : d.paired = false) (hi : ¬G.IsInit a) (mem : G.
       have inY : Loc.bar c b ∈ y.fp := by simpa [In,fp,he,Ev.fp] using hit
       obtain ⟨hc,_,_,hop⟩ := (Warp.named_record unpaired hv).1 ha inY
       refine ⟨(B.events.own_cta he).trans hc,?_,by rw [proxy,he],⟨_,_,_,_,he⟩,?_⟩
-      · rcases hop with ⟨_,_,_,_,eq⟩|⟨_,_,eq⟩ <;> rw [strong,scope?,he,acc?,he] <;>
+      · rcases hop with ⟨_,_,_,_,_,eq⟩|⟨_,_,eq⟩ <;> rw [strong,scope?,he,acc?,he] <;>
           simp [eq,Op.mapR,Op.scope?]
-      rcases hop with ⟨m,n,w,_,eq⟩|⟨_,_,eq⟩
-      · exact fun _ => ⟨.bar m n w,by simp [upd?,acc?,he,eq,Op.mapR],trivial⟩
+      rcases hop with ⟨q,z,m,w,_,eq⟩|⟨_,_,eq⟩
+      · exact fun _ => ⟨.bar q z m w,by simp [upd?,acc?,he,eq,Op.mapR],trivial⟩
       simp [Writes,acc?,he,eq,Op.mapR,Op.writes]
     | _ => simp [Reads,Writes,acc?,he] at mem
 

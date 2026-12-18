@@ -59,6 +59,7 @@ private theorem dependent (geo : Frame ℓ d) (valid : c < ℓ.nctas)
     (hi : ¬ Exist.independent i) (h : Instr.step (ℓ.env d c t) s i choice = some (r,z)) :
     Writes (Own ((ℓ.env d c t).meet s.meets)) r := by
   cases i <;> try exact (hi rfl).elim
+  case' bar => cases ‹BarForm _›
   all_goals try (change _ × _ at choice; obtain ⟨_,_⟩ := choice)
   all_goals
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
@@ -77,14 +78,15 @@ private theorem dependent (geo : Frame ℓ d) (valid : c < ℓ.nctas)
     intro x hx
     simp at hx
     rcases hx with rfl|rfl <;> exact .inl (fixed (geo.bytes valid he))
-  case bar =>
-    obtain ⟨_,_,_,_,_,_,h⟩ := h
-    apply met h
+  case bar.arrive | bar.sync | bar.red =>
+    cases_type* And Exists
+    apply met ‹_›
     intro x hx
     simp only [barEvs] at hx
     split at hx <;> simp at hx
-    · rcases hx with rfl|rfl <;> exact point rfl (fun _ _ _ e => by cases e)
-    · subst x; exact point rfl (fun _ _ _ e => by cases e)
+    all_goals first
+      | (rcases hx with rfl|rfl <;> exact point rfl (fun _ _ _ e => by cases e))
+      | (subst x; exact point rfl (fun _ _ _ e => by cases e))
   case cluWait | cluArrive =>
     obtain ⟨_,_,h⟩ := h
     apply met h

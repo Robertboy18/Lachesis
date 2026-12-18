@@ -47,7 +47,7 @@ theorem launch_reads (hdec : decodeKernelText text = .ok d) (hc : Contract ℓ d
     (hR : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).Executes runs X) (had : X.Admitted) :
     ∀ t r, r ∈ runs t → Reads ℓ d r := by
   have hd := Decoded.of hdec
-  exact reads hd hc hx had (runs_units hd.calm hR) (output_stores hdec hd hc hR hx had)
+  exact reads hd hc hx had (runs_units hd.calm hR.later) (output_stores hdec hd hc hR.later hx had)
 
 /-- Every memory record of such a prefix has its lane's footprint. -/
 theorem launch_footprint (hdec : decodeKernelText text = .ok d) (hc : Contract ℓ d sh)
@@ -70,7 +70,7 @@ theorem non_split_preserved (hdec : decodeKernelText text = .ok d) (hc : Contrac
   have events := hx
   obtain ⟨_, _, _, names, _, _, _, _, _⟩ := events
   have hd := Decoded.of hdec
-  rcases Prog.event_cases names (no_unit_of (runs_units hd.calm hR)) e with
+  rcases Prog.event_cases names (no_unit_of (runs_units hd.calm hR.later)) e with
     ⟨_, _, he⟩ | ⟨t, i, k, p, ev, hpos, _, he⟩
   · exact hni ⟨_, _, he⟩
   cases ev with
@@ -124,15 +124,15 @@ private theorem safe (hdec : decodeKernelText text = .ok d) (hc : Contract ℓ d
     (ℓ.prog d).Safe := by
   have hd := Decoded.of hdec
   refine Sep.prog_safe (Own ℓ) (ReadOnly ℓ d) (40*sh.warps+88) hd.calm (fun _ h => h.1) ?_
-  intro runs hR E X hx had
-  have hu := runs_units hd.calm hR
-  have hw := output_stores hdec hd hc hR hx had
+  intro runs issued hR hL hpre _ _ E X hx had
+  have hu := runs_units hd.calm hL
+  have hw := output_stores hdec hd hc hL hx had
   have each (t : Thread ℓ) : (runs t).length ≤ 40*sh.warps+88 ∧
       (∀ r ∈ runs t, Footprint ℓ d t r) ∧
       ∀ z, Run (env ℓ d t) (env ℓ d t).start (runs t) z →
         Exited (env ℓ d t) z ∨ ∃ r z', Valid (env ℓ d t) z r z' := by
-    obtain ⟨z,g⟩ := hR.1 t
-    have hp := reads hd hc hx had hu hw t
+    obtain ⟨z,g⟩ := hR t
+    have hp := fun r hr => reads hd hc hx had hu hw t r ((hpre t).subset hr)
     obtain ⟨hn,hfp,_⟩ := thread hd hc t g hp
     exact ⟨hn,hfp,fun z hz => (thread hd hc t hz hp).2.2⟩
   have hglob (t : Thread ℓ) : (env ℓ d t).Unaliased (.sp .global) :=
@@ -154,7 +154,7 @@ private theorem safe (hdec : decodeKernelText text = .ok d) (hc : Contract ℓ d
     obtain ⟨r,st,hr,hst,he,_⟩ := positions_pair hp hp
     exact (each t).2.1 r (List.mem_of_getElem? hr) st (List.mem_of_getElem? hst) p o
       (List.mem_of_getElem? he) l hl
-  refine ⟨⟨hu,ev,?_,?_,apart,fun _ _ _ => Own.unique hc,fun _ _ h => h.apart⟩,
+  refine ⟨⟨fun t r hr => hu t r ((hpre t).subset hr),ev,?_,?_,apart,fun _ _ _ => Own.unique hc,fun _ _ h => h.apart⟩,
     fun t => (each t).1,?_⟩
   · exact fun t i k j p o hp hh l hl => (fp t i k j p o hp l hl).1 hh
   · exact fun t i k j p o hp hh l hl => (fp t i k j p o hp l hl).2 hh
@@ -185,6 +185,7 @@ theorem merge :
     intro t u j g b x w _ h
     exact (Bool.false_ne_true (hd.calm _ (List.mem_of_getElem? h))).elim
   exact Exist.realizable_of_safe (Exist.fit_of_decoded hdec hd.cluster counts
+    (fun _ _ _ _ _ h => (Bool.false_ne_true (hd.calm _ h)).elim)
     (by simp [Realizable.Elements,hc.maps])) hs
 
 #print axioms merge

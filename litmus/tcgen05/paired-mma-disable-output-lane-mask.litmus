@@ -1,7 +1,7 @@
 name Paired tcgen05.mma.cta_group::2.kind::f16 eight-word disable-output-lane mask bit 0 disables rank 0 lane 0 while rank 1 lane 0 receives the MMA output
 records T1547; hardware/index/tcgen05.md:12 (PTX S:44170-44189 gives 8 mask words for ::2 without mapping them to CTAs; B300 maps words 0-3 to rank 0 lanes 0-127 and words 4-7 to rank 1 lanes 0-127 at both M = 256 and M = 128)
 status HW+ · B (21 probed bits plus a no-bit control at each of M = 256 and M = 128: words 0-3 disable even CTA lanes 0-127, words 4-7 disable odd CTA lanes 0-127)
-note Two-CTA cluster, paired M = 256, N = 16, K = 16 kind::f16 MMA (idesc 0x10040010) with the 8-word disable-output-lane vector {1, 0, 0, 0, 0, 0, 0, 0}. Both CTAs preset lane 0 column 0 to sentinel 0xdeadbeef and fill their 128-byte zero-stride tiles with f16 1.0 (0x3c003c00). Bit 0 disables rank 0 lane 0 (keeping 0xdeadbeef), while rank 1 lane 0 receives 16.0 (0x41800000). Currently refused by name in Front/Async.lean (S:44170-44189).
+note Two-CTA cluster, paired M = 256, N = 16, K = 16 kind::f16 MMA (idesc 0x10040010) with the 8-word disable-output-lane vector {1, 0, 0, 0, 0, 0, 0, 0}. Both CTAs preset lane 0 column 0 to sentinel 0xdeadbeef and fill their 128-byte zero-stride tiles with f16 1.0 (0x3c003c00). Bit 0 disables rank 0 lane 0 (keeping 0xdeadbeef), while rank 1 lane 0 receives 16.0 (0x41800000). Read: the eight words are the pair's 256 lanes, the even CTA's first (`Mma.on`, S:44170-44189 read with T1547).
 note Simplification: N = 16 in place of N = 128, zero-stride 128-byte f16 1.0 tiles, one probed mask bit (bit 0), and one launched lane per CTA (lanes 1-31 unlisted, so not launched).
 expect allowed
 grid 2

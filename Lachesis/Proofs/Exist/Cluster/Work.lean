@@ -25,8 +25,8 @@ private theorem sharedRead (side : SideAt c u b) {xs : List Nat}
   obtain ⟨⟨w,n⟩,hs,h⟩ := Option.bind_eq_some_iff.mp h
   simpa [Layout.Data,side.shared _ w n hs] using Layout.locate h
 
-private theorem tensorRead (side : SideAt c u b) {a m n cs}
-    (h : (ℓ.env d c t).span a m n = some cs) (e : cs.mapM b.tm = some ls) :
+private theorem tensorRead (side : SideAt c u b) {xs : List Nat} {cs : List Loc}
+    (h : xs.mapM ((ℓ.env d c t).locate (.sp .tmem) 1) = some cs) (e : cs.mapM b.tm = some ls) :
     ∀ l ∈ ls, Layout.Data (.sp .tmem) l := by
   intro l hl
   obtain ⟨x,hx,he⟩ := mapM_mem e _ hl
@@ -49,8 +49,23 @@ private theorem mmaReads (geo : Frame ℓ d) (valid : c < ℓ.nctas)
   split_ifs at rest
   all_goals
     simp only [Option.bind_eq_some_iff,Option.some.injEq] at rest
-    obtain ⟨a,ha,bs,hbs,cs,hcs,rfl⟩ := rest
+    obtain ⟨a,ha,bs,hbs,cs,hcs,rest⟩ := rest
+    obtain ⟨fs,hfs,rfl⟩ : ∃ fs, (∀ p ∈ fs, DataFp p.1) ∧ a :: bs ++ cs ++ fs = rs := by
+      split at rest
+      · exact ⟨[], by simp, Option.some.inj rest⟩
+      · obtain ⟨fa,hfa,rest⟩ := Option.bind_eq_some_iff.mp rest
+        obtain ⟨fb,hfb,rest⟩ := Option.bind_eq_some_iff.mp rest
+        refine ⟨_, ?_, Option.some.inj rest⟩
+        simp only [List.mem_cons, List.mem_nil_iff, or_false]
+        rintro p (rfl | rfl)
+        · obtain ⟨_,h,e⟩ := Option.bind_eq_some_iff.mp hfa
+          exact ⟨_,tensorRead side h e⟩
+        · obtain ⟨_,h,e⟩ := Option.bind_eq_some_iff.mp hfb
+          exact ⟨_,tensorRead side h e⟩
     intro p hp
+    rcases List.mem_append.mp hp with hp|hp
+    swap
+    · exact hfs p hp
     rcases List.mem_append.mp hp with hp|hp
     · rcases List.mem_cons.mp hp with rfl | hp
       · obtain ⟨ls,hls,rfl⟩ := Option.map_eq_some_iff.mp ha
@@ -74,8 +89,8 @@ variable (geo : Frame ℓ d)
     (valid : c < ℓ.nctas) {s z : TState Reg} {r : StepOut Loc}
 
 include geo valid in
-theorem mma {k dst o a aT b i ms en choices}
-    (h : Instr.step (ℓ.env d c t) s (.mma k dst o a aT b i ms en) choices = some (r,z)) :
+theorem mma {k dst o a aT b i ms sc en choices}
+    (h : Instr.step (ℓ.env d c t) s (.mma k dst o a aT b i ms sc en) choices = some (r,z)) :
     Writes Action r := by
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
     Option.guard_eq_some',Option.some.injEq,Prod.mk.injEq] at h
@@ -98,8 +113,8 @@ theorem mma {k dst o a aT b i ms en choices}
       exact ⟨⟨_,data⟩,fun _ => nd⟩
 
 include geo valid in
-theorem tcCp {dd o sd vs}
-    (h : Instr.step (ℓ.env d c t) s (.tcCp dd o sd) vs = some (r,z)) :
+theorem tcCp {sh dd o sd vs}
+    (h : Instr.step (ℓ.env d c t) s (.tcCp sh dd o sd) vs = some (r,z)) :
     Writes Action r := by
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
     Option.guard_eq_some',Option.some.injEq,Prod.mk.injEq] at h
@@ -107,8 +122,10 @@ theorem tcCp {dd o sd vs}
   have sides := geo.members valid hss
   apply unitOf
   intro bs hb
-  obtain ⟨⟨b,_⟩,hz,he⟩ := mapM_mem hu bs hb
-  obtain ⟨_,side⟩ := sides b (List.of_mem_zip hz).1
+  obtain ⟨⟨⟨b,_⟩,_⟩,hz,he⟩ := mapM_mem hu bs hb
+  obtain ⟨_,hb',hq⟩ := List.mem_flatMap.mp (List.of_mem_zip hz).1
+  obtain ⟨_,_,⟨⟩⟩ := List.mem_map.mp hq
+  obtain ⟨_,side⟩ := sides _ hb'
   simp only [Option.bind_eq_some_iff,Option.some.injEq] at he
   obtain ⟨_,hs,_,hd,_,hm,rfl⟩ := he
   intro e he
@@ -120,7 +137,7 @@ theorem tcCp {dd o sd vs}
     obtain ⟨⟨w,n⟩,hs,he⟩ := Option.bind_eq_some_iff.mp he
     simpa [Layout.Data,side.shared _ w n hs] using (geo.bytes valid he).2.2 _ hy
   · obtain rfl := List.mem_singleton.mp he
-    obtain ⟨nd,data⟩ := side.unique hm (geo.span valid hd le_rfl (by decide))
+    obtain ⟨nd,data⟩ := side.unique hm (geo.span valid hd (by cases sh <;> decide) (by cases sh <;> decide))
     exact ⟨⟨_,fun l hl => (data l hl).data⟩,fun _ => nd⟩
 
 end Lachesis.Exist.Cluster

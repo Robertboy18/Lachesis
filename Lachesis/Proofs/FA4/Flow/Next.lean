@@ -21,7 +21,8 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {x : ThreadTape d runs t} {b : List Row} {s : Slice} {l : Log} {c : Call} {table : Census}
   {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E}
 
-private theorem available (H : Allocator.Context d f G) (hi : Inputs ℓ d runs f.wins)
+private theorem available (hi : Inputs ℓ d runs f.wins)
+    (zero : ∀ {g a n k}, d.body[(x.st i).pc]? = some (g,.dealloc a n) → Allocator.Base runs t k → k = 0)
     (hb : Route (inspectAll table) (f.wins t) x b) (hr : b[i]? = some ⟨s,pc,some c⟩)
     (hl : x.Live i) (hs : s.Valid (passes ℓ t.1) (keys ℓ) t.2)
     (hcheck : allocCheck (s.frame (passes ℓ t.1) (keys ℓ) t.2 (f.wins t)) l)
@@ -36,9 +37,14 @@ private theorem available (H : Allocator.Context d f G) (hi : Inputs ℓ d runs 
   · exact (h.1 hseen).1
   · exact ((scalar_effects hi.decode hi.contract (t := t) hl.2).1 280 (by decide) (by decide) hseen).1
   · exact (h.2.1 hseen).1
-  · exact (h.2.2 (loadedBase x) hseen).1 (H.zero (hb.address hi allocation hw hr hl he))
+  · apply (h.2.2 (loadedBase x) hseen).1
+    obtain ⟨z,ds,⟨g,hcode,_⟩,args,data,hp,_⟩ := hseen
+    obtain ⟨a,n,rfl⟩ := (dealloc_port hp).2
+    exact zero hcode (hb.address hi allocation hw hr hl he)
 
-private theorem nextStep (H : Allocator.Context d f G) (h : Book (inspectAll table) d f)
+private theorem nextStep (h : Book (inspectAll table) d f)
+    (zero : ∀ {g a n k}, d.body[(x.st (runs t).length).pc]? = some (g,.dealloc a n) →
+      Allocator.Base runs t k → k = 0)
     (hb : Route (inspectAll table) (f.wins t) x b) (hr : b[(runs t).length]? = some ⟨s,pc,some c⟩)
     (hl : x.Live (runs t).length) :
     ∃ r v, Valid ((ℓ.prog d).env t) (x.st (runs t).length) r v := by
@@ -56,9 +62,44 @@ private theorem nextStep (H : Allocator.Context d f G) (h : Book (inspectAll tab
   · exact (Matrix.cases hd hc hs hh.matrix hp hpc hl.2 hseen ht).1
   · exact Meetings.can hd hc hseen ht hl.2 x.last_run h.input.elect
   · exact (Stats.step hd hc hs hh.stats hp hl.2 hseen ht).1
-  · exact available H h.input hb hr hl hs hh.alloc hp ht hseen
+  · exact available h.input zero hb hr hl hs hh.alloc hp ht hseen
   · exact (simple_steps hd hc hl.2 hseen (simple_ok ht _)).1
   · exact (lse_step hd hc hcheck hp hl.2 hseen ht).1
+
+theorem Book.next (h : Book (inspectAll table) d f) (cert : Checked (inspectAll table) d)
+    (hl : x.Live (runs t).length) (he : ¬Exited ((ℓ.prog d).env t) (x.st (runs t).length))
+    (zero : ∀ {g a n k}, d.body[(x.st (runs t).length).pc]? = some (g,.dealloc a n) →
+      Allocator.Base runs t k → k = 0) :
+    ∃ r v, Valid ((ℓ.prog d).env t) (x.st (runs t).length) r v := by
+  obtain ⟨b,hb⟩ := Suffix.route cert h.input x
+  have : ∃ z, b[(runs t).length]? = some z := ⟨_,List.getElem?_eq_getElem (hb.endpoint hl he)⟩
+  obtain ⟨⟨s,pc,c⟩,hr⟩ := this
+  cases c with
+  | none => exact (hb.seen hr hl).2.1
+  | some c => exact nextStep h zero hb hr hl
+
+/-- The deallocation leaves only a silent path to exit, even when it fails. -/
+theorem Book.retire (h : Book (inspectAll table) d f) (cert : Checked (inspectAll table) d)
+    (hl : x.Live i) {g a n} (hc : d.body[(x.st i).pc]? = some (g,.dealloc a n)) :
+    ∀ u : State, u.pc = (x.st i).pc+1 → u.fault = false → u.regs = (x.st i).regs →
+      ∀ tail, Prog.Later ((ℓ.prog d).env t) u tail → ∀ r ∈ tail, r = ⟨[],[]⟩ ∨ r = ⟨[[.exit]],[]⟩ := by
+  obtain ⟨b,hb⟩ := Suffix.route cert h.input x
+  have lt : i < b.length := by
+    rcases hl.1.eq_or_lt with rfl | lt
+    · exact hb.endpoint hl (fun he => Option.some_ne_none _ (hc.symm.trans he))
+    exact lt.trans_le hb.length
+  obtain ⟨⟨s,pc,c⟩,hr⟩ : ∃ z, b[i]? = some z := ⟨_,List.getElem?_eq_getElem lt⟩
+  obtain ⟨hp,_,retire⟩ := hb.follows i _ hr (by simpa using hl)
+  simp only [Nat.zero_add] at hp retire
+  change (x.st i).pc = pc at hp
+  have eq := hp.symm.trans (Allocator.Context.free_pc h.input.decode hc)
+  cases eq
+  have hm := List.mem_of_getElem? hr
+  obtain ⟨ha,hs,_⟩ := hb.bounds _ hm
+  obtain ⟨l,hcheck,hmem⟩ := hb.complete s hs ha
+  obtain ⟨_,_,rfl⟩ := alloc_case hs hcheck.labels.alloc ((hmem _ _).mp hm) (by decide)
+  rw [hp]
+  exact retire rfl
 
 theorem Book.thread (h : Book (inspectAll table) d f) (cert : Checked (inspectAll table) d)
     (H : Allocator.Context d f G) (t : Thread ℓ) :
@@ -75,11 +116,6 @@ theorem Book.thread (h : Book (inspectAll table) d f) (cert : Checked (inspectAl
   have hi := h.input
   have hl : x.Live (runs t).length :=
     ⟨le_rfl,H.no_fault h.points hi.decode hi.contract hi.run hv⟩
-  obtain ⟨b,hb⟩ := Suffix.route cert hi x
-  have : ∃ z, b[(runs t).length]? = some z := ⟨_,List.getElem?_eq_getElem (hb.endpoint hl he)⟩
-  obtain ⟨⟨s,pc,c⟩,hr⟩ := this
-  cases c with
-  | none => exact (hb.seen hr hl).2.1
-  | some c => exact nextStep H h hb hr hl
+  exact h.next cert hl he (fun _ hb => H.zero hb)
 
 end Lachesis.FA4.Cut

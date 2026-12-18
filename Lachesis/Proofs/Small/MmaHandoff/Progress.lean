@@ -87,7 +87,7 @@ def Picks (ℓ : KLaunch) (d : KDecoded) (fill b : Nat) (ds : List Loc) (ws : Li
   ReadsBy (pick ℓ d b) r ∧
   (∀ m c x i, r ≠ met1 env m c x i) ∧ (∀ a i ls x m, r ≠ tldBad env a i ls x m) ∧
   (∀ m c i u0 w0 u w, r = barRec env m c i u0 w0 u w → r = barRec env m c (insOf c 0 ℓ.nthreads (t / 32))
-    (.arrived (t % 32)) (.arrived env.peers) (.bar (Finish.pre ℓ d 0 (rndAt c) t)) (.bar ⟨rndAt c + 1, 0, 0⟩)) ∧
+    (.arrived (t % 32)) (.arrived env.peers) (.bar (Finish.pre ℓ d 0 (rndAt c) t)) (.bar ⟨List.replicate (rndAt c + 1) 0, 0, (0, none), 0⟩)) ∧
   (∀ i u0 w0 b' v u cs w w', r = alloc env t i u0 w0 b' v u cs w w' → r = alloc env t (insOf 3 32 ℓ.nthreads (t / 32))
     (.arrived (t % 32)) (.arrived env.peers) b aInit .unheld cs (.arrived env.peers) (.arrived (env.peers + 1))) ∧
   (∀ a i u0 w0 ls x m, r = tld env a i u0 w0 ls x m → r = tld env a (insOf 18 a ℓ.nthreads (t / 32))
@@ -230,7 +230,7 @@ theorem picks_wt (v w : Val) : Picks ℓ d fill b ds ws env t
 
 /-- The barrier's record at the choices `Picks` names keeps it. -/
 theorem picks_bar (m c : Nat) : Picks ℓ d fill b ds ws env t (barRec env m c (insOf c 0 ℓ.nthreads (t / 32))
-    (.arrived (t % 32)) (.arrived env.peers) (.bar (Finish.pre ℓ d 0 (rndAt c) t)) (.bar ⟨rndAt c + 1, 0, 0⟩)) := by
+    (.arrived (t % 32)) (.arrived env.peers) (.bar (Finish.pre ℓ d 0 (rndAt c) t)) (.bar ⟨List.replicate (rndAt c + 1) 0, 0, (0, none), 0⟩)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intros <;>
     simp_all [ReadsBy, barRec, met1, tldBad, alloc, sync, tld, twt, dealloc, wt, commit,
       show ∀ a : Nat, (0 = Nat.pair 32 a) ↔ False from fun a => iff_false_intro (by have := Nat.left_le_pair 32 a; omega)]
@@ -271,7 +271,7 @@ theorem picks_commit : Picks ℓ d fill b ds ws env t (commit mInit) := by
 
 /-- The multiply's record, its operands read as the block holds them and D's words `ws` written at D's cells, keeps
 `Picks`. -/
-theorem picks_mma (x : Nat) (mn : Nat × Nat) (o : Option Nat) (rd : List (List Loc × AsyncOperand)) :
+theorem picks_mma (x : Nat) (mn : Nat × Nat) (o : List Nat) (rd : List (List Loc × AsyncOperand)) :
     Picks ℓ d fill b ds ws env t ⟨[[.issue (.mma x mn o)]], [(rd.zip (opsV fill rd)).map (fun ((fp, op), v) => ⟨fp, .read .weak (.feed op) v⟩) ++
       if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩ := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun u hu fp v hx => ?_, fun u hu fp n hx => ?_, ?_⟩
@@ -311,10 +311,10 @@ include hk hD hw hlead hta hfull hfullc htile halloc
 
 /-- At a `bar.sync 0` line, unfaulted: the barrier's step, at the choices `Picks` names. -/
 theorem prog_bar (ℓ : KLaunch) {fill b : Nat} {ds : List Loc} {ws : List Nat} {s : TState Reg} {c : Nat}
-    (hc : body[c]? = some (none, .bar (.imm 0) (.imm 0) true)) (hpc : s.pc = c)
+    (hc : body[c]? = some (none, .bar (.imm 0) (.imm 0) .sync)) (hpc : s.pc = c)
     (hf : s.fault = false) : ∃ r s', Valid env s r s' ∧ Picks ℓ d fill b ds ws env (vals (.tid .x)) r := by
   have hcode := hk.code_is hD
-  have hc' : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) true) := by
+  have hc' : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) .sync) := by
     rwa [hcode, hpc]
   exact ⟨_, _, bar_valid hc' hf hpc rfl (insOf_all c 0 ℓ.nthreads (vals (.tid .x) / 32)) (insOf_args c 0 _ _) _ _ _ _,
     picks_bar _ _⟩
@@ -467,7 +467,7 @@ theorem prog39 (ℓ : KLaunch) {fill b : Nat} {ds : List Loc} {ws : List Nat} (h
   have ha : a = 32 * b := B15_addr hb hB fun r hr => hq r (by simp [hr])
   subst ha
   obtain ⟨rd, hok, f, hf', hrd, hds, h1, h2, h3⟩ := hmma h32
-  have hc : env.code[s.pc]? = some (none, .mma .f16 (.reg 7) 0 (.reg 15) none (.reg 15) (.reg 16) [] (.reg 17)) := by
+  have hc : env.code[s.pc]? = some (none, .mma .f16 (.reg 7) 0 (.reg 15) none (.reg 15) (.reg 16) [] none (.reg 17)) := by
     simp [hcode, hpc, body]
   exact ⟨_, _, valid_of hc hf
     (mmaStep_some (hk.pair hD.paired) (mmaOf_eq h7 h15 h16 h17) hok hf' hrd hds h1 h2 h3), picks_mma _ _ _ rd⟩
@@ -497,7 +497,7 @@ theorem progress (ht : vals (.tid .x) < 64) (ℓ : KLaunch) {fill b : Nat} {ds :
     (hout : vals (.tid .x) < 32 → ∀ np, Loaded 8 (ℓ.inits d p8) np →
       (env.bytes (.sp .global) 4 4 ((np + vals (.tid .x) * 4) % 2 ^ 64)).isSome)
     {s : TState Reg} {rs : List (StepOut Loc)} (hA : A env (vals (.tid .x)) s rs)
-    (hq : ∀ r ∈ rs, Steps ℓ d b r) (hf : s.fault = false) (hx : ¬Exited env s) :
+    (hq : s.pc ∈ [18, 24, 28, 39] → ∀ r ∈ rs, Steps ℓ d b r) (hf : s.fault = false) (hx : ¬Exited env s) :
     ∃ r s', Valid env s r s' ∧ Picks ℓ d fill b ds ws env (vals (.tid .x)) r := by
   have hcode := hk.code_is hD
   have hq4 : env.bytes (.sp .param) 4 4 524288 = some q4 :=
@@ -513,16 +513,16 @@ theorem progress (ht : vals (.tid .x) < 64) (ℓ : KLaunch) {fill b : Nat} {ds :
     rcases hsp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact prog3 hk hD hw hlead hta hfull hfullc htile halloc ℓ hb hspan hpc hA hf
     · exact prog_bar hk hD hw hlead hta hfull hfullc htile halloc ℓ (by rfl) hpc hf
-    · exact prog18 hk hD hw hlead hta hfull hfullc htile halloc ℓ hb htc hpc hA hq hf
+    · exact prog18 hk hD hw hlead hta hfull hfullc htile halloc ℓ hb htc hpc hA (hq (by simp [hpc])) hf
     · exact prog19 hk hD hw hlead hta hfull hfullc htile halloc ℓ hpc hA hf
-    · exact prog24 hk hD hw hlead hta hfull hfullc htile halloc ℓ hout hpc hA hq
+    · exact prog24 hk hD hw hlead hta hfull hfullc htile halloc ℓ hout hpc hA (hq (by simp [hpc]))
     · exact prog_bar hk hD hw hlead hta hfull hfullc htile halloc ℓ (by rfl) hpc hf
-    · exact prog28 hk hD hw hlead hta hfull hfullc htile halloc ℓ hb hspan hpc hA hq hf
-    · exact prog39 hk hD hw hlead hta hfull hfullc htile halloc ℓ hb hmma hpc hA hq
+    · exact prog28 hk hD hw hlead hta hfull hfullc htile halloc ℓ hb hspan hpc hA (hq (by simp [hpc])) hf
+    · exact prog39 hk hD hw hlead hta hfull hfullc htile halloc ℓ hb hmma hpc hA (hq (by simp [hpc]))
     · exact prog40 hk hD hw hlead hta hfull hfullc htile halloc ℓ hpc hA
     · exact prog_bar hk hD hw hlead hta hfull hfullc htile halloc ℓ (by rfl) hpc hf
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hsp
-    clear hspan htc hmma hout
+    clear hspan htc hmma hout hq
     interval_cases k
     all_goals try (simp at hsp; done)
     all_goals try (simp [ann] at hA; done)
@@ -600,11 +600,10 @@ theorem tc_some {t b : Nat} (ht : t < 32) (hb : b < 16) :
 /-- **D's cells at unit `b`** (`Env.mmaCells` of the multiply at `32·b`). -/
 theorem cells_eq {t b : Nat} (hb : b < 16) :
     ((launch fill out).env d 0 t).mmaCells (xOf (32 * b)) = some (dCells b) := by
-  have hrows : (xOf (32 * b)).rows = List.range 128 := by simp [Mma.rows, xOf, IDesc.of, idesc, bits]
   have hd' : (xOf (32 * b)).d = 32 * b := by simp only [xOf_d]; omega
   have hdr : ∀ r, (xOf (32 * b)).dRow r = r := fun r => by simp [Mma.dRow, xOf, IDesc.of, idesc, bits]
-  unfold Env.mmaCells
-  rw [hrows, xOf_n, mapM_some (g := fun r => (List.range 8).map fun n => Loc.cell 0 r (32 * b + n))]
+  rw [Env.mmaCells_of_masks (x := xOf (32 * b)) rfl, xOf_m, xOf_n,
+    mapM_some (g := fun r => (List.range 8).map fun n => Loc.cell 0 r (32 * b + n))]
   · simp [dCells, List.flatMap_def]
   · intro r hr
     rw [List.mem_range] at hr
@@ -659,7 +658,8 @@ theorem reads_some {t a : Nat} : (((launch fill out).env d 0 t).mmaReads (xOf a)
   obtain ⟨as, has⟩ := Option.isSome_iff_exists.1 (hsh (xOf a).m)
   obtain ⟨bs, hbs⟩ := Option.isSome_iff_exists.1 (hsh (xOf a).n)
   rw [Option.isSome_iff_exists]
-  simp only [Env.mmaReads, xOf_aTmem, show (xOf a).accumulate = false from rfl, show (xOf a).a = desc from rfl,
+  simp only [Env.mmaReads, xOf_aTmem, show (xOf a).accumulate = false from rfl, show (xOf a).scales = none from rfl,
+    show (xOf a).kind.k * (xOf a).kind.bits / 8 / (xOf a).kind.bytes = (xOf a).kind.k by simp [xOf, MmaKind.k, MmaKind.bits, MmaKind.bytes], List.append_nil, show (xOf a).a = desc from rfl,
     show (xOf a).b = desc from rfl, htA, htB, desc_of, Option.bind_some, Bool.false_eq_true, ↓reduceIte,
     Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, Option.map_eq_some_iff,
     mapM_own, List.length_singleton, Nat.div_one, List.getElem?_cons_zero]
@@ -714,7 +714,7 @@ away (`Steps`) for unit `b < 16` has a valid step, one whose record keeps `Picks
 lane's word. -/
 theorem th_progress (th : Th fill out) {b : Nat} (hb : b < 16) {s : TState Reg} {rs : List (StepOut Loc)}
     (hA : A ((launch fill out).env d th.1 th.2) th.2 s rs)
-    (hq : ∀ r ∈ rs, Steps (launch fill out) d b r) (hf : s.fault = false)
+    (hq : s.pc ∈ [18, 24, 28, 39] → ∀ r ∈ rs, Steps (launch fill out) d b r) (hf : s.fault = false)
     (hx : ¬Exited ((launch fill out).env d th.1 th.2) s) :
     ∃ r s', Valid ((launch fill out).env d th.1 th.2) s r s' ∧
       Picks (launch fill out) d fill b (dCells b) (wsOf d fill out b) ((launch fill out).env d th.1 th.2) th.2 r := by
@@ -728,7 +728,8 @@ theorem th_progress (th : Th fill out) {b : Nat} (hb : b < 16) {s : TState Reg} 
       (t = 32 → ∃ rd, MmaOk env (32 * b) rd (dCells b) (opsV fill rd) (wsOf d fill out b)) →
       (t < 32 → ∀ np, Loaded 8 ((launch fill out).inits d p8) np →
         (env.bytes (.sp .global) 4 4 ((np + t * 4) % 2 ^ 64)).isSome) →
-      ∀ s rs, A env t s rs → (∀ r ∈ rs, Steps (launch fill out) d b r) → s.fault = false →
+      ∀ s rs, A env t s rs → (s.pc ∈ [18, 24, 28, 39] → ∀ r ∈ rs, Steps (launch fill out) d b r) →
+      s.fault = false →
       ¬Exited env s → ∃ r s', Valid env s r s' ∧ Picks (launch fill out) d fill b (dCells b) (wsOf d fill out b) env t r)
     (fun _ _ hk _ _ hw hl ha hfu hc htl hal ht hsp htc hmm hou s rs hA hq hf hx =>
       progress hk (KDecoded.is_of decoded hd) hw hl ha hfu hc htl hal ht _ hb hsp htc hmm hou hA hq hf hx)

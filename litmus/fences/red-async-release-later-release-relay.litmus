@@ -1,0 +1,20 @@
+name A release red.async, then a release store of a flag in the same thread: a reader acquiring the flag may read the word before the add, as the reduction precedes none of its thread's later instructions
+records PTX S:28100-28104 (asynchronous reduction), S:7226-7231 (asynchronous operations are not part of the program order), S:7143-7145 (a release pattern makes prior operations of the current thread visible) (no record)
+status PTX
+note The flag's release pattern carries the thread's earlier instructions, the reduction's issue among them, but not the reduction, which no later instruction of the thread follows; the reader's relaxed load of x may read 0. Reading red.async as its thread's own red.release forbids it. PTX's text permits it; no hardware record runs it (red-design.md, H2), so unseen.
+expect unseen
+grid 2
+decl .global .u32 x;
+decl .global .u32 f;
+decl .global .u32 out;
+thread 0 0
+  red.async.release.gpu.global.add.u32 [x], 1;
+  st.release.gpu.global.u32 [f], 1;
+thread 1 0
+  LF:
+  ld.acquire.gpu.global.u32 %r1, [f];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra LF;
+  ld.relaxed.gpu.global.u32 %r2, [x];
+  st.global.u32 [out], %r2;
+final out = 0

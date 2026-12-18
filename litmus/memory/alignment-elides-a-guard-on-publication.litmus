@@ -1,0 +1,26 @@
+name A publication guarded by the alignment of an earlier strong store
+records PTX S:5611-5614 (misalignment is undefined), S:7474-7533 (load buffering)
+status CO only. ptxas 12.9, 13.0–13.3 for sm_80, sm_90a, sm_100a and sm_103a kept the guard as a conditional exit on the low bit before the store to y. One .entry with a branch on %ctaid.x and one thread per CTA, .version 8.8. No GPU run.
+note The guard of the store to y holds whenever the store to z is defined. If the guard is removed, the publication independent of the loaded x can issue early and the returning bit can make the store to z undefined. With the guard retained, issuing past the fault leaves y unwritten. The intervening stores access separate words. Tests/Alignment.lean compares the two spellings.
+expect unseen
+grid 2
+decl .global .u8 x;
+decl .global .align 2 .b8 y[2];
+decl .global .align 2 .b8 z[4];
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  and.b32 %r0, %r0, 1;
+  cvt.u64.u32 %rd0, %r0;
+  mov.u64 %rd1, z;
+  add.u64 %rd2, %rd1, %rd0;
+  setp.eq.u32 %p0, %r0, 0;
+  st.relaxed.gpu.global.u16 [%rd2], 1;
+  @%p0 st.relaxed.gpu.global.u16 [y], 1;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u16 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+  exit;
+reads 0 1
+reads 1 1
+values 0 1

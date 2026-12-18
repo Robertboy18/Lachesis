@@ -1,0 +1,24 @@
+name bar.red.or.pred then bar.sync on barrier 0 in the next phase, as fi-moe-finalize-small-batch does, then a publish through the bar.sync
+records T896; hardware/index/collectives.md:5; PTX S:26709-26710, S:26749-26750, S:7273-7274
+status HW+ · B A H (T896: a popc phase of barrier.red, then a sync phase, then AND and OR phases on barrier 1, every answer right in every CTA)
+note The shape of fi-moe-finalize-small-batch (fi-moe-finalize-small-batch.ptx:516): bar.red.or.pred on barrier 0 with no count, a branch on its result, uniform since every thread receives the one reduction, then bar.sync 0. The barrier completes and is reinitialized between the two (S:26709-26710), so they are not intermixed in one active barrier (S:26749-26750). Thread 32 stores x before the bar.sync and thread 0 loads it after (S:7273-7274). A reading that never lets bar.red and bar.sync share a barrier calls the program bad.
+expect allowed
+program clean
+block 33
+decl .global .u32 x;
+decl .global .u32 out;
+thread 0 0
+  W:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 32;
+  bar.red.or.pred %p1, 0, %p0;
+  not.pred %p2, %p1;
+  @%p2 bra END;
+  @%p0 st.global.u32 [x], 9;
+  bar.sync 0;
+  @!%p0 ld.global.u32 %r1, [x];
+  @!%p0 st.global.u32 [out], %r1;
+  END:
+thread 0 32
+  bra W;
+final out = 9

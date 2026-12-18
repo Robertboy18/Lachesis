@@ -67,7 +67,7 @@ theorem answer (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
     omega
   obtain ⟨w,hw⟩ := hx.initial l
   have hi : G.IsInit w := ⟨_,_,hw⟩
-  have hC := meet_counted hpd hr hx.upTo t.1 (t.2.val/32) m
+  have hC := meet_counted hpd hr.later hx.upTo t.1 (t.2.val/32) m
   obtain ⟨⟨z,hz,hl,hlast⟩,hval⟩ :=
     hC.last hp ha hi (by simp [Exec.In,Exec.fp,hw,l]) (hh.1 _ hi) hA
   refine ⟨.arrived A.card,rfl,⟨z,l,by simp [Exec.In,Exec.fp,hb,Ev.fp,l],hz,hl,hlast⟩,

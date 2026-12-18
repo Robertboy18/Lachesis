@@ -130,6 +130,10 @@ def sregs : List PTX.SReg := [.tid .x, .ctaid .x, .nctaid .x]
 /-- **The decode, from the text.** -/
 theorem decoded : checkText text body sregs params = true := by native_decide
 
+/-- The decode's variables have distinct names (`Warp.param_reads`' premise). -/
+theorem names : (decodeKernelText text).toOption.map (fun d => decide (d.V.vars.map (·.name)).Nodup) = some true := by
+  native_decide
+
 /-! ## A thread -/
 
 /-- A load's record: its bytes and the value it read. -/

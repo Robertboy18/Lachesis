@@ -18,7 +18,7 @@ variable {x : Var} {d : KDecoded} {ℓ : KLaunch} {c t : Nat}
 private theorem literal {dv av bv iv ev}
     (hd : s.val e dst = some dv) (ha : s.val e a = some av) (hb : s.val e b = some bv)
     (hi : s.val e i = some iv) (he : s.val e en = some ev) :
-    e.mmaOf s k dst o a atmem b i [] en = build k o atmem dv av bv iv (ev != 0) := by
+    e.mmaOf s k dst o a atmem b i [] none en = build k o atmem dv av bv iv (ev != 0) := by
   simp only [Env.mmaOf,build,hd,ha,hb,hi,he,Option.bind_eq_bind,Option.bind_some]
   simp only [TState.val,Option.bind_some]
   cases z : ev != 0 <;> rfl
@@ -26,8 +26,8 @@ private theorem literal {dv av bv iv ev}
 theorem site (f : Footprints.Holds x d ℓ)
     (inputs : [dst,a,b,i,en].mapM (s.val (ℓ.env d c t)) = some ns)
     (values : [dst,a,b,i].mapM (s.val (ℓ.env d c t)) = some args)
-    (test : allow x ℓ.arch (.mma k dst o a atmem b i [] en) args) :
-    ∃ u rd ds, (ℓ.env d c t).mmaOf s k dst o a atmem b i [] en = some u ∧
+    (test : allow x ℓ.arch (.mma k dst o a atmem b i [] none en) args) :
+    ∃ u rd ds, (ℓ.env d c t).mmaOf s k dst o a atmem b i [] none en = some u ∧
       Located (ℓ.env d c t) u rd ds := by
   simp only [List.mapM_cons, List.mapM_nil,Option.bind_eq_bind,Option.bind_eq_some_iff,
     Option.pure_def,Option.some.injEq] at values
@@ -38,12 +38,12 @@ theorem site (f : Footprints.Holds x d ℓ)
   have both := List.all_eq_true.mp test (ev != 0) (by cases h : ev != 0 <;> simp)
   simp only [Option.any_eq_true] at both
   obtain ⟨u,eu,h⟩ := both
-  obtain ⟨rd,ds,ok⟩ := locate (c := c) (t := t) f h
+  obtain ⟨rd,ds,ok⟩ := locate (c := c) (t := t) f h (mmaOf_plain eu)
   exact ⟨u,rd,ds,(literal hd ha hb hi he).trans eu,ok⟩
 
 theorem Located.step (h : Located e u rd ds) (single : e.pair = none)
-    (hit : e.mmaOf s k dst o a atmem b i [] en = some u) :
-    Can e s (.mma k dst o a atmem b i [] en) := by
+    (hit : e.mmaOf s k dst o a atmem b i [] none en = some u) :
+    Can e s (.mma k dst o a atmem b i [] none en) := by
   obtain ⟨ws,r,ok⟩ := mma_progress (vs := List.replicate rd.length (.num 0))
     single hit h.legal h.measured h.reads h.cells List.length_replicate
   exact ⟨_,r,s.adv,ok⟩
@@ -73,7 +73,7 @@ theorem progress {remaining : Instr Nat → Bool} (test : audit desc fuel levels
     · rename_i kind d0 o0 a0 am0 b0 i0 en0
       obtain ⟨_,values,h⟩ := (Watch.certified covered).atEnd block ready hr run live here on rfl
       cases kind with
-      | f8f6f4 => cases ok
+      | f8f6f4 | mxf8f6f4 | mxf4nvf4 => cases ok
       | f16 =>
         obtain ⟨_,_,_,eq,loc⟩ := site (c := thread.1) (t := thread.2) (dst := d0) (a := a0)
           (b := b0) (i := i0) (en := en0) (k := .f16) (o := o0) (atmem := am0)

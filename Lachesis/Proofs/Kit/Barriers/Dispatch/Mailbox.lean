@@ -137,14 +137,13 @@ private theorem parity {L : Type} {e : Env Nat L} {s s' : State} {r : StepOut L}
   rw [A.bytes (.inl rfl) (Nat.le_add_right ..) hf,Nat.add_sub_cancel_left]
   exact ⟨_,y,rfl⟩
 
-theorem before (h : Blocks s d ℓ v finish)
-    (ok : z.Scanned (s.crew.memberAt (ℓ := ℓ) win t).inp.base x)
-    (lt : i < rs.length)
-    (line : ((ℓ.prog d).env t).code[(x.st i).pc]? = some (g,.ld .weak (.sp .shared) 8 [d₁,d₂] a)) :
-    ∃ m bit y, i = m+1 ∧ ((rs[m]?).bind fun r => (r.own[1]?).bind (·[0]?)) =
-      some (.acc ⟨LocalWord.fp v t.1 (.mb z.full),.read (.strong .acquire .cta) (.wait (.parity bit)) y⟩) := by
+theorem Scanned.preceding {base : Nat} {e : Env Nat Loc} {x : Tape e rs}
+    (ok : z.Scanned base x) (lt : i < rs.length)
+    (line : e.code[(x.st i).pc]? = some (g,.ld .weak (.sp .shared) 8 [d₁,d₂] a)) :
+    ∃ m, i = m+1 ∧ ∃ dst x0 ph q body p pos hint,
+      e.code[(x.st m).pc]? = some (none,.waitLoop .acquire .cta dst x0 ph q body p pos hint) ∧
+      (x.st m).val e x0 = some (base+z.full) := by
   obtain ⟨m,rfl,b,r,op,look⟩ := previous (x := x) ok.wait lt line rfl
-  let e := (ℓ.prog d).env t
   have kind : ∃ d a ph q body p pos hint,
       (b,r) = (none,Instr.waitLoop .acquire .cta d a ph q body p pos hint) ∧ a ∈ targets e.code := by
     simp only [prior] at look
@@ -153,10 +152,17 @@ theorem before (h : Blocks s d ℓ v finish)
     contradiction
   obtain ⟨dst,x0,ph,q,body,p,pos,hint,eq,src⟩ := kind
   cases eq
+  exact ⟨m,rfl,_,_,_,_,_,_,_,_,op,
+    ok.values (Nat.lt_of_succ_lt lt) op x0 (base+z.full) (by simp [questions,src])⟩
+
+theorem before (h : Blocks s d ℓ v finish)
+    (ok : z.Scanned (s.crew.memberAt (ℓ := ℓ) win t).inp.base x)
+    (lt : i < rs.length)
+    (line : ((ℓ.prog d).env t).code[(x.st i).pc]? = some (g,.ld .weak (.sp .shared) 8 [d₁,d₂] a)) :
+    ∃ m bit y, i = m+1 ∧ ((rs[m]?).bind fun r => (r.own[1]?).bind (·[0]?)) =
+      some (.acc ⟨LocalWord.fp v t.1 (.mb z.full),.read (.strong .acquire .cta) (.wait (.parity bit)) y⟩) := by
+  obtain ⟨m,rfl,_,_,_,_,_,_,_,_,op,val⟩ := ok.preceding lt line
   have bound := Nat.lt_of_succ_lt lt
-  let l := s.crew.memberAt (ℓ := ℓ) win t
-  dsimp only [e] at src
-  have val := ok.values bound op x0 (l.inp.base+z.full) (by simp [questions,l,src])
   obtain ⟨bit,y,hit⟩ := parity (h.addressed win t) val
     (took op rfl (x.fault_free bound) (x.step (List.getElem?_eq_getElem bound)))
   exact ⟨m,bit,y,rfl,by rw [List.getElem?_eq_getElem bound,Option.bind_some]; exact hit⟩

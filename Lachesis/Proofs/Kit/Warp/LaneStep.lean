@@ -213,6 +213,7 @@ theorem instr_facts {c : Choice i} (hg : g.eval env s = some true) (h : Instr.st
     obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.1 h0
     exact ⟨foldl_set_pc .., foldl_set_meets .., fun _ => foldl_set_elected .., fun y hy => foldl_set_regs _ _ hy (fun a ha => (List.of_mem_zip ha).1) _⟩
   case' clcQuery fld => cases fld
+  case' bar f => cases f
   all_goals
     simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
       Prod.mk.injEq] at h
@@ -268,12 +269,13 @@ theorem meetStep_fault {x : Nat} {ord ok : Bool} {mt : Meet} {rest : List (List 
     (hos : ∀ s0 ∈ os, s0.fault = false)
     (hnone : os = none → (needsLane i ∧ ∃ q, mt.1 q = none) ∨ (∃ tr ds a, i = .ldmatrix tr ds a) ∨ ∃ tr a xs, i = .stmatrix tr a xs)
     (hf : s'.fault = true) (h : meetStep env s i x ord mt rest os ok = some (r, s')) :
-    ∃ x ins, i.mask.isSome = true ∧ MeetR r (env.meet s.meets) ⟨s.pc, x⟩ ins ∧
+    s' = {s with fault := true} ∧ ∃ x ins, i.mask.isSome = true ∧ MeetR r (env.meet s.meets) ⟨s.pc, x⟩ ins ∧
       (checkedI i = true → argOf env s i = some x) ∧
       Failed env s i r x ins := by
   simp only [meetStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
   obtain ⟨m, hm, _, -, _, -, h⟩ := h
-  refine ⟨x, mt.1, by simp [hm], ?_⟩
+  refine ⟨?_, x, mt.1, by simp [hm], ?_⟩
+  · rcases os with _ | s0 <;> split at h <;> cases h <;> simp_all [TState.adv]
   rcases os with _ | s0 <;> split at h <;> rename_i hc <;> cases h <;> refine ⟨⟨0, 0, rfl⟩, hx, ?_⟩
   all_goals unfold Failed
   · rcases hnone rfl with hq | hq | hq
@@ -284,15 +286,15 @@ theorem meetStep_fault {x : Nat} {ord ok : Bool} {mt : Meet} {rest : List (List 
 theorem tcIssue_fault {x : Nat} {mt : Meet} {c : AsyncOp} {u : List (Access L Nat .unit)} {s0 : TState Reg}
     (hx : checkedI i = true → argOf env s i = some x) (hs0 : s0.fault = false) (hc : checkedI i = true)
     (hf : s'.fault = true) (h : tcIssue env s i x mt c u s0 = some (r, s')) :
-    ∃ x ins, i.mask.isSome = true ∧ MeetR r (env.meet s.meets) ⟨s.pc, x⟩ ins ∧
+    s' = {s with fault := true} ∧ ∃ x ins, i.mask.isSome = true ∧ MeetR r (env.meet s.meets) ⟨s.pc, x⟩ ins ∧
       (checkedI i = true → argOf env s i = some x) ∧
       Failed env s i r x ins := by
   simp only [tcIssue, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
   obtain ⟨⟨r0, s1⟩, hm, h⟩ := h
   cases h
-  obtain ⟨x, ins, h1, ⟨k, j, h2⟩, h3, h4⟩ :=
+  obtain ⟨hk, x, ins, h1, ⟨k, j, h2⟩, h3, h4⟩ :=
     meetStep_fault hx (.inr (.inl ⟨hc, rfl⟩)) (by simpa using hs0) (by simp) hf hm
-  refine ⟨x, ins, h1, ⟨k + 1, j, h2⟩, h3, ?_⟩
+  refine ⟨hk, x, ins, h1, ⟨k + 1, j, h2⟩, h3, ?_⟩
   rcases h4 with h4 | h4 | h4 | h4 | ⟨hq, k, j, sem, v, he⟩
   exacts [.inl h4, .inr (.inl h4), .inr (.inr (.inl h4)), .inr (.inr (.inr (.inl h4))),
     .inr (.inr (.inr (.inr ⟨hq, k + 1, j, sem, v, he⟩)))]
@@ -301,7 +303,7 @@ theorem tcIssue_fault {x : Nat} {mt : Meet} {c : AsyncOp} {u : List (Access L Na
 theorem tcStep_fault {x : Nat} {mt : Meet} {rest : Unit → Option (List (List (Ev L)))} {after : List (List (Ev L))}
     (hx : checkedI i = true → argOf env s i = some x) (hs : s.fault = false) (hc : checkedI i = true)
     (hf : s'.fault = true) (h : tcStep env s i x mt rest after = some (r, s')) :
-    ∃ x ins, i.mask.isSome = true ∧ MeetR r (env.meet s.meets) ⟨s.pc, x⟩ ins ∧
+    s' = {s with fault := true} ∧ ∃ x ins, i.mask.isSome = true ∧ MeetR r (env.meet s.meets) ⟨s.pc, x⟩ ins ∧
       (checkedI i = true → argOf env s i = some x) ∧
       Failed env s i r x ins := by
   unfold tcStep at h
@@ -351,10 +353,10 @@ theorem mmaSyncOuts_none {x : Numerics.Key} {f : (a b : { xs : List Nat // xs.le
         (matrixCoord_one _ _ (Nat.mod_lt _ (by omega)) _ (by omega))).choose_spec).elim)
 
 set_option maxHeartbeats 1000000 in
-/-- **An instruction's step that faults** is a rendezvous that failed its checks, arm by arm. -/
+/-- **An instruction's step that faults** is a rendezvous that failed its checks, arm by arm, and sets only the fault bit. -/
 theorem instr_fault {c : Choice i} (hs : s.fault = false) (h : Instr.step env s i c = some (r, s'))
     (hf : s'.fault = true) :
-    ∃ x ins, i.mask.isSome = true ∧ MeetR r (env.meet s.meets) ⟨s.pc, x⟩ ins ∧
+    s' = {s with fault := true} ∧ ∃ x ins, i.mask.isSome = true ∧ MeetR r (env.meet s.meets) ⟨s.pc, x⟩ ins ∧
       (checkedI i = true → argOf env s i = some x) ∧
       Failed env s i r x ins := by
   cases i
@@ -366,6 +368,7 @@ theorem instr_fault {c : Choice i} (hs : s.fault = false) (h : Instr.step env s 
     · simp [hs]
     · exact fun h0 => .inl ⟨rfl,mmaSyncOuts_none (Option.map_eq_none_iff.1 h0)⟩
   case' clcQuery fld => cases fld
+  case' bar f => cases f
   all_goals
     simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
       Prod.mk.injEq] at h
@@ -395,9 +398,25 @@ theorem step_fault {env : Env Reg L} {s s' : TState Reg} {r : StepOut L} (hv : V
     obtain ⟨c, hs⟩ := hv
     have h0 : s.fault = false := by simp_all [step, Option.bind_eq_some_iff]
     rcases post_of_step ⟨c, hs⟩ with ⟨-, c, h⟩ | ⟨-, -, rfl⟩
-    · obtain ⟨x, ins, h1⟩ := instr_fault h0 h hf
+    · obtain ⟨-, x, ins, h1⟩ := instr_fault h0 h hf
       exact ⟨g, i, x, ins, hc, h1⟩
     · simp_all [TState.adv]
   next => exact hv.elim
+
+/-- A fault leaves the PC and all registers available to the continuation rule. -/
+theorem fault_state {env : Env Reg L} {s s' : TState Reg} {r : StepOut L} (hv : Valid env s r s')
+    (hf : s'.fault = true) : s' = {s with fault := true} := by
+  unfold Valid at hv
+  split at hv
+  next g i hc =>
+    obtain ⟨c, hs⟩ := hv
+    have h0 : s.fault = false := by simp_all [step, Option.bind_eq_some_iff]
+    rcases post_of_step ⟨c, hs⟩ with ⟨-, c, h⟩ | ⟨-, -, rfl⟩
+    · exact (instr_fault h0 h hf).1
+    · simp_all [TState.adv]
+  next => exact hv.elim
+
+theorem fault_meets {env : Env Reg L} {s s' : TState Reg} {r : StepOut L} (hv : Valid env s r s')
+    (hf : s'.fault = true) : s'.meets = s.meets := by rw [fault_state hv hf]
 
 end Lachesis.Warp

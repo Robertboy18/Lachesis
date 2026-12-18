@@ -1,5 +1,6 @@
 import Proofs.Kit.Host
 import Proofs.Kit.Separate
+import Proofs.Kit.FaultSharing
 
 /-!
 # Kernel proofs: reading what the host wrote
@@ -12,7 +13,9 @@ A kernel that reads its input with `ld.global.nc` (or a weak load) and writes no
 * a launch's `.global` and `.param` windows are unaliased (`Env.Unaliased`: grid-wide bytes, one address's each;
   `KLaunch.global_unaliased`, `KLaunch.param_unaliased`), where the decode declares only parameters outside
   `.shared`; an aligned access within an allocation, where no variable is, reaches its bytes (`Env.elems_alloc`); a
-  calm kernel whose stores are `.global` writes only allocations' bytes (`writes_heap`).
+  calm kernel whose stores are `.global` writes only allocations' bytes (`writes_heap`); one that also loads only
+  `.param` bytes isolates each step (`Prog.Isolated`, `isolated_param_loads`), so it is undefined only by an ordinary
+  failure (`Prog.undefined_iff_of_isolated`).
 -/
 
 namespace Lachesis
@@ -82,28 +85,30 @@ theorem KLaunch.global_unaliased (ℓ : KLaunch) {d : KDecoded} {ps : List Var}
   ⟨ℓ.bytes_plain d c t 1 1 m (ls := [l]) (by simp [Env.bytes, h]) l (List.mem_singleton_self l),
     fun m' h' => KLaunch.allocLoc_inj (KDecoded.global_alloc hv hps h') (KDecoded.global_alloc hv hps h)⟩
 
+/-- **A launch's `.param` window reaches parameters' bytes**, in a decode whose variables outside `.shared` are `ps`. -/
+theorem KLaunch.param_locate (ℓ : KLaunch) {d : KDecoded} {ps : List Var}
+    (hv : d.V.vars.filter (·.space != .shared) = ps) {c t m : Nat} {l : Loc}
+    (h : (ℓ.env d c t).locate (.sp .param) 1 m = some l) : ∃ q ∈ ps, q.base ≤ m ∧ l = .byte q.name none (m - q.base) := by
+  simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, Vars.locateIn,
+    d.vars_locate _ (sp := .param) (by decide)] at h
+  unfold Vars.locate at h
+  obtain ⟨v, hv', hs⟩ := List.exists_of_findSome?_eq_some h
+  obtain ⟨hmem, hsp⟩ := List.mem_filter.1 hv'
+  have hsp' : v.space = .param := by simpa using hsp
+  split_ifs at hs with hc
+  simp only [hsp', Option.some.injEq] at hs
+  simp at hc
+  exact ⟨v, hv ▸ List.mem_filter.2 ⟨hmem, by simp [hsp']⟩, hc.1.1.1, hs.symm⟩
+
 /-- **A launch's `.param` window is unaliased**, in a decode whose variables outside `.shared` are of distinct names: a
 parameter's byte, one address's. -/
 theorem KLaunch.param_unaliased (ℓ : KLaunch) {d : KDecoded} {ps : List Var}
     (hv : d.V.vars.filter (·.space != .shared) = ps) (hn : (ps.map (·.name)).Nodup) (c t : Nat) :
     (ℓ.env d c t).Unaliased (.sp .param) := by
-  have key : ∀ m l, (ℓ.env d c t).locate (.sp .param) 1 m = some l →
-      ∃ q ∈ ps, q.base ≤ m ∧ l = .byte q.name none (m - q.base) := by
-    intro m l h
-    simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, Vars.locateIn,
-      d.vars_locate _ (sp := .param) (by decide)] at h
-    unfold Vars.locate at h
-    obtain ⟨v, hv', hs⟩ := List.exists_of_findSome?_eq_some h
-    obtain ⟨hmem, hsp⟩ := List.mem_filter.1 hv'
-    have hsp' : v.space = .param := by simpa using hsp
-    split_ifs at hs with hc
-    simp only [hsp', Option.some.injEq] at hs
-    simp at hc
-    exact ⟨v, hv ▸ List.mem_filter.2 ⟨hmem, by simp [hsp']⟩, hc.1.1.1, hs.symm⟩
   intro m l h
-  obtain ⟨q, hq, hb, rfl⟩ := key m l h
+  obtain ⟨q, hq, hb, rfl⟩ := KLaunch.param_locate ℓ hv h
   refine ⟨rfl, fun m' h' => ?_⟩
-  obtain ⟨q', hq', hb', he⟩ := key m' _ h'
+  obtain ⟨q', hq', hb', he⟩ := KLaunch.param_locate ℓ hv h'
   simp only [Loc.byte.injEq] at he
   obtain ⟨hname, -, hoff⟩ := he
   have : q' = q := List.inj_on_of_nodup_map hn hq' hq hname.symm
@@ -168,15 +173,55 @@ outside `.shared` (`KDecoded.global_alloc`). -/
 theorem writes_heap {ps : List Var} (hv : d.V.vars.filter (·.space != .shared) = ps) (hps : ∀ q ∈ ps, q.space = .param)
     (hcalm : ∀ gi ∈ d.body, gi.2.calm = true)
     (hst : ∀ g sp k a xs, (g, Instr.st .weak sp k a xs) ∈ d.body → sp = .sp .global)
-    {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)} (hR : (ℓ.prog d).Runs runs) :
+    {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) :
     ∀ t i k j fp (o : Op Empty .thread), (i, k, j, .acc ⟨fp, o⟩) ∈ positions (runs t) → o.writes →
       ∀ l ∈ fp, ∃ a b, l = .heap a b := by
   intro t i k j fp o hp ho l hl
-  obtain ⟨s, g⟩ := hR.1 t
-  obtain ⟨g0, sp, k0, a, xs, hm, hloc⟩ := pos_write (env := (ℓ.prog d).env t) hcalm g hp ho
+  obtain ⟨g0, sp, k0, a, xs, hm, hloc⟩ := pos_write (env := (ℓ.prog d).env t) hcalm (hL t) hp ho
   obtain rfl := hst _ _ _ _ _ hm
   obtain ⟨m, hm'⟩ := hloc l hl
   obtain ⟨_, _, -, -, -, rfl⟩ := allocLoc_byte (KDecoded.global_alloc hv hps hm')
   exact ⟨_, _, rfl⟩
+
+/-- **A calm kernel loading only `.param` bytes and storing only to `.global` isolates each step**: its writes reach
+allocations' bytes, which every thread owns, and its reads reach none. -/
+theorem isolated_param_loads {ps : List Var} (hv : d.V.vars.filter (·.space != .shared) = ps)
+    (hps : ∀ q ∈ ps, q.space = .param) (hcalm : ∀ gi ∈ d.body, gi.2.calm = true)
+    (hld : ∀ g sp k ds a, (g, Instr.ld .weak sp k ds a) ∈ d.body → sp = .sp .param)
+    (hnc : ∀ g k ds a, (g, Instr.ldNc k ds a) ∉ d.body)
+    (hst : ∀ g sp k a xs, (g, Instr.st .weak sp k a xs) ∈ d.body → sp = .sp .global)
+    (t : Fin ℓ.nctas × Fin ℓ.nthreads) {s u : TState Reg} {r : StepOut Loc} (h : Valid ((ℓ.prog d).env t) s r u) :
+    Prog.Isolated (fun _ l => ∃ a b, l = .heap a b) t r := by
+  refine ⟨(valid_calm hcalm h).1, fun e he => ?_⟩
+  obtain ⟨st, hs, hx⟩ := List.mem_flatten.1 he
+  rcases h.calm_cases hcalm with rfl | ⟨g, i, c, hgi, hstep, hi⟩
+  · simp at hs
+  rcases hi with ⟨sp, k, ds, a, rfl⟩ | ⟨k, ds, a, rfl⟩ | ⟨sp, k, a, xs, rfl⟩ | rfl
+  on_goal 2 => exact absurd hgi (hnc _ _ _ _)
+  all_goals
+    simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq, Prod.mk.injEq] at hstep
+    casesm* (∃ _, _), (_ ∧ _)
+    subst_vars
+    simp only [List.mem_singleton] at hs
+    subst hs
+  · obtain rfl := hld _ _ _ _ _ hgi
+    obtain ⟨⟨fp, v, n⟩, hlv, rfl⟩ := List.mem_map.1 hx
+    refine ⟨fun w => by simp [Op.writes] at w, fun _ l hl _ hu => ?_⟩
+    obtain ⟨_, _, _, _, hm⟩ := Env.elems_loc ‹_› (List.of_mem_zip hlv).1 hl
+    obtain ⟨_, _, _, rfl⟩ := KLaunch.param_locate ℓ rfl hm
+    obtain ⟨_, _, hh⟩ := hu
+    cases hh
+  · obtain rfl := hst _ _ _ _ _ hgi
+    obtain ⟨⟨fp, n⟩, hln, rfl⟩ := List.mem_map.1 hx
+    refine ⟨fun _ l hl => ?_, fun w => by simp [Op.reads] at w⟩
+    obtain ⟨_, _, _, _, hm⟩ := Env.elems_loc ‹_› (List.of_mem_zip hln).1 hl
+    obtain ⟨_, _, -, -, -, rfl⟩ := allocLoc_byte (KDecoded.global_alloc rfl hps hm)
+    exact ⟨_, _, rfl⟩
+  · obtain rfl := List.mem_singleton.1 hx
+    exact trivial
+
+#print axioms isolated_param_loads
 
 end Lachesis

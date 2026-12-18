@@ -201,7 +201,7 @@ def testOf (text : String) : Except String Test := do
   pure { R, expect, departs, program, reads, values, finals := ← cells.mapM (finalOf R) }
 
 /-- The warnings a decode gives (`Front.Warned`), each after a tab, one for each kind it read at least once. `evtchk`
-prints them once per file (on a kernel's line, a litmus file's verdict or its `AUDIT` line), and so does `frontcorpus`.
+prints them once per file (on a kernel's line, a litmus file's verdict or its `AUDIT` line).
 `verdictOf` and `summary` carry none, so a decided program about a program read with a warning rests on its premise. -/
 def warnings (w : Front.Warned) : String :=
   (if w.unfused == 0 then "" else s!"\twarning: {w.unfused} floating-point add, sub or mul without a rounding " ++
@@ -267,10 +267,10 @@ def judge (e : LitmusExpect) (p : Option LitmusProgVerdict) (v : Verdict) : Mark
 /-! ## Launching a decoded program -/
 
 /-- The lines a line may be followed by: a branch's target (or `.branchtargets` targets), and the next line unless the
-branch or an exit is unguarded. -/
+line is an unguarded `bra` or `exit`, which never fails; a failed line falls through (`Prog.Past`). -/
 def succs (code : List (Guard Reg × Instr Reg)) (k : Nat) : List Nat := match code[k]? with
   | some (g, .bra t) => if g.isSome then [k + 1, t] else [t]
-  | some (g, .brx _ ts) => if g.isSome then (k + 1) :: ts else ts
+  | some (_, .brx _ ts) => (k + 1) :: ts
   | some (g, .exit) => if g.isSome then [k + 1] else []
   | some _ => [k + 1]
   | none => []

@@ -212,11 +212,12 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e =
   have hab : ¬G.Cause a b := fun hc => by
     have back : ∀ u y, G.BaseEdge u y → (∃ r k x, G.ev y = .own 1 r k x) → ∃ r k x, G.ev u = .own 1 r k x :=
       fun u y hb hy => by
-        rcases hb with hp | ⟨⟨hs | ⟨w', r, -, -, ⟨-, hacq, -⟩⟩, -⟩, -⟩ | ⟨i, j, a, b, kx, ky, ⟨hi, -⟩, -⟩
+        rcases hb with hp | ⟨⟨hs | ⟨w', r, -, -, ⟨-, hacq, -⟩⟩, -⟩, -⟩ | ⟨i, j, a, b, kx, ky, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
         · exact po_into hy hp.1
         · obtain ⟨t, r, k, s, he⟩ := (h.sc_wf _ _ hs).2
           have := (thread1_ev hn hy).2.1; simp [Exec.acq, he, Exec.acc?] at this
         · rw [(thread1_ev hn hy).2.1] at hacq; cases hacq
+        · rw [unitOf_none hu] at hi; cases hi
         · rw [unitOf_none hu] at hi; cases hi
     rcases cause_into (fun e => ∃ r k x, G.ev e = .own 1 r k x) back hu hf ⟨_, _, _, eb⟩ hc with
       ⟨r, k, x, he⟩ | ⟨z, ho, hz⟩

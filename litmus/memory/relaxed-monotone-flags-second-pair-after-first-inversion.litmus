@@ -1,0 +1,25 @@
+name Two reads of a second monotone flag occur only on seeing 1 then 0 on the first
+records PTX S:7538-7542, sequential consistency per location
+status PTX (unmeasured)
+note Both bytes start at zero and are written once with one. Neither pair of ordered reads can go backwards. Each pair gates the next region. Only the first pair competes with a write in ordinary executions.
+expect forbidden
+program clean
+grid 2
+decl .global .u8 x;
+decl .global .u8 z;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  ld.relaxed.gpu.global.u8 %r1, [x];
+  setp.gt.u32 %p0, %r0, %r1;
+  @!%p0 exit;
+  ld.relaxed.gpu.global.u8 %r2, [z];
+  ld.relaxed.gpu.global.u8 %r3, [z];
+  setp.gt.u32 %p1, %r2, %r3;
+  @%p1 trap;
+  exit;
+reads 0 1 0 1 0
+thread 1 0
+  st.relaxed.gpu.global.u8 [x], 1;
+  st.relaxed.gpu.global.u8 [z], 1;
+  exit;
+values 0 1

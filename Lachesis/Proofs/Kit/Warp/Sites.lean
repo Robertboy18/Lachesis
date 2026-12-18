@@ -1,6 +1,7 @@
 import Proofs.Kit.Warp.Footprint
 import Proofs.Kit.Param
 import Proofs.Kit.Phased
+import Proofs.Kit.Ordinary
 
 /-!
 # Uniformity of parameters and agreement of meeting offers
@@ -222,6 +223,23 @@ theorem valid_at {env : Env Reg Loc} : ∀ {rs : List (StepOut Loc)} {s t : TSta
     | zero => simp only [List.getElem?_cons_zero, Option.some.injEq] at hi; subst hi; exact ⟨s, s1, hv⟩
     | succ i => exact valid_at h (by simpa using hi)
 
+/-- A record of effects past failed lines (`Prog.Later`) is a valid step's, or a crossing's, which emits nothing. -/
+theorem later_at {env : Env Reg Loc} {s : TState Reg} {rs : List (StepOut Loc)} {i : Nat} {r : StepOut Loc}
+    (h : Prog.Later env s rs) (hi : rs[i]? = some r) : (∃ s0 s1, Valid env s0 r s1) ∨ r = ⟨[], []⟩ := by
+  obtain ⟨z, h⟩ := h
+  induction rs generalizing s i with
+  | nil => simp at hi
+  | cons r0 rs ih =>
+    obtain ⟨s1, hv, h⟩ := h
+    cases i with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hi
+      subst hi
+      rcases hv with hv | ⟨-, rfl, -⟩
+      · exact .inl ⟨_, _, hv⟩
+      · exact .inr rfl
+    | succ i => exact ih (by simpa using hi) h
+
 theorem writes_mapR {R R' : Type} {p : Perf} (f : R → R') (a : Op R p) : (a.mapR f).writes = a.writes := by
   cases a <;> rfl
 
@@ -341,11 +359,12 @@ theorem step_writes (hpd : d.paired = false) (hn : (d.V.vars.map (·.name)).Nodu
         simp [Vars.spaceOf, env_meet]
   · exact hb (hpost st hst _ hbs) hw l hl
 
-/-- **The `.param` premise**: in an admitted execution, a `.param` load's read reads its bytes' initial values, the
-launch's argument (`KLaunch.init`): no instruction the front end decodes writes a `.param` byte (`st.param` is not
-decoded, and a generic address names no parameter byte, D-PWIN). -/
-theorem param_reads (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
-    (hpw : d.body.all (fun gi => !writesParam gi.2) = true) (hr : (ℓ.prog d).Runs runs)
+/-- **The `.param` premise**: in an admitted execution, of records issued past failed lines too (`Prog.Later`), a
+`.param` load's read reads its bytes' initial values, the launch's argument (`KLaunch.init`): no instruction the front
+end decodes writes a `.param` byte (`st.param` is not decoded, and a generic address names no parameter byte, D-PWIN). -/
+theorem param_reads (hpd : d.paired = false) (hn : (d.V.vars.map (·.name)).Nodup)
+    (hpw : d.body.all (fun gi => !writesParam gi.2) = true)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
     (hx : (ℓ.prog d).ExecutesUpTo runs G) (hadm : G.Admitted) {e w : E} {l : Loc} (hp : G.space l = .param)
     (hw : G.rf w l e) : G.IsInit w := by
@@ -358,7 +377,8 @@ theorem param_reads (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.va
     obtain ⟨n, j, rfl, -, hx'⟩ := Prog.own_name hev he
     simp only [ownAt, Option.bind_eq_some_iff] at hx'
     obtain ⟨rec, hrec, st, hst, hj⟩ := hx'
-    obtain ⟨s0, s1, hv⟩ := valid_at (hr.1 t).choose_spec hrec
+    obtain ⟨s0, s1, hv⟩ | rfl := later_at (hL t) hrec
+    swap; · simp at hst
     cases x with
     | acc b =>
       simp only [Exec.Writes, Exec.acc?, he, Option.any_some, writes_mapR] at hW
@@ -370,7 +390,8 @@ theorem param_reads (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.va
     simp only [Access.mk.injEq] at hb
     simp only [Option.bind_eq_some_iff] at hb0
     obtain ⟨us, hus, hj⟩ := hb0
-    obtain ⟨s0, s1, hv⟩ := valid_at (hr.1 t).choose_spec hrec
+    obtain ⟨s0, s1, hv⟩ | rfl := later_at (hL t) hrec
+    swap; · simp at hus
     simp only [Exec.Writes, Exec.acc?, he, Option.any_some] at hW
     simp only [Exec.In, Exec.fp, he] at hin
     rw [← writes_mapR name, hb.2, writes_mapR] at hW
@@ -379,7 +400,8 @@ theorem param_reads (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.va
 
 /-- **A `.param` load reads the launch's bytes** (`paramVal`), from `param_reads`, at every step of the runs. -/
 theorem param_step (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
-    (hpw : d.body.all (fun gi => !writesParam gi.2) = true) (hr : (ℓ.prog d).Runs runs) {E : Type}
+    (hpw : d.body.all (fun gi => !writesParam gi.2) = true)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) {E : Type}
     {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E} (hx : (ℓ.prog d).ExecutesUpTo runs G)
     (hadm : G.Admitted) {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i : Nat} {s0 s1 : TState Reg} {r : StepOut Loc}
     (hri : (runs t)[i]? = some r) (hv : Valid ((ℓ.prog d).env t) s0 r s1)
@@ -430,7 +452,7 @@ theorem param_step (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.var
     have hin := (hadm.wf.rf_wf w y e hrf).2.2.2
     simp only [Exec.In, Exec.fp, he, Ev.fp] at hin
     obtain ⟨v, hv, b, rfl⟩ := hbyte y hin
-    exact param_reads hpd hℓ hn hpw hr hx hadm (by rw [hx.space]; exact param_space hv b) hrf
+    exact param_reads hpd hn hpw hL hx hadm (by rw [hx.space]; exact param_space hv b) hrf
   have hnum : ∀ y ∈ l.map (ℓ.init d), ∃ x < 256, y = .num x := by
     intro y hy
     obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hy
@@ -467,11 +489,20 @@ theorem Inputs.run (hP : Inputs ℓ d runs) (hr : (ℓ.prog d).Runs runs) (t : F
     ∃ s, RunP ((ℓ.prog d).env t) (ParamOk (paramVal d ℓ) ((ℓ.prog d).env t)) ((ℓ.prog d).env t).start (runs t) s :=
   (hr.1 t).elim fun s hs => ⟨s, runP_prefix hs fun _ _ _ _ hi hv hpre => hP hi hv hpre⟩
 
-theorem param_steps (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
-    (hpw : d.body.all (fun gi => !writesParam gi.2) = true) (hr : (ℓ.prog d).Runs runs)
+/-- The inputs on a prefix are determined by the execution of all issued
+records, including those after a failure. -/
+theorem param_steps {issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
+    (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
+    (hpw : d.body.all (fun gi => !writesParam gi.2) = true)
+    (sub : ∀ t, runs t <+: issued t)
+    (hl : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (issued t))
     {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
-    (hx : (ℓ.prog d).Executes runs G) (hadm : G.Admitted) : Inputs ℓ d runs :=
-  fun hi hv _ => param_step hpd hℓ hn hpw hr hx.upTo hadm hi hv
+    (hx : (ℓ.prog d).Executes issued G) (hadm : G.Admitted) : Inputs ℓ d runs := by
+  intro t i s r s' hi hv _
+  have here : (issued t)[i]? = some r := by
+    obtain ⟨_,eq⟩ := sub t
+    rwa [← eq,List.getElem?_append_left (List.getElem?_eq_some_iff.mp hi).choose]
+  exact param_step hpd hℓ hn hpw hl hx.upTo hadm here hv
     fun _ _ _ _ _ _ _ _ _ _ h => hx.own_event h
 
 /-- Meetings at the same word have the same site and agree on every certified operand,
@@ -506,11 +537,14 @@ def FreeAgrees (ℓ : KLaunch) (d : KDecoded) (runs : Fin ℓ.nctas × Fin ℓ.n
     ownAt runs t i k j = some (.meet l o ins) → ownAt runs t' i' k' j' = some (.meet l o' ins') →
     d.body[o.site]? = some (g, .dealloc a n) → (Nat.unpair o.arg).2 = (Nat.unpair o'.arg).2
 
-/-- Each offer in the instance agrees on the site and the certified operands. -/
-theorem offers_agree (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
-    (hr : (ℓ.prog d).Runs runs) (hP : Inputs ℓ d runs)
+/-- Pairwise agreement with one record covers every offer in its instance. -/
+theorem offers_of_same (hr : (ℓ.prog d).Runs runs)
     {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j : Nat} {l : Loc} {o : Offer} {ins : Offers}
     (h : ownAt runs t i k j = some (.meet l o ins))
+    (same : ∀ {t' i' k' j' o' ins'}, ownAt runs t' i' k' j' = some (.meet l o' ins') →
+      o.site = o'.site ∧ (Checked d.body o.site = true →
+        (∀ g a n, d.body[o.site]? = some (g, .dealloc a n) →
+          (Nat.unpair o.arg).2 = (Nat.unpair o'.arg).2) → o.arg = o'.arg))
     (hD : ∀ g a n, d.body[o.site]? = some (g, .dealloc a n) →
       ∀ t' i' k' j' o' ins', ownAt runs t' i' k' j' = some (.meet l o' ins') →
         (Nat.unpair o.arg).2 = (Nat.unpair o'.arg).2) :
@@ -518,7 +552,7 @@ theorem offers_agree (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
   have hq : ∀ (q : Fin 32) o', ins q = some o' → o'.site = o.site ∧ (Checked d.body o.site = true → o'.arg = o.arg) := by
     intro q o' hq
     obtain ⟨t', i', k', j', y, h', -⟩ := (hr.2.1 t i k j l o ins h q o').1 hq
-    obtain ⟨hs, ha⟩ := meet_sites hc hb hr hP h h'
+    obtain ⟨hs, ha⟩ := same h'
     exact ⟨hs.symm, fun hk => (ha hk fun g a n hcode => hD g a n hcode t' i' k' j' o' y h').symm⟩
   have hall : ∀ p : Offer → Bool, (∀ (q : Fin 32) o', ins q = some o' → p o' = true) → ins.all p = true := by
     intro p hp
@@ -528,6 +562,17 @@ theorem offers_agree (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
     | none => rfl
     | some o' => simpa using hp q o' hi
   refine ⟨hall _ fun q o' h1 => by simp [(hq q o' h1).1], fun hk => hall _ fun q o' h1 => by simp [(hq q o' h1).2 hk]⟩
+
+/-- Each offer in the instance agrees on the site and the certified operands. -/
+theorem offers_agree (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
+    (hr : (ℓ.prog d).Runs runs) (hP : Inputs ℓ d runs)
+    {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j : Nat} {l : Loc} {o : Offer} {ins : Offers}
+    (h : ownAt runs t i k j = some (.meet l o ins))
+    (hD : ∀ g a n, d.body[o.site]? = some (g, .dealloc a n) →
+      ∀ t' i' k' j' o' ins', ownAt runs t' i' k' j' = some (.meet l o' ins') →
+        (Nat.unpair o.arg).2 = (Nat.unpair o'.arg).2) :
+    ins.all (·.site == o.site) = true ∧ (Checked d.body o.site = true → ins.all (·.arg == o.arg) = true) :=
+  offers_of_same hr h (fun h' => meet_sites hc hb hr hP h h') hD
 
 end Launch
 

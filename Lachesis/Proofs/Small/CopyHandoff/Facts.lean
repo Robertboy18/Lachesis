@@ -2,6 +2,7 @@ import Proofs.Small.CopyHandoff.Kernel
 import Proofs.Kit.Round
 import Proofs.Kit.Phase
 import Proofs.Kit.Shape
+import Proofs.Kit.Warp.Sites
 
 /-!
 # The bulk copy hand-off's facts, for every launch of one CTA with a one-dimensional block of 1 to 1024 threads
@@ -15,9 +16,9 @@ is the kernel's own: which of its records access what (`Shape`), the barrier's w
 writes and reads, and its loads' values. `bounded`: no run has more than 41 records.
 
 Over runs stopped anywhere (each thread's run from its start, `hrun`): every record is of a kind `Kind` lists
-(`kinds`, from the annotation at any line), so every meeting offers line 5 (`meet_site`), every write of a byte no CTA
-owns writes an allocation's byte (`write_alloc`, `global_alloc`), and a parameter load returns its argument
-(`param_val`); hence `defined`: nothing is stuck. The section `Exec`'s facts hold over runs stopped anywhere (the
+(`kinds`, from the annotation at any line), so every meeting offers line 5 (`meet_site`); a parameter load returns its
+argument, records issued past failed lines included (`param_val`, as no step writes a parameter's byte); hence
+`defined`: nothing is stuck. The section `Exec`'s facts hold over runs stopped anywhere (the
 annotation at any line, `hA`): `Fault.lean` proves `no_fault` on them, and `Ends.lean` `no_hang`
 (the program does not hang, `Prog.Hangs`).
 -/
@@ -46,7 +47,7 @@ def Shape (env : Env Reg Loc) (t : Nat) (i k j : Nat) (x : Ev Loc) : Prop :=
   (i = 5 ∧ k = 0 ∧ j = 0 ∧ ∃ ins, x = .meet (env.meet 0) { site := 5, arg := 0 } ins) ∨
   (i = 5 ∧ k = 0 ∧ j = 1 ∧ ∃ u0, x = .acc ⟨[env.meet 0], .rmw .weak .rendezvousArrive none u0⟩) ∨
   (i = 5 ∧ k = 1 ∧ j = 0 ∧ ∃ w0, x = .acc ⟨[env.meet 0], .read .weak (.wait (.reached (env.peers))) w0⟩) ∨
-  (i = 5 ∧ k = 2 ∧ j = 0 ∧ ∃ u, x = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 env.ctaSize (weight env)) none u⟩) ∨
+  (i = 5 ∧ k = 2 ∧ j = 0 ∧ ∃ u, x = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩) ∨
   (i = 5 ∧ k = 3 ∧ j = 0 ∧ ∃ q w, x = .acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past q)) w⟩) ∨
   (t = 0 ∧ i = 7 ∧ k = 0 ∧ j = 0 ∧ ∃ v, x = .acc ⟨f8, .rmw (.strong (.relaxed, .release) .cta) (.mb 1 16) (some .ret) v⟩) ∨
   (t = 0 ∧ i = 8 ∧ k = 0 ∧ j = 0 ∧ x = .issue .bulkMb) ∨
@@ -285,7 +286,7 @@ theorem th_full (hB : B ≤ 1024) (th : Th B src dst allocs) {rs : List (StepOut
 omit hd in
 /-- A thread's arrival at the barrier's word is its record 5's, stage 2. -/
 theorem round_at {env : Env Reg Loc} {t i k j : Nat} {l : Loc} {q n w : Nat} {u : Val}
-    (h : Shape env t i k j (.acc ⟨[l], .rmw (.strong (.relaxed, .release) .cta) (.bar q n w) none u⟩)) :
+    (h : Shape env t i k j (.acc ⟨[l], .rmw (.strong (.relaxed, .release) .cta) (.bar (q, none) 0 n w) none u⟩)) :
     i = 5 ∧ k = 2 := by
   simp only [Shape] at h
   rcases h with ⟨-, -, -, v, h⟩ | ⟨-, -, -, v, h⟩ | ⟨-, -, -, -, h⟩ | ⟨-, -, -, ins, h⟩ | ⟨-, -, -, u0, h⟩ |
@@ -1132,18 +1133,6 @@ end Launch
 
 /-! ## Runs stopped anywhere -/
 
-/-- A launch's global bytes are its allocations' (the decode declares no `.global` variable). -/
-theorem global_alloc {d : KDecoded} (hd : decodeKernelText text = .ok d) (ℓ : KLaunch) {c t al k n : Nat}
-    {ls : List Loc} (h : (ℓ.env d c t).bytes (.sp .global) al k n = some ls) :
-    ∀ l ∈ ls, ∃ (a : Nat) (b : Nat), l = .heap a b := by
-  intro l hl
-  simp only [Env.bytes, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-  obtain ⟨_, -, h⟩ := h
-  obtain ⟨j, -, hj⟩ := mapM_mem h l hl
-  simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, (KDecoded.is_of decoded hd).locateIn_global] at hj
-  obtain ⟨a, Al, -, -, -, rfl⟩ := Front.allocLoc_byte hj
-  exact ⟨a, _, rfl⟩
-
 section Stopped
 
 variable {d : KDecoded} (hd : decodeKernelText text = .ok d) {B src dst : Nat} {allocs : List Alloc} (hB : B ≤ 1024)
@@ -1181,74 +1170,30 @@ variable {E : Type} {X : Exec (ids (Th B src dst allocs) Nat Nat Loc) E}
   (hx : ((launch B src dst allocs).prog d).Executes runs X)
 include hx
 
-/-- **Every write of a byte no CTA owns writes an allocation's byte**, in an execution of stopped runs: a store's
-bytes are global (`global_alloc`); the copy writes `slot`; the mbarrier's writes are `flag`'s. -/
-theorem write_alloc {w : E} (hw : X.Writes w) (hi : ¬X.IsInit w) {l : Loc}
-    (hb : l.ByteAt none) (hl : X.In w l) : ∃ a b, l = .heap a b := by
-  cases hev : X.ev w with
-  | init l v => exact absurd ⟨l, v, hev⟩ hi
-  | unit i bd =>
-    obtain ⟨t, n, r, x, hr, hur, hi'⟩ := hx.unit_issuer hev
-    rcases run_kind hd hB hrun t hr with rfl | ⟨_, _, rfl⟩ | rfl | ⟨_, rfl⟩ | ⟨a, ls, v, w', -, rfl⟩ | ⟨_, _, rfl⟩ |
-      ⟨_, _, _, -, rfl⟩ | rfl | ⟨_, _, _, _, _, rfl⟩ | ⟨_, rfl⟩
-    all_goals try (simp [e, ld, ini, arr, wt, st, ex, barRec, badRec] at hur; done)
-    obtain ⟨j, rd, c, sg, z, hj, hrd, hc, hsg, -, hju, hu⟩ := hx.tile_events (show (runs t)[n]? = some
-      (tileRec ls s16 f8 [] 16 v w') from hr)
-    simp only [ne_eq, not_true_eq_false, eq_self_iff_true, false_and, or_false] at hu
-    obtain rfl := hju i x hi'
-    rcases hu w bd hev with rfl | rfl | rfl
-    · rw [hrd] at hev; cases hev; simp [Exec.Writes, Exec.acc?, hrd, Op.writes] at hw
-    · rw [hc] at hev; cases hev
-      simp only [Exec.In, Exec.fp, hc, s16, List.mem_map] at hl
-      obtain ⟨_, _, rfl⟩ := hl
-      simp at hb
-    · rw [hsg] at hev; cases hev
-      simp only [Exec.In, Exec.fp, hsg, Access.signal, f8, List.mem_map] at hl
-      obtain ⟨_, _, rfl⟩ := hl
-      simp at hb
-  | own t r k x =>
-    have hlx : l ∈ x.fp := by simpa [Exec.In, Exec.fp, hev] using hl
-    have hwx : X.Writes w := hw
-    obtain ⟨name, -, -, hn, -⟩ := hx
-    obtain ⟨n, j, rfl, -, hj⟩ := Prog.own_name hn hev
-    simp only [ownAt, Option.bind_eq_some_iff] at hj
-    obtain ⟨rr, hrr, st', hst, hxj⟩ := hj
-    clear hn hl hw
-    rcases run_kind hd hB hrun t hrr with rfl | ⟨_, _, rfl⟩ | rfl | ⟨_, rfl⟩ | ⟨a, ls, v, w', -, rfl⟩ | ⟨_, _, rfl⟩ |
-      ⟨a, ls, m, hls, rfl⟩ | rfl | ⟨_, _, _, _, _, rfl⟩ | ⟨_, rfl⟩
-    all_goals rcases k with _ | _ | _ | _ | k
-    all_goals simp only [e, ld, ini, arr, cp, tileRec, List.isEmpty_nil, ↓reduceIte, List.append_nil, wt, st, ex, barRec,
-      badRec, List.getElem?_cons_zero,
-      List.getElem?_cons_succ, List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hst
-    all_goals try subst hst
-    all_goals rcases j with _ | _ | j
-    all_goals simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil, Option.some.injEq,
-      reduceCtorEq] at hxj
-    all_goals try subst hxj
-    all_goals try (simp [Ev.fp, KLaunch.env, Front.threadEnv] at hlx; done)
-    all_goals try (simp only [Ev.fp, f8, KLaunch.env, Front.threadEnv, List.mem_map, List.mem_singleton] at hlx
-                   first
-                   | obtain ⟨_, _, rfl⟩ := hlx; simp at hb; done
-                   | subst l; simp at hb; done)
-    all_goals try (simp [Exec.Writes, Exec.acc?, hev, Op.writes] at hwx; done)
-    exact global_alloc hd _ hls _ hlx
-
-/-- **A parameter load returns its argument**, in an admitted execution of stopped runs: the parameter's bytes have no
-write but their initial values (`write_alloc`). -/
-theorem param_val (h : X.Admitted) {r : E} {t : Th B src dst allocs} {i : Nat} {v : Val} {q a : Nat} (nm : String)
+omit hB hrun in
+/-- **A parameter load returns its argument**, in an admitted execution of records issued past failed lines too
+(`Prog.Later`): no step writes a parameter's byte (`Warp.param_reads`), so its bytes' only writes are their initial
+values. -/
+theorem param_val (hL : ∀ th, Prog.Later (((launch B src dst allocs).prog d).env th)
+      (((launch B src dst allocs).prog d).env th).start (runs th))
+    (h : X.Admitted) {r : E} {t : Th B src dst allocs} {i : Nat} {v : Val} {q a : Nat} (nm : String)
+    (hnm : nm ∈ params.map (·.name))
     (hinit : ∀ j l, ((List.range 8).map (.byte nm none))[j]? = some l →
       (launch B src dst allocs).init d l = .num (a / 256 ^ j % 256)) (ha : a < 2 ^ 64)
     (hr : X.ev r = .own t (t, i) 0 (.acc ⟨((List.range 8).map (.byte nm none)), .read .weak .ret v⟩))
     (hq : Loaded 8 v q) : q = a := by
+  have hD := KDecoded.is_of decoded hd
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hnm
   have hsrc : ∀ w l, X.rf w l r → X.IsInit w := fun w l hrf => by
-    by_contra hwi
-    obtain ⟨hw, -, hwl, hrl⟩ := h.wf.rf_wf w l r hrf
-    have hl : l ∈ (List.range 8).map (.byte nm none) := by simpa [Exec.In, Exec.fp, Ev.fp, hr] using hrl
+    have hl : l ∈ (List.range 8).map (.byte p.name none) := by
+      simpa [Exec.In, Exec.fp, Ev.fp, hr] using (h.wf.rf_wf w l r hrf).2.2.2
     obtain ⟨j, -, rfl⟩ := List.mem_map.1 hl
-    obtain ⟨_, _, ha'⟩ := write_alloc hd hB hrun hx hw hwi (l := .byte nm none j) rfl hwl
-    cases ha'
+    refine Warp.param_reads hD.paired (by simpa [hd, Except.toOption] using names)
+      (by rw [hD.body]; decide) hL hx.upTo h ?_ hrf
+    rw [hx.space]
+    exact Warp.param_space (by rw [hD.params]; exact hp) j
   obtain ⟨y, rfl, hy2⟩ := load_of_inits hx.upTo h hr (by simp) hinit hsrc
-  have h8 : (256 : Nat) ^ ((List.range 8).map (Loc.byte nm none)).length = 2 ^ 64 := by simp
+  have h8 : (256 : Nat) ^ ((List.range 8).map (Loc.byte p.name none)).length = 2 ^ 64 := by simp
   rw [h8, Nat.mod_eq_of_lt ha] at hy2
   simp only [Loaded] at hq
   omega
@@ -1257,9 +1202,11 @@ end Stopped
 
 
 /-- **Nothing is stuck**, for every launch of one CTA and a 1-D block the contract admits whose input names 16 aligned bytes of an
-allocation and whose output has room for `B` aligned words of one: no run of the launch's threads, meeting the instances
-read off them (`Prog.Met`), with an admitted execution, leaves a thread where no step is valid (`¬Prog.Undefined`). At
-the barrier a failed meeting needs an offer at another line, which `Met` excludes (`Prog.Met.all`, `meet_site`); the
+allocation and whose output has room for `B` aligned words of one: no run of the launch's threads, with records issued
+past failed lines, meeting the instances read off them (`Prog.Met`), with an admitted execution, leaves a thread where
+no step is valid (`¬Prog.Undefined`). Take the stuck lane with the fewest meetings: its meetings' instances hold only
+the runs' records (`Prog.Stuck.prefix_meetings`). At the barrier a failed meeting needs an offer at another line, which
+`Met` excludes (`Prog.Met.all`, `meet_site`); the
 copy's source and the store's address are the pointers the parameter loads returned (`param_val`), whose bytes exist
 (`src_bytes`, `out_bytes`); every other line steps for any value its reads return (`progress`). -/
 theorem defined {d : KDecoded} (hd : decodeKernelText text = .ok d) {B src dst : Nat} {allocs : List Alloc}
@@ -1267,11 +1214,22 @@ theorem defined {d : KDecoded} (hd : decodeKernelText text = .ok d) {B src dst :
     (hAi : allocs[ai]? = some Ai) (hsrc : src = Ai.base + oi) (hoi : oi + 16 ≤ Ai.size) (hsal : src % 16 = 0)
     (hAo : allocs[ao]? = some Ao) (hdst : dst = Ao.base + oo) (hoo : oo + 4 * B ≤ Ao.size) (hdal : dst % 4 = 0) :
     ¬((launch B src dst allocs).prog d).Undefined := by
-  rintro ⟨runs, ⟨hrun, hmet, -⟩, hstuck, E, X, hx, hadm⟩
+  rintro ⟨runs, hstuck, issued, hb, hmet, -, E, X, hx, hadm⟩
   obtain ⟨-, -, hB0, hB⟩ := KLaunch.line_shape hℓ
   have hs64 : src < 2 ^ 64 := by have := hℓ.2.2.2.2.1 Ai (List.mem_of_getElem? hAi); omega
   have hd64 : dst < 2 ^ 64 := by have := hℓ.2.2.2.2.1 Ao (List.mem_of_getElem? hAo); omega
-  refine Prog.not_stuck (fun th => (th_annot hd hB th).inv) (fun th s hAs hxs => ?_) hstuck
+  have hrun : ∀ th, ∃ s, Run (((launch B src dst allocs).prog d).env th)
+      (((launch B src dst allocs).prog d).env th).start (runs th) s := fun th => let ⟨s, _, h, _⟩ := hb th; ⟨s, h⟩
+  have hpre : ∀ th, runs th <+: issued th := fun th => let ⟨_, tl, _, he, _⟩ := hb th; ⟨tl, he.symm⟩
+  have hL : ∀ th, Prog.Later (((launch B src dst allocs).prog d).env th)
+      (((launch B src dst allocs).prog d).env th).start (issued th) :=
+    fun th => let ⟨_, _, h, he, ht⟩ := hb th; Prog.issued_later h he ht
+  -- the lowest stuck lane meets only the runs' records (`Prog.Stuck.prefix_meetings`)
+  obtain ⟨th, s, hs, ⟨hxs, hns⟩, hmin⟩ := Prog.Stuck.prefix_meetings (P := (launch B src dst allocs).prog d)
+    hstuck hb fun _ _ _ _ h => (Loc.meet.inj h).2.2
+  have hAs := (th_annot hd hB th).inv.run hs
+  suffices h : ∃ r s', Valid (((launch B src dst allocs).prog d).env th) s r s' from
+    let ⟨r, s', hv⟩ := h; hns r s' hv
   have hins : (Offers.all (fun _ => some ({ site := 5, arg := 0 } : Offer)) (·.site == 5) = true ∧ Offers.all (fun _ => some ({ site := 5, arg := 0 } : Offer)) (·.arg == 0) = true) := by decide
   refine KLaunch.line_th (Q := fun env _ t => env.bytes (.sp .shared) 8 8 (env.window + 1024) = some f8 →
       env.bytes (.sp .shared) 16 16 (env.window + 1040) = some s16 →
@@ -1296,8 +1254,13 @@ theorem defined {d : KDecoded} (hd : decodeKernelText text = .ok d) {B src dst :
     · have hm := ownAt_of_mem (mem_positions (rs := runs th) (i := 5)
         (x := .meet (((launch B src dst allocs).env d th.1 th.2).meet 0) { site := 5, arg := 0 } i)
         (by rw [hrs]; simp [pre, badRec]))
-      have h1 := hmet.all hm (p := (·.site == 5)) fun _ _ _ _ _ _ hy => by simp [meet_site hd hB hrun hy]
-      have h2 := hmet.all hm (p := (·.arg == 0)) fun _ _ _ _ _ _ hy => by simp [meet_site hd hB hrun hy]
+      have hoff : ∀ t' i' k' j' o y, ownAt issued t' i' k' j' =
+          some (.meet (((launch B src dst allocs).env d th.1 th.2).meet 0) o y) → o = { site := 5, arg := 0 } :=
+        fun t' i' k' j' o y hy => meet_site hd hB hrun ((ownAt_prefix hpre).2 (hmin _ _ _ _ _ _ hm _ _ _ _ _ _ hy) hy)
+      have h1 := hmet.all ((ownAt_prefix hpre).1 hm) (p := (·.site == 5)) fun _ _ _ _ _ _ hy => by
+        simp [hoff _ _ _ _ _ _ hy]
+      have h2 := hmet.all ((ownAt_prefix hpre).1 hm) (p := (·.arg == 0)) fun _ _ _ _ _ _ hy => by
+        simp [hoff _ _ _ _ _ _ hy]
       rw [h1, h2] at hi; cases hi
   · -- the copy's source: the input pointer
     intro hpc
@@ -1305,9 +1268,9 @@ theorem defined {d : KDecoded} (hd : decodeKernelText text = .ok d) {B src dst :
     rw [hpc] at hA8
     simp only [ann] at hA8
     obtain ⟨-, -, w0, q0, w1, q1, hl0, -, ⟨-, hr1, -, -, -⟩, i, u0, w0', u, w, v, hrs⟩ := hA8
-    obtain ⟨r1, hr1e⟩ := hx.own_event (ownAt_of_mem (mem_positions (rs := runs th) (i := 0)
-      (x := .acc ⟨p0, .read .weak .ret w0⟩) (by rw [hrs]; simp [pre, ld])))
-    have hq := param_val hd hB hrun hx hadm "src" (init_p0 hd) hs64 hr1e hl0
+    obtain ⟨r1, hr1e⟩ := hx.own_event ((ownAt_prefix hpre).1 (ownAt_of_mem (mem_positions (rs := runs th) (i := 0)
+      (x := .acc ⟨p0, .read .weak .ret w0⟩) (by rw [hrs]; simp [pre, ld]))))
+    have hq := param_val hd hx hL hadm "src" (by decide) (init_p0 hd) hs64 hr1e hl0
     rw [num_disp hr1, hq, Nat.mod_eq_of_lt hs64, src_bytes hd hℓ hAi hsrc hoi hsal]
     rfl
   · -- the store's address: the output pointer's word `tid`
@@ -1316,9 +1279,9 @@ theorem defined {d : KDecoded} (hd : decodeKernelText text = .ok d) {B src dst :
     rw [hpc] at hA17
     simp only [ann] at hA17
     obtain ⟨-, w0, q0, w1, q1, -, hl1, ⟨-, -, -, -⟩, h12, i, u0, w0', u, w, M, v, w', x, n, -, -, -, hrs⟩ := hA17
-    obtain ⟨r2, hr2e⟩ := hx.own_event (ownAt_of_mem (mem_positions (rs := runs th) (i := 1)
-      (x := .acc ⟨p1, .read .weak .ret w1⟩) (by rw [hrs]; simp [pre, ld])))
-    have hq := param_val hd hB hrun hx hadm "dst" (init_p1 hd) hd64 hr2e hl1
+    obtain ⟨r2, hr2e⟩ := hx.own_event ((ownAt_prefix hpre).1 (ownAt_of_mem (mem_positions (rs := runs th) (i := 1)
+      (x := .acc ⟨p1, .read .weak .ret w1⟩) (by rw [hrs]; simp [pre, ld]))))
+    have hq := param_val hd hx hL hadm "dst" (by decide) (init_p1 hd) hd64 hr2e hl1
     rw [num_disp h12, hq, out_bytes hd hℓ hAo hdst hoo hdal th]
     rfl
 

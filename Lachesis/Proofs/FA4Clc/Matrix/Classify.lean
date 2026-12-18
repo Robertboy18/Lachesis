@@ -60,7 +60,7 @@ private theorem acc_cell (eng : Engine f w.home.val t) (hj : j < 8)
   obtain ⟨hc,hy,hh⟩ := (dest_interval b.hg).mp ⟨hlo,hhi⟩
   refine ⟨hr,hc,b,hh,.inl ⟨j,?_⟩⟩
   rw [hy]
-  refine ⟨eng,hj,hp,⟨if (b.product o j).aTmem then some (b.product o j).a else none,?_⟩,?_⟩
+  refine ⟨eng,hj,hp,⟨(b.product o j).feeds,?_⟩,?_⟩
   · cases o <;> exact hi
   refine ho.imp_right fun ⟨hop,acc⟩ => ⟨hop,?_⟩
   cases o

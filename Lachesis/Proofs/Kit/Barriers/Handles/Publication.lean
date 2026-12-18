@@ -22,7 +22,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {E : Type}
   {e : E} {x : Ev Loc} {id : BarId}
 
 private theorem immediate {s s' : State} {r : StepOut Loc} {n : Src Nat}
-    (step : Took ((ℓ.prog d).env t) s (.bar (.imm id.val) n true) r s') (live : s'.fault = false) :
+    (step : Took ((ℓ.prog d).env t) s (.bar (.imm id.val) n .sync) r s') (live : s'.fault = false) :
     ∃ p y, (r.own[3]?).bind (·[0]?) = some (.acc
       ⟨[.bar t.1 id],.read (.strong .acquire .cta) (.wait (.past p)) y⟩) := by
   have eq : s.barId ((ℓ.prog d).env t) (.imm id.val) = some id := by
@@ -323,7 +323,7 @@ theorem Evidence.agrees {C : Cert} {special : Flow.Line → Bool}
     (hr : (ℓ.prog d).Runs runs) (ok : C.covers special d)
     (other : ∀ g z, special (g,z) → z.mask = none) : FreeAgrees ℓ d runs := by
   intro t i k j u i' k' j' l o o' ins ins' g x size meet meet' code
-  have site := (common.same hr ok other meet meet').1
+  have site := (common.same hr ok other meet meet' (Warp.visit meet).length (Warp.visit meet').length).1
   obtain ⟨w,n,r,q,place,store,addr⟩ := A.offer he ha fresh delivery meet code
   rw [site] at code
   obtain ⟨w',n',r',q',place',store',addr'⟩ := A.offer he ha fresh delivery meet' code

@@ -148,7 +148,7 @@ theorem output {E : Type} {runs : (Fin ℓ.nctas × Fin ℓ.nthreads) → List (
   obtain ⟨hp,calm,hw,_⟩ := dec.2.2.2
   obtain ⟨hinputs,hsep,-,-⟩ := private_execution (Own ℓ) (bound ℓ)
     hc.admits hp.2.2.2 hp.2.1 calm hw (fun _ _ _ => Own.unique hc) (fun _ _ => Own.not_param)
-    (fun _ => thread hc dec) hr hx ha
+    (fun _ => thread hc dec) hr.1 hr.later (fun _ => List.prefix_refl _) hx ha
   have ht : ℓ.nthreads = 512 := by simp [KLaunch.nthreads,hc.block]
   let t : Fin ℓ.nctas × Fin ℓ.nthreads := ⟨b,⟨k%512,by omega⟩⟩
   have hmod : k%512 = t.2.val := rfl

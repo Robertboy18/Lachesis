@@ -1,0 +1,12 @@
+name A thread's release red.async, then its own relaxed load of the word: the load may read the value before the add, as the reduction is asynchronous and in no program order
+records PTX S:28100-28104 (red.async initiates an asynchronous reduction), S:7226-7231 (asynchronous operations are ordered after prior instructions, not part of the program order), S:7406-7407 (coherence) (no record)
+status PTX
+note The reduction is its unit's read-modify-write (Instr.redAsync), ordered after the thread's earlier instructions but before none of its later ones, so the relaxed load may read x's initial 0. Its synchronous twin (red.release, Lachesis/Tests/RedAsync.lean) forbids it: a read after its own thread's write in program order reads it or a later write. PTX's text permits the outcome; no hardware record runs it (hardware question H2 of red-design.md), so unseen.
+expect unseen
+decl .global .u32 x;
+decl .global .u32 out;
+thread 0 0
+  red.async.release.gpu.global.add.u32 [x], 1;
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  st.global.u32 [out], %r1;
+final out = 0

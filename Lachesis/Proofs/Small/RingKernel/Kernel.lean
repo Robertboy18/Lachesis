@@ -121,7 +121,7 @@ def body : List (Guard Reg × Instr Reg) :=
    (none, .alu .mov 4 [.reg 0]), (none, .alu (.add 32) 5 [.reg 4, .imm 4294967295]), (none, .alu .mov 6 [.reg 1]),
    (none, .alu (.setp .ne 32 true) 7 [.reg 6, .imm 0]), (some (7, true), .bra 11),
    (none, .mbInit (.shared 1024) (.imm 1)), (none, .mbInit (.shared 1032) (.imm 1)),
-   (none, .mbInit (.shared 1040) (.reg 5)), (none, .mbInit (.shared 1048) (.reg 5)), (none, .bar (.imm 0) (.imm 0) true),
+   (none, .mbInit (.shared 1040) (.reg 5)), (none, .mbInit (.shared 1048) (.reg 5)), (none, .bar (.imm 0) (.imm 0) .sync),
    (none, .alu .mov 8 [.imm 0]), (none, .alu .mov 9 [.imm 0]), (some (7, true), .bra 33),
    (none, .alu (.setp .ge 32 false) 10 [.reg 8, .reg 3]), (some (10, true), .bra 55),
    (none, .alu (.shr 32 false) 11 [.reg 8, .imm 1]), (none, .alu (.not 32) 12 [.reg 11]),
@@ -170,6 +170,10 @@ theorem decoded_s : (decodeKernelText text).toOption.map (fun d => [0, 1].map fu
 /-- It names no `.extern .shared` array, so it reads no dynamic shared memory (`KDecoded.vars_none`). -/
 theorem decoded_ext : (decodeKernelText text).toOption.map (·.ext) = some none := by native_decide
 
+/-- The decode's variables have distinct names (`Warp.param_reads`' premise). -/
+theorem names : (decodeKernelText text).toOption.map (fun d => decide (d.V.vars.map (·.name)).Nodup) = some true := by
+  native_decide
+
 /-! ## A thread -/
 
 /-- The mbarriers' count: `full`'s and every arrive's 1. -/
@@ -186,7 +190,7 @@ def rl (env : Env Reg Loc) : Loc := env.bar 0
 def bar (env : Env Reg Loc) (i : Offers) (u0 w0 u w : Val) : StepOut Loc :=
   ⟨[[.meet (wl env) { site := 11, arg := 0 } i, .acc ⟨[wl env], .rmw .weak .rendezvousArrive none u0⟩],
     [.acc ⟨[wl env], .read .weak (.wait (.reached (env.peers))) w0⟩],
-    [.acc ⟨[rl env], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 env.ctaSize (weight env)) none u⟩],
+    [.acc ⟨[rl env], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩],
     [.acc ⟨[rl env], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩]], []⟩
 def bad (env : Env Reg Loc) (i : Offers) : StepOut Loc := ⟨[[.meet (wl env) { site := 11, arg := 0 } i]], []⟩
 def wt (fp : List Loc) (odd : Bool) (v w : Val) : StepOut Loc :=

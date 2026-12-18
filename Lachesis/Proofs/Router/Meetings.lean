@@ -47,15 +47,15 @@ theorem sent (h : Gathered u w m) {q : Fin 32} {o : Offer} (he : u m q = some o)
   obtain ⟨_,ho,hs⟩ := h q
   rw [he,Option.some.injEq] at ho; subst o; exact hs
 
-theorem max_lt (h : Gathered u w m) : reduxOf (.max 32 false) (u m) < 2^32 :=
+theorem max_lt (h : Gathered u w m) : reduxOf (.max 32 false) 0 (u m) < 2^32 :=
   Key.redux_lt fun _ _ he => (h.sent he).word
 
 theorem groups (h : Gathered u w m) (hm : groupLow m) :
-    65535 - 8 ≤ reduxOf (.max 32 false) (u m) ∧ reduxOf (.max 32 false) (u m) ≤ 65535 :=
+    65535 - 8 ≤ reduxOf (.max 32 false) 0 (u m) ∧ reduxOf (.max 32 false) 0 (u m) ≤ 65535 :=
   Key.group_range (h := u (m-1)) fun q => (h q).choose_spec.2.group hm
 
 theorem experts (h : Gathered u w m) (hm : expertLow m) :
-    65535 - 287 ≤ reduxOf (.max 32 false) (u m) ∧ reduxOf (.max 32 false) (u m) ≤ 65535 :=
+    65535 - 287 ≤ reduxOf (.max 32 false) 0 (u m) ∧ reduxOf (.max 32 false) 0 (u m) ≤ 65535 :=
   Key.expert_range (h := u (m-1)) fun q => (h q).choose_spec.2.expert hm
 
 theorem elected (h : Gathered u w 5) (x : Nat) :

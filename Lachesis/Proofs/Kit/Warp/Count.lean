@@ -54,14 +54,15 @@ open Classical in
 (`syncEvs`); a `tcgen05.alloc`'s leading lane arrives again at the same word (`Instr.step`'s `alloc` arm, `tcStep`), but
 only after its own rendezvous wait has counted the warp's first arrivals. Full warps (`hw`): in a warp of `p < 32`
 lanes, `p + 1 ≤ 32` arrivals come from `p` threads. -/
-theorem wait_lanes (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (hr : (ℓ.prog d).Runs runs)
+theorem wait_lanes (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     (hx : (ℓ.prog d).ExecutesUpTo runs G) (hcov : Covered runs G)
     (hadm : G.Admitted) {c w m : Nat} {A : Finset E} (hA : ∀ a, a ∈ A ↔ G.Arrival (.meet c w m) a) {w' : E}
     (hwA : w' ∈ A) {n : Nat} (hn : n ≤ (A.filter (G.co · w')).card + 1) (h32 : n ≤ 32) :
     n ≤ (Finset.univ.filter fun th : Fin ℓ.nctas × Fin ℓ.nthreads => ∃ a,
       Joined runs G (.meet c w m) th a ∧ (a = w' ∨ G.co a w')).card := by
   classical
-  have hC := meet_counted hpd hr hx c w m
+  have hC := meet_counted hpd hL hx c w m
   obtain ⟨name, hinj, -, hn', hro, -⟩ := id hx
   have hinA : ∀ b ∈ A, G.In b (.meet c w m) := fun b hb => by
     obtain ⟨t, r, k, s, u, he⟩ := (hA b).1 hb
@@ -102,7 +103,7 @@ theorem wait_lanes (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (hr : (
       obtain ⟨i0', j', h0', hna', hown'⟩ := Prog.own_name hn' he'
       simp only [Prod.mk.injEq, true_and] at h0 h0'
       subst h0 h0'
-      obtain ⟨rfl, rfl, rfl⟩ := arrive_once hpd hr hown hm hown' hm'
+      obtain ⟨rfl, rfl, rfl⟩ := arrive_once hpd hL hown hm hown' hm'
       exact hinj (hna.trans hna'.symm)
   -- Every arrival early: those up to `w'` are of as many threads.
   by_cases hall : ∀ a ∈ S, Early a
@@ -122,7 +123,7 @@ theorem wait_lanes (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (hr : (
     exact Finset.mem_filter.2 ⟨hxA, hadm.wf.co_trans x b a2 hxb hba ⟨_, hinA x hxA, hinA a2 ha2A⟩⟩
   obtain ⟨th, r, k, s, u, he2⟩ := (hA a2).1 ha2A
   obtain ⟨i, j, rfl, -, hown⟩ := Prog.own_name hn' he2
-  obtain ⟨k', hk', j', sem, v, hwait⟩ := (arrive_stage hpd hr hown).resolve_left fun h => ha2e ⟨th, i, k, s, u, he2, h⟩
+  obtain ⟨k', hk', j', sem, v, hwait⟩ := (arrive_stage hpd hL hown).resolve_left fun h => ha2e ⟨th, i, k, s, u, he2, h⟩
   rw [peers hw] at hwait
   obtain ⟨ew, hew⟩ := hcov he2 hk' hwait
   obtain ⟨w0, hw0A, hrf, hans⟩ := hC.source hadm hA (by decide) hew

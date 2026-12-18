@@ -108,20 +108,20 @@ theorem commit (f : Holds x d ℓ)
   apply existsStep (c := [.num 0])
   simp [Instr.step,hw,ha,guard,Option.pure_def]
 
-theorem named {L : Type} {e : Env Nat L} {wait : Bool}
+theorem named {L : Type} {e : Env Nat L} {f : BarForm Nat} (hf : f = .sync ∨ f = .arrive)
     (ha : s.val e a = some n) (hb : s.val e b = some m)
-    (ok : n % 2^32 < 16 && (if m % 2^32 = 0 then wait else m % 2^32 % 32 == 0)) :
-    Can e s (.bar a b wait) := by
+    (ok : n % 2^32 < 16 && (if m % 2^32 = 0 then f != .arrive else m % 2^32 % 32 == 0)) :
+    Can e s (.bar a b f) := by
   obtain ⟨lt,count⟩ := Bool.and_eq_true_iff.mp ok
   have ad : s.barId e a = some ⟨n%2^32,of_decide_eq_true lt⟩ := by
     simp only [TState.barId,ha,Option.bind_eq_bind,Option.bind_some,dite_true,of_decide_eq_true lt]
-  have avail : (e.barCount (m % 2^32) wait).isSome := by
+  have avail : (e.barCount (m % 2^32) (f != .arrive)).isSome := by
     split at count
     · rw [Env.barCount,ite_eq_left ‹m%2^32 = 0›,ite_eq_left count]; rfl
     rw [Env.barCount,ite_eq_right ‹m%2^32 ≠ 0›,ite_eq_left (eq_of_beq count)]; rfl
   obtain ⟨_,h⟩ := Option.isSome_iff_exists.mp avail
   apply existsStep (c := (((fun _ => none,.num 0,.num 0) : Meet),.num 0,.num 0))
-  simp only [Instr.step,ad,hb,h,Option.bind_eq_bind,Option.bind_some]
-  simp [meetStep,Instr.mask,TState.val,guard,full,Option.pure_def]
+  rcases hf with rfl | rfl <;> simp only [Instr.step,ad,hb,h,Option.bind_eq_bind,Option.bind_some,Option.pure_def] <;>
+    simp [meetStep,Instr.mask,TState.val,guard,full,Option.pure_def]
 
 end Lachesis.Flow.Barriers.Footprints

@@ -132,8 +132,8 @@ theorem Emits.signal {pre post : List (Access L Nat .unit)} (u : Upd) (v : Val) 
 theorem Emits.bar {first next : List (Ev L)} {l : L}
     (atBar : place w = [l]) (h₁ : ∀ a ∈ first, separate a) (h₂ : ∀ a ∈ next, separate a)
     (n size weight : Nat) (wait : Bool) (v a : Val) :
-    ∃ z read, Emits ⟨[first,next] ++ barEvs l n size weight wait v a,[]⟩ place
-      ([.post w (.bar n size weight)] ++ if wait then [.wait w none] else []) z read := by
+    ∃ z read, Emits ⟨[first,next] ++ barEvs l (n, none) 0 size weight wait v a,[]⟩ place
+      ([.post w (.bar (n, none) 0 size weight)] ++ if wait then [.wait w none] else []) z read := by
   refine ⟨⟨.thread,2,0⟩,⟨3,[l],.cta,.past v.phase,a⟩,?_,?_,?_,?_,?_,?_,by simp,?_⟩
   · cases wait <;> simp
   · rintro (_|⟨_|⟨_|k⟩⟩) j fp c he
@@ -147,7 +147,7 @@ theorem Emits.bar {first next : List (Ev L)} {l : L}
     · cases j <;> simp [barEvs] at he
     · cases wait <;> cases k <;> cases j <;> simp [barEvs] at he
   · intro x u h
-    obtain ⟨rfl,rfl⟩ : x = w ∧ u = .bar n size weight := by cases wait <;> simpa using h
+    obtain ⟨rfl,rfl⟩ : x = w ∧ u = .bar (n, none) 0 size weight := by cases wait <;> simpa using h
     rw [atBar]
     exact .own (sc := .cta) (ret := none) (v := v) rfl trivial
   · intro x t h

@@ -446,7 +446,7 @@ theorem bar_evs (t : Th fill out) {m : Nat} (hm : m < 2) {i k j : Nat} {y : Ev L
     ∃ a0 a b u0 u w, X.ev a0 = .own t (t, bp m t.2) 0
         (.acc ⟨[.meet 0 ((t.2 : Nat) / 32) (bw m t.2)], .rmw .weak .rendezvousArrive none u0⟩) ∧
       X.ev a = .own t (t, bp m t.2) 2 (.acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta)
-        (.bar 0 64 (weight ((launch fill out).env d t.1 t.2))) none u⟩) ∧ rnd X a = m ∧
+        (.bar (0, none) 0 64 (weight ((launch fill out).env d t.1 t.2))) none u⟩) ∧ rnd X a = m ∧
       X.ev b = .own t (t, bp m t.2) 3 (.acc ⟨[.bar 0 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩) := by
   obtain ⟨k0, s0, hs0⟩ := hA t
   obtain ⟨c, ins, u0, w0, u, w, hrec⟩ := bar_rec hs0 hm hp hs hr
@@ -455,7 +455,7 @@ theorem bar_evs (t : Th fill out) {m : Nat} (hm : m < 2) {i k j : Nat} {y : Ev L
     (by simp [ownAt, hrec, barRec, meet_env t])
   obtain ⟨a, ha⟩ := hx.own_event (t := t) (i := bp m t.2) (k := 2) (j := 0)
     (x := .acc ⟨[.bar 0 0], .rmw (.strong (.relaxed, .release) .cta)
-        (.bar 0 64 (weight ((launch fill out).env d t.1 t.2))) none u⟩)
+        (.bar (0, none) 0 64 (weight ((launch fill out).env d t.1 t.2))) none u⟩)
     (by simp [ownAt, hrec, barRec, (bar_env t).1, (bar_env t).2])
   obtain ⟨b, hb⟩ := hx.own_event (t := t) (i := bp m t.2) (k := 3) (j := 0)
     (x := .acc ⟨[.bar 0 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩)
@@ -471,7 +471,7 @@ waits for what blocks before it in its thread, so that is done. -/
 theorem bar_done (hd : decodeKernelText text = .ok d) {D : E → Prop}
     {H : Exec (ids (Th fill out) Nat Nat Loc) {e // D e}} {R : Nat} (hL : Least d runs X D H R) :
     H.BarWord (.bar 0 0) 0 0 64 (fun t => weight ((launch fill out).env d t.1 t.2)) (fun x => rnd X x.1) := by
-  have hw := bar_word hA hx hd
+  have hw := bar_word hA (fun _ => .refl) hx hd
   exact hw.done hL.perf fun a x hDa hal hai hxa => by
     by_contra hxD
     obtain ⟨tx, rx, rx', kx, kx', yx, za, hxe, -, -⟩ := id hxa
@@ -509,7 +509,7 @@ theorem bar_ans (hd : decodeKernelText text = .ok d) {D : E → Prop}
   obtain ⟨ib, jb, hib, hpb, hsb⟩ := own_shape hA hx hbe
   obtain rfl := (Prod.mk.inj hib).2
   obtain ⟨-, a, b', -, u, w', -, ha, hra, hb'⟩ := bar_evs hA hx t hm hpb hsb (by rw [rk_bar hm, rk_bar hm]; omega)
-  obtain rfl := own_unique hA hx hbe hb' 0 fun j z hz _ => shape_bar_j hm (by norm_num) hz
+  obtain rfl := own_unique hA (fun _ => .refl) hx hbe hb' (hx.upTo.own_lt hbe) 0 fun j z hz _ => shape_bar_j hm (by norm_num) hz
   have hq : q = u.phase := by
     have h' := hbe.symm.trans hb'
     simp at h'
@@ -859,7 +859,7 @@ theorem room_ans {D : E → Prop} {H : Exec (ids (Th fill out) Nat Nat Loc) {e /
         | (exact absurd (KLaunch.bytes_plain _ _ _ _ _ _ _ ‹_› _ (by simpa [Ev.fp] using hxl')) (by simp))
         | (exact absurd (span_cells ‹_› _ (by simpa [Ev.fp] using hxl')) (by simp))
         | (obtain rfl : t' = t := KLaunch.line_th_eq (by omega)
-           have := own_unique hA hx hev hbe 0 fun j z hz _ => by
+           have := own_unique hA (fun _ => .refl) hx hev hbe (hx.upTo.own_lt hev) 0 fun j z hz _ => by
              simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, ht, ↓reduceIte] at hz
              cases_type* Or And Exists <;> omega
            exact hb.2.1 (this ▸ x.2))

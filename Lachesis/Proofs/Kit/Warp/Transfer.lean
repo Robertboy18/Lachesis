@@ -661,9 +661,9 @@ theorem transfer_vote {md : VoteMode} {d : Reg} {a mm : Src Reg} {neg : Bool} {c
   exact meet_set h h' hf hf' hI
 
 /-- `redux.sync`: a function of the one instance. -/
-theorem transfer_redux {o : AluOp} {d : Reg} {a mm : Src Reg} {c c' : Meet}
-    (h : Instr.step env s (.redux o d a mm) c = some (r, s1))
-    (h' : Instr.step env' s' (.redux o d a mm) c' = some (r', s1'))
+theorem transfer_redux {o : AluOp} {e : Nat} {d : Reg} {a mm : Src Reg} {c c' : Meet}
+    (h : Instr.step env s (.redux o e d a mm) c = some (r, s1))
+    (h' : Instr.step env' s' (.redux o e d a mm) c' = some (r', s1'))
     (hf : s1.fault = false) (hf' : s1'.fault = false)
     (hI : ∀ l l' o o' ins ins', MeetR r l o ins → MeetR r' l' o' ins' → ins = ins') : s1.regs d = s1'.regs d := by
   simp only [Instr.step, Option.bind_eq_bind] at h h'
@@ -884,7 +884,7 @@ theorem transfer {C : Cert} {paramU : Bool} {env env' : Env Reg L} (hw : env'.wi
   case vote md d a neg mm =>
     obtain rfl : x = d := by simpa [writesOf] using hx
     exact agree_zero.2 (transfer_vote h h' hf hf' hI)
-  case redux o d a mm =>
+  case redux o e d a mm =>
     obtain rfl : x = d := by simpa [writesOf] using hx
     exact agree_zero.2 (transfer_redux h h' hf hf' hI)
   case elect d p mm =>

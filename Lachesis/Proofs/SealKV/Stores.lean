@@ -1,5 +1,6 @@
 import Proofs.SealKV.Indices
 import Proofs.Kit.SymInfer
+import Proofs.Kit.SymLater
 
 /-!
 The store addresses depend only on launch parameters and lane indices.
@@ -50,6 +51,15 @@ private def checkWrites (d : KDecoded) : Bool :=
 private theorem stores_checked :
     (decodeKernelText text).toOption.any checkWrites = true := by native_decide
 
+/-- The lines a thread may pass after a failure (`Prog.Past`) keep the check's description: guards only on branches
+and exits, and scalar ordinary loads. -/
+private def pastLines (d : KDecoded) : Bool :=
+  d.body.all fun gi => (gi.1.isNone || match gi.2 with | .bra _ | .exit => true | _ => false) &&
+    match gi.2 with | .ld _ _ _ ds _ => ds.length == 1 | _ => true
+
+private theorem past_checked : (decodeKernelText text).toOption.any pastLines = true := by
+  native_decide
+
 private def parameterMem (ℓ : KLaunch) (d : KDecoded) (fp : List Loc) : Option Nat :=
   if (d.params[3]?).any (fun v => v.locs 8 == fp) then some (output ℓ)
   else if (d.params[4]?).any (fun v => v.locs 4 == fp) then some (rows ℓ)
@@ -80,19 +90,20 @@ variable {ℓ : KLaunch} {d : KDecoded} {sh : Shape}
 private theorem paramAt (hd : Decoded d) {t : Thread ℓ} {i p k al : Nat}
     (hi : layout[i]? = some (p,k,al)) (hk : 0 < k) (hal : al % k = 0) :
     ∃ q, d.params[i]? = some q ∧ q.size = k ∧
-      Sym.elemAt ((ℓ.prog d).env t) (.sp .param) k 0 p = some (q.locs k) := by
+      Sym.elemAt ((ℓ.prog d).env t) (.sp .param) k 0 p = some (q.locs k) ∧
+      (((ℓ.prog d).env t).elems (.sp .param) k 1 p).isSome := by
   have h := congrArg (·[i]?) hd.layout
   rw [List.getElem?_map,hi] at h
   obtain ⟨q,hq,hp⟩ := Option.map_eq_some_iff.mp h
   have hb : q.base = p := congrArg Prod.fst hp
   have hs : q.size = k := congrArg (fun p : Nat × Nat × Nat => p.2.1) hp
   have ha : q.align = al := congrArg (fun p : Nat × Nat × Nat => p.2.2) hp
-  refine ⟨q,hq,hs,?_⟩
   have hm := List.mem_of_getElem? hq
   have hbytes := (ℓ.kenv d t.1 t.2).bytes _ _ _ _
     (KDecoded.field_bytes hm (hd.paramsApart _ hm) hk (by simpa [ha] using hal)
       (o := 0) (Nat.zero_mod _) (by simp [hs]))
-  rw [hb] at hbytes
+  rw [hb,Nat.add_zero] at hbytes
+  refine ⟨q,hq,hs,?_,by change ((ℓ.env d t.1 t.2).elems _ _ 1 _).isSome; rw [Env.elems_one,hbytes]; rfl⟩
   apply mapM_some
   intro j hmem
   have hj := List.mem_range.mp hmem
@@ -124,9 +135,9 @@ private theorem storeTerms (hd : Decoded d) (hc : Contract ℓ d sh) (t : Thread
       row t < rows ℓ ∧ storeBase.eval e μ σ = some (output ℓ + 8 * linear t) := by
   dsimp only
   intro hf
-  obtain ⟨q3,hq3,_,he3⟩ := paramAt hd (t := t)
+  obtain ⟨q3,hq3,_,he3,-⟩ := paramAt hd (t := t)
     (show layout[3]? = some (1048576,8,8) by decide) (by decide) (by decide)
-  obtain ⟨q4,hq4,_,he4⟩ := paramAt hd (t := t)
+  obtain ⟨q4,hq4,_,he4,-⟩ := paramAt hd (t := t)
     (show layout[4]? = some (1310720,4,4) by decide) (by decide) (by decide)
   have hm3 : parameterMem ℓ d (q3.locs 8) = some (output ℓ) := by simp [parameterMem,hq3]
   have hne : q3.locs 8 ≠ q4.locs 4 := by
@@ -189,12 +200,11 @@ private theorem position_of_mem {runs : Thread ℓ → List (StepOut Loc)} {t : 
   exact ⟨i,k,j,ownAt_mem (runs := runs) (t := t) (by simp [ownAt,hi,hk,hj])⟩
 
 private theorem stores_not_param (hd : Decoded d) {runs : Thread ℓ → List (StepOut Loc)}
-    (hR : (ℓ.prog d).Runs runs) :
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) :
     ∀ t i k j fp (o : Op Empty .thread), (i,k,j,.acc ⟨fp,o⟩) ∈ positions (runs t) →
       o.writes → ∀ l ∈ fp, ¬d.ParamByte l := by
   intro t i k j fp o hm hw l hl
-  obtain ⟨u,g⟩ := hR.1 t
-  obtain ⟨g',sp,k',a,xs,hm',loc⟩ := pos_write (env := (ℓ.prog d).env t) hd.calm g hm hw
+  obtain ⟨g',sp,k',a,xs,hm',loc⟩ := pos_write (env := (ℓ.prog d).env t) hd.calm (hL t) hm hw
   have hsp : sp = .sp .global := (hd.stores _ hm').2
   obtain ⟨n,hn⟩ := loc l hl
   subst sp
@@ -202,14 +212,14 @@ private theorem stores_not_param (hd : Decoded d) {runs : Thread ℓ → List (S
 
 private theorem parameter_agreement (hd : Decoded d) (hc : Contract ℓ d sh)
     {runs : Thread ℓ → List (StepOut Loc)} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
-    (hR : (ℓ.prog d).Runs runs) (hex : (ℓ.prog d).Executes runs X) (had : X.Admitted) (t : Thread ℓ) :
-    Sym.Agree (parameterMem ℓ d) (runs t) := by
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) (hex : (ℓ.prog d).Executes runs X) (had : X.Admitted)
+    (t : Thread ℓ) : Sym.Agree (parameterMem ℓ d) (runs t) := by
   intro r hr st hst x hx fp v n hread hvalue
   obtain ⟨idx,bytes,q,hb,hq,hqsize,rfl,rfl⟩ := parameterMem_spec hd hvalue
   have hlen : (q.locs bytes).length = bytes := by simp [Var.locs]
   obtain ⟨i,k,j,hp⟩ := position_of_mem hr hst hx
   obtain ⟨e,he⟩ := hex.own_event (ownAt_of_mem hp)
-  have hu := runs_units hd.calm hR
+  have hu := runs_units hd.calm hL
   have hini : ∀ j l, (q.locs bytes)[j]? = some l → ℓ.init d l = .num (ℓ.arg idx / 256^j % 256) := by
     intro j l hl
     obtain ⟨_,rfl⟩ := Var.locs_get.mp hl
@@ -226,11 +236,11 @@ private theorem parameter_agreement (hd : Decoded d) (hc : Contract ℓ d sh)
     rw [hlen] at hy ⊢
     rw [show 2 ^ (8 * bytes) = 256 ^ bytes by rw [pow_mul]; rfl,hy,harg]
   rcases hread with ⟨sem,rfl⟩ | rfl
-  · have only := rf_init hex had (fun l => ¬d.ParamByte l) hu (stores_not_param hd hR)
+  · have only := rf_init hex had (fun l => ¬d.ParamByte l) hu (stores_not_param hd hL)
       (r := e) (fun l hl hnp => hnp (hpbyte l (by simpa [Exec.In,Exec.fp,he,Ev.fp] using hl)))
     obtain ⟨y,hy1,hy2⟩ := load_of_inits hex.upTo had he (by simpa [hlen] using hb) hini only
     exact ⟨y,hy1,hmod y hy2⟩
-  · have only := rf_init hex had (fun l => ¬d.ParamByte l) hu (stores_not_param hd hR)
+  · have only := rf_init hex had (fun l => ¬d.ParamByte l) hu (stores_not_param hd hL)
       (r := e) (fun l hl hnp => hnp (hpbyte l (by simpa [Exec.In,Exec.fp,he,Ev.fp] using hl)))
     obtain ⟨y,hy1,hy2⟩ := nc_of_inits hex.upTo had he (by simpa [hlen] using hb) hini only
     exact ⟨y,hy1,hmod y hy2⟩
@@ -269,17 +279,23 @@ private theorem write_line {e : Env Nat Loc} {s z : State} {r : StepOut Loc} {st
     · simp [hr] at hst
   · contradiction
 
-private theorem run_snoc {e : Env Nat Loc} {u y z : State} {rs : List (StepOut Loc)} {r : StepOut Loc}
-    (g : Run e u rs y) (hv : Valid e y r z) : Run e u (rs ++ [r]) z := by
+private theorem run_snoc {next : State → StepOut Loc → State → Prop} {u y z : State} {rs : List (StepOut Loc)}
+    {r : StepOut Loc} (g : RunBy next u rs y) (hv : next y r z) : RunBy next u (rs ++ [r]) z := by
   induction rs generalizing u with
   | nil => cases g; exact ⟨z,hv,rfl⟩
   | cons x rs ih => obtain ⟨s,h,g'⟩ := g; exact ⟨s,h,ih g'⟩
 
+/-- A property of every record of issued records (`Prog.Later`): the empty record of a passed line has it, and
+each step's record from a state its prefix reaches. -/
 private theorem all_steps {e : Env Nat Loc} {P : StepOut Loc → Prop} {rs : List (StepOut Loc)} {x : State}
-    (g : Run e e.start rs x) (post : ∀ {pre s r z}, (∀ r ∈ pre, r ∈ rs) →
-      Run e e.start pre s → Valid e s r z → P r) : ∀ r ∈ rs, P r := by
+    (g : RunBy (fun a r b => Valid e a r b ∨ Prog.NoStep e a ∧ r = ⟨[],[]⟩ ∧ Prog.Past e a b) e.start rs x)
+    (empty : P ⟨[],[]⟩) (post : ∀ {pre s r z}, (∀ r ∈ pre, r ∈ rs) →
+      RunBy (fun a r b => Valid e a r b ∨ Prog.NoStep e a ∧ r = ⟨[],[]⟩ ∧ Prog.Past e a b) e.start pre s →
+        Valid e s r z → P r) : ∀ r ∈ rs, P r := by
   have aux : ∀ {pre rest s}, (∀ r ∈ pre, r ∈ rs) → (∀ r ∈ rest, r ∈ rs) →
-      Run e e.start pre s → Run e s rest x → ∀ r ∈ rest, P r := by
+      RunBy (fun a r b => Valid e a r b ∨ Prog.NoStep e a ∧ r = ⟨[],[]⟩ ∧ Prog.Past e a b) e.start pre s →
+      RunBy (fun a r b => Valid e a r b ∨ Prog.NoStep e a ∧ r = ⟨[],[]⟩ ∧ Prog.Past e a b) s rest x →
+        ∀ r ∈ rest, P r := by
     intro pre rest s hpre hrest hg hn
     induction rest generalizing pre s with
     | nil => simp
@@ -287,7 +303,9 @@ private theorem all_steps {e : Env Nat Loc} {P : StepOut Loc → Prop} {rs : Lis
       obtain ⟨s',hv,hn⟩ := hn
       intro r hr
       rcases List.mem_cons.mp hr with rfl | hm
-      · exact post hpre hg hv
+      · rcases hv with hv | ⟨-,rfl,-⟩
+        · exact post hpre hg hv
+        · exact empty
       · apply ih (pre := pre ++ [r']) (s := s') _ (fun r hr => hrest r (.tail _ hr))
           (run_snoc hg hv) hn r hm
         intro y hy
@@ -297,15 +315,59 @@ private theorem all_steps {e : Env Nat Loc} {P : StepOut Loc → Prop} {rs : Lis
           exact hy.symm ▸ hrest _ (.head _)
   exact aux (pre := []) (by simp) (fun _ h => h) rfl g
 
+private theorem past_lines (hdec : decodeKernelText text = .ok d) : pastLines d = true := by
+  have h := past_checked
+  rw [hdec] at h
+  exact h
+
+private theorem past_guards (hdec : decodeKernelText text = .ok d) {t : Thread ℓ} :
+    ∀ p i, (some p, i) ∈ ((ℓ.prog d).env t).code → (∃ t, i = .bra t) ∨ i = .exit := by
+  intro p i hm
+  have h := List.all_eq_true.mp (past_lines hdec) _ hm
+  cases i <;> simp_all
+
+/-- A load naming a parameter the memory map gives locates its access, so a failed load never reads it. -/
+private theorem past_loads (hdec : decodeKernelText text = .ok d) (hd : Decoded d) (t : Thread ℓ) :
+    ∀ g i w k ds a, (g, i) ∈ ((ℓ.prog d).env t).code →
+      ((∃ sem, i = .ld sem w k ds a) ∨ i = .ldNc k ds a ∧ w = .sp .global) →
+      ∀ n j fp, j < ds.length → Sym.elemAt ((ℓ.prog d).env t) w k j n = some fp →
+        (parameterMem ℓ d fp).isSome → (((ℓ.prog d).env t).elems w k ds.length n).isSome := by
+  intro g i w k ds a hm hi n j fp hj he hμ
+  obtain ⟨_,hv⟩ := Option.isSome_iff_exists.mp hμ
+  obtain ⟨idx,bytes,q,hb,hq,hqsize,rfl,-⟩ := parameterMem_spec hd hv
+  have first {w : Win} {j n : Nat} (he : Sym.elemAt ((ℓ.prog d).env t) w bytes j n = some (q.locs bytes)) :
+      ((ℓ.prog d).env t).locate w 1 (n + j*bytes) = some (.byte q.name none 0) := by
+    have h := (mapM_getElem? he).2 0
+    rw [List.getElem?_range hb,Var.locs_get.mpr ⟨hb,rfl⟩] at h
+    simpa using h
+  have hk : bytes = k := by simpa [Var.locs] using (mapM_getElem? he).1
+  subst hk
+  rcases hi with ⟨sem,rfl⟩ | ⟨rfl,rfl⟩
+  · have hw : w = .sp .param := hd.lineOK _ hm
+    subst hw
+    have hds := (by simpa using List.all_eq_true.mp (past_lines hdec) _ hm : g = none ∧ ds.length = 1).2
+    obtain rfl : j = 0 := by omega
+    have hl := congrArg (·[idx]?) hd.layout
+    simp only [List.getElem?_map,hq,Option.map_some] at hl
+    have hal : q.align = q.size := (by decide : ∀ e ∈ layout, e.2.2 = e.2.1) _ (List.mem_of_getElem? hl.symm)
+    obtain ⟨q',hq',-,he',hel⟩ := paramAt hd (t := t) (hl.symm.trans (by rw [hal,hqsize])) hb (Nat.mod_self _)
+    obtain rfl : q' = q := Option.some.inj (hq'.symm.trans hq)
+    have hn := ((window_unaliased hd.noShared hd.names t.1 t.2 (.inl rfl)) _ _ (first he')).2 _ (first he)
+    simp only [Nat.zero_mul,Nat.add_zero] at hn
+    rw [hds,hn]
+    exact hel
+  · exact absurd ⟨q,List.mem_of_getElem? hq,0,by omega,rfl⟩ (global_not_param hd.noShared hd.names (first he))
+
 /-- A store's decoded PC picks the half of its lane's eight-byte output
 slice. The footprint lists the bytes in address order. -/
 theorem store_layout (hdec : decodeKernelText text = .ok d) (hd : Decoded d)
     (hc : Contract ℓ d sh) {runs : Thread ℓ → List (StepOut Loc)} {E : Type}
-    {X : Exec (ids (Thread ℓ) Nat Nat Loc) E} (hR : (ℓ.prog d).Runs runs)
+    {X : Exec (ids (Thread ℓ) Nat Nat Loc) E} (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     (hex : (ℓ.prog d).Executes runs X) (had : X.Admitted)
     {t : Thread ℓ} {pre : List (StepOut Loc)} {s z : State} {r : StepOut Loc}
     {st : List (Ev Loc)} {fp : List Loc} {o : Op Empty .thread}
-    (hpre : ∀ u ∈ pre, u ∈ runs t) (hrun : Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start pre s)
+    (hpre : ∀ u ∈ pre, u ∈ runs t) (hrun : RunBy (fun a r b => Valid ((ℓ.prog d).env t) a r b ∨
+      Prog.NoStep ((ℓ.prog d).env t) a ∧ r = ⟨[],[]⟩ ∧ Prog.Past ((ℓ.prog d).env t) a b) ((ℓ.prog d).env t).start pre s)
     (hv : Valid ((ℓ.prog d).env t) s r z) (hst : st ∈ r.own) (he : Ev.acc ⟨fp,o⟩ ∈ st)
     (hw : o.writes) :
     ∃ off, (s.pc = 227 ∧ off = 0 ∨ s.pc = 231 ∧ off = 4) ∧ row t < rows ℓ ∧ fp.length = 4 ∧
@@ -317,7 +379,7 @@ theorem store_layout (hdec : decodeKernelText text = .ok d) (hd : Decoded d)
   obtain ⟨⟨⟨⟨hs,ha⟩,hb⟩,hcheck⟩,hcuts⟩ := hchecked
   let env := (ℓ.prog d).env t
   let μ := parameterMem ℓ d
-  have hμ := parameter_agreement hd hc hR hex had t
+  have hμ := parameter_agreement hd hc hL hex had t
   have hinit : ∀ r, r < 3 → (env.initial r).isSome := by
     intro r hr
     obtain ⟨h0,h1,h2⟩ := initialTerms hd hc t
@@ -331,8 +393,8 @@ theorem store_layout (hdec : decodeKernelText text = .ok d) (hd : Decoded d)
   have hpc : s.pc ∈ storePCs := by simpa [hline] using hls
   obtain ⟨C,hC,hgood⟩ := (Option.any_eq_true _ _).mp (List.all_eq_true.mp hcuts _ hpc)
   obtain ⟨haddress,hactive⟩ : C.regs.lookup 189 = some storeBase ∧ inRows ∈ C.facts := of_decide_eq_true hgood
-  obtain ⟨σ,hs',hf⟩ := Sym.cut_holds (fun r hr => hinit r (of_decide_eq_true hr)) hcheck μ hrun
-    (fun r hr => hμ r (hpre _ hr)) (Valid.fault hv) hC
+  obtain ⟨σ,hs',hf⟩ := Sym.cut_holds_later (fun r hr => hinit r (of_decide_eq_true hr)) hcheck hd.calm
+    (past_guards hdec) (past_loads hdec hd t) hrun (fun r hr => hμ r (hpre _ hr)) hC
   obtain ⟨hrow,hterm⟩ := storeTerms hd hc t σ (hf _ hactive)
   have hreg := hs' 189 storeBase _ haddress hterm
   have hjoff : ∃ off : Nat, (s.pc = 227 ∧ off = 0 ∨ s.pc = 231 ∧ off = 4) ∧ sp = .sp .global ∧ bytes = 4 ∧ xs.length = 1 ∧
@@ -383,20 +445,20 @@ theorem store_layout (hdec : decodeKernelText text = .ok d) (hd : Decoded d)
   exact (by simpa using hbytes j l hl : ℓ.allocLoc 1 (output ℓ+8*linear t+off+j) = some l).symm
 
 /-- Output writes have a launch-determined envelope, even for arbitrary
-table contents returned by global loads. -/
+table contents returned by global loads, and past failed lines (`Prog.Later`). -/
 theorem output_stores (hdec : decodeKernelText text = .ok d) (hd : Decoded d)
     (hc : Contract ℓ d sh) {runs : Thread ℓ → List (StepOut Loc)} {E : Type}
-    {X : Exec (ids (Thread ℓ) Nat Nat Loc) E} (hR : (ℓ.prog d).Runs runs)
+    {X : Exec (ids (Thread ℓ) Nat Nat Loc) E} (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     (hex : (ℓ.prog d).Executes runs X) (had : X.Admitted) :
     ∀ t i k j fp (o : Op Empty .thread), (i,k,j,.acc ⟨fp,o⟩) ∈ positions (runs t) →
       o.writes → ∀ l ∈ fp, OutputByte ℓ l := by
   intro t i k j fp o hm hw l hl
   obtain ⟨r,st,hr,hst,hr',_⟩ := positions_pair hm hm
-  obtain ⟨endState,g⟩ := hR.1 t
+  obtain ⟨endState,g⟩ := hL t
   have hall : ∀ r ∈ runs t, ∀ st ∈ r.own, Ev.acc ⟨fp,o⟩ ∈ st → OutputByte ℓ l := by
-    apply all_steps (P := fun r => ∀ st ∈ r.own, Ev.acc ⟨fp,o⟩ ∈ st → OutputByte ℓ l) g
+    apply all_steps (P := fun r => ∀ st ∈ r.own, Ev.acc ⟨fp,o⟩ ∈ st → OutputByte ℓ l) g (by simp)
     intro pre s r' z hpre hrun hv st hst he
-    obtain ⟨off,hoff,hrow,hlen,hbytes⟩ := store_layout hdec hd hc hR hex had hpre hrun hv hst he hw
+    obtain ⟨off,hoff,hrow,hlen,hbytes⟩ := store_layout hdec hd hc hL hex had hpre hrun hv hst he hw
     obtain ⟨b,hb⟩ := List.mem_iff_getElem?.mp hl
     have hb' : b < 4 := hlen ▸ (List.getElem?_eq_some_iff.mp hb).1
     have hs : off ≤ 4 := by rcases hoff with h|h <;> omega

@@ -70,7 +70,8 @@ theorem length : (runs t).length ≤ b.length := by
 
 theorem seen (hi : b[i]? = some r) (hl : x.Live i) :
     (x.st i).pc = r.pc ∧ Seen ((ℓ.prog d).env t) (x.st i) (r.effect ℓ (loadedBase x) t.1) := by
-  simpa only [Nat.zero_add] using h.follows i r hi (by simpa using hl)
+  obtain ⟨he,hc,_⟩ := h.follows i r hi (by simpa using hl)
+  simpa only [Nat.zero_add] using And.intro he hc
 
 theorem exited (hl : x.Live (runs t).length) (he : Exited ((ℓ.prog d).env t) (x.st (runs t).length)) :
     (runs t).length = b.length := by

@@ -1,4 +1,5 @@
 import Proofs.Kit.Kit
+import Proofs.Kit.Ordinary
 
 /-!
 # Kernel proofs: threads that share no data they write
@@ -460,14 +461,19 @@ theorem valid_calm {env : Env R Loc} {s s' : TState R} {r : StepOut Loc}
     rintro x hx fp a rfl
     obtain ⟨⟨_, _⟩, -, h⟩ := hx; cases h; rfl
 
-/-- Every record of a run of calm code is calm. -/
-theorem run_calm {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true) :
-    ∀ {s rs s'}, Run env s rs s' → ∀ r ∈ rs, r.Calm
-  | _, [], _, _ => by simp
-  | _, _ :: _, _, ⟨_, hv, g⟩ => by
+/-- Every record of a run of calm code is calm, past failed lines too (`Prog.Later`). -/
+theorem run_calm {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true) {s : TState R} {rs : List (StepOut Loc)}
+    (h : Prog.Later env s rs) : ∀ r ∈ rs, r.Calm := by
+  obtain ⟨z, h⟩ := h
+  induction rs generalizing s with
+  | nil => simp
+  | cons r0 rs ih =>
+    obtain ⟨v, hv, h⟩ := h
     rintro r (_ | ⟨_, hr⟩)
-    · exact valid_calm hc hv
-    · exact run_calm hc g r hr
+    · rcases hv with hv | ⟨-, rfl, -⟩
+      · exact valid_calm hc hv
+      · simp [StepOut.Calm]
+    · exact ih h r hr
 
 /-- **A calm step's writes are a store's**, at bytes its window names. -/
 theorem valid_write {env : Env R Loc} {s s' : TState R} {r : StepOut Loc}
@@ -496,18 +502,24 @@ theorem valid_write {env : Env R Loc} {s s' : TState R} {r : StepOut Loc}
   obtain ⟨j, -, hj⟩ := mapM_mem hi l' hl'
   exact ⟨_, hj⟩
 
-/-- Every write of a run of calm code is a store's, at bytes its window names. -/
-theorem run_write {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true) :
-    ∀ {s rs s'}, Run env s rs s' → ∀ r ∈ rs, ∀ st ∈ r.own, ∀ fp (o : Op Empty .thread), Ev.acc ⟨fp, o⟩ ∈ st →
-      o.writes → ∃ g sp k a xs, (g, Instr.st .weak sp k a xs) ∈ env.code ∧ ∀ l ∈ fp, ∃ m, env.locate sp 1 m = some l
-  | _, [], _, _ => by simp
-  | _, _ :: _, _, ⟨_, hv, g⟩ => by
+/-- Every write of a run of calm code is a store's, at bytes its window names, past failed lines too
+(`Prog.Later`). -/
+theorem run_write {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true) {s : TState R} {rs : List (StepOut Loc)}
+    (h : Prog.Later env s rs) : ∀ r ∈ rs, ∀ st ∈ r.own, ∀ fp (o : Op Empty .thread), Ev.acc ⟨fp, o⟩ ∈ st →
+      o.writes → ∃ g sp k a xs, (g, Instr.st .weak sp k a xs) ∈ env.code ∧ ∀ l ∈ fp, ∃ m, env.locate sp 1 m = some l := by
+  obtain ⟨z, h⟩ := h
+  induction rs generalizing s with
+  | nil => simp
+  | cons r0 rs ih =>
+    obtain ⟨v, hv, h⟩ := h
     rintro r (_ | ⟨_, hr⟩) st hst fp o hx ho
-    · exact valid_write hc hv hst hx ho
-    · exact run_write hc g r hr st hst fp o hx ho
+    · rcases hv with hv | ⟨-, rfl, -⟩
+      · exact valid_write hc hv hst hx ho
+      · simp at hst
+    · exact ih h r hr st hst fp o hx ho
 
-/-- A write at a position of a run of calm code is a store's, at bytes its window names. -/
-theorem pos_write {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true) {s rs s'} (g : Run env s rs s')
+/-- A write at a position of a run of calm code is a store's, at bytes its window names, past failed lines too. -/
+theorem pos_write {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true) {s rs} (g : Prog.Later env s rs)
     {i k j : Nat} {fp : List Loc} {o : Op Empty .thread} (hp : (i, k, j, .acc ⟨fp, o⟩) ∈ positions rs) (ho : o.writes) :
     ∃ g sp k a xs, (g, Instr.st .weak sp k a xs) ∈ env.code ∧ ∀ l ∈ fp, ∃ m, env.locate sp 1 m = some l := by
   simp only [positions, posFrom, List.mem_flatMap, List.mem_map, Prod.exists, Prod.mk.injEq] at hp
@@ -608,14 +620,14 @@ theorem run_sep {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true)
 
 end Calm
 
-/-- Runs of calm code start no unit. -/
+/-- Calm code's issued records (`Prog.Later`, ordinary runs among them, `Prog.Runs.later`) start no unit. -/
 theorem runs_units {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)} (hcalm : ∀ gi ∈ d.body, gi.2.calm = true)
-    (hR : (ℓ.prog d).Runs runs) : ∀ t, ∀ r ∈ runs t, r.unit = [] := fun t r hr =>
-  let ⟨_, g⟩ := hR.1 t; (run_calm (env := (ℓ.prog d).env t) hcalm g r hr).1
+    (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) : ∀ t, ∀ r ∈ runs t, r.unit = [] :=
+  fun t r hr => (run_calm (env := (ℓ.prog d).env t) hcalm (hL t) r hr).1
 
 /-- **The runs of calm code over unaliased windows are separated** (`run_sep`): each event `Ev.Sep`, two of one
 record and stage apart (`Sep.ev`, `Sep.apart`). -/
-theorem Runs.sep (hR : (ℓ.prog d).Runs runs) (hc : ∀ gi ∈ d.body, gi.2.calm = true)
+theorem Runs.sep (hR : ∀ t, ∃ s, Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t) s) (hc : ∀ gi ∈ d.body, gi.2.calm = true)
     (hld : ∀ (t : Fin ℓ.nctas × Fin ℓ.nthreads) g sp k ds a, (g, Instr.ld .weak sp k ds a) ∈ d.body →
       (ℓ.env d t.1 t.2).Unaliased sp)
     (hst : ∀ (t : Fin ℓ.nctas × Fin ℓ.nthreads) g sp k a xs, (g, Instr.st .weak sp k a xs) ∈ d.body →
@@ -627,7 +639,7 @@ theorem Runs.sep (hR : (ℓ.prog d).Runs runs) (hc : ∀ gi ∈ d.body, gi.2.cal
   have h : ∀ t i k j j' x y, (i, k, j, x) ∈ positions (runs t) → (i, k, j', y) ∈ positions (runs t) →
       x.Sep ∧ (j ≠ j' → ∀ l ∈ x.fp, l ∉ y.fp) := by
     intro t i k j j' x y hp hq
-    obtain ⟨s, g⟩ := hR.1 t
+    obtain ⟨s, g⟩ := hR t
     have hcode := (ℓ.kenv d t.1 t.2).code
     obtain ⟨r, st, hr, hs, hx, hy⟩ := positions_pair hp hq
     have := run_sep (hcode ▸ hc) (fun g sp k ds a h => hld t g sp k ds a (hcode ▸ h))
@@ -672,25 +684,33 @@ end Given
 
 /-- **A launch whose threads share no data they write is safe**: where its code is calm (`Instr.calm`: so no run of
 its threads starts a unit or blocks, and none hangs), each read is of initialized read-only or owned bytes, and every
-admitted execution of runs of its threads has them separated (`Sep`), within `n` steps each, none stuck. -/
+admitted execution of the records its threads issue (`Prog.Later`: runs from their starts, then effects past failed
+lines) has every prefix of runs separated (`Sep`), within `n` steps each, none stuck. Ordinary runs are the records
+with nothing past a failure. -/
 theorem Sep.prog_safe (own : Fin ℓ.nctas × Fin ℓ.nthreads → Loc → Prop) (ro : Loc → Prop) (n : Nat)
     (hcalm : ∀ gi ∈ d.body, gi.2.calm = true) (hinit : ∀ l, ro l → ℓ.init d l ≠ .leftover)
-    (hsep : ∀ runs, (ℓ.prog d).Runs runs → ∀ (E : Type) (X : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E),
-      (ℓ.prog d).Executes runs X → X.Admitted → Sep runs own ro read ∧ (∀ t, (runs t).length ≤ n) ∧
-        ¬(ℓ.prog d).Stuck runs)
+    (hsep : ∀ runs issued, (∀ t, ∃ s, Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t) s) →
+      (∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (issued t)) → (∀ t, runs t <+: issued t) →
+      (ℓ.prog d).Met issued → (ℓ.prog d).Scheduled issued →
+      ∀ (E : Type) (X : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E), (ℓ.prog d).Executes issued X →
+        X.Admitted → Sep runs own ro read ∧ (∀ t, (runs t).length ≤ n) ∧ ¬(ℓ.prog d).Stuck runs)
     (hread : ∀ t o l, read t o l → ro l ∨ own t l ∧ o.readOp ∧ ℓ.init d l ≠ .leftover := by
       exact fun _ _ _ h => .inl h) :
     (ℓ.prog d).Safe := by
+  have ordinary : ∀ runs, (ℓ.prog d).Runs runs → ∀ (E : Type) (X : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E),
+      (ℓ.prog d).Executes runs X → X.Admitted → Sep runs own ro read ∧ (∀ t, (runs t).length ≤ n) :=
+    fun runs hr E X hx hadm => (hsep runs runs hr.1 hr.later (fun _ => List.prefix_refl _)
+      hr.2.1 hr.2.2 E X hx hadm).imp_right (·.1)
   refine ⟨?_, ⟨n, fun runs hr E X hx hadm => ?_⟩, ?_⟩
-  · rintro ⟨runs, hr, hst, E, X, hx, hadm⟩
-    exact (hsep runs hr E X hx hadm).2.2 hst
-  · obtain ⟨hs, hn, -⟩ := hsep runs hr E X hx hadm
+  · intro h
+    obtain ⟨runs, issued, hR, hL, hpre, hst, hm, hs, E, X, hx, hadm⟩ := h.issued
+    exact (hsep runs issued hR hL hpre hm hs E X hx hadm).2.2 hst
+  · obtain ⟨hs, hn⟩ := ordinary runs hr E X hx hadm
     have h := (Sep.safe hx hs hadm hinit hread).1
     exact ⟨hn, fun hw => h (.inl hw), fun _ => h⟩
-  · rintro ⟨runs, ⟨hrun, -⟩, E, X, D, hx, hh, -⟩
-    have hc : ∀ t, ∀ r ∈ runs t, r.Calm := fun t => by
-      obtain ⟨s, g⟩ := hrun t
-      exact run_calm (env := (ℓ.prog d).env t) hcalm g
+  · rintro ⟨runs, hr, E, X, D, hx, hh, -⟩
+    have hc : ∀ t, ∀ r ∈ runs t, r.Calm := fun t =>
+      run_calm (env := (ℓ.prog d).env t) hcalm (hr.later t)
     exact calm_not_hang (fun t r hr => (hc t r hr).1) (fun t i k j fp a hm => calm_pos (hc t) hm) hx D hh
 
 end Lachesis

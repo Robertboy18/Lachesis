@@ -164,7 +164,7 @@ barrier state an arrival is defined on (`Exec.BarWord.rv_bar`), and a wait for a
 state. -/
 theorem bar_defined (hd : decodeKernelText text = .ok d) (h : X.Admitted) {e : E} (hr : X.Reads e) (hi : ¬X.IsInit e)
     (hl : X.In e (.bar 0 0)) : ∀ x ∈ X.acc? e, x.2.defined = true := by
-  have hbw := bar_word hA hx hd
+  have hbw := bar_word hA (fun _ => .refl) hx hd
   obtain ⟨s, hs, hst⟩ := hbw.rv_bar h hr hi hl
   obtain ⟨t, -, ⟨r, k, u, he⟩ | ⟨p, r, k, v, he⟩⟩ := hbw.acc e hl hi <;>
   · simp only [Exec.rv, Exec.acc?, he, Op.mapR, Op.rv?, Option.bind_some, Option.getD_some] at hs

@@ -41,8 +41,7 @@ theorem score_piece (hv : TileShape ℓ d) (ht : Engine f c t)
   · unfold x; rw [b.at_mul false hk]; rfl
   · unfold x; rw [b.at_mul false hk]; rfl
   · unfold x; rw [b.at_mul false hk]; rfl
-  · unfold x; rw [b.at_mul false hk]
-    simp [Mma.rows,Mma.dRow,Part.op,qk,Matrix.shape,List.getD]
+  · unfold x; rw [b.at_mul false hk]; rfl
   · unfold x
     rw [b.at_mul false hk]
     change HEq (Mma.arith _ ℓ.arch) _

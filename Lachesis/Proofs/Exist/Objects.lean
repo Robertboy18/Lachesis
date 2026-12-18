@@ -147,9 +147,9 @@ private theorem held (u : Upd) (v : Val) (h : State v) : State ((u.eval v).getD 
   case arrived => cases u <;> trivial
   case bar s =>
     cases u <;> try trivial
-    rename_i k n w
+    rename_i k x n w
     simp only [Upd.eval]
-    cases s.arrive k n w <;> trivial
+    cases s.arrive k x n w <;> trivial
 
 /-- If a unit overwrites a control word in an answered prefix, the
 write follows an object and the execution is invalid. -/

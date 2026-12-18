@@ -1,0 +1,20 @@
+device NVIDIA B300 SXM6 AC cc 10.3
+cta_group::1 kernel: 16 static + 231424 dynamic shared bytes (opt-in limit 232448)
+cta_group::2 kernel: 16 static + 231424 dynamic shared bytes (opt-in limit 232448)
+mode g2-dg-r0: cta_group::2, issuer rank 0, column 260, descriptor 0x00004008000032a0 (start 0x32a00 = buf+205312, LBO 0, SBO 128)
+  rank 0: tmem base 0x00000000, shared labelled 0x00410-0x38c10, S 0x32a00, wait timeouts 0, labels moved 0, done 1
+  rank 1: tmem base 0x00000000, shared labelled 0x1000410-0x1038c10, S 0x1032a00, wait timeouts 0, labels moved 0, done 1
+  cta 0 words: 512 labelled, 0 other, 65024 SENT
+  cta 1 words: 512 labelled, 0 other, 65024 SENT
+  map (address relative to S; step per lane):
+  cta 0 lanes   0- 31: cols 260-263 <- r0 S+0+16*(lane-0)
+  cta 0 lanes  32- 63: cols 260-263 <- r0 S+0+16*(lane-32)
+  cta 0 lanes  64- 95: cols 260-263 <- r0 S+0+16*(lane-64)
+  cta 0 lanes  96-127: cols 260-263 <- r0 S+0+16*(lane-96)
+  cta 1 lanes   0- 31: cols 260-263 <- r1 S+0+16*(lane-0)
+  cta 1 lanes  32- 63: cols 260-263 <- r1 S+0+16*(lane-32)
+  cta 1 lanes  64- 95: cols 260-263 <- r1 S+0+16*(lane-64)
+  cta 1 lanes  96-127: cols 260-263 <- r1 S+0+16*(lane-96)
+  words differing from the reading: 0 of 131072
+VERDICT g2-dg-r0 PASS
+exit 0

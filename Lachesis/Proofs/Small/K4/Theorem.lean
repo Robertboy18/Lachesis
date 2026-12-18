@@ -1,4 +1,5 @@
 import Proofs.Small.K2.Theorem
+import Proofs.Kit.Warp.Sites
 import Std.Data.String.ToNat
 
 /-!
@@ -77,6 +78,10 @@ def p2 : List Loc := (List.range 8).map (.byte "k4_param_2" none)
 
 /-- **The decode, from the file's text** (as `K1`'s). -/
 theorem decoded : checkText text body [.ctaid .x, .tid .x] params = true := by native_decide
+
+/-- The decode's variables have distinct names (`Warp.param_reads`' premise). -/
+theorem names : (decodeKernelText text).toOption.map (fun d => decide (d.V.vars.map (·.name)).Nodup) = some true := by
+  native_decide
 
 /-! ## The threads -/
 
@@ -802,38 +807,44 @@ theorem rounded_scan
 #print axioms rounded_scan
 
 /-- **`k4` is not undefined, for every 1-D launch the contract admits** whose second and third arguments point to `n`
-aligned words inside allocations: no admitted execution of runs of its threads stopped anywhere leaves a thread where
-no step is valid. The input's load and the output's store are the steps that could fail (their addresses must name
-bytes): no store comes before the parameters' loads, so they return `n` and the pointers, and the loop's element `i`
-(`i < n`) has bytes. The loop always steps. -/
+aligned words inside allocations: no admitted execution of runs of its threads stopped anywhere, with records issued
+past failed lines, leaves a thread where no step is valid. The input's load and the output's store are the steps that
+could fail (their addresses must name bytes): no step writes a parameter's byte (`Warp.param_reads`), so the parameters'
+loads return `n` and the pointers, and the loop's element `i` (`i < n`) has bytes. The loop always steps. -/
 theorem defined : ¬((launch G B n pin pout allocs).prog d).Undefined := by
-  rintro ⟨runs, ⟨hrun, -⟩, hstuck, E, X, hx, hadm⟩
+  rintro ⟨runs, hstuck, issued, hb, -, -, E, X, hx, hadm⟩
+  have hpi : ∀ th, runs th <+: issued th := fun th => let ⟨_, tl, _, he, _⟩ := hb th; ⟨tl, he.symm⟩
   have hD := KDecoded.is_of decoded hd
   obtain ⟨hG0, hG, hB0, hB⟩ := KLaunch.line_shape hℓ
   have hn := n_lt hD.params hℓ
   have hpp := ptr_lt hD.params hℓ
-  have hs := (threads hD).solo hG hB plain hG0 hB0 hrun
-  -- thread `(0, 0)`'s parameter loads return the arguments: its stores come after them
+  -- a parameter load returns its argument: no step writes a parameter's byte (`Warp.param_reads`)
+  have hrd : ∀ (i : Nat) (fp : List Loc) (v : Val) (y : Nat), (runs (KLaunch.th0 hG0 hB0))[i]? = some ⟨[[.acc ⟨fp, .read .weak .ret v⟩]], []⟩ →
+      (∀ l ∈ fp, d.V.spaceOf l = .param) → 0 < fp.length →
+      (∀ j l, fp[j]? = some l → (launch G B n pin pout allocs).init d l = .num (y / 256 ^ j % 256)) →
+      ∃ x, v = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := fun i fp v y hg hsp hpos hy => by
+    obtain ⟨r, hr⟩ := hx.own_event ((ownAt_prefix hpi).1 (ownAt_of_mem (mem_positions hg)))
+    refine load_of_inits hx.upTo hadm hr hpos hy fun w l hrf => Warp.param_reads hD.paired
+      (by simpa [hd, Except.toOption] using names) (by rw [hD.body]; decide)
+      (fun th => let ⟨_, _, h, he, ht⟩ := hb th; Prog.issued_later h he ht) hx.upTo hadm ?_ hrf
+    rw [hx.space]
+    exact hsp l (by simpa [Exec.In, Exec.fp, Ev.fp, hr] using (hadm.wf.rf_wf w l r hrf).2.2.2)
+  have hsp : ∀ k (hk : k < 3), ∀ l ∈ (List.range params[k].size).map (.byte params[k].name none),
+      d.V.spaceOf l = .param := fun k hk l hl => by
+    obtain ⟨j, -, rfl⟩ := List.mem_map.1 hl
+    exact Warp.param_space (by rw [hD.params]; exact List.getElem_mem hk) j
+  -- thread `(0, 0)`'s parameter loads return the arguments
   have hpar : ∀ {u w1 w2 : Val} {n0 n1 n2 : Nat} {xs : List It} {tl : List (StepOut Loc)} (it : It),
       runs (KLaunch.th0 hG0 hB0) = pre u w1 w2 ++ loopR xs ++ tl → tl <+: it.recs →
       Loaded 4 u n0 → Loaded 8 w1 n1 → Loaded 8 w2 n2 → n0 = n ∧ n1 = pin ∧ n2 = pout := by
     intro u w1 w2 n0 n1 n2 xs tl it hrs htl hn0 hn1 hn2
-    have hpre : runs (KLaunch.th0 hG0 hB0) <+: recs0 u w1 w2 (xs ++ [it]) := by
-      obtain ⟨t, ht⟩ := htl
-      exact ⟨t ++ [e, e, ex], by rw [hrs, recs0, loopR_snoc, ← ht]; simp⟩
-    have hrd : ∀ i fp v (y : Nat), (runs (KLaunch.th0 hG0 hB0))[i]? = some ⟨[[.acc ⟨fp, .read .weak .ret v⟩]], []⟩ →
-        i < 19 → 0 < fp.length →
-        (∀ j l, fp[j]? = some l → (launch G B n pin pout allocs).init d l = .num (y / 256 ^ j % 256)) →
-        ∃ x, v = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := fun i fp v y hg hi hpos hy =>
-      Solo.read hx hs hadm (mem_positions hg) (fun i' fp' m hw hlt => by
-        obtain ⟨j, it', -, rfl, -⟩ := mem_pos0_write (positions_prefix hpre hw).1; omega) hpos y hy
     have hget : ∀ k, k < 12 → (runs (KLaunch.th0 hG0 hB0))[k]? = (pre u w1 w2)[k]? := fun k hk => by
       rw [hrs, List.append_assoc, List.getElem?_append_left (by simp [pre]; omega)]
-    obtain ⟨x0, rfl, hx0⟩ := hrd 5 p0 u n (by rw [hget 5 (by omega)]; rfl) (by omega) (by simp [p0])
+    obtain ⟨x0, rfl, hx0⟩ := hrd 5 p0 u n (by rw [hget 5 (by omega)]; rfl) (hsp 0 (by decide)) (by simp [p0])
       (init_p0 hD.params)
-    obtain ⟨x1, rfl, hx1⟩ := hrd 6 p1 w1 pin (by rw [hget 6 (by omega)]; rfl) (by omega) (by simp [p1])
+    obtain ⟨x1, rfl, hx1⟩ := hrd 6 p1 w1 pin (by rw [hget 6 (by omega)]; rfl) (hsp 1 (by decide)) (by simp [p1])
       (init_p1 hD.params)
-    obtain ⟨x2, rfl, hx2⟩ := hrd 7 p2 w2 pout (by rw [hget 7 (by omega)]; rfl) (by omega) (by simp [p2])
+    obtain ⟨x2, rfl, hx2⟩ := hrd 7 p2 w2 pout (by rw [hget 7 (by omega)]; rfl) (hsp 2 (by decide)) (by simp [p2])
       (init_p2 hD.params)
     refine ⟨?_, ?_, ?_⟩
     · simp [Loaded, p0] at hn0 hx0 hn ⊢; omega

@@ -58,6 +58,7 @@ theorem fit (test : Sample) : Fit test.core := by
     widths := ?_
     nodup := ?_
     polls := ?_
+    syncs := fun _ _ _ _ _ mem => by obtain ⟨l,h,_⟩ := checked mem; cases l <;> cases h
     aligned := ?_
     allocators := ?_
     cells := fun t _ _ _ _ _ _ h => room_cells test h t

@@ -1,0 +1,28 @@
+name A single-thread one-shot query controls the alignment of a global store between the copy and its arrive-on
+records T438 (K=0), T438b for the query and arrival, hardware/index/query-holds.md:12. PTX S:7237-7240, S:5611-5614
+status CO. On all 15 combinations of ptxas 12.9, 13.0–13.3 for sm_90a, sm_100a and sm_103a the ARRIVES precedes the first use of the PHASECHK result. No GPU result for the inserted store. Original HW+ B H.
+note One thread as in queries/holds-default-test-wait-then-none-then-own-cp-async-arrive-noinc. Put the store after the copy and before its arrive-on. A true query selects offset 1 in a separate global array. With no arrival the phase cannot have completed. Compiled as one .entry, .reqntid 1,1,1, .version 8.8, preserving the shared declaration s from the shared-store comparison. The sm_80 builds use the answer before the arrival.
+expect unseen
+decl .global .align 4 .u32 src;
+decl .global .u32 out;
+decl .global .align 4 .b8 data[8];
+local .shared .align 4 .u32 dst;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b8 s[8];
+thread 0 0
+  mbarrier.init.shared.b64 [bar], 1;
+  mbarrier.test_wait.parity.shared.b64 %p1, [bar], 0;
+  cp.async.ca.shared.global [dst], [src], 4;
+  selp.u64 %rd2, 1, 0, %p1;
+  mov.u64 %rd0, data;
+  add.u64 %rd3, %rd0, %rd2;
+  mov.u32 %r5, 0;
+  st.global.u32 [%rd3], %r5;
+  cp.async.mbarrier.arrive.noinc.shared.b64 [bar];
+  LW:
+  mbarrier.test_wait.parity.shared.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  selp.u32 %r1, 1, 0, %p1;
+  st.global.u32 [out], %r1;
+  exit;
+final out = 1

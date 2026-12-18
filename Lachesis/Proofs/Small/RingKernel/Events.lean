@@ -162,7 +162,7 @@ def Shape (env : Env Reg Loc) (B t i k j : Nat) (x : Ev Loc) : Prop :=
   (i = pl t ∧ k = 0 ∧ j = 1 ∧ ∃ u0, x = .acc ⟨[wl env], .rmw .weak .rendezvousArrive none u0⟩) ∨
   (i = pl t ∧ k = 1 ∧ j = 0 ∧ ∃ w0, x = .acc ⟨[wl env], .read .weak (.wait (.reached (env.peers))) w0⟩) ∨
   (i = pl t ∧ k = 2 ∧ j = 0 ∧ ∃ u,
-    x = .acc ⟨[rl env], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 env.ctaSize (weight env)) none u⟩) ∨
+    x = .acc ⟨[rl env], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩) ∨
   (i = pl t ∧ k = 3 ∧ j = 0 ∧ ∃ q w, x = .acc ⟨[rl env], .read (.strong .acquire .cta) (.wait (.past q)) w⟩) ∨
   (t = 0 ∧ j = 0 ∧ ∃ m,
     (i = 24 + 18 * m ∧ k = 0 ∧ ∃ v,

@@ -183,7 +183,7 @@ theorem short {d : KDecoded} (hd : decodeKernelText text = .ok d) : ((launch 28)
     by_cases ht : t = T7
     · subst ht; rw [h7]; exact ⟨sf, g⟩
     · exact ⟨_, by simp only [runs, ht, ite_false]; rfl⟩
-  exact ⟨runs, hruns, ⟨T7, sf, by rw [h7]; exact g, hnx, hnv⟩, _, _,
+  exact Prog.OrdinaryFailure.undefined ⟨runs, hruns, ⟨T7, sf, by rw [h7]; exact g, hnx, hnv⟩, _, _,
     Real.executes (P := (launch 28).prog d) fun t r hr => StepOut.Closed.of_nil (hs.plain t r hr).1, hadm⟩
 
 #print axioms short

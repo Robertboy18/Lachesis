@@ -1,5 +1,6 @@
 import Proofs.Kit.Finish
 import Proofs.Kit.Shape
+import Proofs.Kit.Warp.Later
 
 /-!
 # An mbarrier hand-off, proved from the text for every one-dimensional block of one CTA
@@ -82,7 +83,7 @@ readers' wait loop, line 10 their load. -/
 def body (sem : Wr) : List (Guard Reg × Instr Reg) :=
   [(none, .alu .mov 1 [.reg 0]), (none, .alu (.setp .ne 32 false) 2 [.reg 1, .imm 0]),
    (some (2, false), .mbInit (.shared 1024) (.imm 1)),
-   (none, .bar (.imm 0) (.imm 0) true), (some (2, true), .bra 8), (none, .st .weak (.sp .shared) 4 (.shared 1032) [.imm 1]),
+   (none, .bar (.imm 0) (.imm 0) .sync), (some (2, true), .bra 8), (none, .st .weak (.sp .shared) 4 (.shared 1032) [.imm 1]),
    (none, .arrive (.strong (.relaxed, sem) .cta) (.sp .shared) 3 (.shared 1024) (.imm 1) (.imm 0)), (none, .exit),
    (none, .waitLoop .acquire .cta 4 (.shared 1024) .parity (.imm 0) [] 4 false none),
    (none, .ld .weak (.sp .shared) 4 [5] (.shared 1032)), (none, .exit), (none, .exit)]
@@ -321,7 +322,7 @@ def Shape (env : Env Reg Loc) (t : Nat) (i k j : Nat) (x : Ev Loc) : Prop :=
   (i = 3 ∧ k = 0 ∧ j = 0 ∧ ∃ ins, x = .meet (env.meet 0) { site := 3, arg := 0 } ins) ∨
   (i = 3 ∧ k = 0 ∧ j = 1 ∧ ∃ u0, x = .acc ⟨[env.meet 0], .rmw .weak .rendezvousArrive none u0⟩) ∨
   (i = 3 ∧ k = 1 ∧ j = 0 ∧ ∃ w0, x = .acc ⟨[env.meet 0], .read .weak (.wait (.reached (env.peers))) w0⟩) ∨
-  (i = 3 ∧ k = 2 ∧ j = 0 ∧ ∃ u, x = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 env.ctaSize (weight env)) none u⟩) ∨
+  (i = 3 ∧ k = 2 ∧ j = 0 ∧ ∃ u, x = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩) ∨
   (i = 3 ∧ k = 3 ∧ j = 0 ∧ ∃ q w, x = .acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past q)) w⟩) ∨
   (t = 0 ∧ i = 5 ∧ k = 0 ∧ j = 0 ∧ x = .acc ⟨s4, .write .weak 1⟩) ∨
   (t = 0 ∧ i = 6 ∧ k = 0 ∧ j = 0 ∧ ∃ v, x = .acc ⟨f8, .rmw (.strong (.relaxed, .release) .cta) (.mb 1 0) (some .ret) v⟩) ∨
@@ -542,7 +543,7 @@ theorem at_loc {e : E} {l : Loc} (hl : X.In e l) :
       (∃ w0, X.ev e = .own t (t, 3) 1
         (.acc ⟨[W t], .read .weak (.wait (.reached (((launch B allocs).env d t.1 t.2).peers))) w0⟩)))) ∨
     (l = R ∧ ∃ t, (∃ u, X.ev e = .own t (t, 3) 2
-        (.acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((B + 31) / 32)) (weight ((launch B allocs).env d t.1 t.2))) none u⟩)) ∨
+        (.acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((B + 31) / 32)) (weight ((launch B allocs).env d t.1 t.2))) none u⟩)) ∨
       (∃ q w, X.ev e = .own t (t, 3) 3 (.acc ⟨[R], .read (.strong .acquire .cta) (.wait (.past q)) w⟩))) := by
   rcases (ev_shape hd hB hrun).ev_cases hx.upTo (th_units hd hB hrun) e with ⟨l', h⟩ | ⟨t, i, k, j, x, h, hsh⟩
   · have : l = l' := by simpa [Exec.In, Exec.fp, h] using hl
@@ -599,7 +600,7 @@ theorem arrival_of_ev {l : Loc} {t : Th B allocs} {r : Th B allocs × Nat} {k : 
 /-- **A thread's arrival at the barrier's word** is its barrier record's third stage, of its weight at the CTA's
 count. -/
 theorem bar_arrival {t : Th B allocs} {a : E} (h : Arrival X R t a) :
-    X.ev a = .own t (t, 3) 2 (.acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar 0 (32 * ((B + 31) / 32)) (weight ((launch B allocs).env d t.1 t.2))) none (X.rv a)⟩) := by
+    X.ev a = .own t (t, 3) 2 (.acc ⟨[R], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((B + 31) / 32)) (weight ((launch B allocs).env d t.1 t.2))) none (X.rv a)⟩) := by
   obtain ⟨i, k, s, up, u, he⟩ := h
   obtain ⟨i', j, h', hsh⟩ := (ev_shape hd hB hrun).own hx.upTo he
   obtain ⟨-, rfl⟩ := Prod.mk.inj h'
@@ -967,7 +968,7 @@ theorem word_rv (hadm : X.Admitted) {l : Loc} (hl : ∃ t : Th B allocs, l = W t
 
 /-- The barrier's word's reads return a state its arrivals are defined on (`Exec.BarWord.rv_bar`). -/
 theorem bar_word_rv (hadm : X.Admitted) {b : E} (hb : X.Reads b) (hbi : ¬X.IsInit b) (hbl : X.In b R) :
-    ∃ s, X.rv b = .bar s ∧ (s.arrived = 0 ∨ s.count = 0) :=
+    ∃ s, X.rv b = .bar s ∧ (s.arrived = 0 ∨ s.form = (0, none)) :=
   (bar_word hd hB hrun hx).rv_bar hadm hb hbi hbl
 
 /-- A read of `slot` returns a number: its sources are `slot`'s leftover initial bytes and thread 0's store of 1. -/
@@ -1110,7 +1111,7 @@ theorem valid (hadm : X.Admitted) : ¬X.Invalid := by
       simp only [Shape, hw1, hw2, hw3] at hsh
       have hword : ∀ l, (∃ t : Th B allocs, l = W t) → X.Reads e → X.In e l → ∃ k, X.rv e = .arrived k :=
         fun l hl hr hel => word_rv hd hB hrun hx hadm hl hr (not_init_own h) hel
-      have hbar : X.Reads e → X.In e R → ∃ s, X.rv e = .bar s ∧ (s.arrived = 0 ∨ s.count = 0) :=
+      have hbar : X.Reads e → X.In e R → ∃ s, X.rv e = .bar s ∧ (s.arrived = 0 ∨ s.form = (0, none)) :=
         fun hr hel => bar_word_rv hd hB hrun hx hadm hr (not_init_own h) hel
       rcases hsh with ⟨-, -, -, -, rfl⟩ | ⟨-, -, -, ins, rfl⟩ | ⟨-, -, -, u0, rfl⟩ | ⟨-, -, -, w0, rfl⟩ |
         ⟨-, -, -, u', rfl⟩ | ⟨-, -, -, q₀, w, rfl⟩ | ⟨-, -, -, -, rfl⟩ | ⟨ht, rfl, rfl, -, v, rfl⟩ |
@@ -1219,16 +1220,23 @@ end Exec
 
 section Thm
 
-/-- **Nothing is stuck**, for every launch the contract admits: no run of the launch's threads, meeting the
-instances read off them (`Prog.Met`), leaves a thread where no step is valid (`¬Prog.Undefined`). At the barrier a
-failed meeting needs an offer at another line, which `Met` excludes (`Prog.Met.all`); every other line steps for any
-value its reads return. -/
+/-- **Nothing is stuck**, for every launch the contract admits: no run of the launch's threads, with records issued
+past failed lines, meeting the instances read off them (`Prog.Met`), leaves a thread where no step is valid
+(`¬Prog.Undefined`). Take the stuck lane with the fewest meetings: its meetings' instances hold only the runs' records
+(`Prog.Stuck.prefix_meetings`). At the barrier a failed meeting needs an offer at another line, which `Met` excludes
+(`Prog.Met.all`); every other line steps for any value its reads return. -/
 theorem defined (hℓ : (launch B allocs).Admits d) : ¬((launch B allocs).prog d).Undefined := by
-  rintro ⟨runs, ⟨hrun, hmet, -⟩, hstuck, E, X, hx, hadm⟩
+  rintro ⟨runs, hstuck, issued, hb, hmet, -, E, X, hx, hadm⟩
   have hB := (KLaunch.line_shape hℓ).2.2.2
-  refine Prog.not_stuck (fun th => (th_annot hd hB th).inv) (fun th s hAs hxs => ?_) hstuck
+  have hrun : ∀ th, ∃ s, Run (((launch B allocs).prog d).env th) (((launch B allocs).prog d).env th).start
+      (runs th) s := fun th => let ⟨s, _, h, _⟩ := hb th; ⟨s, h⟩
+  have hpre : ∀ th, runs th <+: issued th := fun th => let ⟨_, tl, _, he, _⟩ := hb th; ⟨tl, he.symm⟩
+  -- the lowest stuck lane meets only the runs' records (`Prog.Stuck.prefix_meetings`)
+  obtain ⟨th, s, hs, ⟨hxs, hns⟩, hmin⟩ := Prog.Stuck.prefix_meetings (P := (launch B allocs).prog d)
+    hstuck hb fun _ _ _ _ h => (Loc.meet.inj h).2.2
+  have hAs := (th_annot hd hB th).inv.run hs
   have hins : (Offers.all (fun _ => some ({ site := 3, arg := 0 } : Offer)) (·.site == 3) = true ∧ Offers.all (fun _ => some ({ site := 3, arg := 0 } : Offer)) (·.arg == 0) = true) := by decide
-  refine (fun ⟨r, s', hv, _⟩ => ⟨r, s', hv⟩) (th_progress hd hB th (fun _ => .num 0) _ hins (.num 0) (.num 0)
+  refine (fun ⟨r, s', hv, _⟩ => hns r s' hv) (th_progress hd hB th (fun _ => .num 0) _ hins (.num 0) (.num 0)
     (.num 0) (.num 0) hAs hxs fun hpc => ?_)
   -- a failed meeting's instance offers line 4 everywhere (`Met`)
   by_contra hf
@@ -1240,16 +1248,16 @@ theorem defined (hℓ : (launch B allocs).Admits d) : ¬((launch B allocs).prog 
   · have hm := ownAt_of_mem (mem_positions (rs := runs th) (i := 3)
       (x := .meet (((launch B allocs).env d th.1 th.2).meet 0) { site := 3, arg := 0 } i)
       (by rw [hrs]; unfold pre; split <;> simp [badRec]))
-    have hoff : ∀ t' i' k' j' o y, ownAt runs t' i' k' j' = some (.meet (((launch B allocs).env d th.1 th.2).meet 0) o y) →
+    have hoff : ∀ t' i' k' j' o y, ownAt issued t' i' k' j' = some (.meet (((launch B allocs).env d th.1 th.2).meet 0) o y) →
         o = { site := 3, arg := 0 } := fun t' i' k' j' o y hy => by
-      have hsh := (ev_shape hd hB hrun).shape t' i' k' j' _ hy
+      have hsh := (ev_shape hd hB hrun).shape t' i' k' j' _ ((ownAt_prefix hpre).2 (hmin _ _ _ _ _ _ hm _ _ _ _ _ _ hy) hy)
       simp only [Shape] at hsh
       rcases hsh with ⟨-, -, -, -, h⟩ | ⟨-, -, -, ins, h⟩ | ⟨-, -, -, u0, h⟩ | ⟨-, -, -, w0, h⟩ | ⟨-, -, -, u, h⟩ |
         ⟨-, -, -, q₀, w, h⟩ | ⟨-, -, -, -, h⟩ | ⟨-, -, -, -, v, h⟩ | ⟨-, -, -, -, v, h⟩ | ⟨-, -, -, -, w, h⟩ |
         ⟨-, -, -, -, v, h⟩ | h
       all_goals first | cases h | (simp only [Ev.meet.injEq] at h; obtain ⟨-, rfl, -⟩ := h; rfl)
-    have h1 := hmet.all hm (p := (·.site == 3)) fun _ _ _ _ _ _ hy => by simp [hoff _ _ _ _ _ _ hy]
-    have h2 := hmet.all hm (p := (·.arg == 0)) fun _ _ _ _ _ _ hy => by simp [hoff _ _ _ _ _ _ hy]
+    have h1 := hmet.all ((ownAt_prefix hpre).1 hm) (p := (·.site == 3)) fun _ _ _ _ _ _ hy => by simp [hoff _ _ _ _ _ _ hy]
+    have h2 := hmet.all ((ownAt_prefix hpre).1 hm) (p := (·.arg == 0)) fun _ _ _ _ _ _ hy => by simp [hoff _ _ _ _ _ _ hy]
     rw [h1, h2] at hi; cases hi
 
 /-- **The output**, for every launch the contract admits: in every admitted execution of complete runs, every reader

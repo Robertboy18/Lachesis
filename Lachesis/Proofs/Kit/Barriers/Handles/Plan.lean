@@ -105,7 +105,7 @@ def sites := [a.grant,a.barrier,a.read,a.permit,a.free]
 def shape (code : List Line) : Bool :=
   (a.grant < a.barrier && a.barrier < a.read && a.read < a.permit && a.permit < a.free) &&
   (code[a.grant]?.any fun z => z matches (none,.alloc ..)) &&
-  (code[a.barrier]?.any fun z => z matches (none,.bar _ _ true)) &&
+  (code[a.barrier]?.any fun z => z matches (none,.bar _ _ .sync)) &&
   (code[a.read]?.any fun z => match z with
     | (none,.ld .weak (.sp .shared) 4 [r] _) => r == a.dst
     | _ => false) &&
@@ -145,7 +145,7 @@ Only the checked result is needed by the proofs. -/
 def find (code : List Line) (issuer address columns : Nat) : Option GrantSlot := do
   let rows := code.zipIdx
   let (_,p) ← rows.find? fun z => z.1.2 matches .alloc ..
-  let some (_,q) := rows.find? fun z => p < z.2 && (z.1.2 matches .bar _ _ true) | none
+  let some (_,q) := rows.find? fun z => p < z.2 && (z.1.2 matches .bar _ _ .sync) | none
   let some ((_,.ld _ _ _ [x] _),r) := rows.find? fun z =>
       q < z.2 && (z.1.2 matches .ld _ (.sp .shared) 4 [_] _) | none
   let (_,s) ← rows.find? fun z => z.1.2 matches .relinquish
@@ -167,7 +167,7 @@ section
 structure Program (a : GrantSlot) (code : List Line) : Prop where
   order : a.grant < a.barrier ∧ a.barrier < a.read ∧ a.read < a.permit ∧ a.permit < a.free
   issue : ∃ x n, code[a.grant]? = some (none,.alloc x n)
-  sync : ∃ id n, code[a.barrier]? = some (none,.bar id n true)
+  sync : ∃ id n, code[a.barrier]? = some (none,.bar id n .sync)
   value : ∃ x, code[a.read]? = some (none,.ld .weak (.sp .shared) 4 [a.dst] x)
   drop : code[a.permit]? = some (none,.relinquish)
   release : ∃ y, code[a.free]? = some (none,.dealloc (.reg a.dst) y)
@@ -305,7 +305,7 @@ namespace Lachesis.Flow.Barriers
 the body must be strictly after the indicated instruction. -/
 def laterBarrier (code : List Line) (pc start : Nat) : Bool :=
   match code[pc]? with
-  | some (none,.bar (.imm x) _ true) =>
+  | some (none,.bar (.imm x) _ .sync) =>
     x < 16 && code.zipIdx.all fun (l,p) => match l.2 with
       | .bar (.imm y) _ _ => start < p || y%2^32 != x
       | .bar .. => start < p
@@ -313,7 +313,7 @@ def laterBarrier (code : List Line) (pc start : Nat) : Bool :=
   | _ => false
 
 def FreshBarrier (code : List Line) (pc start : Nat) (b : BarId) : Prop :=
-  (∃ n, code[pc]? = some (none,.bar (.imm b.val) n true)) ∧
+  (∃ n, code[pc]? = some (none,.bar (.imm b.val) n .sync)) ∧
   ∀ {p g y n w}, code[p]? = some (g,.bar y n w) → p ≤ start →
     ∃ k, y = .imm k ∧ k % 2^32 ≠ b.val
 

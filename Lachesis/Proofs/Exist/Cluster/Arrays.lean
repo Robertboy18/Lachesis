@@ -36,14 +36,6 @@ theorem mapped {α β : Type} {xs : List α} {ls : List Loc} {f : α → Option 
     obtain ⟨x,hx,hz⟩ := mapM_mem h _ hz
     exact data x hx z hz
 
-theorem flatten_mapM {α β γ : Type} {xs : List α} {f : α → List β} {g : β → Option γ} :
-    (xs.mapM fun x => (f x).mapM g).map List.flatten = (xs.flatMap f).mapM g := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    rw [List.mapM_cons,List.flatMap_cons,List.mapM_append,← ih]
-    cases (f x).mapM g <;> cases xs.mapM (fun x => (f x).mapM g) <;> rfl
-
 variable {ℓ : KLaunch} {d : KDecoded} {c t al k m n : Nat} {w : Win} {ls : List Loc}
     (placed : Frame ℓ d) (valid : c < ℓ.nctas)
 

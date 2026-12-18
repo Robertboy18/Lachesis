@@ -1,0 +1,45 @@
+T1573 SASS excerpts, from cuobjdump of the binaries that ran (ptxas 13.3.73 and 12.9.86, sm_103a). For each -DISSUER=1 build: the issuer guard (rank == 1 && tid == 0) against the ISSUER=0 build of the same M and ptxas (the builds differ otherwise only in addresses, branch targets and end padding), then the paired MMA with the first and last of its eight disable-output-lane words (UR8..UR15) and the multicast commit. Full dumps kept on the node, hashed in sha256.txt; the ISSUER=0 dumps under ptxas 13.3.73 are byte-identical to T1547's dmask.sass and dmask128.sass.
+
+== ptxas 13.3, m256, ISSUER=1
+issuer guard (< ISSUER=0, > ISSUER=1):
+< /*1350*/ LOP3.LUT P0, RZ, R12, R3, RZ, 0xfc, !PT ;
+> /*1350*/ ISETP.NE.U32.AND P0, PT, R12, 0x1, PT ;
+> /*1360*/ ISETP.NE.U32.OR P0, PT, R3, RZ, P0 ;
+MMA and commit:
+ /*1660*/ @P1 R2UR.BROADCAST UR15, R11 ;
+ /*16d0*/ @P1 R2UR.BROADCAST UR8, R4 ;
+ /*1700*/ UTCHMMA.2CTA gdesc[UR6], gdesc[UR16], tmem[UR20], tmem[UR24], idesc[UR25], UR8, !UPT ;
+ /*1750*/ UTCBAR.2CTA.MULTICAST [UR22], URZ, UR5 ;
+
+== ptxas 13.3, m128, ISSUER=1
+issuer guard (< ISSUER=0, > ISSUER=1):
+< /*1340*/ LOP3.LUT P0, RZ, R12, R3, RZ, 0xfc, !PT ;
+> /*1340*/ ISETP.NE.U32.AND P0, PT, R12, 0x1, PT ;
+> /*1350*/ ISETP.NE.U32.OR P0, PT, R3, RZ, P0 ;
+MMA and commit:
+ /*1650*/ @P1 R2UR.BROADCAST UR15, R11 ;
+ /*16c0*/ @P1 R2UR.BROADCAST UR8, R4 ;
+ /*16f0*/ UTCHMMA.2CTA gdesc[UR6], gdesc[UR16], tmem[UR18], tmem[UR24], idesc[UR25], UR8, !UPT ;
+ /*1740*/ UTCBAR.2CTA.MULTICAST [UR20], URZ, UR5 ;
+
+== ptxas 12.9, m256, ISSUER=1
+issuer guard (< ISSUER=0, > ISSUER=1):
+< /*1530*/ LOP3.LUT P0, RZ, R3, R0, RZ, 0xfc, !PT ;
+> /*1530*/ ISETP.NE.AND P0, PT, R3, 0x1, PT ;
+> /*1540*/ ISETP.NE.OR P0, PT, R0, RZ, P0 ;
+MMA and commit:
+ /*17f0*/ @P1 R2UR.BROADCAST UR15, R11 ;
+ /*1860*/ @P1 R2UR.BROADCAST UR8, R4 ;
+ /*1890*/ UTCHMMA.2CTA gdesc[UR6], gdesc[UR16], tmem[UR18], tmem[UR22], idesc[UR23], UR8, !UPT ;
+ /*1910*/ UTCBAR.2CTA.MULTICAST [UR6], URZ, UR7 ;
+
+== ptxas 12.9, m128, ISSUER=1
+issuer guard (< ISSUER=0, > ISSUER=1):
+< /*1520*/ LOP3.LUT P0, RZ, R3, R0, RZ, 0xfc, !PT ;
+> /*1520*/ ISETP.NE.AND P0, PT, R3, 0x1, PT ;
+> /*1530*/ ISETP.NE.OR P0, PT, R0, RZ, P0 ;
+MMA and commit:
+ /*17e0*/ @P1 R2UR.BROADCAST UR15, R11 ;
+ /*1850*/ @P1 R2UR.BROADCAST UR8, R4 ;
+ /*1880*/ UTCHMMA.2CTA gdesc[UR6], gdesc[UR16], tmem[UR18], tmem[UR22], idesc[UR23], UR8, !UPT ;
+ /*1900*/ UTCBAR.2CTA.MULTICAST [UR6], URZ, UR7 ;

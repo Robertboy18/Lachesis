@@ -55,11 +55,41 @@ theorem indexAt {e : Env Nat Loc} {rs} {x : Tape e rs} {inp : Inputs}
   rfl
 
 variable {E : Type} {ℓ : KLaunch} {d : KDecoded} {stride : Nat}
-  {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
+  {runs issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
   {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
   {tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t)}
   {limit : Fin ℓ.nctas × Fin ℓ.nthreads → Nat} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
   {n addr k : Nat} {g : Guard Nat} {ds : List Nat}
+
+/-- Parameter values come from the issued records. Only the load itself
+needs to be in the ordinary part of the lane's tape. -/
+theorem parameter_prefix (unpaired : d.paired = false) (ha : ℓ.Admits d) (slots : Warp.slots stride d)
+    (names : (d.V.vars.map (·.name)).Nodup) (clean : d.body.all (fun gi => !Warp.writesParam gi.2))
+    (sub : runs t <+: issued t)
+    (hl : ∀ u, Prog.Later ((ℓ.prog d).env u) ((ℓ.prog d).env u).start (issued u))
+    (hx : (ℓ.prog d).ExecutesUpTo issued G) (adm : G.Admitted)
+    (lt : n < (runs t).length) (done : Present issued G t n)
+    (line : d.body[((tape t).st n).pc]? = some (g,.ld .weak (.sp .param) k ds (.imm addr)))
+    (onGuard : g.eval ((ℓ.prog d).env t) ((tape t).st n) = some true)
+    (v : Valuation) :
+    Results (valuation ℓ stride v) ((tape t).st n) ((tape t).st (n+1)) ds
+      ((List.range ds.length).map fun j => some (parameter addr j k)) := by
+  have recd := List.getElem?_eq_getElem lt
+  have valid := (tape t).step recd
+  have same : (issued t)[n]? = (runs t)[n]? := by
+    obtain ⟨_,eq⟩ := sub
+    rw [←eq,List.getElem?_append_left lt]
+  have params := Warp.param_step unpaired ha names clean hl hx adm (same.trans recd) valid
+    (fun _ _ _ _ _ _ j _ _ _ ev => done j _ ev)
+  obtain ⟨cs,step⟩ := took line onGuard ((tape t).fault_free lt) valid
+  obtain ⟨len,hg⟩ := Warp.slot_load slots ha names params line step
+  intro b hb
+  refine (hb.write (cs := cs) _ ?_).change (Writes.vector step).2
+  rw [List.forall₂_iff_get]
+  refine ⟨by simp [len],?_⟩
+  intro i hi hi'
+  have he := hg i _ (List.getElem?_eq_getElem (by simpa using hi' : i < cs.length))
+  simpa [List.get_eq_getElem] using he.symm
 
 theorem parameter_at (unpaired : d.paired = false) (ha : ℓ.Admits d) (slots : Warp.slots stride d)
     (names : (d.V.vars.map (·.name)).Nodup) (clean : d.body.all (fun gi => !Warp.writesParam gi.2))
@@ -69,20 +99,9 @@ theorem parameter_at (unpaired : d.paired = false) (ha : ℓ.Admits d) (slots : 
     (onGuard : g.eval ((ℓ.prog d).env t) ((tape t).st n) = some true)
     (v : Valuation) :
     Results (valuation ℓ stride v) ((tape t).st n) ((tape t).st (n+1)) ds
-      ((List.range ds.length).map fun j => some (parameter addr j k)) := by
-  have recd := List.getElem?_eq_getElem (lt.trans_le le)
-  have valid := (tape t).step recd
-  have params := Warp.param_step unpaired ha names clean hr hx adm recd valid
-    (fun _ _ _ _ _ atL j _ _ _ ev => loads lt atL j _ ev)
-  obtain ⟨cs,step⟩ := took line onGuard ((tape t).fault_free (lt.trans_le le)) valid
-  obtain ⟨len,hg⟩ := Warp.slot_load slots ha names params line step
-  intro b hb
-  refine (hb.write (cs := cs) _ ?_).change (Writes.vector step).2
-  rw [List.forall₂_iff_get]
-  refine ⟨by simp [len],?_⟩
-  intro i hi hi'
-  have he := hg i _ (List.getElem?_eq_getElem (by simpa using hi' : i < cs.length))
-  simpa [List.get_eq_getElem] using he.symm
+      ((List.range ds.length).map fun j => some (parameter addr j k)) :=
+  parameter_prefix (tape := tape) (t := t) unpaired ha slots names clean (List.prefix_refl _)
+    hr.later hx adm (lt.trans_le le) (loads lt line) line onGuard v
 
 end
 
@@ -127,7 +146,7 @@ theorem answers (h : Blocks s d ℓ name last)
     exact parameter_at h.unpaired ha slots names clean hr hx adm loads le lt' line onGuard ctx
   rintro l hi src x y rfl found
   obtain rfl := pairs line
-  have pair := R.vector hist atJ line (loads lt' line)
+  have pair := R.vector (t := t) hist loads le lt' line
   have eq := indexAt seg atJ r.word
   have words := returns found
   dsimp only at pair words

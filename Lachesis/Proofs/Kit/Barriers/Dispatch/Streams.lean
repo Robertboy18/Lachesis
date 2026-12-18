@@ -1,4 +1,5 @@
 import Proofs.Kit.Barriers.Dispatch.Channel
+import Proofs.Kit.Barriers.Dispatch.Halves
 
 /-! # Locate the actual acquire of each of the two ordinary reads -/
 
@@ -190,6 +191,14 @@ open Exec.Protocol Prog Front
 def turn {e : Env Nat Loc} {rs} (x : Tape e rs) (inp : Inputs) (w : LocalWord) (n : Nat) :=
   tally w n (contacts x inp 0 (untilLive x rs.length)) - 1
 
+/-- A lane reads the two halves of the reply for its most recent acquire.
+The caller sets the range of indices for which the replies are known. -/
+def ReplyAt {e : Env Nat Loc} {rs} (x : Tape e rs) (inp : Inputs) (w : LocalWord)
+    (pay : Nat → Nat) (i : Nat) : Prop :=
+  ∀ {l h a}, e.code[(x.st i).pc]? = some (none,.ld .weak (.sp .shared) 8 [l,h] a) →
+    let r := pay (turn x inp w i)
+    x.st (i+1) = (((x.st i).set l (bits r 0 64)).set h (bits r 64 64)).adv
+
 def Present {ℓ : KLaunch} {E : Type}
     (runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc))
     (G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E)
@@ -241,28 +250,12 @@ theorem pair (cta : t.1 = j) (lt : n < (runs t).length)
       u.bytes j = G.fp a ++ G.fp b ∧
       (∀ y ∈ [a,b], User G u.tape j y ∧ G.Reads y ∧ ¬G.IsInit y ∧ (G.fp y).length = 8 ∧ u.age y = m) ∧
       Loaded 8 (G.rv a) lo ∧ Loaded 8 (G.rv b) hi := by
-  obtain ⟨v,w,lo,hi,ld,hd,record,step⟩ := Mailbox.load u.block (u.scans t) lt line rfl
-  obtain ⟨a,atA⟩ := done _ _ (show ownAt runs t n 0 0 =
-    some (.acc ⟨span u.region t.1 u.box.offset 8,.read .weak .ret v⟩) from by rw [ownAt,record]; rfl)
-  obtain ⟨b,atB⟩ := done _ _ (show ownAt runs t n 0 1 =
-    some (.acc ⟨span u.region t.1 (u.box.offset+8) 8,.read .weak .ret w⟩) from by rw [ownAt,record]; rfl)
-  have counts {y z x} (ev : G.ev y = .own t (t,n) 0
-      (.acc ⟨span u.region t.1 z 8,.read .weak .ret x⟩)) :
-      User G u.tape j y ∧ G.Reads y ∧ ¬G.IsInit y ∧ (G.fp y).length = 8 ∧ u.age y = m := by
-    refine ⟨.vector cta ev line,by simp [Exec.Reads,Exec.acc?,ev,Op.reads],
-      Exec.not_init_own ev,by simp [Exec.fp,Ev.fp,span,ev],correct ev⟩
-  refine ⟨a,b,lo,hi,step,?_,?_,?_,?_⟩
-  · simp only [Exec.fp,atA,atB,Ev.fp,cta,bytes]
-    exact Mailbox.split ..
-  · intro y hy
-    rcases List.mem_cons.mp hy with rfl|hy
-    · exact counts atA
-    obtain rfl := List.mem_singleton.mp hy
-    exact counts atB
-  · rw [Exec.rv,Exec.acc?,atA]
-    exact ld
-  rw [Exec.rv,Exec.acc?,atB]
-  exact hd
+  obtain ⟨a,b,lo,hi,step,fp,reads,ll,lh⟩ := Mailbox.pair_reads (G := G) u.block (u.scans t) lt line done
+  refine ⟨a,b,lo,hi,step,?_,?_,ll,lh⟩
+  · rw [bytes,← cta]; exact fp
+  intro y hy
+  obtain ⟨rd,ni,len,_,_,ev⟩ := reads y hy
+  exact ⟨.vector cta ev line,rd,ni,len,correct ev⟩
 
 end Channel
 

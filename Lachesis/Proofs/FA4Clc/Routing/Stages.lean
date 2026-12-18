@@ -18,7 +18,7 @@ def accepts : FA4.Site → Instr Nat → Bool
   | .arrive .. | .expect .. => fun i => (i matches .arrive ..)
   | .wait .. => fun i => (i matches .waitLoop ..)
   | .bar _ _ sync .. => fun i => match i with
-    | .bar _ _ w => w == sync
+    | .bar _ _ f => f == if sync then .sync else .arrive
     | _ => false
   | .commit .. => fun i => (i matches .commit _ none)
   | .load .. => fun i =>
@@ -69,20 +69,23 @@ theorem parity_stage {o sc d a ph q body p pos hint}
   obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,rfl,_⟩ := step
   exact ⟨_,_,v,rfl⟩
 
-theorem bar_stage {b n sync} (ht : Took e s (.bar b n sync) r s') (ok : s'.fault = false) :
-    ∃ l k c w u v,
+theorem bar_stage {b n f} (ht : Took e s (.bar b n f) r s') (ok : s'.fault = false) :
+    ∃ l k x c w u v,
       (r.own[2]?).bind (·[0]?) =
-        some (.acc ⟨[l],.rmw (.strong (.relaxed,.release) .cta) (.bar k c w) none u⟩) ∧
-      (sync = true → (r.own[3]?).bind (·[0]?) =
+        some (.acc ⟨[l],.rmw (.strong (.relaxed,.release) .cta) (.bar k x c w) none u⟩) ∧
+      (f ≠ .arrive → (r.own[3]?).bind (·[0]?) =
         some (.acc ⟨[l],.read (.strong .acquire .cta) (.wait (.past u.phase)) v⟩)) := by
   obtain ⟨⟨mt,u,v⟩,step⟩ := ht
-  simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at step
-  obtain ⟨_,_,_,_,_,_,step⟩ := step
+  have : ∃ (id : Fin 16) (k : _) (x : _) (c : _) (z : _), meetStep e s (.bar b n f) id.val false mt
+      (barEvs (e.bar id) k x c (weight e) (f != .arrive) u v) z (ArgOk id.val mt.1) = some (r,s') := by
+    cases f <;> simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+      Option.bind_some] at step <;> cases_type* Exists And <;> exact ⟨_,_,_,_,_,by assumption⟩
+  obtain ⟨_,_,_,_,_,step⟩ := this
   simp only [meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at step
   obtain ⟨_,_,_,_,_,_,step⟩ := step
   split at step <;> obtain ⟨rfl,rfl⟩ := Prod.mk.inj step
   case isFalse => contradiction
-  cases sync <;> exact ⟨_,_,_,_,u,v,rfl,by intro h; first | contradiction | rfl⟩
+  cases f <;> exact ⟨_,_,_,_,_,u,v,rfl,by intro h; first | contradiction | rfl⟩
 
 theorem commit_stage {mb} (ht : Took e s (.commit mb none) r s') :
     r.own[0]? = some [.issue .commit] ∧

@@ -79,7 +79,7 @@ theorem order4_spec {a b c d : Nat} (ha : a < 2^64) (hb : b < 2^64) (hc : c < 2^
 
 /-- The packed result of the high and low reductions. -/
 def winner (r : Offers × Offers) : Nat :=
-  pack (reduxOf (.max 32 false) r.1) (reduxOf (.max 32 false) r.2)
+  pack (reduxOf (.max 32 false) 0 r.1) (reduxOf (.max 32 false) 0 r.2)
 
 /-- Next lane registers after comparing the packed maximum with the head. -/
 def shift (m pad : Nat) (xs : List Nat) : List Nat :=
@@ -254,7 +254,7 @@ theorem index_pack (h l : Nat) : index (pack h l) = index l := by
 
 theorem index_winner (r : Offers × Offers) :
     index (winner r) = AluOp.apply (.and 32) [AluOp.apply (.not 32)
-      [reduxOf (.max 32 false) r.2],65535] := index_pack _ _
+      [reduxOf (.max 32 false) 0 r.2],65535] := index_pack _ _
 
 theorem index_xor {i : Nat} (h : i ≤ 65535) :
     AluOp.apply (.xor 32) [AluOp.apply (.and 32) [i,65535],65535] = index i := by
@@ -311,7 +311,7 @@ theorem Rounds.preserves {pads : Fin 32 → Nat} {lanes : Fin 32 → List Nat}
     | cons => exact .head _
 
 theorem indices_bound {rs : List (Offers × Offers)} {b : Nat}
-    (h : ∀ r ∈ rs, 65535 - b ≤ reduxOf (.max 32 false) r.2 ∧ reduxOf (.max 32 false) r.2 ≤ 65535) :
+    (h : ∀ r ∈ rs, 65535 - b ≤ reduxOf (.max 32 false) 0 r.2 ∧ reduxOf (.max 32 false) 0 r.2 ≤ 65535) :
     ∀ i ∈ indices rs, i ≤ b := by
   rw [indices,List.map_map]
   intro i hi

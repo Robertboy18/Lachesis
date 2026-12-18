@@ -54,11 +54,12 @@ theorem tc_target
           Option.some.injEq,Prod.mk.injEq] at ok
         obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,rfl,_⟩ := ok
         exact (unit rfl).elim
-      · rintro _ _ _ ⟨⟨_,_,_⟩,ok⟩
-        simp only [Instr.step,meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-          Option.some.injEq] at ok
-        obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,ok⟩ := ok
-        split at ok <;> obtain ⟨rfl,_⟩ := Prod.mk.inj ok <;> exact (unit rfl).elim
+      · rintro _ _ f ⟨⟨_,_,_⟩,ok⟩
+        cases f <;>
+          simp only [Instr.step,meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+            Option.bind_some,Option.some.injEq] at ok <;>
+          repeat obtain ⟨_,_,ok⟩ := ok
+        all_goals split at ok <;> obtain ⟨rfl,_⟩ := Prod.mk.inj ok <;> exact (unit rfl).elim
       · exact fun _ _ => rfl
       · rintro _ _ _ _ ⟨_,ok⟩
         simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,

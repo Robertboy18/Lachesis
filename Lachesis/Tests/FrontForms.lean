@@ -21,8 +21,9 @@ and the ill-formed or unsupported neighbours it still does not read.
 * **`.const`** (S:3007–3025): a module's declaration read and laid out nowhere; `ld.const` refused; a word naming one
   not read.
 * **Several `.entry`** (S:48474): the named one decoded; with no name, or two of the name given, refused.
-* **`tcgen05.mma.cta_group::2`'s disable-output-lane**: still refused; the model has no step for a paired MMA with any
-  mask (`Mma.ok`), so no reading in the front end alone gives it a step (`paired_mask_no_step`).
+* **`tcgen05.mma.cta_group::2`'s disable-output-lane** (S:44181–44190): its eight words read, the pair's lanes
+  (`Mma.on`, T1547; decided on steps in `Tests/Pair.lean`'s `mma_mask_pair` and `mma_mask_lanes`); four words, or eight
+  under `.cta_group::1`, ill-formed (`paired_mask_words`, and the guards after it).
 * **`%nclusterid`, `%cluster_nctarank`** (S:47098–47099, S:47253–47254): the clusters in each grid dimension, the CTAs
   of a cluster (`ncluster_sregs`). **A dotted declaration head** (S:3184): `.reg.b64`, `.shared.align 32` the code
   and layout of the spaced head.
@@ -295,27 +296,34 @@ def twoEntries (body : String) : String := head ++ ".visible .entry e0()\n{\n  r
 -- one entry, named or not, the same code
 #guard kcode (kern "  add.u32 %r1, %r1, 1;\n") (some "k") == kcode (kern "  add.u32 %r1, %r1, 1;\n")
 
-/-! ## `tcgen05.mma.cta_group::2`'s disable-output-lane: still refused -/
+/-! ## `tcgen05.mma.cta_group::2`'s disable-output-lane -/
 
 /-- A paired `.kind::f16` M = 256, N = 16 MMA, its D at Tensor Memory address 0, with the mask `ms`. -/
 def pairedMma (ms : List Nat) : Mma :=
   { dtype := 1, atype := 0, btype := 0, transA := false, transB := false, n := 16, m := 256, kind := .f16,
     aTmem := false, d := 0, a := 0, b := 0, accumulate := false, masks := ms }
 
-/-- The model has no step for a paired MMA with any mask, of any words (`Mma.ok`; `Tests/Pair.lean`'s `mma_no_step`, the
-eight words): a front end passing the eight words, or one CTA's four, would make the program undefined, so the front
-end alone gives the mask no reading, and keeps refusing it. Without a mask a paired MMA steps, and one CTA's M = 128
-MMA with its four words. -/
-theorem paired_mask_no_step :
-    (∀ x : Mma, x.masks ≠ [] → x.ok 2 = false) ∧ (pairedMma []).ok 2 = true ∧
-    { pairedMma [0, 0, 0, 0] with m := 128 }.ok 1 = true := by
-  refine ⟨fun x h => ?_, by decide, by decide⟩
-  cases hm : x.masks with
-  | nil => exact absurd hm h
-  | cons _ _ => simp [Mma.ok, hm]
+/-- The model takes a paired MMA with eight words or none (`Mma.ok`), one CTA's with four or none (S:44181–44190). Wrong
+readings separated: four words a CTA whatever the group, and any length. -/
+theorem paired_mask_words :
+    (pairedMma (List.replicate 8 0)).ok 2 = true ∧ (pairedMma []).ok 2 = true ∧
+    (pairedMma (List.replicate 4 0)).ok 2 = false ∧
+    { pairedMma [0, 0, 0, 0] with m := 128 }.ok 1 = true ∧
+    { pairedMma (List.replicate 8 0) with m := 128 }.ok 1 = false := by decide
 
+-- the eight words read in a kernel, four under `.cta_group::1`; four under `.cta_group::2`, or eight under
+-- `.cta_group::1`, ill-formed
 #guard verdict (head ++ ".visible .entry k()\n{\n  .reg .b64 %rd<4>;\n  .reg .b32 %r<4>;\n  .reg .pred %p<2>;\n" ++
   "  tcgen05.mma.cta_group::2.kind::f16 [%r0], %rd1, %rd2, %r1, {%r2, %r2, %r2, %r2, %r2, %r2, %r2, %r2}, %p0;\n" ++
+  "  ret;\n}\n") == "read"
+#guard verdict (head ++ ".visible .entry k()\n{\n  .reg .b64 %rd<4>;\n  .reg .b32 %r<4>;\n  .reg .pred %p<2>;\n" ++
+  "  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd2, %r1, {%r2, %r2, %r2, %r2}, %p0;\n" ++
+  "  ret;\n}\n") == "read"
+#guard verdict (head ++ ".visible .entry k()\n{\n  .reg .b64 %rd<4>;\n  .reg .b32 %r<4>;\n  .reg .pred %p<2>;\n" ++
+  "  tcgen05.mma.cta_group::2.kind::f16 [%r0], %rd1, %rd2, %r1, {%r2, %r2, %r2, %r2}, %p0;\n" ++
+  "  ret;\n}\n") == "refused"
+#guard verdict (head ++ ".visible .entry k()\n{\n  .reg .b64 %rd<4>;\n  .reg .b32 %r<4>;\n  .reg .pred %p<2>;\n" ++
+  "  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd2, %r1, {%r2, %r2, %r2, %r2, %r2, %r2, %r2, %r2}, %p0;\n" ++
   "  ret;\n}\n") == "refused"
 
 /-! ## `%nclusterid`, `%cluster_nctarank`, a dotted declaration head -/

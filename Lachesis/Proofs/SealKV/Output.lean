@@ -26,8 +26,8 @@ private theorem final_half (hdec : decodeKernelText text = .ok d) (hc : Contract
   have hd := Decoded.of hdec
   let r := StepOut.mk [[Ev.acc ⟨fp,.write .weak z⟩]] []
   have hk := (List.getElem?_eq_some_iff.mp hget).1
-  obtain ⟨off,hpc,hrow,hlen,hfp⟩ := store_layout hdec hd hc hR hx had (t := t)
-    (fun _ h => List.mem_of_mem_take h) (x.prior hk.le) (x.step hget)
+  obtain ⟨off,hpc,hrow,hlen,hfp⟩ := store_layout hdec hd hc hR.later hx had (t := t)
+    (fun _ h => List.mem_of_mem_take h) (x.prior hk.le).later (x.step hget)
     (List.mem_singleton_self _ : [Ev.acc ⟨fp,.write .weak z⟩] ∈ r.own)
     (List.mem_singleton_self _) rfl
   let base := output ℓ+8*linear t+off
@@ -71,7 +71,7 @@ private theorem final_half (hdec : decodeKernelText text = .ok d) (hc : Contract
       (List.mem_singleton_self _) l hl).2 rfl
   have huniq (other : E) (l : Loc) (hl : l ∈ fp) (hw' : X.Writes other)
       (hin : X.In other l) (hni : ¬ X.IsInit other) : other = ev := by
-    rcases Prog.event_cases hn (no_unit_of (runs_units hd.calm hR)) other with ⟨l',_,he'⟩ | ⟨u,j,j₁,j₂,y,hy,hnm,he'⟩
+    rcases Prog.event_cases hn (no_unit_of (runs_units hd.calm hR.later)) other with ⟨l',_,he'⟩ | ⟨u,j,j₁,j₂,y,hy,hnm,he'⟩
     · exact (hni ⟨_,_,he'⟩).elim
     cases y with
     | acc a =>
@@ -84,8 +84,8 @@ private theorem final_half (hdec : decodeKernelText text = .ok d) (hc : Contract
       have hut : u = t := Own.unique hc ho' (hown l hl)
       subst u
       have hj := (List.getElem?_eq_some_iff.mp hr').1
-      obtain ⟨off',hp',_,hlen',hfp''⟩ := store_layout hdec hd hc hR hx had (t := t)
-        (fun _ h => List.mem_of_mem_take h) (x.prior hj.le) (x.step hr')
+      obtain ⟨off',hp',_,hlen',hfp''⟩ := store_layout hdec hd hc hR.later hx had (t := t)
+        (fun _ h => List.mem_of_mem_take h) (x.prior hj.le).later (x.step hr')
         (List.mem_of_getElem? hst') (List.mem_of_getElem? hevent) hwo
       obtain ⟨a',hla⟩ := List.mem_iff_getElem?.mp hl
       obtain ⟨b',hlb⟩ := List.mem_iff_getElem?.mp hlf

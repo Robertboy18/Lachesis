@@ -53,7 +53,7 @@ theorem init (b : Nat) :
     rfl
   · rfl
 
-theorem bar_init (i : Nat) : (bar i).mode.state 0 ∅ = .bar ⟨0,0,0⟩ := by
+theorem bar_init (i : Nat) : (bar i).mode.state 0 ∅ = .bar ⟨[], 0, (0, none), 0⟩ := by
   simp only [mode]; split_ifs <;> rfl
 
 variable {w w' : Word} {l : Loc} {c c' b : Nat}

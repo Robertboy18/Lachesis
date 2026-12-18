@@ -29,7 +29,7 @@ private def other : Instr Reg → Bool
 /-- One `bar.sync 0` site and no edge crossing back to it. -/
 def barrierCheck (d : KDecoded) : Bool :=
   !d.paired && site d < d.body.length && d.body.zipIdx.all fun ((g,i),p) =>
-    (if p = site d then ((g,i) matches (none, .bar (.imm 0) (.imm 0) true)) else other i) &&
+    (if p = site d then ((g,i) matches (none, .bar (.imm 0) (.imm 0) .sync)) else other i) &&
     (p ≤ site d || (Warp.succs p g i).all (site d < ·))
 
 private def Away (r : StepOut Loc) : Prop :=
@@ -140,7 +140,7 @@ private theorem classified (hc : barrierCheck d) (hb : ℓ.block = (256,1,1)) (h
   rcases Prog.name_cases hn (no_units hc hr) e with ⟨_,_,he⟩ | ⟨t,i,k,j,x,hname,hx,he⟩
   · exact absurd ⟨_,_,he⟩ hi
   have hl' : Loc.bar c b ∈ x.fp := by simpa [Exec.In,Exec.fp,he] using hl
-  obtain ⟨r,s,z,hrn,hv,hj⟩ := Warp.ownAt_step hr hx
+  obtain ⟨r,s,z,hrn,hv,hj⟩ := Warp.ownAt_step hr.later hx
   obtain ⟨st,hst,hj⟩ := Warp.bind_getElem_mem hj
   rcases step_shape hc hv with ⟨h,-⟩ | ⟨-,-,ins,u0,w0,u,w,rfl⟩
   · exact (h.2.2 st (List.mem_of_getElem? hst) x (List.mem_of_getElem? hj) c b hl').elim

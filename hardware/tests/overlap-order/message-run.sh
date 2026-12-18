@@ -2,7 +2,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 if (( $# < 3 )); then
-    echo "usage: $0 build OUT ARCH [--timed] | jit OUT ARCH | run OUT ARCH BACKEND SEED" >&2
+    echo "usage: $0 build OUT ARCH [--timed] [--fences] | jit OUT ARCH | run OUT ARCH BACKEND SEED" >&2
     exit 2
 fi
 mode=$1
@@ -19,7 +19,7 @@ audit() {
 }
 case "$mode" in
     build)
-        python3 -B "$here/message-probes.py" "$arch" "$out" ${4:+"$4"}
+        python3 -B "$here/message-probes.py" "$arch" "$out" "${@:4}"
         "${CXX:-g++}" -O2 -Wall -Wextra -Werror -std=c++17 -I"$cuda/include" -I"$here/../common" \
             "$here/message-harness.cpp" -L"$cuda/lib64/stubs" -lcuda -o "$out/harness"
         for version in ${VERSIONS:-12.9 13.3}; do

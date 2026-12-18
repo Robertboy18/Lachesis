@@ -95,7 +95,7 @@ private theorem posted (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((G.e
   all_goals first
     | (obtain ⟨_,_,_,_,ev⟩ := arrival_stage ht
        exact own ev trivial)
-    | (obtain ⟨_,_,_,_,_,_,ev,_⟩ := bar_stage ht ok.2
+    | (obtain ⟨_,_,_,_,_,_,_,ev,_⟩ := bar_stage ht ok.2
        exact own ev trivial)
     | (obtain ⟨issue,_,_,_,ev⟩ := load_stage ht
        exact bulk ev issue)
@@ -125,8 +125,8 @@ private theorem acquired (hl : label t p s) (hs : s.returns = some (w,m))
     cases sync <;> try contradiction
     simp only [accepts] at cmd
     split at cmd <;> try contradiction
-    obtain ⟨_,_,_,_,_,_,_,ev⟩ := bar_stage ht ok.2
-    exact read (ev (beq_iff_eq.mp cmd)) trivial
+    obtain ⟨_,_,_,_,_,_,_,_,ev⟩ := bar_stage ht ok.2
+    exact read (ev (by rintro rfl; simp at cmd)) trivial
 
 end Events
 
